@@ -9,6 +9,7 @@ function illustratedLessonStep(direction) {
 
 // All drawings consume executed snapshots. No answer is predicted by the scene.
 function renderIllustratedLesson(v, language) {
+  if(v.id===2234&&typeof renderGardens2234==='function')return renderGardens2234(v,language);
   if(v.physicalDp&&typeof renderPhysicalDp==='function')return renderPhysicalDp(v,language);
   if(v.id===413&&typeof renderArithmetic413==='function')return renderArithmetic413(v,language);
   if(v.id===3948&&typeof renderMex3948==='function')return renderMex3948(v,language);
