@@ -99,3 +99,18 @@ test('118 keeps uncomputed cells unknown and registers dedicated lazy picture as
   const css = fs.readFileSync(require.resolve('../public/pascal-118.css'), 'utf8');
   assert.match(css, /#answer[^}]+white-space:pre-wrap;overflow-wrap:anywhere/);
 });
+
+test('118 source is split into readable line-by-line assignments', () => {
+  assert.ok(problem.code.every((line) => line.length <= 52));
+  assert.deepEqual(problem.code.slice(6, 10), [
+    '                left = triangle[row - 1][col - 1]',
+    '                right = triangle[row - 1][col]',
+    '                current[col] = left + right',
+    '            triangle.append(current)',
+  ]);
+  const run = problem.builder([5]);
+  assert.ok(run.steps.some((step) => step.codeLines[0] === 7));
+  assert.ok(run.steps.some((step) => step.codeLines[0] === 8));
+  assert.ok(run.steps.some((step) => step.codeLines[0] === 9));
+  assert.equal(run.steps.at(-1).codeLines[0], 11);
+});

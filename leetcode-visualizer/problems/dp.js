@@ -16526,11 +16526,41 @@ function buildSteps118(input) {
 
     for (let col = 1; col < row; col++) {
       const leftParent = triangle[row - 1][col - 1];
+      snapshot({
+        title: { vi: `Cha trái = ${leftParent}`, en: `Left parent = ${leftParent}` },
+        codeLine: 7,
+        phase: "left-parent",
+        workingRow: current,
+        active: { row, col },
+        parents: [{ row: row - 1, col: col - 1 }],
+        vars: [
+          { name: "left", value: leftParent },
+          { name: "right", value: "—" },
+          { name: `current[${col}]`, value: "?" },
+        ],
+        note: { vi: `Đọc cha trái ở hàng trên: triangle[${row - 1}][${col - 1}] = ${leftParent}.`, en: `Read the left parent on the row above: triangle[${row - 1}][${col - 1}] = ${leftParent}.` },
+      });
+
       const rightParent = triangle[row - 1][col];
+      snapshot({
+        title: { vi: `Cha phải = ${rightParent}`, en: `Right parent = ${rightParent}` },
+        codeLine: 8,
+        phase: "right-parent",
+        workingRow: current,
+        active: { row, col },
+        parents: [{ row: row - 1, col: col - 1 }, { row: row - 1, col }],
+        vars: [
+          { name: "left", value: leftParent },
+          { name: "right", value: rightParent },
+          { name: `current[${col}]`, value: "?" },
+        ],
+        note: { vi: `Đọc cha phải ở hàng trên: triangle[${row - 1}][${col}] = ${rightParent}.`, en: `Read the right parent on the row above: triangle[${row - 1}][${col}] = ${rightParent}.` },
+      });
+
       current[col] = leftParent + rightParent;
       snapshot({
         title: { vi: `Ô (${row}, ${col}) = ${leftParent} + ${rightParent} = ${current[col]}`, en: `Cell (${row}, ${col}) = ${leftParent} + ${rightParent} = ${current[col]}` },
-        codeLine: 7,
+        codeLine: 9,
         phase: "sum-parents",
         workingRow: current,
         active: { row, col },
@@ -16548,7 +16578,7 @@ function buildSteps118(input) {
     triangle.push([...current]);
     snapshot({
       title: { vi: `Chốt hàng ${row}: [${current.join(", ")}]`, en: `Commit row ${row}: [${current.join(", ")}]` },
-      codeLine: 8,
+      codeLine: 10,
       phase: "commit-row",
       active: { row, col: null },
       vars: [{ name: "triangle", value: JSON.stringify(triangle) }],
@@ -16558,7 +16588,7 @@ function buildSteps118(input) {
 
   snapshot({
     title: { vi: `Kết quả: ${numRows} hàng Pascal`, en: `Result: ${numRows} Pascal rows` },
-    codeLine: 9,
+    codeLine: 11,
     phase: "done",
     final: true,
     vars: [{ name: "answer", value: JSON.stringify(triangle) }],
@@ -20675,7 +20705,19 @@ module.exports = {
       { vi: "Ô trong = tổng 2 ô ngay trên nó (hàng trước).", en: "Interior cell = sum of the two cells directly above (previous row)." },
     ],
     complexity: { time: "O(numRows²)", space: "O(numRows²)", note: { vi: "Sinh từng ô một lần.", en: "Generate each cell once." } },
-    code: ["class Solution:", "    def generate(self, numRows):", "        triangle = []", "        for row in range(numRows):", "            current = [1]*(row+1)", "            for col in range(1, row):", "                current[col] = triangle[row-1][col-1] + triangle[row-1][col]", "            triangle.append(current)", "        return triangle"],
+    code: [
+      "class Solution:",
+      "    def generate(self, numRows):",
+      "        triangle = []",
+      "        for row in range(numRows):",
+      "            current = [1] * (row + 1)",
+      "            for col in range(1, row):",
+      "                left = triangle[row - 1][col - 1]",
+      "                right = triangle[row - 1][col]",
+      "                current[col] = left + right",
+      "            triangle.append(current)",
+      "        return triangle",
+    ],
     builder: buildSteps118,
   },
   338: {
