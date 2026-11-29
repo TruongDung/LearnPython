@@ -13,7 +13,15 @@ function binomial(row, col) {
   return Math.round(value);
 }
 function renderer(width) {
-  const host = { clientWidth: width, innerHTML: '' };
+  const host = {
+    clientWidth: width,
+    innerHTML: '',
+    querySelector(selector) {
+      if (selector !== '.p118-shape-toggle') return null;
+      return { addEventListener: (event, handler) => { host.shapeToggle = handler; } };
+    },
+    clickShapeToggle() { host.shapeToggle(); },
+  };
   const context = { lang: 'en', $: () => host };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-pascal-118.js'), 'utf8'), context);
@@ -86,6 +94,40 @@ test('118 final default illustrates three blue plus three purple dots making six
   assert.equal((host.innerHTML.match(/<circle/g) || []).length, 0);
 });
 
+test('118 labels each visible cell with its row and column coordinates', () => {
+  const { host, context } = renderer(340);
+  const step = problem.builder([5]).steps.find(item => item.pascalTriangleView.phase === 'sum-parents');
+  for (const [language, key] of [['en', 'r = row · c = column · zero-based'], ['vi', 'r = hàng · c = cột · đếm từ 0']]) {
+    context.lang = language;
+    context.renderPascal118View(step);
+    assert.ok(host.innerHTML.includes(key));
+    assert.match(host.innerHTML, />r2</);
+    assert.match(host.innerHTML, />c1</);
+    assert.match(host.innerHTML, /aria-label="Row 2, column 1: 2"|aria-label="Hàng 2, cột 1: 2"/);
+  }
+});
+
+test('118 button switches between the triangle and square grid and remembers the choice', () => {
+  const { host, context } = renderer(340);
+  const steps = problem.builder([5]).steps;
+  const step = steps.find(item => item.pascalTriangleView.phase === 'sum-parents');
+  context.renderPascal118View(step);
+  assert.match(host.innerHTML, /class="p118-triangle"/);
+  assert.match(host.innerHTML, /aria-pressed="false"/);
+
+  host.clickShapeToggle();
+  assert.match(host.innerHTML, /class="p118-square-grid"/);
+  assert.doesNotMatch(host.innerHTML, /class="p118-triangle"/);
+  assert.match(host.innerHTML, /class="p118-cell p118-grid-cell[^"]*outside/);
+  assert.match(host.innerHTML, /class="p118-cell p118-grid-cell[^"]*pending/);
+  assert.match(host.innerHTML, /aria-pressed="true"/);
+
+  context.renderPascal118View(steps.at(-1));
+  assert.match(host.innerHTML, /class="p118-square-grid"/);
+  host.clickShapeToggle();
+  assert.match(host.innerHTML, /class="p118-triangle"/);
+});
+
 test('118 keeps uncomputed cells unknown and registers dedicated lazy picture assets', () => {
   const { host, context } = renderer(340);
   const run = problem.builder([5]);
@@ -113,4 +155,43 @@ test('118 source is split into readable line-by-line assignments', () => {
   assert.ok(run.steps.some((step) => step.codeLines[0] === 8));
   assert.ok(run.steps.some((step) => step.codeLines[0] === 9));
   assert.equal(run.steps.at(-1).codeLines[0], 11);
+});
+
+test('118 exposes the live locals for each debug line without leaking future values', () => {
+  const steps = problem.builder([5]).steps;
+  const variablesFor = (step) => Object.fromEntries(step.vars.map(({ name, value }) => [name, value]));
+  const vars = (phase) => variablesFor(steps.find(step => step.pascalTriangleView.phase === phase));
+  assert.deepEqual(vars('setup'), { numRows: 5, triangle: [] });
+  assert.deepEqual(vars('start-row'), { numRows: 5, triangle: [], row: 0 });
+
+  const loopVars = vars('inner-loop');
+  assert.equal(loopVars.row, 2);
+  assert.equal(loopVars.col, 1);
+  assert.deepEqual(loopVars.current, [1, 1, 1]);
+  assert.deepEqual(loopVars.triangle, [[1], [1, 1]]);
+
+  const leftVars = vars('left-parent');
+  assert.equal(leftVars.left, 1);
+  assert.equal('right' in leftVars, false);
+  const rightVars = vars('right-parent');
+  assert.equal(rightVars.left, 1);
+  assert.equal(rightVars.right, 1);
+  const sumVars = vars('sum-parents');
+  assert.equal(sumVars['current[1]'], 2);
+  assert.deepEqual(sumVars.current, [1, 2, 1]);
+
+  const commitSnapshot = steps.filter(step => step.pascalTriangleView.phase === 'commit-row').at(-1);
+  const commitVars = variablesFor(commitSnapshot);
+  assert.equal(commitVars.row, 4);
+  assert.deepEqual(commitVars.triangle.at(-1), [1, 4, 6, 4, 1]);
+  const doneVars = variablesFor(steps.at(-1));
+  assert.deepEqual(doneVars.answer, problem.builder([5]).answer);
+
+  const emptyVars = variablesFor(problem.builder([0]).steps.at(-1));
+  assert.equal('row' in emptyVars, false);
+  assert.equal('current' in emptyVars, false);
+
+  const sumSnapshot = steps.find(step => step.pascalTriangleView.phase === 'sum-parents');
+  commitSnapshot.vars.find(variable => variable.name === 'current').value[1] = -1;
+  assert.equal(sumSnapshot.vars.find(variable => variable.name === 'current').value[1], 2);
 });

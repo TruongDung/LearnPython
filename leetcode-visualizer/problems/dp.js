@@ -16468,6 +16468,21 @@ function buildSteps118(input) {
   const steps = [];
   const triangle = [];
 
+  function debugVars({ row, current, col, left, right, cellValue, answer } = {}) {
+    const vars = [
+      { name: "numRows", value: numRows },
+      { name: "triangle", value: triangle.map((values) => [...values]) },
+    ];
+    if (row !== undefined) vars.push({ name: "row", value: row });
+    if (current !== undefined) vars.push({ name: "current", value: [...current] });
+    if (col !== undefined) vars.push({ name: "col", value: col });
+    if (left !== undefined) vars.push({ name: "left", value: left });
+    if (right !== undefined) vars.push({ name: "right", value: right });
+    if (cellValue !== undefined) vars.push({ name: `current[${col}]`, value: cellValue });
+    if (answer !== undefined) vars.push({ name: "answer", value: answer.map((values) => [...values]) });
+    return vars;
+  }
+
   function snapshot({ title, codeLine, phase, workingRow = null, active = null, parents = [], formula = null, final = false, vars = [], note }) {
     steps.push({
       title,
@@ -16494,50 +16509,57 @@ function buildSteps118(input) {
     title: { vi: "Khởi tạo tam giác rỗng", en: "Initialize an empty triangle" },
     codeLine: 3,
     phase: "setup",
-    vars: [{ name: "numRows", value: numRows }, { name: "triangle", value: "[]" }],
+    vars: debugVars(),
     note: { vi: "Tam giác được xây từ trên xuống. Hai cạnh luôn là 1; ô ở giữa bằng tổng của hai ô cha ngay phía trên.", en: "Build the triangle from top to bottom. Both edges are always 1; an inner cell is the sum of its two parents directly above." },
   });
 
   for (let row = 0; row < numRows; row++) {
-    let current = new Array(row + 1).fill(null);
+    const workingRow = new Array(row + 1).fill(null);
     snapshot({
       title: { vi: `Bắt đầu hàng ${row}`, en: `Start row ${row}` },
       codeLine: 4,
       phase: "start-row",
-      workingRow: current,
+      workingRow,
       active: { row, col: null },
-      vars: [{ name: "row", value: row }],
+      vars: debugVars({ row }),
       note: { vi: `Tạo vị trí cho ${row + 1} ô của hàng ${row}.`, en: `Create slots for the ${row + 1} cells in row ${row}.` },
     });
 
-    current[0] = 1;
-    if (row > 0) current[row] = 1;
+    const current = new Array(row + 1).fill(1);
+    workingRow[0] = 1;
+    if (row > 0) workingRow[row] = 1;
     snapshot({
-      title: { vi: `Đặt hai biên hàng ${row} = 1`, en: `Set row ${row} edges to 1` },
+      title: { vi: `Tạo hàng ${row} với các ô khởi tạo là 1`, en: `Initialize row ${row} with ones` },
       codeLine: 5,
       phase: "seed-edges",
-      workingRow: current,
+      workingRow,
       active: { row, col: row === 0 ? 0 : null },
-      vars: [{ name: "current", value: `[${current.map((value) => value ?? "?").join(", ")}]` }],
+      vars: debugVars({ row, current }),
       note: row === 0
         ? { vi: "Hàng đầu chỉ có một ô: 1.", en: "The first row has a single cell: 1." }
-        : { vi: "Ô đầu và ô cuối luôn bằng 1, vì chỉ có một đường đi tới cạnh của tam giác.", en: "The first and last cells are always 1 because there is only one path to either edge." },
+        : { vi: "Khởi tạo current bằng các số 1; các ô bên trong sẽ được thay bằng tổng hai ô cha.", en: "Initialize current with ones; inner cells will be replaced by the sum of their two parents." },
     });
 
     for (let col = 1; col < row; col++) {
+      snapshot({
+        title: { vi: `Xét cột ${col} của hàng ${row}`, en: `Visit column ${col} of row ${row}` },
+        codeLine: 6,
+        phase: "inner-loop",
+        workingRow,
+        active: { row, col },
+        vars: debugVars({ row, current, col }),
+        note: { vi: "Bỏ qua hai cạnh; ô bên trong cần lấy giá trị từ hai ô ngay phía trên.", en: "Skip the edges; this inner cell needs the two values directly above it." },
+      });
+
       const leftParent = triangle[row - 1][col - 1];
       snapshot({
         title: { vi: `Cha trái = ${leftParent}`, en: `Left parent = ${leftParent}` },
         codeLine: 7,
         phase: "left-parent",
-        workingRow: current,
+        workingRow,
         active: { row, col },
         parents: [{ row: row - 1, col: col - 1 }],
-        vars: [
-          { name: "left", value: leftParent },
-          { name: "right", value: "—" },
-          { name: `current[${col}]`, value: "?" },
-        ],
+        vars: debugVars({ row, current, col, left: leftParent }),
         note: { vi: `Đọc cha trái ở hàng trên: triangle[${row - 1}][${col - 1}] = ${leftParent}.`, en: `Read the left parent on the row above: triangle[${row - 1}][${col - 1}] = ${leftParent}.` },
       });
 
@@ -16546,31 +16568,24 @@ function buildSteps118(input) {
         title: { vi: `Cha phải = ${rightParent}`, en: `Right parent = ${rightParent}` },
         codeLine: 8,
         phase: "right-parent",
-        workingRow: current,
+        workingRow,
         active: { row, col },
         parents: [{ row: row - 1, col: col - 1 }, { row: row - 1, col }],
-        vars: [
-          { name: "left", value: leftParent },
-          { name: "right", value: rightParent },
-          { name: `current[${col}]`, value: "?" },
-        ],
+        vars: debugVars({ row, current, col, left: leftParent, right: rightParent }),
         note: { vi: `Đọc cha phải ở hàng trên: triangle[${row - 1}][${col}] = ${rightParent}.`, en: `Read the right parent on the row above: triangle[${row - 1}][${col}] = ${rightParent}.` },
       });
 
       current[col] = leftParent + rightParent;
+      workingRow[col] = current[col];
       snapshot({
         title: { vi: `Ô (${row}, ${col}) = ${leftParent} + ${rightParent} = ${current[col]}`, en: `Cell (${row}, ${col}) = ${leftParent} + ${rightParent} = ${current[col]}` },
         codeLine: 9,
         phase: "sum-parents",
-        workingRow: current,
+        workingRow,
         active: { row, col },
         parents: [{ row: row - 1, col: col - 1 }, { row: row - 1, col }],
         formula: { row, col, leftParent, rightParent, result: current[col] },
-        vars: [
-          { name: "left parent", value: `triangle[${row - 1}][${col - 1}] = ${leftParent}` },
-          { name: "right parent", value: `triangle[${row - 1}][${col}] = ${rightParent}` },
-          { name: `current[${col}]`, value: current[col] },
-        ],
+        vars: debugVars({ row, current, col, left: leftParent, right: rightParent, cellValue: current[col] }),
         note: { vi: `Hai ô tím ở hàng ${row - 1} là cha trái và cha phải. Cộng chúng để tạo ô vàng ở hàng ${row}.`, en: `The two purple cells in row ${row - 1} are the left and right parents. Add them to create the yellow cell in row ${row}.` },
       });
     }
@@ -16581,7 +16596,7 @@ function buildSteps118(input) {
       codeLine: 10,
       phase: "commit-row",
       active: { row, col: null },
-      vars: [{ name: "triangle", value: JSON.stringify(triangle) }],
+      vars: debugVars({ row, current }),
       note: { vi: `Hàng ${row} hoàn chỉnh; giờ nó có thể làm hàng cha cho hàng kế tiếp.`, en: `Row ${row} is complete and can now be the parent row for the next one.` },
     });
   }
@@ -16591,7 +16606,7 @@ function buildSteps118(input) {
     codeLine: 11,
     phase: "done",
     final: true,
-    vars: [{ name: "answer", value: JSON.stringify(triangle) }],
+    vars: debugVars(numRows ? { row: numRows - 1, current: triangle.at(-1), answer: triangle } : { answer: triangle }),
     note: { vi: `Trả về toàn bộ tam giác gồm ${numRows} hàng.`, en: `Return the complete triangle with ${numRows} rows.` },
   });
   return { original: numRows, answer: triangle, steps };
