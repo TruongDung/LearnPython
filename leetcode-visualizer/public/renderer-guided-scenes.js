@@ -1,5 +1,6 @@
 'use strict';
 function renderGuidedScene(v,language){
+ if(v.id===2076)return renderRestrictedFriends2076(v,language);
  if(v.teaching?.scene?.compact&&typeof renderIllustratedLesson==='function')return renderIllustratedLesson(v,language);
  const vi=language==='vi',say=(a,b)=>vi?a:b,esc=value=>String(value??'∅').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const x=v.locals||{},scalar=value=>value===null||['number','string','boolean'].includes(typeof value);
@@ -39,4 +40,37 @@ function renderGuidedScene(v,language){
  const cards=candidates.slice(0,art?2:3).map(({name,value,kind})=>`<section class="gs-panel"><header><b>${esc(label(name))}</b><small>${kind==='input'?say('ĐẦU VÀO','INPUT'):say('TRẠNG THÁI HIỆN TẠI','CURRENT STATE')} · ${esc(name)}</small></header>${picture(value,name)}</section>`).join('');
  const metrics=['ans','answer','res','result','count','cnt','best','score','total','left','right','mid','mask'].filter(name=>scalar(x[name])&&x[name]!==undefined&&!(name==='result'&&!v.final&&x[name]===null)).slice(0,5);
  return `<section class="gs-scene" data-guided-id="${v.id}"><div class="gs-scene-title"><b>${v.final?'✓':v.branch!==null?'⑂':'→'} ${v.final?say('KẾT QUẢ','RESULT'):say('NHÌN NHANH BƯỚC NÀY','THIS STEP AT A GLANCE')}</b><span>${say('Vàng: con trỏ · Xanh: vừa đổi','Gold: pointer · Green: changed')}</span></div><p class="gs-rule">${esc(String(vi?v.teaching.vi:v.teaching.en).split(/(?<=[.!?])\s+/)[0])}</p><p class="gs-caption">${esc(caption)}</p>${art}${cards?`<div class="gs-panels">${cards}</div>`:''}${metrics.length?`<div class="gs-metrics">${metrics.map(name=>`<div><small>${esc(label(name))}</small><strong>${esc(short(x[name]))}</strong></div>`).join('')}</div>`:''}</section>`;
+}
+
+function renderRestrictedFriends2076(v,language){
+ const vi=language==='vi',say=(a,b)=>vi?a:b,esc=value=>String(value??'∅').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const x=v.locals||{},arg=name=>v.args[v.names.indexOf(name)],n=Number.isInteger(x.n)?x.n:arg('n');
+ const count=Number.isInteger(n)&&n>0?Math.min(n,24):0,parent=Array.isArray(x.uf?.id)?x.uf.id:Array.from({length:count},(_,i)=>i);
+ const rootOf=id=>{let at=id,seen=new Set();while(Number.isInteger(parent[at])&&parent[at]!==at&&!seen.has(at)){seen.add(at);at=parent[at];}return at;};
+ const positions=Array.from({length:count},(_,i)=>({x:260+125*Math.cos(-Math.PI/2+i*2*Math.PI/Math.max(count,1)),y:175+125*Math.sin(-Math.PI/2+i*2*Math.PI/Math.max(count,1))}));
+ const point=id=>positions[id];
+ const restrictions=(Array.isArray(arg('restrictions'))?arg('restrictions'):[]).filter(pair=>Array.isArray(pair)&&pair.length>=2&&pair.slice(0,2).every(id=>Number.isInteger(id)&&id>=0&&id<count));
+ const request=Number.isInteger(x.u)&&Number.isInteger(x.v)&&x.u>=0&&x.v<count?{u:x.u,v:x.v}:null;
+ const outcome=x.isValid===false?'rejected':x.isValid===true?'accepted':'pending';
+ const currentRestriction=Number.isInteger(x.x)&&Number.isInteger(x.y)?[x.x,x.y].sort((a,b)=>a-b).join(','):'';
+ const edgeLine=(a,b,cls,index)=>{
+  const p=point(a),q=point(b);if(!p||!q)return '';
+  const dx=q.x-p.x,dy=q.y-p.y,length=Math.hypot(dx,dy)||1,mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+  const bend=cls==='request'?22:0,cx=mx-dy/length*bend,cy=my+dx/length*bend;
+  return `<path class="${cls}" d="M${p.x} ${p.y} Q${cx} ${cy} ${q.x} ${q.y}" data-edge="${index}"/>`;
+ };
+ const shownRestrictions=restrictions.slice(0,40);
+ const restrictionArt=shownRestrictions.map(([a,b],i)=>{
+  const active=currentRestriction&&currentRestriction===[a,b].sort((p,q)=>p-q).join(',');
+  const p=point(a),q=point(b);if(!p||!q)return '';
+  const dx=q.x-p.x,dy=q.y-p.y,length=Math.hypot(dx,dy)||1,mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+  return `<g class="gs2076-ban${active?' active':''}"><path d="M${p.x} ${p.y} Q${mx-dy/length*12} ${my+dx/length*12} ${q.x} ${q.y}"/><text x="${mx-dy/length*12}" y="${my+dx/length*12+4}">×</text></g>`;
+ }).join('');
+ const requestArt=request&&request.u!==request.v?edgeLine(request.u,request.v,`gs2076-request ${outcome}`,'current'):'';
+ const nodes=positions.map((p,id)=>`<g class="gs2076-node c${rootOf(id)%6}${request&&(id===request.u||id===request.v)?' endpoint':''}"><circle cx="${p.x}" cy="${p.y}" r="17"/><text class="person" x="${p.x}" y="${p.y+4}">${id}</text><text class="group" x="${p.x}" y="${p.y+30}">G${rootOf(id)}</text></g>`).join('');
+ const results=Array.isArray(x.ans)?x.ans.slice(-12):[];
+ const resultStrip=results.map((ok,i)=>`<span class="${ok?'accepted':'rejected'}" title="${esc(`${say('Lời mời','Request')} ${Math.max(1,(x.ans.length-results.length)+i+1)} · ${ok?say('được chấp nhận','accepted'):say('bị từ chối','rejected')}`)}">${ok?'✓':'×'}</span>`).join('');
+ const status=request?`<span class="gs2076-status ${outcome}">${request.u} ↔ ${request.v} ${outcome==='accepted'?'✓':outcome==='rejected'?'×':'…'}</span>`:'';
+ const groupCount=new Set(Array.from({length:count},(_,id)=>rootOf(id))).size;
+ return `<section class="gs-scene gs2076" data-guided-id="2076"><header class="gs2076-head"><strong>👥 ${say('Nhóm bạn','Friend groups')} · ${groupCount}</strong><span>${say('Màu = nhóm · × = cấm','Color = group · × = restricted')}</span>${status}</header><svg class="gs2076-graph" viewBox="0 0 520 350" role="img" aria-label="${esc(say('Sơ đồ nhóm bạn và các cặp bị cấm','Friend groups and restricted pairs'))}">${restrictionArt}${requestArt}${nodes}</svg>${count<n?`<small class="gs2076-note">${say('Hiển thị','Showing')} ${count}/${n}</small>`:''}${restrictions.length>shownRestrictions.length?`<small class="gs2076-note">${say('Hiển thị 40 cặp cấm','Showing 40 restricted pairs')}</small>`:''}<footer class="gs2076-results" aria-label="${esc(say('Kết quả lời mời','Request results'))}"><span>${say('Lời mời','Requests')}</span>${resultStrip||'<i>·</i>'}</footer></section>`;
 }

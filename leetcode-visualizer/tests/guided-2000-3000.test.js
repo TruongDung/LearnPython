@@ -22,3 +22,9 @@ test('scene/table/timer assets are lazy and registered for all new IDs',()=>{
  const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');for(const asset of['guided-scenes.css','renderer-guided-scenes.js','catalog-lessons.css','renderer-catalog-lessons.js']){const line=html.split('\n').find(l=>l.includes(asset));const ids=new Set(line.match(/data-problem-ids="([^"]+)"/)[1].split(' '));for(const id of Object.keys(lessons))assert.ok(ids.has(id),`${asset} ${id}`);}
  const ctx=vm.createContext({});vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-guided-scenes.js'),'utf8'),ctx);const p=lessons[2627],r=p.builder(p.defaultInput),v=r.steps.find(s=>s.catalogLessonView.locals.pendingTimers?.length)?.catalogLessonView;assert.ok(v);assert.match(ctx.renderGuidedScene(v,'vi'),/Timer timeline/);
 });
+test('2076 renders current friend groups, restrictions and decisions as a compact graph',()=>{
+ const p=lessons[2076],r=p.builder(p.defaultInput),ctx=vm.createContext({});vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-guided-scenes.js'),'utf8'),ctx);
+ const blocked=r.steps.find(s=>s.catalogLessonView.locals.isValid===false&&s.catalogLessonView.locals.ans?.includes(false))?.catalogLessonView;
+ assert.ok(blocked);assert.equal(p.__catalog.teaching.scene.compact,true);
+ for(const language of['vi','en']){const html=ctx.renderGuidedScene(blocked,language);assert.match(html,/class="gs2076-graph"/);assert.match(html,/class="gs2076-ban active"/);assert.match(html,/class="gs2076-request rejected"/);assert.match(html,/class="accepted"/);assert.match(html,/class="rejected"/);assert.doesNotMatch(html,/<script|<img|\[object Object\]/);}
+});
