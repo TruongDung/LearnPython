@@ -13,7 +13,7 @@ class Cashier:
             self.catalog[products[i]] = prices[i]
 
     def getBill(self, product: List[int], amount: List[int]) -> float:
-        self.count += 1 
+        self.count += 1
         total = 0
 
         for i in range(len(product)):
