@@ -332,6 +332,11 @@ function prepareDesignLiveRun(problem, input, params = {}, codeBlock = 1) {
   if (typeof problem.prepareLiveDesign === "function") return problem.prepareLiveDesign(input, params);
   const words = (value) => String(value).split(",").map((item) => item.trim()).filter(Boolean);
   switch (problem.id) {
+    case 1357: {
+      const [n, discount, products, prices, bills] = typeof input === "string" ? JSON.parse(input) : input;
+      return designConfig("Cashier", [n, discount, products, prices],
+        bills.map(([product, amount]) => ({ name: "getBill", args: [product, amount] })));
+    }
     case 2353: {
       const parsed = problem.parseFoodRatings2353(input);
       return designConfig("FoodRatings", [parsed.foods, parsed.cuisines, parsed.ratings], parsed.operations);

@@ -555,15 +555,28 @@ class Solution:
         return [value for bits,value in counts]
 `,'Khóa sắp xếp là số bit 1 trước, giá trị số sau. Hai số cùng số bit 1 vẫn được xếp tăng theo giá trị.','O(n log n)','O(n)',{difficulty:'easy'});
 add(1357,'Apply Discount Every n Orders','design',[3,50,[1,2],[100,200],[[[1],[1]],[[2],[1]],[[1,2],[1,1]]]],[100,200,150],`
-class Solution:
-    def cashier(self, n, discount, products, prices, bills):
-        catalog = dict(zip(products,prices))
-        answer = []
-        for order,(items,amounts) in enumerate(bills,1):
-            subtotal = sum(catalog[item]*amount for item,amount in zip(items,amounts))
-            total = subtotal*(100-discount)/100 if order%n == 0 else subtotal
-            answer.append(total)
-        return answer
+class Cashier:
+
+    def __init__(self, n: int, discount: int, products: List[int], prices: List[int]):
+        self.catalog = {}
+        self.n = n
+        self.discount = discount
+        self.count = 0
+
+        for i in range(len(products)):
+            self.catalog[products[i]] = prices[i]
+
+    def getBill(self, product: List[int], amount: List[int]) -> float:
+        self.count += 1
+        total = 0
+
+        for i in range(len(product)):
+            total += self.catalog[product[i]] * amount[i]
+
+        if self.count % self.n == 0:
+            total *= (100 - self.discount) / 100
+
+        return total
 `,'Đếm số hóa đơn toàn cục từ 1. Mỗi hóa đơn tính tổng giá×số lượng; chỉ hóa đơn có số thứ tự chia hết n mới nhận giảm giá.','O(total purchased entries)','O(products+orders)');
 add(1359,'Count All Valid Pickup and Delivery Options','math',[3],90,`
 class Solution:
