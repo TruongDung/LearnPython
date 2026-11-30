@@ -555,6 +555,8 @@ class Solution:
         return [value for bits,value in counts]
 `,'Khóa sắp xếp là số bit 1 trước, giá trị số sau. Hai số cùng số bit 1 vẫn được xếp tăng theo giá trị.','O(n log n)','O(n)',{difficulty:'easy'});
 add(1357,'Apply Discount Every n Orders','design',[3,50,[1,2],[100,200],[[[1],[1]],[[2],[1]],[[1,2],[1,1]]]],[100,200,150],`
+from typing import List
+
 class Cashier:
 
     def __init__(self, n: int, discount: int, products: List[int], prices: List[int]):
