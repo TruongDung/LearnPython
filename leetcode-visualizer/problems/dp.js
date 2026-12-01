@@ -12127,6 +12127,7 @@ function buildSteps516(input) {
       if ((item.name === "i" || item.name === "j") && hasActiveCell) continue;
       currentVars.push(item);
     }
+    const visual = opts.visual || {};
     steps.push({
       title: opts.title,
       arr: [],
@@ -12136,32 +12137,48 @@ function buildSteps516(input) {
       codeLines: opts.codeLines || [],
       vars: currentVars,
       note: opts.note,
+      lps516View: {
+        s,
+        phase: visual.phase || "work",
+        i: Number.isInteger(visual.i) ? visual.i : hasActiveCell ? opts.hlCell[0] : null,
+        j: Number.isInteger(visual.j) ? visual.j : hasActiveCell ? opts.hlCell[1] : null,
+        same: typeof visual.same === "boolean" ? visual.same : null,
+        inner: Number.isInteger(visual.inner) ? visual.inner : null,
+        left: Number.isInteger(visual.left) ? visual.left : null,
+        right: Number.isInteger(visual.right) ? visual.right : null,
+        choice: visual.choice || null,
+        value: Number.isInteger(visual.value) ? visual.value : null,
+        sequence: typeof visual.sequence === "string" ? visual.sequence : null,
+        positions: Array.isArray(visual.positions) ? visual.positions.slice() : [],
+      },
     });
   }
 
   gridSnap({
     title: { vi: "n = len(s)", en: "n = len(s)" },
     codeLines: [3],
+    visual: { phase: "setup" },
     vars: [
       { name: "s", value: `"${s}"` },
       { name: "n", value: n },
     ],
     note: {
-      vi: `Chuỗi "${s}" có độ dài n=${n}.`,
-      en: `String "${s}" has length n=${n}.`,
+      vi: `${n} ký tự`,
+      en: `${n} characters`,
     },
   });
 
   gridSnap({
     title: { vi: "Tạo bảng dp", en: "Create dp table" },
     codeLines: [4],
+    visual: { phase: "setup" },
     vars: [
       { name: "dp size", value: `${n} x ${n}` },
       { name: "initial value", value: 0 },
     ],
     note: {
-      vi: "dp[i][j] = độ dài palindromic subsequence dài nhất trong đoạn s[i..j].",
-      en: "dp[i][j] = length of the longest palindromic subsequence inside s[i..j].",
+      vi: "Mỗi ô = độ dài tốt nhất trong đoạn",
+      en: "Each cell = best length in that range",
     },
   });
 
@@ -12169,6 +12186,7 @@ function buildSteps516(input) {
     gridSnap({
       title: { vi: "Chuỗi rỗng", en: "Empty string" },
       codeLines: [11],
+      visual: { phase: "result", value: 0, sequence: "" },
       vars: [{ name: "answer", value: 0 }],
       note: { vi: "Chuỗi rỗng có đáp án 0.", en: "An empty string has answer 0." },
     });
@@ -12181,13 +12199,14 @@ function buildSteps516(input) {
       title: { vi: `Vòng ngoài i=${i}`, en: `Outer loop i=${i}` },
       codeLines: [5],
       hlCell: [i, i],
+      visual: { phase: "work", i, j: i },
       vars: [
         { name: "i", value: i },
         { name: `s[${i}]`, value: s[i] },
       ],
       note: {
-        vi: `Đi từ phải sang trái để các đoạn con ngắn hơn đã có sẵn khi tính dp[i][j].`,
-        en: `Move right-to-left so shorter intervals are already known when computing dp[i][j].`,
+        vi: "i lùi dần ←",
+        en: "Move i left ←",
       },
     });
 
@@ -12196,13 +12215,14 @@ function buildSteps516(input) {
       title: { vi: `Base: dp[${i}][${i}] = 1`, en: `Base: dp[${i}][${i}] = 1` },
       codeLines: [6],
       hlCell: [i, i],
+      visual: { phase: "base", i, j: i, value: 1 },
       vars: [
         { name: `s[${i}]`, value: s[i] },
         { name: `dp[${i}][${i}]`, value: 1 },
       ],
       note: {
-        vi: `Một ký tự luôn là palindrome độ dài 1.`,
-        en: `A single character is always a palindrome of length 1.`,
+        vi: "Một ký tự → độ dài 1",
+        en: "One character → length 1",
       },
     });
 
@@ -12211,6 +12231,7 @@ function buildSteps516(input) {
         title: { vi: `Vòng trong j=${j}`, en: `Inner loop j=${j}` },
         codeLines: [7],
         hlCell: [i, j],
+        visual: { phase: "inspect", i, j },
         pathCells: [[i + 1, j - 1], [i + 1, j], [i, j - 1]].filter(([r, c]) => r < n && c >= 0 && r <= c),
         vars: [
           { name: "i", value: i },
@@ -12218,8 +12239,8 @@ function buildSteps516(input) {
           { name: "substring", value: `"${s.slice(i, j + 1)}"` },
         ],
         note: {
-          vi: `Chuẩn bị tính dp[${i}][${j}] cho đoạn "${s.slice(i, j + 1)}".`,
-          en: `Prepare to compute dp[${i}][${j}] for substring "${s.slice(i, j + 1)}".`,
+          vi: "Khoanh đoạn đang xét",
+          en: "Focus on this range",
         },
       });
 
@@ -12232,6 +12253,9 @@ function buildSteps516(input) {
         codeLines: [8],
         hlCell: [i, j],
         pathCells: i + 1 <= j - 1 ? [[i + 1, j - 1]] : [],
+        visual: same
+          ? { phase: "match", i, j, same, inner: i + 1 <= j - 1 ? dp[i + 1][j - 1] : 0 }
+          : { phase: "mismatch", i, j, same, left: dp[i + 1][j], right: dp[i][j - 1] },
         vars: [
           { name: `s[${i}]`, value: s[i] },
           { name: `s[${j}]`, value: s[j] },
@@ -12239,8 +12263,8 @@ function buildSteps516(input) {
         ],
         note: {
           vi: same
-            ? "Hai đầu giống nhau, có thể bọc palindrome ở giữa bằng 2 ký tự này."
-            : "Hai đầu khác nhau, bỏ một trong hai đầu và lấy kết quả tốt hơn.",
+            ? "Hai đầu khớp → ghép cặp"
+            : "Hai đầu khác → thử bỏ một đầu",
           en: same
             ? "The ends match, so they can wrap the middle palindrome."
             : "The ends differ, so drop one end and keep the better result.",
@@ -12255,14 +12279,15 @@ function buildSteps516(input) {
           codeLines: [9],
           hlCell: [i, j],
           pathCells: i + 1 <= j - 1 ? [[i + 1, j - 1]] : [],
+          visual: { phase: "wrap", i, j, same: true, inner: middle, value: dp[i][j] },
           vars: [
             { name: "middle", value: middle },
             { name: `dp[${i}][${j}]`, value: `${middle} + 2 = ${dp[i][j]}` },
           ],
           note: {
             vi: i + 1 <= j - 1
-              ? `s[${i}] == s[${j}], nên dp[${i}][${j}] = dp[${i + 1}][${j - 1}] + 2 = ${middle} + 2 = ${dp[i][j]}.`
-              : `s[${i}] == s[${j}] và đoạn giữa rỗng, nên dp[${i}][${j}] = 0 + 2 = ${dp[i][j]}.`,
+              ? `Đoạn giữa ${middle} + cặp ngoài 2 → ${dp[i][j]}`
+              : `Đoạn giữa rỗng: 0 + 2 → ${dp[i][j]}`,
             en: i + 1 <= j - 1
               ? `s[${i}] == s[${j}], so dp[${i}][${j}] = dp[${i + 1}][${j - 1}] + 2 = ${middle} + 2 = ${dp[i][j]}.`
               : `s[${i}] == s[${j}] and the middle is empty, so dp[${i}][${j}] = 0 + 2 = ${dp[i][j]}.`,
@@ -12274,30 +12299,42 @@ function buildSteps516(input) {
           codeLines: [10],
           hlCell: [i, j],
           pathCells: [[i + 1, j], [i, j - 1]],
+          visual: { phase: "mismatch", i, j, same: false, left: dp[i + 1][j], right: dp[i][j - 1] },
           vars: [
             { name: `dp[${i + 1}][${j}]`, value: dp[i + 1][j] },
             { name: `dp[${i}][${j - 1}]`, value: dp[i][j - 1] },
           ],
           note: {
-            vi: `Không thể dùng cả hai đầu cùng lúc, so sánh bỏ trái với bỏ phải.`,
-            en: `Cannot use both ends together, compare dropping left vs dropping right.`,
+            vi: "Bỏ trái ↘  hoặc  bỏ phải ↙",
+            en: "Drop left ↘  or  drop right ↙",
           },
         });
 
         dp[i][j] = Math.max(dp[i + 1][j], dp[i][j - 1]);
+        const choice = dp[i + 1][j] >= dp[i][j - 1] ? "drop-left" : "drop-right";
         gridSnap({
           title: { vi: `dp[${i}][${j}] = ${dp[i][j]}`, en: `dp[${i}][${j}] = ${dp[i][j]}` },
           codeLines: [11],
           hlCell: [i, j],
           pathCells: [[i + 1, j], [i, j - 1]],
+          visual: {
+            phase: "chosen",
+            i,
+            j,
+            same: false,
+            left: dp[i + 1][j],
+            right: dp[i][j - 1],
+            choice,
+            value: dp[i][j],
+          },
           vars: [
             { name: `dp[${i + 1}][${j}]`, value: dp[i + 1][j] },
             { name: `dp[${i}][${j - 1}]`, value: dp[i][j - 1] },
             { name: `dp[${i}][${j}]`, value: dp[i][j] },
           ],
           note: {
-            vi: `dp[${i}][${j}] = max(${dp[i + 1][j]}, ${dp[i][j - 1]}) = ${dp[i][j]}.`,
-            en: `dp[${i}][${j}] = max(${dp[i + 1][j]}, ${dp[i][j - 1]}) = ${dp[i][j]}.`,
+            vi: `Chọn nhánh lớn hơn → ${dp[i][j]}`,
+            en: `Keep the larger branch → ${dp[i][j]}`,
           },
         });
       }
@@ -12305,17 +12342,42 @@ function buildSteps516(input) {
   }
 
   const answer = dp[0][n - 1];
+  const leftHalf = [];
+  const rightHalf = [];
+  const leftIndices = [];
+  const rightIndices = [];
+  let left = 0;
+  let right = n - 1;
+  while (left <= right) {
+    if (s[left] === s[right]) {
+      leftHalf.push(s[left]);
+      leftIndices.push(left);
+      if (left !== right) {
+        rightHalf.push(s[right]);
+        rightIndices.push(right);
+      }
+      left++;
+      right--;
+    } else if (dp[left + 1][right] >= dp[left][right - 1]) {
+      left++;
+    } else {
+      right--;
+    }
+  }
+  const sequence = leftHalf.join("") + rightHalf.reverse().join("");
+  const positions = leftIndices.concat(rightIndices).sort((a, b) => a - b);
   gridSnap({
     title: { vi: `Kết quả: ${answer}`, en: `Result: ${answer}` },
     codeLines: [12],
     hlCell: [0, n - 1],
+    visual: { phase: "result", i: 0, j: n - 1, value: answer, sequence, positions },
     vars: [
       { name: "answer", value: answer },
       { name: `dp[0][${n - 1}]`, value: answer },
     ],
     note: {
-      vi: `Longest palindromic subsequence của "${s}" có độ dài ${answer}.`,
-      en: `The longest palindromic subsequence of "${s}" has length ${answer}.`,
+      vi: `Ghép các cặp đầu → ${sequence} (${answer})`,
+      en: `Join matching ends → ${sequence} (${answer})`,
     },
   });
   steps[steps.length - 1].final = true;
