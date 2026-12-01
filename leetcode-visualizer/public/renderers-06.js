@@ -754,8 +754,92 @@ function renderIslands305View(step) {
 }
 
 // ---- Inclusion–Exclusion / multiples / binary-search renderer ----
+function renderUglyNumber1201View(step) {
+  const view = step.multiplesIeView || {};
+  const el = $("treeView");
+  const vi = lang === "vi";
+  const phases = vi
+    ? ["Ba tập", "Khoảng", "Đếm", "Thu hẹp", "Xong"]
+    : ["3 sets", "Range", "Count", "Narrow", "Done"];
+  const phaseOrder = { intro: 0, init: 1, count: 2, move: 3, answer: 4, done: 4 };
+  const activePhase = phaseOrder[view.phase] ?? 0;
+  const phaseMarkup = phases.map((label, index) => {
+    const state = index < activePhase ? "done" : index === activePhase ? "active" : "";
+    return `<span class="${state}"><b>${index < activePhase ? "✓" : index + 1}</b>${escapeHtml(label)}</span>`;
+  }).join("");
+
+  const divisors = Array.isArray(view.divisors) ? view.divisors : [];
+  const setNames = ["A", "B", "C"];
+  const setMarkup = divisors.map((divisor, index) =>
+    `<span class="u1201-set set-${index}"><b>${setNames[index]}</b><strong>${escapeHtml(divisor)}</strong></span>`
+  ).join("");
+
+  const current = view.current;
+  const termNames = ["A", "B", "C", "A∩B", "A∩C", "B∩C", "A∩B∩C"];
+  const terms = (current?.terms || []).map((term, index) =>
+    `<span class="u1201-term ${term.sign === "−" ? "minus" : "plus"}"><b>${term.sign === "−" ? "−" : "+"}</b><small>${termNames[index]}</small><em>÷ ${escapeHtml(term.divisor)}</em><strong>${escapeHtml(term.value)}</strong></span>`
+  ).join("");
+  const count = current ? Number(current.count) || 0 : null;
+  const target = Number(view.target) || 1;
+  const countWidth = count === null ? 0 : Math.min(100, Math.max(0, count / target * 100));
+  const countState = current ? (current.ok ? "enough" : "short") : "";
+
+  const hasRange = Number.isInteger(view.lo) && Number.isInteger(view.hi);
+  const mid = Number.isInteger(view.mid) ? view.mid : null;
+  const rangeWidth = hasRange && view.hi > view.lo && mid !== null
+    ? Math.max(0, Math.min(100, (mid - view.lo) / (view.hi - view.lo) * 100))
+    : 50;
+  const range = hasRange
+    ? `<section class="u1201-range" aria-label="${vi ? "Khoảng tìm kiếm nhị phân" : "Binary search range"}">
+        <div><small>lo</small><b>${view.lo}</b><small>mid</small><b>${mid === null ? "—" : mid}</b><small>hi</small><b>${view.hi}</b></div>
+        <span class="u1201-track"><i style="left:${rangeWidth}%"></i></span>
+      </section>`
+    : "";
+
+  const x = mid;
+  const visibleEnd = x === null ? 0 : Math.min(x, 24);
+  const numberLine = Array.from({ length: visibleEnd }, (_, index) => {
+    const value = index + 1;
+    const matches = divisors.reduce((mask, divisor, setIndex) =>
+      value % divisor === 0 ? mask | (1 << setIndex) : mask, 0);
+    const members = setNames.filter((_, setIndex) => matches & (1 << setIndex)).join("");
+    return `<span class="u1201-number ${matches ? `match m${matches}` : ""}"><b>${value}</b>${members ? `<i>${members}</i>` : ""}</span>`;
+  }).join("");
+  const lineEnd = x !== null && x > 24 ? `<span class="u1201-ellipsis">···</span><span class="u1201-number endpoint"><b>${x}</b></span>` : "";
+  const answerReady = view.answer !== null && view.answer !== undefined;
+  const answer = answerReady ? `<section class="u1201-answer"><small>${vi ? "ĐÁP ÁN" : "ANSWER"}</small><strong>${escapeHtml(view.answer)}</strong></section>` : "";
+  const summary = vi ? "Ba tập bội số, vùng giao và tìm kiếm nhị phân." : "Three multiple sets, their intersections, and binary search.";
+
+  el.innerHTML = `<section class="u1201-viz" role="img" aria-label="${escapeHtml(summary)}">
+    <div class="u1201-phases">${phaseMarkup}</div>
+    <section class="u1201-top">
+      <div class="u1201-venn" aria-hidden="true">
+        <i class="circle-a"></i><i class="circle-b"></i><i class="circle-c"></i>
+        <b class="label-a">A</b><b class="label-b">B</b><b class="label-c">C</b>
+        <strong class="label-abc">∩</strong>
+      </div>
+      <div class="u1201-sets">${setMarkup}</div>
+      ${range}
+    </section>
+    <section class="u1201-numberline">
+      <header><strong>${x === null ? (vi ? "BỘI SỐ ĐẾN mid" : "MULTIPLES THROUGH mid") : `1 → ${x}`}</strong><span>${vi ? "A/B/C = tập bội" : "A/B/C = multiple set"}</span></header>
+      <div>${numberLine || `<span class="u1201-empty">${vi ? "Chọn mid để xem các bội số" : "Choose a mid to see its multiples"}</span>`}${lineEnd}</div>
+    </section>
+    <section class="u1201-count ${countState}">
+      <header><strong>${current ? `count(${mid})` : "A + B + C − AB − AC − BC + ABC"}</strong><b>${count === null ? `n = ${target}` : `${count} / ${target}`}</b></header>
+      <div class="u1201-meter"><i style="width:${countWidth}%"></i></div>
+      <div class="u1201-terms">${terms || `<span class="u1201-hint">${vi ? "Ba tập cộng • phần giao trừ • giao ba cộng lại" : "Add 3 sets • subtract pair overlaps • add triple overlap"}</span>`}</div>
+    </section>
+    ${answer}
+  </section>`;
+}
+
 function renderMultiplesIeView(step) {
   const view = step.multiplesIeView || {};
+  if (view.kind === "ugly-three") {
+    renderUglyNumber1201View(step);
+    return;
+  }
   const el = $("treeView");
   const vi = lang === "vi";
   const isSum = view.mode === "sum";
