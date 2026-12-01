@@ -759,7 +759,7 @@ function renderMultiplesIeView(step) {
   const el = $("treeView");
   const vi = lang === "vi";
   if (view.kind === "ugly-three") {
-    renderUglyNumber1201View(step, view, el, vi);
+    renderUglyNumber1201View(view, el, vi);
     return;
   }
   const isSum = view.mode === "sum";
@@ -809,7 +809,7 @@ function renderMultiplesIeView(step) {
   </section>`;
 }
 
-function renderUglyNumber1201View(step, view, el, vi) {
+function renderUglyNumber1201View(view, el, vi) {
   const divisors = Array.isArray(view.divisors) ? view.divisors : [];
   const current = view.current;
   const x = Number.isInteger(view.mid) ? view.mid : Math.min(Number(view.hi) || 24, 24);
@@ -823,38 +823,50 @@ function renderUglyNumber1201View(step, view, el, vi) {
     const description = matches.length
       ? `${value}: ${matches.map((index) => String.fromCharCode(65 + index)).join(", ")}`
       : String(value);
-    return `<span class="mie1201-number${matches.length ? ` ugly overlap-${matches.length}` : ""}" aria-label="${escapeHtml(description)}"><b>${value}</b><span>${dots}</span></span>`;
+    const active = value === view.mid;
+    return `<span class="mie1201-number${matches.length ? ` ugly overlap-${matches.length}` : ""}${active ? " active" : ""}" aria-label="${escapeHtml(description)}"><b>${value}</b><span>${dots}</span></span>`;
   }).join("");
   const labels = ["A", "B", "C", "A∩B", "A∩C", "B∩C", "A∩B∩C"];
   const terms = (current?.terms || []).map((term, index) => {
     const width = Math.max(4, Math.round((term.value / Math.max(1, ...current.terms.map((item) => item.value))) * 100));
-    return `<span class="mie1201-term ${term.sign === "−" ? "minus" : "plus"}"><b>${labels[index] || escapeHtml(term.label)}</b><i style="--mie1201-bar:${width}%"></i><strong>${term.sign}${escapeHtml(term.value)}</strong></span>`;
+    return `<span class="mie1201-term ${term.sign === "−" ? "minus" : "plus"}"><b>${term.sign}${labels[index] || escapeHtml(term.label)}</b><i style="--mie1201-bar:${width}%"></i><strong>${escapeHtml(term.value)}</strong></span>`;
   }).join("");
   const lo = Number(view.lo) || 1;
   const hi = Number(view.hi) || lo;
-  const marker = Number.isInteger(view.mid) ? Math.max(0, Math.min(100, ((view.mid - lo) / Math.max(1, hi - lo)) * 100)) : 50;
-  const history = (view.history || []).slice(-6).map((entry) => `<i class="${entry.passed ? "pass" : "fail"}" title="${escapeHtml(`${entry.mid}: ${entry.label}`)}"></i>`).join("");
+  const marker = Number.isInteger(view.mid) && hi > lo ? Math.max(0, Math.min(100, ((view.mid - lo) / (hi - lo)) * 100)) : 50;
+  const countWidth = current ? Math.max(0, Math.min(100, (current.count / Math.max(1, view.target)) * 100)) : 0;
   const answerReady = view.answer !== null && view.answer !== undefined;
   const passed = Boolean(current?.ok);
   const phases = vi
-    ? ["Tập bội", "Khoảng", "Đếm", "Thu hẹp", "Đáp án"]
-    : ["Multiples", "Range", "Count", "Narrow", "Answer"];
+    ? ["3 tập", "Khoảng", "Đếm", "Thu hẹp", "Xong"]
+    : ["3 sets", "Range", "Count", "Narrow", "Done"];
   const phaseOrder = { intro: 0, init: 1, count: 2, move: 3, answer: 4, done: 4 };
   const activePhase = phaseOrder[view.phase] ?? 0;
-  const phaseMarkup = phases.map((label, index) => `<span class="${index < activePhase ? "done" : index === activePhase ? "active" : ""}">${index < activePhase ? "✓" : index + 1}<b>${label}</b></span>`).join("");
+  const phaseMarkup = phases.map((label, index) => `<span class="${index < activePhase ? "done" : index === activePhase ? "active" : ""}"><i>${index < activePhase ? "✓" : index + 1}</i><b>${label}</b></span>`).join("");
   const memberships = divisors.map((divisor, index) => `<span><i class="c${index}"></i>${String.fromCharCode(65 + index)}=${divisor}</span>`).join("");
+  const range = `<section class="mie1201-range" aria-label="${escapeHtml(`${lo} to ${hi}`)}">
+      <header><span>lo <b>${lo}</b></span><strong>${Number.isInteger(view.mid) ? `mid ${view.mid}` : (vi ? "Tìm biên trái" : "Find left edge")}</strong><span>hi <b>${hi}</b></span></header>
+      <div class="mie1201-track"><i style="--mie1201-marker:${marker}%"></i></div>
+    </section>`;
   const summary = vi ? "Bài 1201: các bội số và khoảng tìm kiếm nhị phân." : "Problem 1201: multiples and binary-search range.";
 
   el.innerHTML = `<section class="mie-viz mie1201-viz" role="img" aria-label="${escapeHtml(summary)}">
     <div class="mie-phases">${phaseMarkup}</div>
-    <section class="mie1201-numberline"><header><strong>1 … ${escapeHtml(x)}</strong><span>${memberships}</span></header><div>${numberTiles}</div></section>
-    <section class="mie1201-range" aria-label="${escapeHtml(`${lo} to ${hi}`)}">
-      <header><span>lo <b>${lo}</b></span><strong>${Number.isInteger(view.mid) ? `mid ${view.mid}` : (vi ? "Tìm biên trái" : "Find left edge")}</strong><span>hi <b>${hi}</b></span></header>
-      <div class="mie1201-track"><i style="--mie1201-marker:${marker}%"></i></div>
-      <footer><span>${vi ? "count" : "count"} <b>${current ? escapeHtml(current.count) : "—"}</b> / ${escapeHtml(view.targetLabel || "")}</span><b class="${current ? passed ? "pass" : "fail" : ""}">${current ? passed ? "✓" : "×" : ""}</b></footer>
+    <section class="mie1201-top">
+      <div class="mie1201-venn" aria-hidden="true">
+        <i class="circle-a"></i><i class="circle-b"></i><i class="circle-c"></i>
+        <b class="label-a">A</b><b class="label-b">B</b><b class="label-c">C</b>
+        <strong class="label-abc">∩</strong>
+      </div>
+      <div class="mie1201-memberships">${memberships}</div>
+      ${range}
     </section>
-    ${terms ? `<section class="mie1201-counts"><header><strong>+ cộng &nbsp; − trừ</strong><span>LCM ${vi ? "của giao tập" : "of intersections"}</span></header><div>${terms}</div></section>` : ""}
-    ${history ? `<div class="mie1201-history" aria-label="${vi ? "Các lần thử" : "Search attempts"}">${history}</div>` : ""}
+    <section class="mie1201-numberline"><header><strong>1 → ${escapeHtml(x)}</strong><span>${vi ? "A/B/C = tập bội" : "A/B/C = multiple set"}</span></header><div>${numberTiles}</div></section>
+    <section class="mie1201-counts ${current ? passed ? "pass" : "fail" : ""}">
+      <header><strong>${current ? `count(${view.mid})` : "count(x)"}</strong><span>${current ? escapeHtml(current.count) : "—"} / ${escapeHtml(view.target)}</span></header>
+      <div class="mie1201-count-meter"><i style="width:${countWidth}%"></i></div>
+      ${terms ? `<div>${terms}</div>` : ""}
+    </section>
     <section class="mie-answer ${answerReady ? "ready" : "pending"}"><small>${vi ? "ĐÁP ÁN" : "ANSWER"}</small><strong>${answerReady ? escapeHtml(view.answer) : "…"}</strong></section>
   </section>`;
 }

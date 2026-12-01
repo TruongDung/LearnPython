@@ -25,6 +25,7 @@ test("LeetCode 1201 renders its count and binary-search steps as a number-line v
       context.renderMultiplesIeView(step);
       assert.match(host.innerHTML, /mie1201-numberline/);
       assert.match(host.innerHTML, /mie1201-range/);
+      assert.match(host.innerHTML, /mie1201-venn/);
       assert.match(host.innerHTML, /mie1201-viz/);
       assert.doesNotMatch(host.innerHTML, /NaN|undefined|Infinity/);
     }
@@ -40,4 +41,9 @@ test("LeetCode 1201 renders its count and binary-search steps as a number-line v
   assert.match(host.innerHTML, /overlap-2/);
   assert.match(host.innerHTML, /A∩B/);
   assert.match(host.innerHTML, /mie1201-track/);
+  assert.match(host.innerHTML, /mie1201-venn/);
+  assert.match(host.innerHTML, /1 → 6/);
+  assert.match(host.innerHTML, /count\(6\)/);
+  assert.match(host.innerHTML, /<span>5 \/ 5<\/span>/);
+  assert.match(host.innerHTML, /mie1201-count-meter/);
 });
