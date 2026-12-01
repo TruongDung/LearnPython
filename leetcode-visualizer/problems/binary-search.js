@@ -6663,7 +6663,7 @@ function ieCoinTerms(x, coins) {
   return { count, terms, formula: "Σ single − Σ pairs + Σ triples − …" };
 }
 
-function buildIeBinarySearch({ input, target, targetLabel, divisors, kind, formula, intro, codeLines, high, countAt, answerTransform = (value) => value }) {
+function buildIeBinarySearch({ input, target, targetLabel, divisors, kind, formula, intro, introTitle, codeLines, high, countAt, answerTransform = (value) => value }) {
   const steps = [];
   const history = [];
   let lo = 1;
@@ -6682,7 +6682,7 @@ function buildIeBinarySearch({ input, target, targetLabel, divisors, kind, formu
   }
 
   snapshot({
-    title: { vi: "Ý tưởng: đếm bao hàm–loại trừ rồi binary search", en: "Idea: count with inclusion–exclusion, then binary search" },
+    title: introTitle || { vi: "Ý tưởng: đếm bao hàm–loại trừ rồi binary search", en: "Idea: count with inclusion–exclusion, then binary search" },
     note: intro,
     phase: "intro", event: "intro",
   });
@@ -6783,9 +6783,10 @@ function buildSteps1201(input, params = {}) {
   return buildIeBinarySearch({
     input, target: n, targetLabel: `n = ${n}`, divisors: [a, b, c], kind: "ugly-three", high,
     formula: "A + B + C − AB − AC − BC + ABC",
-    intro: { vi: "Ugly number là bội của a HOẶC b HOẶC c. Với ba tập, inclusion–exclusion dùng dấu + cho singleton/triple và dấu − cho các cặp để mỗi số chỉ được đếm một lần.", en: "An ugly number is divisible by a OR b OR c. With three sets, inclusion–exclusion adds singletons/triples and subtracts pairs so each number is counted once." },
+    introTitle: { vi: "Tô bội số → tìm số thứ n", en: "Color multiples → find the nth" },
+    intro: { vi: "Mỗi số thuộc ít nhất một tập bội; cộng và trừ phần giao để đếm đúng một lần.", en: "Each number belongs to one or more multiple sets; add and subtract overlaps to count it once." },
     codeLines: { intro: [1, 2], init: [3, 8], count: [4, 5, 9, 10], move: [9, 10, 11, 12], answer: [13] },
-    countAt: (x) => { const data = ieThreeTerms(x, a, b, c); return { ...data, ok: data.count >= n, label: `${data.count} ${data.count >= n ? "≥" : "<"} ${n}`, note: { vi: `Bảy hạng inclusion–exclusion cho count(${x}) = ${data.count}.`, en: `The seven inclusion–exclusion terms give count(${x}) = ${data.count}.` } }; },
+    countAt: (x) => { const data = ieThreeTerms(x, a, b, c); return { ...data, ok: data.count >= n, label: `${data.count} ${data.count >= n ? "≥" : "<"} ${n}`, note: { vi: `count(${x}) = ${data.count}.`, en: `count(${x}) = ${data.count}.` } }; },
   });
 }
 
