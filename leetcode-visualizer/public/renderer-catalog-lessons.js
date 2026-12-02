@@ -6,6 +6,62 @@ function catalogLessonJump(kind) {
   if(next>=0){stepIndex=next;renderStep();}
 }
 
+function renderSmallestStringSwaps1202(v, vi, esc) {
+  const t = (a,b) => vi ? a : b;
+  const x = v.locals;
+  const [word, pairs] = v.args;
+  const parent = Array.isArray(x.parent) ? x.parent : word.map((_,i)=>i);
+  const rootOf = index => {
+    let root=index, guard=0;
+    while(Number.isInteger(parent[root])&&parent[root]!==root&&guard++<parent.length)root=parent[root];
+    return root;
+  };
+  const groups = new Map();
+  word.split("").forEach((letter,index)=>{
+    const root=rootOf(index);
+    if(!groups.has(root))groups.set(root,[]);
+    groups.get(root).push(index);
+  });
+  const orderedGroups=[...groups.values()].sort((a,b)=>a[0]-b[0]);
+  const groupOf=new Map();
+  orderedGroups.forEach((indices,color)=>indices.forEach(index=>groupOf.set(index,color)));
+  const pairActive=[9,10].includes(v.line)?pairs.findIndex(([a,b])=>a===x.a&&b===x.b):-1;
+  const phase=v.final?t("Hoàn tất","Complete"):Array.isArray(x.answer)?t("Ghép lại","Place letters"):Array.isArray(x.letters)?t("Sắp chữ","Sort letters"):x.groups&&v.line>=12?t("Lấy nhóm","Collect groups"):v.line>=9?t("Nối vị trí","Join positions"):t("Khởi tạo","Start");
+  const tiles=(text,highlight=-1,original=false)=>[...text].map((letter,index)=>`<span class="ssw1202-tile c${groupOf.get(index)??0}${index===highlight?" active":""}${original?" original":""}" style="--ssw1202-hue:${((groupOf.get(index)??0)*137.5)%360}"><small>${index}</small><b>${esc(letter===" "?"␠":letter)}</b></span>`).join("");
+  const inputRow=`<div class="ssw1202-strip">${tiles(word,-1,true)}</div>`;
+  const outputValue=Array.isArray(x.answer)?x.answer.join(""):typeof v.result==="string"?v.result:null;
+  const outputRow=outputValue===null?"":`<div class="ssw1202-output"><span>${t("ĐANG GHÉP","BUILDING")}</span><div class="ssw1202-strip">${tiles(outputValue,v.line===17&&v.frames.at(-1)?.name==="smallestStringWithSwaps"?x.i:-1)}</div></div>`;
+  const pairCards=pairs.map(([a,b],index)=>{
+    const merged=rootOf(a)===rootOf(b);
+    const active=index===pairActive;
+    return `<span class="ssw1202-pair${merged?" merged":""}${active?" active":""}"><b>${a}</b><i>↔</i><b>${b}</b></span>`;
+  }).join("")||`<span class="ssw1202-no-pairs">${t("Không có cạnh nối","No swap edges")}</span>`;
+  const componentCards=orderedGroups.filter(indices=>indices.length>1).map((indices,index)=>{
+    const hue=((groupOf.get(indices[0])??index)*137.5)%360;
+    const sorted=[...indices].map(i=>word[i]).sort();
+    const source=indices.map(i=>`<span class="ssw1202-chip"><small>${i}</small><b>${esc(word[i]===" "?"␠":word[i])}</b></span>`).join("");
+    const target=[...indices].sort((a,b)=>a-b).map((position,letterIndex)=>`<span class="ssw1202-chip"><small>${position}</small><b>${esc(sorted[letterIndex]===" "?"␠":sorted[letterIndex])}</b></span>`).join("");
+    return `<article class="ssw1202-component" style="--ssw1202-hue:${hue}"><div>${source}</div><i>↓</i><div>${target}</div></article>`;
+  }).join("")||`<span class="ssw1202-no-pairs">${t("Mỗi vị trí đang đứng riêng","Every position is still separate")}</span>`;
+  const stageIndex=v.final?4:v.line===17?3:v.line>=15?2:v.line>=12?1:v.line>=9?0:-1;
+  const stage=(label,index)=>`<span class="${index<stageIndex?"done":index===stageIndex?"active":""}"><b>${index<stageIndex?"✓":index+1}</b>${label}</span>`;
+  const result=v.final?`<section class="cl-result"><header>✓ ${t("KẾT QUẢ","RESULT")}</header><div class="ssw1202-result">${tiles(String(v.result))}</div></section>`:"";
+  return `<section class="cl-viz ssw1202-viz" data-lesson-id="1202">
+    <div class="ssw1202-stages">${stage(t("Nối","Connect"),0)}${stage(t("Nhóm","Group"),1)}${stage(t("Sắp","Sort"),2)}${stage(t("Đặt lại","Place"),3)}</div>
+    <section class="ssw1202-scene">
+      <header><span>${t("CHUỖI","STRING")}</span><b>${esc(phase)}</b></header>
+      ${inputRow}
+      <div class="ssw1202-links"><span>${t("ĐƯỢC ĐỔI CHỖ","SWAP LINKS")}</span><div>${pairCards}</div></div>
+      <div class="ssw1202-groups"><span>${t("CÙNG MÀU = CÙNG NHÓM · CHỮ NHỎ NHẤT VÀO CHỈ SỐ NHỎ NHẤT","SAME COLOR = SAME GROUP · SMALLEST LETTER TO SMALLEST INDEX")}</span><div>${componentCards}</div></div>
+      ${outputRow}
+    </section>
+    <section class="cl-teaching ssw1202-idea"><b>${t("Ý TƯỞNG","IDEA")}</b><p>${esc(vi?v.teaching.vi:v.teaching.en)}</p></section>
+    ${result}
+    <details class="ssw1202-code"><summary>${t("Xem dòng code","Show executed line")}</summary><div class="cl-source"><b>L${v.line}</b><code>${esc(v.source.trim())}</code>${v.branch===null?"":`<span class="cl-branch ${v.branch?"is-true":"is-false"}">${v.branch?"True ✓":"False ✕"}</span>`}</div></details>
+    <nav class="cl-actions">${[['change',t("Cập nhật →","Next update →")],['decision',t("Điều kiện →","Next decision →")],['answer',t("Kết quả ✓","Result ✓")]].map(([kind,label])=>`<button type="button" data-catalog-jump="${kind}"${v.final?' disabled':''}>${label}</button>`).join("")}</nav>
+  </section>`;
+}
+
 // A data-driven picture vocabulary: real arrays become cells, real grids become
 // boards, and allocated nodes become graphs. No evaluated input or HTML is used.
 function renderCatalogLesson(step) {
@@ -221,6 +277,12 @@ function renderCatalogLesson(step) {
   const guided=v.teaching?.mode==='guided'&&typeof renderGuidedScene==='function';
   const illustrated=guided&&v.teaching?.scene?.compact;
   const scene=guided?renderGuidedScene(v,vi?'vi':'en'):'';
+  const host=typeof $==="function"?$("treeView"):document.getElementById("treeView");
+  if(v.id===1202){
+    host.innerHTML=renderSmallestStringSwaps1202(v,vi,esc);
+    host.querySelectorAll?.('[data-catalog-jump]').forEach(button=>button.addEventListener('click',()=>catalogLessonJump(button.dataset.catalogJump)));
+    return;
+  }
   const html=`<section class="cl-viz" data-lesson-id="${v.id}">
     ${illustrated?'':`<header class="cl-top"><b>#${v.id}</b><h3>${t("Theo dõi thuật toán qua từng bước", "Follow the algorithm one statement at a time")}</h3><span>${v.line}/${typeof problemData!=="undefined"?problemData.code.length:""}</span></header>`}
     ${scene}${guided?`<details class="cl-guided-details"><summary>${t('Xem ý tưởng và dòng code vừa chạy','Show the idea and executed statement')}</summary>`:''}${teaching}<div class="cl-source"><b>L${v.line}</b><code>${esc(v.source.trim())}</code>${branch}</div>${guided?'</details>':''}
@@ -229,7 +291,6 @@ function renderCatalogLesson(step) {
     ${v.final?`<section class="cl-result"><header>✓ ${t("KẾT QUẢ", "RESULT")}</header>${picture(v.result,"result")}</section>`:""}
     ${actions}<section class="cl-inputs">${inputs}</section>
   </section>`;
-  const host=typeof $==="function"?$("treeView"):document.getElementById("treeView");
   host.innerHTML=html;
   host.querySelectorAll?.('[data-catalog-jump]').forEach(button=>button.addEventListener('click',()=>catalogLessonJump(button.dataset.catalogJump)));
   host.querySelectorAll?.('[data-iv-step]').forEach(button=>button.addEventListener('click',()=>illustratedLessonStep(Number(button.dataset.ivStep))));

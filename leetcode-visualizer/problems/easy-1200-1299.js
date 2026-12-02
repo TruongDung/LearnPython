@@ -27,7 +27,7 @@ class Solution:
             for i,ch in zip(indices,letters):
                 answer[i] = ch
         return ''.join(answer)
-`,'Các vị trí nối qua phép đổi thuộc cùng nhóm DSU và có thể hoán vị tự do. Đặt chữ nhỏ nhất vào chỉ số nhỏ nhất trong từng nhóm.','O(n log n+edges·α(n))','O(n)',{focus:['s','groups','indices','letters','answer']});
+`,'Vị trí nối chung nhóm; sắp chữ trong nhóm rồi đặt lại.','O(n log n+edges·α(n))','O(n)',{focus:['s','groups','indices','letters','answer'],guide:'Connected positions share a group; sort its letters and place them back.'});
 add(1204,'Last Person to Fit in the Bus','sql',[[{person_name:'Alice',weight:250,turn:1},{person_name:'Alex',weight:350,turn:2},{person_name:'John Cena',weight:400,turn:3},{person_name:'Marie',weight:200,turn:4}]],'John Cena',`
 class Solution:
     def lastPerson(self, queue):
