@@ -8717,3 +8717,5 @@ Object.assign(module.exports, {
     builder: buildSteps528,
   },
 });
+
+require('./ugly-number-iii-1201').attach(module.exports[1201]);

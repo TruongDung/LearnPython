@@ -4,6 +4,8 @@ const path = require('node:path');
 const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 
 const JAVASCRIPT_ASSETS = Object.freeze([
+  'renderer-ugly-number-iii-1201.js',
+  'renderer-smallest-string-swaps-1202.js',
   'renderer-palindromic-4053.js',
   'renderer-gardens-2234.js',
   'renderer-physical-dp.js',
@@ -270,6 +272,8 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 ]);
 
 const STYLESHEET_ASSETS = Object.freeze([
+  'ugly-number-iii-1201.css',
+  'smallest-string-swaps-1202.css',
   'palindromic-4053.css',
   'gardens-2234.css',
   'physical-dp.css',
