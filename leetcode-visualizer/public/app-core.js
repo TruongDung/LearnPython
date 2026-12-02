@@ -440,6 +440,20 @@ function renderCatalog() {
       return;
     }
 
+    if (group.key === "interview") {
+      const resources = document.createElement("section");
+      resources.className = "interview-resources";
+      resources.setAttribute("aria-label", lang === "vi" ? "Tài liệu phỏng vấn" : "Interview resources");
+      resources.innerHTML = `<div class="interview-resource-icon" aria-hidden="true">PDF</div>
+        <div class="interview-resource-info"><small>${lang === "vi" ? "Tài liệu phỏng vấn" : "Interview resources"}</small>
+          <h3>Leetcode 90 Problems</h3><p>${lang === "vi" ? "Mở tài liệu để đọc hoặc tải về máy." : "Open the document to read it or download a copy."}</p></div>
+        <div class="interview-resource-actions">
+          <a href="documents/leetcode-90-problems.pdf" target="_blank" rel="noopener noreferrer">${lang === "vi" ? "Mở PDF ↗" : "Open PDF ↗"}</a>
+          <a href="documents/leetcode-90-problems.pdf" download="Leetcode 90 Problems Pdf.pdf">${lang === "vi" ? "Tải về" : "Download"}</a>
+        </div>`;
+      itemsEl.appendChild(resources);
+    }
+
     // Show recommended learning order banner if available
     if (group.recommendedOrderLabel) {
       const banner = document.createElement("div");
