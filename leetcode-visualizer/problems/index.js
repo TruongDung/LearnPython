@@ -121,6 +121,12 @@ categories.graph[2493] = sequencePictures[2493];
 categories.graph[2497] = sequencePictures[2497];
 Object.assign(categories.graph, require('./graph-picture-batch'));
 Object.assign(categories['union-find'], require('./connected-components-323'));
+const unionPictureRefresh = require('./union-picture-refresh');
+for (const [id, problem] of Object.entries(unionPictureRefresh)) {
+  let replaced = false;
+  for (const category of Object.values(categories)) if (Object.hasOwn(category, id)) { category[id] = problem; replaced = true; }
+  if (!replaced) categories['union-find'][id] = problem;
+}
 const routesBitsPictures = require('./routes-bits-pictures');
 for (const id of [3015, 3017, 3112, 3123, 3235, 3243, 3244]) categories.graph[id] = routesBitsPictures[id];
 categories.dp[3018] = routesBitsPictures[3018];

@@ -76,6 +76,7 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.unionPictureView), surface: "treeView", render: (step) => { renderUnionPictureRefresh(step); } },
     { predicate: (step) => Boolean(step.components323View), surface: "treeView", render: (step) => { renderConnectedComponents323(step); } },
     { predicate: (step) => Boolean(step.routesBitsView), surface: "treeView", render: (step) => { renderRoutesBitsPicture(step); } },
     { predicate: (step) => Boolean(step.graphBatchView), surface: "treeView", render: (step) => { renderGraphBatchPicture(step); } },

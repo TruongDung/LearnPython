@@ -33,7 +33,7 @@ function renderSimilarStringGroups839View(step) {
     }).join("");
     return `<article class="ssg839-word${activeWord ? " active" : ""}">
       <small>strs[${index}]</small><strong>${letters}</strong>
-      <em>${t("root", "root")} ${rootByNode.get(index)}</em>
+      <em>${t("root", "root")} ${rootByNode.get(index) ?? '·'}</em>
     </article>`;
   }).join("");
   const components = view.components.map((component, index) => `<article class="ssg839-component c${index % 5}">
@@ -66,6 +66,6 @@ function renderSimilarStringGroups839View(step) {
     </section>
     <section class="ssg839-groups"><header><strong>${t("THÀNH PHẦN LIÊN THÔNG", "CONNECTED COMPONENTS")}</strong><span>${view.components.length} ${t("nhóm", "groups")}</span></header><div>${components}</div></section>
     <details class="ssg839-pairs"><summary>${t("Lịch sử kiểm tra cặp", "Pair-check history")} · ${view.comparisons.length}/${totalPairs}</summary><div>${pairs || `<p>${t("Chưa có cặp nào.", "No pairs checked yet.")}</p>`}</div></details>
-    <details class="ssg839-parent"><summary>parent / size</summary><div>${view.parent.map((root, index) => `<span><small>${index}: ${escapeHtml(view.strings[index])}</small><b>parent → ${root}</b><em>size ${view.size[index]}</em></span>`).join("")}</div></details>
+    <details class="ssg839-parent"><summary>parent / size</summary><div>${view.parent.map((root, index) => `<span><small>${index}: ${escapeHtml(view.strings[index])}</small><b>parent → ${root}</b><em>size ${view.size[index] ?? '·'}</em></span>`).join("")}</div></details>
   </section>`;
 }
