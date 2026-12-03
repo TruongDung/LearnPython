@@ -119,6 +119,7 @@ for (const id of [673, 691, 712, 718, 727, 730, 750, 764]) categories.dp[id] = s
 categories.greedy[714] = sequencePictures[714];
 categories.graph[2493] = sequencePictures[2493];
 categories.graph[2497] = sequencePictures[2497];
+Object.assign(categories.graph, require('./graph-picture-batch'));
 Object.assign(categories.graph, require('./graph-coloring-886-1042'));
 Object.assign(categories.array, require('./valid-sudoku-36'));
 Object.assign(categories.dp, require('./grid-coloring-1411-1931'));
