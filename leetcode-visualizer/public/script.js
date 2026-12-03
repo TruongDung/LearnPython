@@ -76,6 +76,8 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.sequenceChoiceView), surface: "treeView", render: (step) => { renderSequenceChoicePicture(step); } },
+    { predicate: (step) => Boolean(step.squares279View || step.decode91View || step.columns1639View || step.points1937View || step.alignView || step.pal1682View || step.shop638View || step.wild639View || step.keys651View || step.jump656View), surface: "treeView", render: (step) => { renderDPPicture(step); } },
     { predicate: (step) => Boolean(step.descent2110View), surface: "treeView", render: (step) => { renderDescent2110(step); } },
     { predicate: (step) => Boolean(step.balance2143View), surface: "treeView", render: (step) => { renderBalance2143(step); } },
     { predicate: (step) => Boolean(step.corridor2147View), surface: "treeView", render: (step) => { renderCorridor2147(step); } },

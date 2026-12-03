@@ -15,7 +15,7 @@ test('281 missing lessons are registered and every ID from 500 through 1000 is a
   assert.deepEqual(groups.map(g=>Object.keys(require('../problems/easy-'+g)).length),[60,57,51,60,53]);
   for(let id=500;id<=1000;id++)assert.equal(typeof SUPPORTED[id]?.builder,'function',`Missing #${id}`);
   for(const p of Object.values(lessons)){
-    assert.equal(SUPPORTED[p.id],p);assert.ok(p.__catalog.teaching.vi.length>20,`Guide #${p.id}`);
+    assert.equal(SUPPORTED[p.id],require('../problems/sequence-choice-pictures')[p.id] || require('../problems/dp-picture-refresh')[p.id] || p);assert.ok(p.__catalog.teaching.vi.length>20,`Guide #${p.id}`);
     const r=p.builder(p.defaultInput);expected(r.answer,p.__catalog.expected,`#${p.id}`);assert.ok(r.steps.length);assert.equal(r.steps.filter(s=>s.final).length,1);
     for(const s of r.steps){const v=s.catalogLessonView;assert.equal(v.trace.truncated,false);assert.equal(v.source,p.code[s.codeLines[0]-1]);assert.ok(v.teaching);}
     assert.equal(r.steps.at(-1).final,true);

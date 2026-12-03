@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
-const problem = require('../problems').SUPPORTED[2493];
+// Legacy renderer contracts; current pictures are covered by sequence-choice-pictures.test.js.
+const problem = require('../problems/magnificent-groups-2493')[2493];
 
 const fixtures = [
   [6, [[1,2],[1,4],[1,5],[2,6],[2,3],[4,6]], 4],

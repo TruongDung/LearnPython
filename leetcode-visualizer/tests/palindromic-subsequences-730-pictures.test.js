@@ -2,7 +2,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
-const problem = require('../problems').SUPPORTED[730];
+// Legacy renderer contracts; current pictures are covered by sequence-choice-pictures.test.js.
+const problem = require('../problems/count-different-palindromic-subsequences-730')[730];
 const source = fs.readFileSync(require.resolve('../public/renderer-count-different-palindromic-subsequences-730.js'), 'utf8');
 
 function oracle(s) {
