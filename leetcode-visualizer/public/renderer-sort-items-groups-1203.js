@@ -1,48 +1,45 @@
-function renderSortItemsGroups1203View(step) {
-  const v = step.sortItemsGroups1203View;
-  if (!v) return;
-  const vi = lang === "vi", t = (a, b) => vi ? a : b, host = $("treeView");
-  const itemW = 44, itemH = 34, gap = 9, laneW = Math.max(74, v.n * (itemW + gap) + 18), width = Math.max(440, laneW + 30), height = Math.max(220, v.members.length * 45 + 22);
-  const active = v.activeEdge;
-  const laneBacks = v.members.map((members, g) => {
-    const y = 20 + g * 45;
-    return `<g class="lane ${v.activeGroup === g ? "active" : v.order.includes(g) && v.layer === "group" ? "done" : ""}"><rect x="8" y="${y}" width="${width - 16}" height="42" rx="12"/><text class="lane-label" x="22" y="${y + 25}">G${g}</text>${members.length ? "" : `<text class="empty" x="118" y="${y + 26}">${t("trống", "empty")}</text>`}</g>`;
-  }).join("");
-  const itemCards = v.members.map((members, g) => {
-    const y = 20 + g * 45;
-    return members.map((item, j) => {
-      const x = 112 + j * (itemW + gap), hot = v.lineItem === item;
-      const bg = v.result.includes(item) ? "placed" : hot ? "hot" : "item";
-      return `<g class="item ${bg}"><rect x="${x}" y="${y + 9}" width="${itemW}" height="${itemH}" rx="10"/><text x="${x + itemW / 2}" y="${y + 24}">${item}</text></g>`;
-    }).join("");
-  }).join("");
-  const nodePos = [];
-  v.members.forEach((members, g) => members.forEach((item, j) => nodePos[item] = { x: 112 + j * (itemW + gap) + itemW / 2, y: 20 + g * 45 + 26 }));
-  const itemArrows = v.edges.map((edge) => {
-    const a = nodePos[edge.from], b = nodePos[edge.to];
-    if (!a || !b) return "";
-    const curve = a.y === b.y ? `M${a.x + 13},${a.y - 13} C${a.x + 24},${a.y - 42} ${b.x - 24},${b.y - 42} ${b.x - 13},${b.y - 13}` : `M${a.x},${a.y + 12} C${a.x},${a.y + 32} ${b.x},${b.y - 25} ${b.x},${b.y - 13}`;
-    const hot = active?.from === edge.from && active?.to === edge.to;
-    return `<path class="arrow ${hot ? "hot" : edge.status}" d="${curve}" marker-end="url(#s1203-arrow)"/>`;
-  }).join("");
-  const groups = v.members.map((_, g) => ({ x: 52, y: 20 + g * 45 + 21 }));
-  const groupArrows = v.groupEdges.map((edge) => {
-    const a = groups[edge.from], b = groups[edge.to]; if (!a || !b) return "";
-    const bend = a.y < b.y ? 16 : -16;
-    return `<path class="g-arrow ${v.activeGroup === edge.from ? "hot" : ""}" d="M${a.x},${a.y + 7} C${a.x + bend},${a.y + 25} ${b.x + bend},${b.y - 25} ${b.x},${b.y - 7}" marker-end="url(#s1203-arrow)"/>`;
-  }).join("");
-  const orderedGroup = v.groupOrder.length ? v.groupOrder : v.layer === "group" ? v.order : [];
-  const output = v.answer === null ? v.result : v.answer;
-  const summary = v.failed ? t("Có chu trình · không xếp được", "Cycle found · no valid order") : v.answer ? t("Xếp xong ✓", "Sorted ✓") : t("Nhóm → món", "Groups → items");
-  host.innerHTML = `<section class="s1203-viz">
-    <header><div><span>1203</span><b>${t("Nhóm trước · món sau", "Groups first · items next")}</b></div><strong>${summary}</strong></header>
-    <div class="mini-head"><span>① ${t("XẾP NHÓM", "GROUP ORDER")}</span><span>② ${t("XẾP MÓN TRONG NHÓM", "ITEM ORDER WITHIN GROUP")}</span></div>
-    <svg class="board" viewBox="0 0 ${width} ${height}" role="img" aria-label="${t("Đồ thị nhóm và các món phụ thuộc", "Group graph and dependent items")}">
-      <defs><marker id="s1203-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z"/></marker></defs>
-      ${laneBacks}${groupArrows}${itemArrows}${itemCards}
-    </svg>
-    <div class="queues"><div><small>${t("HÀNG ĐỢI", "READY")}</small><div>${(v.queue.length ? v.queue : []).map((x) => `<b>${v.layer === "group" ? `G${x}` : x}</b>`).join("") || `<i>∅</i>`}</div></div><div><small>${t("NHÓM ĐƯỢC XẾP", "GROUP ORDER")}</small><div>${(orderedGroup || []).map((x) => `<b>G${x}</b>`).join("") || `<i>· · ·</i>`}</div></div></div>
-    <footer class="${v.failed ? "bad" : v.answer ? "good" : ""}"><small>${t("THỨ TỰ CUỐI", "FINAL ORDER")}</small><div>${output?.length ? output.map((x) => `<b>${x}</b>`).join("") : `<i>${v.failed ? "∅" : "…"}</i>`}</div></footer>
-    <aside>${t("Mũi tên = phải xếp trước", "Arrow = must come first")} · <em>−1 → ${t("nhóm riêng", "own group")}</em></aside>
-  </section>`;
+'use strict';
+function sortItems1203Graph(v){
+ const groupMode=v.phase==='topo'&&v.topology?.layer==='group',topo=v.topology,groups=[...new Set(v.group)].sort((a,b)=>a-b),positions=new Map(),boxes=[];
+ const color=g=>g<0?'var(--tp-muted)':`var(--si-${g%6})`;
+ let width=600,height;
+ if(groupMode){
+  const columns=Math.min(5,v.m);height=Math.ceil(v.m/columns)*90+38;
+  for(let g=0;g<v.m;g++){const x=width/columns*((g%columns)+.5),y=50+Math.floor(g/columns)*90;positions.set(g,{x,y});}
+ }else{
+  let y=12;const columns=2;
+  for(let row=0;row<groups.length;row+=columns){const batch=groups.slice(row,row+columns),rowHeight=Math.max(...batch.map(g=>80+Math.max(0,Math.ceil(v.group.filter(x=>x===g).length/4)-1)*58));
+   batch.forEach((g,c)=>{const members=v.group.flatMap((x,i)=>x===g?[i]:[]),x=10+c*300;boxes.push(`<g class="si-group-box" style="--si-group:${color(g)}"><rect x="${x}" y="${y}" width="280" height="${rowHeight-8}" rx="11"/><text x="${x+12}" y="${y+18}">${g===-1?'−1':`G${g}`}</text></g>`);members.forEach((item,j)=>positions.set(item,{x:x+40+(j%4)*65,y:y+49+Math.floor(j/4)*58}));});y+=rowHeight;
+  }height=y+10;
+ }
+ const edges=groupMode?v.groupEdges:v.edges,active=groupMode?topo?.next!==null&&topo?.next!==undefined?{from:topo.node,to:topo.next}:null:v.phase==='edges'?v.activeEdge:topo?.layer==='item'&&topo.next!==null?{from:topo.node,to:topo.next}:null;
+ const cycle=v.failed===(groupMode?'group':'item')?v.cycle:[],cycleEdges=new Set(cycle.slice(0,-1).map((x,i)=>`${x},${cycle[i+1]}`));
+ const paths=edges.map((edge,i)=>{const a=positions.get(edge.from),b=positions.get(edge.to);if(!a||!b)return'';const hot=active?.from===edge.from&&active?.to===edge.to,bad=cycleEdges.has(`${edge.from},${edge.to}`),done=groupMode?topo?.order.includes(edge.from):topo?.layer==='item'&&topo.order.includes(edge.from);
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1,ux=dx/length,uy=dy/length,sx=a.x+ux*22,sy=a.y+uy*22,ex=b.x-ux*27,ey=b.y-uy*27,bend=(Math.abs(dy)<10?-33:24)+(i%3)*5,mx=(sx+ex)/2-uy*bend,my=(sy+ey)/2+ux*bend;
+  return `<path class="si-edge ${bad?'cycle':hot?'active':done?'done':''}" d="M${sx} ${sy} Q${mx} ${my} ${ex} ${ey}" marker-end="url(#si1203-arrow)"/>`;
+ }).join('');
+ const nodes=[...positions].map(([id,p])=>{const g=groupMode?id:v.group[id],degree=(groupMode?v.groupIn:v.itemIn)[id],isCurrent=topo?.layer===(groupMode?'group':'item')&&topo.node===id,isReady=topo?.layer===(groupMode?'group':'item')&&topo.ready.includes(id),done=groupMode?v.groupOrder.includes(id)||topo?.layer==='group'&&topo.order.includes(id):v.itemOrder.includes(id)||topo?.layer==='item'&&topo.order.includes(id),bad=cycle.includes(id);
+  const memberCount=groupMode?v.group.filter(g=>g===id).length:null;
+  return `<g class="si-node ${bad?'cycle':isCurrent||!groupMode&&v.activeItem===id?'current':isReady?'ready':done?'done':''}" style="--si-group:${color(g)}" transform="translate(${p.x} ${p.y})"><circle r="21"/><text class="si-node-label" y="6">${groupMode?'G':''}${id}</text>${degree===undefined?'':`<g class="si-degree"><circle cx="20" cy="-19" r="10"/><text x="20" y="-15">${degree}</text></g>`}${groupMode?`<text class="si-member-count" y="38">${memberCount?`× ${memberCount}`:'∅'}</text>`:''}</g>`;
+ }).join('');
+ const label=groupMode?(lang==='vi'?'Đồ thị nhóm':'Group graph'):(lang==='vi'?'Đồ thị món trong các nhóm':'Items inside group boxes');
+ return `<div class="si-graph" data-si-layer="${groupMode?'group':'item'}"><svg role="img" aria-label="${label}" viewBox="0 0 ${width} ${height}" style="width:${width}px;height:${height}px"><defs><marker id="si1203-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z"/></marker></defs>${boxes.join('')}${paths}${nodes}</svg></div>`;
+}
+function renderSortItemsGroups1203View(step){
+ const v=step.sortItemsGroups1203View;if(!v)return;
+ const host=$('treeView'),t=(vi,en)=>lang==='vi'?vi:en,topo=v.topology,prefix=topo?.layer==='group'?'G':'',label=topo?.layer==='group'?t('Nhóm','Groups'):t('Món','Items'),chips=(a,p='')=>a.map(n=>`<span>${p}${n}</span>`).join('')||'<i>∅</i>';
+ const phase={grouping:0,edges:1,topo:topo?.layer==='item'?3:2,buckets:4,output:4}[v.phase];
+ const phases=[t('Chia nhóm','Group'),t('Nối cạnh','Edges'),t('Topo nhóm','Group topo'),t('Topo món','Item topo'),t('Ghép','Assemble')].map((name,i)=>`<span class="${i===phase?'current':i<phase?'done':''}"><small>${i+1}</small>${name}</span>`).join('');
+ const orders=`<div class="si-order-row"><small>${t('Nhóm','Groups')}</small><div>${chips(v.groupOrder.length?v.groupOrder:topo?.layer==='group'?topo.order:[],'G')}</div></div><div class="si-order-row"><small>${t('Món','Items')}</small><div>${chips(v.itemOrder.length?v.itemOrder:topo?.layer==='item'?topo.order:[])}</div></div>`;
+ const buckets=v.buckets.length?`<div class="si-buckets">${v.buckets.map((a,g)=>`<div style="--si-group:var(--si-${g%6})" class="${v.activeGroup===g?'current':''}"><small>G${g}</small>${chips(a)}</div>`).join('')}</div>`:'';
+ const result=`<div class="si-result ${v.failed?'cycle':v.final?'done':''}"><small>${t('Kết quả','Result')}</small><div>${v.failed?'<strong>[]</strong>':v.result.length?v.result.map((item,i)=>`<span style="--si-group:var(--si-${v.group[item]%6})" class="${i===0||v.group[v.result[i-1]]!==v.group[item]?'group-start':''}"><b>${item}</b><small>G${v.group[item]}</small></span>`).join(''):'<i>…</i>'}</div></div>`;
+ const failure=v.failed?`<div class="si-cycle"><strong>↻ ${v.failed==='group'?t('Chu kỳ nhóm','Group cycle'):t('Chu kỳ món','Item cycle')}</strong><code>${v.cycle.map(n=>(v.failed==='group'?'G':'')+n).join(' → ')}</code><span>${t('Queue rỗng, còn nút chưa lấy','Empty queue, nodes remain')}</span></div>`:'';
+ const edge=v.activeEdge?`<div class="si-edge-card"><b>${v.activeEdge.from} → ${v.activeEdge.to}</b><span>G${v.group[v.activeEdge.from]} ${v.group[v.activeEdge.from]===v.group[v.activeEdge.to]?'=':'→'} G${v.group[v.activeEdge.to]}</span></div>`:'';
+ const next=()=>steps.findIndex((s,i)=>i>stepIndex&&s.sortItemsGroups1203View&&(s.sortItemsGroups1203View.phase!==v.phase||s.sortItemsGroups1203View.topology?.layer!==topo?.layer||s.codeLines[0]===29));
+ const presets=[['|6|5|6|3,6|||',{n:8,m:2,group:'-1,-1,1,0,0,1,0,-1'},t('Ví dụ gốc','Default')],['||0|1',{n:4,m:2,group:'0,1,1,0'},t('Chu kỳ nhóm','Group cycle')],['1|0|',{n:3,m:1,group:'0,0,0'},t('Chu kỳ món','Item cycle')],['|0|1',{n:3,m:1,group:'-1,-1,-1'},t('Tất cả −1','All ungrouped')],['||0,1|0,1',{n:4,m:3,group:'0,0,1,1'},t('Gộp cạnh nhóm','Deduplicate group edges')],['',{n:1,m:1,group:'0'},t('Một món','One item')]];
+ host.innerHTML=`<section class="tp-viz lp-viz s1203-viz ${v.failed?'si-failed':''}" data-source-line="${v.line}"><header class="tp-head"><div><small>LEETCODE 1203</small><h2>${t('Xếp nhóm, xếp món, ghép lại','Order groups, order items, assemble')}</h2></div><div class="tp-total"><strong>${v.failed?'↻':v.result.length+'/'+v.n}</strong></div></header><div class="si-phases">${phases}</div>${v.final&&!v.failed?'':`<div class="si-graph-heading"><b>${v.phase==='grouping'?t('−1 → nhóm riêng','−1 → its own group'):v.phase==='edges'?t('A → B: A đứng trước B','A → B: A comes before B'):topo?.layer==='group'?t('Nhóm giữ liền nhau','Keep groups together'):t('Món đi theo phụ thuộc','Items follow dependencies')}</b><span>${t('Huy hiệu = bậc vào','Badge = indegree')}</span></div>${sortItems1203Graph(v)}`}${edge}${v.final&&!v.failed?'':`<div class="si-queue"><small>${label} · queue</small><div>${chips(topo?.ready??[],prefix)}</div></div>`}${orders}${failure}${buckets}${result}<div class="tp-debug"><header><b>${t('Dòng','Line')} ${v.line}</b><span>${v.scope}</span></header><div><code>${escapeHtml(v.source)}</code>${v.condition===null?'':`<b>${v.condition?'True':'False'}</b>`}</div></div><nav class="tp-actions">${[['reset',t('Làm lại','Restart')],['line',t('Dòng tiếp','Next line')+' <kbd>F10</kbd>'],['next',t('Nút / bước tiếp','Next node / phase')],['group',t('Topo nhóm','Group topo')],['item',t('Topo món','Item topo')],['last',t('Kết quả','Result')]].map(([action,text])=>{const jumpLayer=action==='group'?'group':'item';const unavailable=(action==='group'||action==='item')&&!steps.some(s=>s.sortItemsGroups1203View?.scope==='topo'&&s.sortItemsGroups1203View.topology.layer===jumpLayer);return `<button type="button" data-si-nav="${action}"${(unavailable||action==='reset'&&stepIndex===0||action==='next'&&next()<0||['line','last'].includes(action)&&stepIndex===steps.length-1)?' disabled':''}>${text}</button>`;}).join('')}</nav><nav class="tp-presets">${presets.map((p,i)=>`<button type="button" data-si-preset="${i}">${p[2]}</button>`).join('')}</nav></section>`;
+ const go=index=>{if(index<0)return;stopPlay();stepIndex=index;renderStep();};
+ host.querySelectorAll('[data-si-nav]').forEach(b=>b.addEventListener('click',()=>{const a=b.dataset.siNav;go(a==='reset'?0:a==='line'?Math.min(stepIndex+1,steps.length-1):a==='next'?next():a==='group'||a==='item'?steps.findIndex(s=>s.sortItemsGroups1203View?.scope==='topo'&&s.sortItemsGroups1203View.topology.layer===a):steps.length-1);}));
+ host.querySelectorAll('[data-si-preset]').forEach(b=>b.addEventListener('click',()=>{stopPlay();const p=presets[Number(b.dataset.siPreset)];$('arrInput').value=p[0];Object.entries(p[1]).forEach(([key,value])=>{$('param-'+key).value=value;});runViz();}));
+ const graph=host.querySelector?.('.si-graph'),current=graph?.querySelector('.si-node.current');if(current){const g=graph.getBoundingClientRect(),node=current.getBoundingClientRect();graph.scrollLeft+=node.left-g.left-graph.clientWidth/2;graph.scrollTop+=node.top-g.top-graph.clientHeight/2;}
 }
