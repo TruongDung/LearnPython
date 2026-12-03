@@ -120,6 +120,7 @@ categories.greedy[714] = sequencePictures[714];
 categories.graph[2493] = sequencePictures[2493];
 categories.graph[2497] = sequencePictures[2497];
 Object.assign(categories.graph, require('./graph-picture-batch'));
+Object.assign(categories['union-find'], require('./connected-components-323'));
 const routesBitsPictures = require('./routes-bits-pictures');
 for (const id of [3015, 3017, 3112, 3123, 3235, 3243, 3244]) categories.graph[id] = routesBitsPictures[id];
 categories.dp[3018] = routesBitsPictures[3018];
