@@ -3,18 +3,23 @@ const {runTrace}=require('./wasm-picture-trace');
 const bi=(vi,en)=>({vi,en});
 const CODE=`from collections import deque
 
+
 class Solution:
     def sortItems(self, n, m, group, beforeItems):
         group = group[:]
+        # Give ungrouped items their own group.
         for item in range(n):
             if group[item] == -1:
                 group[item] = m
                 m += 1
+
+        # Build item and group dependencies.
         item_graph = [[] for _ in range(n)]
         group_graph = [[] for _ in range(m)]
         item_in = [0] * n
         group_in = [0] * m
         group_edges = set()
+
         for item in range(n):
             for prev in beforeItems[item]:
                 item_graph[prev].append(item)
@@ -24,9 +29,15 @@ class Solution:
                     group_graph[source].append(target)
                     group_in[target] += 1
                     group_edges.add((source, target))
+
         def topo(graph, indegree):
-            ready = deque(node for node in range(len(graph)) if indegree[node] == 0)
+            ready = deque(
+                node
+                for node in range(len(graph))
+                if indegree[node] == 0
+            )
             order = []
+
             while ready:
                 node = ready.popleft()
                 order.append(node)
@@ -34,19 +45,27 @@ class Solution:
                     indegree[nxt] -= 1
                     if indegree[nxt] == 0:
                         ready.append(nxt)
+
             return order
+
+        # Sort groups and items independently.
         group_order = topo(group_graph, group_in)
         if len(group_order) != m:
             return []
+
         item_order = topo(item_graph, item_in)
         if len(item_order) != n:
             return []
+
+        # Keep each group together in the final order.
         buckets = [[] for _ in range(m)]
         for item in item_order:
             buckets[group[item]].append(item)
+
         result = []
         for g in group_order:
             result.extend(buckets[g])
+
         return result`;
 const lines=CODE.split('\n');
 function parse(input,params={},live=false){
@@ -72,19 +91,19 @@ function build(input,params={}){
  let topology=null,failed=null,cycle=[],activeEdge=null;
  const steps=native.events.map((event,index)=>{
   const x=event.locals,main=event.scope==='topo'?event.outer:x,line=event.line,source=lines[line-1].trim(),final=event.scope==='sortItems'&&event.returning;
-  const layer=event.scope==='topo'?Object.hasOwn(main,'group_order')?'item':'group':line>=38?'item':'group';
-  const phase=line<10?'grouping':line<24?'edges':line<=40?'topo':line<=43?'buckets':'output';
+  const layer=event.scope==='topo'?Object.hasOwn(main,'group_order')?'item':'group':line>=53?'item':'group';
+  const phase=line<14?'grouping':line<30?'edges':line<=55?'topo':line<=60?'buckets':'output';
   if(event.scope==='topo'){
-   const hasNode=line>=28&&line<=33,hasEdge=line>=30&&line<=33&&!(line===30&&event.branch===false);
+   const hasNode=line>=39&&line<=44,hasEdge=line>=41&&line<=44&&!(line===41&&event.branch===false);
    topology={layer,ready:[...(x.ready??[])],order:[...(x.order??[])],node:hasNode?x.node??null:null,next:hasEdge?x.nxt??null:null,indegree:[...(x.indegree??[])],graph:(x.graph??[]).map(a=>[...a])};
   }
-  if(line===36&&event.branch||line===39&&event.branch){failed=line===36?'group':'item';const graph=failed==='group'?main.group_graph:main.item_graph,order=failed==='group'?main.group_order:main.item_order;cycle=blockedCycle(graph,graph.map((_,i)=>i).filter(i=>!order.includes(i)));}
-  activeEdge=line>=16&&line<=23&&!(line===16&&event.branch===false)?{from:x.prev,to:x.item}:null;
+  if(line===50&&event.branch||line===54&&event.branch){failed=line===50?'group':'item';const graph=failed==='group'?main.group_graph:main.item_graph,order=failed==='group'?main.group_order:main.item_order;cycle=blockedCycle(graph,graph.map((_,i)=>i).filter(i=>!order.includes(i)));}
+  activeEdge=line>=21&&line<=28&&!(line===21&&event.branch===false)?{from:x.prev,to:x.item}:null;
   const view={line,source,scope:event.scope,condition:event.branch,final,n:initial.n,m:main.m??initial.m,initialGroup:[...initial.group],group:[...(main.group??initial.group)],
    itemGraph:(main.item_graph??[]).map(a=>[...a]),groupGraph:(main.group_graph??[]).map(a=>[...a]),itemIn:[...(main.item_in??[])],groupIn:[...(main.group_in??[])],
    phase,layer:topology?.layer??layer,topology:topology?{...topology,ready:[...topology.ready],order:[...topology.order],indegree:[...topology.indegree],graph:topology.graph.map(a=>[...a])}:null,
-   activeItem:phase==='grouping'&&line>=6&&!(line===6&&event.branch===false)?x.item??null:phase==='edges'&&line>=15&&!(line===15&&event.branch===false)?x.item??null:phase==='buckets'&&line>=42&&!(line===42&&event.branch===false)?x.item??null:null,
-   activeGroup:phase==='output'&&line>=45&&!(line===45&&event.branch===false)?x.g??null:null,
+   activeItem:phase==='grouping'&&line>=8&&!(line===8&&event.branch===false)?x.item??null:phase==='edges'&&line>=20&&!(line===20&&event.branch===false)?x.item??null:phase==='buckets'&&line>=59&&!(line===59&&event.branch===false)?x.item??null:null,
+   activeGroup:phase==='output'&&line>=63&&!(line===63&&event.branch===false)?x.g??null:null,
    activeEdge:activeEdge?{...activeEdge}:null,groupOrder:[...(main.group_order??[])],itemOrder:[...(main.item_order??[])],buckets:(main.buckets??[]).map(a=>[...a]),result:[...(main.result??[])],
    edges:graphEdges(main.item_graph),groupEdges:graphEdges(main.group_graph),failed,cycle:[...cycle],answer:final?[...native.answer]:null};
   return{title:bi(`Dòng ${line} · ${source}`,`Line ${line} · ${source}`),note:bi('',''),arr:[],highlight:[],mark:[],codeLines:[line],final,

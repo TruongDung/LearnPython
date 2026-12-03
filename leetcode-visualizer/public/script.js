@@ -85,6 +85,8 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.swaps1202View), surface: "treeView", render: (step) => { renderSmallestStringSwaps1202View(step); } },
     { predicate: (step) => Boolean(step.catalogLessonView), surface: "treeView", render: (step) => { renderCatalogLesson(step); } },
     { predicate: (step) => Boolean(step.firstHundredView), surface: "treeView", render: (step) => { renderFirstHundredView(step); } },
+    { predicate: (step) => Boolean(step.goodIndices2420View), surface: "treeView", render: (step) => { renderGoodIndices2420(step); } },
+    { predicate: (step) => Boolean(step.monsters2403View), surface: "treeView", render: (step) => { renderMinimumTimeMonsters2403(step); } },
     { predicate: (step) => Boolean(step.ways2400View), surface: "treeView", render: (step) => { renderNumberOfWays2400(step); } },
     { predicate: (step) => Boolean(step.longestPath2246View), surface: "treeView", render: (step) => { renderLongestPath2246(step); } },
     { predicate: (step) => Boolean(step.edgeToggles3812View), surface: "treeView", render: (step) => { renderEdgeToggles3812(step); } },

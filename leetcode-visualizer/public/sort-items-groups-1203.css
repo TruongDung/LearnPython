@@ -17,3 +17,8 @@
 .si-cycle { display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;margin:12px 0;padding:15px;border:2px solid var(--tp-bad);border-radius:10px;color:var(--tp-bad);background:color-mix(in srgb,var(--tp-bad) 8%,var(--tp-bg)); }.si-cycle code { font:17px monospace;overflow-wrap:anywhere;max-width:100%; }.si-cycle span { font-size:12px; }.si-failed .tp-total { color:var(--tp-bad);border-color:var(--tp-bad); }
 .si-edge-card { display:flex;align-items:center;justify-content:center;gap:20px;margin-top:9px;padding:10px;border:1px solid var(--tp-border);border-radius:9px;font-family:monospace; }.si-edge-card b { color:var(--tp-active);font-size:20px; }.si-edge-card span { color:var(--tp-blue);font-size:14px; }
 @media(max-width:600px){ .si-graph { max-height:270px; }.si-queue,.si-order-row { gap:7px;padding:8px; }.si-queue > small,.si-order-row > small { flex-basis:64px;font-size:11px; }.si-phases > span { font-size:11px;padding:5px; }.s1203-viz .tp-head h2 { font-size:21px; } }
+
+/* Keep explicit Python indentation and line breaks when the panel is narrow. */
+#vizPanel:has(.s1203-viz) #codePanel { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; line-height:1.7; }
+#vizPanel:has(.s1203-viz) #codePanel .code-line { width:max-content; min-width:100%; white-space:pre; }
+#vizPanel:has(.s1203-viz) #codePanel .code-line .txt { flex:0 0 auto; white-space:pre; overflow-wrap:normal; word-break:normal; }
