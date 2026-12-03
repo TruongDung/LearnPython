@@ -1,0 +1,62 @@
+'use strict';
+const {runTrace}=require('./wasm-picture-trace');
+const bi=(vi,en)=>({vi,en});
+const CODE=`class Solution:
+    def minDistance(self, houses, k):
+        houses.sort()
+        n = len(houses)
+        cost = [[0] * n for _ in range(n)]
+        for left in range(n):
+            for right in range(left, n):
+                mid = (left + right) // 2
+                for house in range(left, right + 1):
+                    cost[left][right] += abs(houses[house] - houses[mid])
+
+        dp = [[float("inf")] * (n + 1) for _ in range(k + 1)]
+        dp[0][0] = 0
+        for boxes in range(1, k + 1):
+            for end in range(boxes, n + 1):
+                for start in range(boxes - 1, end):
+                    if dp[boxes - 1][start] == float("inf"):
+                        continue
+                    candidate = dp[boxes - 1][start] + cost[start][end - 1]
+                    if candidate < dp[boxes][end]:
+                        dp[boxes][end] = candidate
+        return dp[k][n]`;
+function parse(input,live=false){
+ let args=input;if(typeof input==='string')try{args=JSON.parse(input);}catch(_){args=null;}
+ const [houses,k]=Array.isArray(args)?args:[],max=live?100:7;
+ if(!Array.isArray(args)||args.length!==2||!Array.isArray(houses)||houses.length<1||houses.length>max||!Array.from(houses).every(x=>Number.isInteger(x)&&x>=1&&x<=10000)||new Set(houses).size!==houses.length||!Number.isInteger(k)||k<1||k>houses.length)throw new RangeError(`1478: nhập [houses, k], 1–${max} vị trí nguyên khác nhau trong [1,10000], 1 ≤ k ≤ n / invalid arguments.`);
+ return[[...houses],k];
+}
+function groups(houses,cuts){return cuts.map(([left,right])=>{const mid=Math.floor((left+right)/2),position=houses[mid],distance=houses.slice(left,right+1).reduce((s,x)=>s+Math.abs(x-position),0);return{left,right,mid,position,distance};});}
+function build(input){
+ const [original,k]=parse(input),houses=[...original].sort((a,b)=>a-b),n=houses.length,native=runTrace({code:CODE,method:'minDistance',args:[original,k]}),code=CODE.split('\n'),paths=Array.from({length:k+1},()=>Array.from({length:n+1},()=>[])),written=Array.from({length:k+1},()=>Array(n+1).fill(null)),costDone=Array.from({length:n},()=>Array(n).fill(null));
+ if(native.trace.truncated)throw new Error('1478: incomplete Python trace.');
+ let left=null,right=null,mid=null,house=null,visited=[],boxes=null,end=null,start=null,candidate=null,before=null,accepted=null;
+ const steps=native.events.map((event,index)=>{
+  const x=event.locals,line=event.line;
+  if(line===6){left=event.branch?x.left:null;right=mid=house=null;visited=[];}
+  if(line===7){right=event.branch?x.right:null;mid=house=null;visited=[];}
+  if(line===8)mid=x.mid;
+  if(line===9){house=event.branch?x.house:null;if(event.branch===false)costDone[x.left][x.right]=index;}
+  if(line===10)visited.push(x.house);
+  if(line===13)written[0][0]=index;
+  if(line===14){boxes=event.branch?x.boxes:null;end=start=candidate=before=accepted=null;}
+  if(line===15){end=event.branch?x.end:null;start=candidate=before=accepted=null;}
+  if(line===16){start=event.branch?x.start:null;candidate=before=accepted=null;}
+  if(line===19){candidate=x.candidate;before=x.dp[x.boxes][x.end];}
+  if(line===20)accepted=event.branch;
+  if(line===21){written[x.boxes][x.end]=index;paths[x.boxes][x.end]=[...paths[x.boxes-1][x.start],[x.start,x.end-1]];}
+  const v={line,source:code[line-1].trim(),condition:event.branch,final:event.returning,phase:line<=10?'cost':line<14?'init':event.returning?'result':'dp',
+   houses:[...houses],original:[...original],k,n,left,right,mid,house,visited:[...visited],cost:x.cost?x.cost.map(a=>[...a]):null,costDone:costDone.map(a=>[...a]),
+   boxes,end,start,candidate,before,accepted,dp:x.dp?x.dp.map(a=>[...a]):null,written:written.map(a=>[...a]),
+   prefix:boxes!==null&&start!==null?groups(houses,paths[boxes-1][start]):[],plan:event.returning?groups(houses,paths[k][n]):null,answer:event.returning?native.answer:null};
+  return{title:bi(`Dòng ${line} · ${v.source}`,`Line ${line} · ${v.source}`),note:bi('',''),arr:[],highlight:[],mark:[],codeLines:[line],final:event.returning,vars:Object.entries(x).map(([name,value])=>({name,value})),mailboxes1478View:v};
+ });return{original,answer:native.answer,steps};
+}
+module.exports={1478:{id:1478,slug:'allocate-mailboxes',difficulty:'hard',category:{key:'dp',vi:'Quy hoạch động',en:'Dynamic Programming'},title:bi('Allocate Mailboxes','Allocate Mailboxes'),titleVi:bi('Đặt hòm thư trên phố','Place mailboxes on a street'),
+ statement:bi('Đặt k hòm thư để tổng khoảng cách từ mỗi nhà tới hòm thư gần nhất nhỏ nhất. Các nhà có vị trí khác nhau.','Place k mailboxes to minimize the total distance from each house to its nearest mailbox. House positions are distinct.'),
+ inputKind:'string',defaultInput:'[[1,4,8,10,20],3]',inputLabel:bi('[houses, k] · minh hoạ tối đa 7 nhà','[houses, k] · visualize up to 7 houses'),extraParams:[],debugMode:'line-by-line',sourceLanguage:'python',code:CODE.split('\n'),builder:build,liveArgs:input=>parse(input,true),tags:[{key:'array',vi:'Mảng',en:'Array'},{key:'sorting',vi:'Sắp xếp',en:'Sorting'}],
+ approach:[bi('Sắp nhà theo vị trí. Một nhóm liên tiếp dùng một hòm thư ở trung vị. dp[b][j] thử mọi chỗ tách để phục vụ j nhà đầu bằng b hòm thư.','Sort the houses. A consecutive group uses one mailbox at its median. dp[b][j] tries each split to serve the first j houses with b mailboxes.')],
+ complexity:{time:'O(n³ + k · n²)',space:'O(n² + k · n)',note:bi('Tính trực tiếp khoảng cách từng nhà để debug rõ. Minh hoạ tối đa 7 nhà; live code hỗ trợ 100 nhà.','Distances are summed explicitly for clear line debugging. Visualization: up to 7 houses; live code supports 100.')}}};

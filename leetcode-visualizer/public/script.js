@@ -76,6 +76,9 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.courses1494View), surface: "treeView", render: (step) => { renderParallelCourses1494(step); } },
+    { predicate: (step) => Boolean(step.mailboxes1478View), surface: "treeView", render: (step) => { renderAllocateMailboxes1478(step); } },
+    { predicate: (step) => Boolean(step.stones1510View), surface: "treeView", render: (step) => { renderStoneGameIV1510(step); } },
     { predicate: (step) => Boolean(step.mathReplayView), surface: "treeView", render: (step) => { renderMathReplay(step); } },
     { predicate: (step) => Boolean(step.digitSum4000View), surface: "treeView", render: (step) => { renderLargestDigitSum4000(step); } },
     { predicate: (step) => Boolean(step.palindrome5View), surface: "treeView", render: (step) => { renderPalindrome5(step); } },
