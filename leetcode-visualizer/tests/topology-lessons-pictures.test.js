@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
-const { SUPPORTED } = require('../problems');
+// Preserve coverage of the shared legacy renderer; the dedicated 3812 lesson has its own suite.
+const SUPPORTED = {...require('../problems').SUPPORTED, 3812: require('../problems/topology-lessons')[3812]};
 const ids = [1136,2371,3481,3530,3620,3812];
 const defaults = id => Object.fromEntries((SUPPORTED[id].extraParams||[]).map(p=>[p.key,p.default]));
 const run = (id,input=SUPPORTED[id].defaultInput,p=defaults(id)) => SUPPORTED[id].builder(input,p);

@@ -103,6 +103,7 @@ Object.assign(categories['monotonic-stack'], require('./shortest-unsorted-581'))
 Object.assign(categories['monotonic-stack'], require('./chunk-partitions-768-769'));
 Object.assign(categories['monotonic-stack'], require('./advanced-stack-pictures'));
 Object.assign(categories.graph, require('./subtree-sizes-3331'));
+Object.assign(categories.graph, require('./longest-path-2246'), require('./edge-toggles-3812'));
 Object.assign(categories.graph, require('./magnificent-groups-2493'));
 Object.assign(categories.graph, require('./graph-coloring-886-1042'));
 Object.assign(categories.array, require('./valid-sudoku-36'));
