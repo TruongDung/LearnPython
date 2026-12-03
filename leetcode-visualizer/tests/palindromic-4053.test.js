@@ -2,6 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), {spawnSync} = require('node:child_process');
 const p = require('../problems').SUPPORTED[4053];
+const python=(process.env.PYTHON?[process.env.PYTHON]:['/opt/homebrew/bin/python3','python3']).find(c=>spawnSync(c,['-c','import sys;assert sys.version_info >= (3,10)']).status===0);
 const palindrome = n => n > 0 && String(n) === [...String(n)].reverse().join('');
 const cases = [[[10,12,14,16],9],[[9,10,11,10],2],[[125],2],[[1,2,3,4,5,6],0],[[1000000000],50000001],[[888888888,88888],0],[[99,99,99,99,999,999],0],[[9998,10000],1001]];
 
@@ -26,7 +27,7 @@ test('4053 source matches exhaustive palindrome neighbors and direct ±2 searche
   for (let i = 0; i < 1000; i++) values.push(1 + random() % 1000000000);
   for (let power = 10; power <= 1e9; power *= 10) values.push(power-1,power,Math.min(1e9,power+1));
   const script = 'import json,sys\nsource,values=json.load(sys.stdin)\nexec(source)\ns=Solution()\nprint(json.dumps([s.run([v]) for v in values]))';
-  const result = spawnSync('python',['-c',script],{input:JSON.stringify([p.code.join('\n'),values]),encoding:'utf8',maxBuffer:2e6});
+  const result = spawnSync(python,['-c',script],{input:JSON.stringify([p.code.join('\n'),values]),encoding:'utf8',maxBuffer:2e6});
   assert.equal(result.status,0,result.stderr);
   const answers = JSON.parse(result.stdout);
   values.forEach((value,i) => {
@@ -91,4 +92,15 @@ test('4053 validates visual limits, runs without a native runtime and registers 
   assert.ok(index.indexOf('src="renderer-palindromic-4053.js') < index.indexOf('src="renderer-illustrated-lessons.js'));
   const css = fs.readFileSync(require.resolve('../public/palindromic-4053.css'),'utf8');
   assert.match(css,/\[data-theme="light"\]/); assert.match(css,/@media\(max-width:600px\)/);
+});
+
+test('4053 each traced line and branch agrees with CPython',()=>{
+ const inputs=[[[125]],[[10,12,14,16]],[[1000000000]]],payload=inputs.map(args=>({code:p.code.join('\n'),method:'run',args}));
+ const r=spawnSync(python,['-c',"import json,sys,runpy\nf=runpy.run_path('problems/picture-trace.py')['picture_trace']\nprint(json.dumps([json.loads(f(p)) for p in json.load(sys.stdin)]))"],{input:JSON.stringify(payload),encoding:'utf8',cwd:require('node:path').resolve(__dirname,'..'),maxBuffer:16e6});assert.equal(r.status,0,r.stderr);
+ JSON.parse(r.stdout).forEach((ref,i)=>{const run=p.builder(JSON.stringify(inputs[i]));assert.equal(run.answer,ref.answer);assert.equal(run.steps.length,ref.events.length);run.steps.forEach((s,j)=>{const v=s.catalogLessonView;assert.deepEqual({line:v.line,branch:v.branch,locals:v.locals},{line:ref.events[j].line,branch:ref.events[j].branch,locals:ref.events[j].locals});});});
+});
+test('4053 dedicated controls and final inspection render all values without revealing future costs',()=>{
+ const host={innerHTML:'',querySelectorAll:()=>[]},ctx={lang:'vi',$:()=>host,steps:[],stepIndex:0,escapeHtml:x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;')};vm.createContext(ctx);vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-palindromic-4053.js'),'utf8'),ctx);
+ for(const nums of [[10,12,14,16],[125],[1000000000]]){const run=p.builder(JSON.stringify([nums])),saved=JSON.stringify(run);ctx.steps=run.steps;for(const lang of ['vi','en']){ctx.lang=lang;run.steps.forEach((s,i)=>{ctx.stepIndex=i;ctx.renderPalindromic4053Pictures(s);assert.match(host.innerHTML,new RegExp(`data-source-line="${s.codeLines[0]}"`));assert.match(host.innerHTML,/data-pal-nav="line"/);assert.doesNotMatch(host.innerHTML,/undefined|NaN|Infinity|object Object/);});}const final=run.steps.at(-1).catalogLessonView;for(let i=0;i<nums.length;i++){const html=ctx.renderPalindromic4053(final,'vi',i),a=final.palindromic4053.done[i];assert.match(html,new RegExp(`aria-label="${a.value} → ${a.target}; ${a.cost}`));}assert.equal(JSON.stringify(run),saved);}
+ const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8'),script=fs.readFileSync(require.resolve('../public/script.js'),'utf8');for(const asset of ['trie-picture-ui.css','trie-picture-ui.js','requested-picture-lessons.css'])assert.match(html,new RegExp(asset.replaceAll('.','\\.')+'[^>]+data-problem-ids="[^"]*\\b4053\\b'));assert.ok(script.indexOf('renderPalindromic4053Pictures')<script.indexOf('renderCatalogLesson(step)'));
 });
