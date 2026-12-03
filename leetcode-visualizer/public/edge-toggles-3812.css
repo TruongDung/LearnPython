@@ -8,3 +8,8 @@
 .et-viz .tp-total.bad{border-color:var(--tp-bad);color:var(--tp-bad)}
 
 .et-node .et-goal,.et-node .et-id{paint-order:stroke;stroke:var(--tp-bg);stroke-width:4px;stroke-linejoin:round}
+
+/* Preserve Python source lines; long statements scroll inside the code panel. */
+#vizPanel:has(.et-viz) #codePanel { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+#vizPanel:has(.et-viz) #codePanel .code-line { width:max-content; min-width:100%; white-space:pre; }
+#vizPanel:has(.et-viz) #codePanel .code-line .txt { flex:0 0 auto; white-space:pre; overflow-wrap:normal; word-break:normal; }
