@@ -59,6 +59,8 @@ Object.assign(categories.dp, require('./parallel-courses-1494'));
 Object.assign(categories.dp, require('./allocate-mailboxes-1478'));
 Object.assign(categories.dp, require('./stone-game-iv-1510'));
 Object.assign(categories.dp, require('./good-indices-2420'));
+Object.assign(categories.dp, require('./good-days-bank-2100'));
+Object.assign(categories.dp, require('./descent-balance-corridor-pictures'));
 Object.assign(categories.trie, require('./prefix-suffix-pairs-3045'));
 Object.assign(categories.trie, require('./trie-pictures-208'));
 Object.assign(categories.trie, require('./memory-file-system-588'));
