@@ -76,6 +76,7 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.routesBitsView), surface: "treeView", render: (step) => { renderRoutesBitsPicture(step); } },
     { predicate: (step) => Boolean(step.graphBatchView), surface: "treeView", render: (step) => { renderGraphBatchPicture(step); } },
     { predicate: (step) => Boolean(step.sequenceChoiceView), surface: "treeView", render: (step) => { renderSequenceChoicePicture(step); } },
     { predicate: (step) => Boolean(step.squares279View || step.decode91View || step.columns1639View || step.points1937View || step.alignView || step.pal1682View || step.shop638View || step.wild639View || step.keys651View || step.jump656View), surface: "treeView", render: (step) => { renderDPPicture(step); } },
