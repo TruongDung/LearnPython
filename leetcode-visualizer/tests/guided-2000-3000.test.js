@@ -1,10 +1,12 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const lessons=require('../problems/guided-2000-3000'),data=require('../problems/guided-2000-3000.json');
+// Dedicated picture upgrades are covered separately; retain all legacy source replay checks.
+const pictureUpgrades=require('../problems/number-of-ways-2400');
 const close=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<=Math.max(1e-6,Math.abs(b)*1e-6):Array.isArray(a)&&Array.isArray(b)?a.length===b.length&&a.every((v,i)=>close(v,b[i])):a&&b&&typeof a==='object'&&typeof b==='object'?Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>close(a[k],b[k])):a===b;
 test('837 new lessons complete the registry through 3000 and all default examples execute without truncation',()=>{
  const {SUPPORTED}=require('../problems');assert.equal(Object.keys(lessons).length,837);for(let id=1;id<=3000;id++)assert.equal(typeof SUPPORTED[id]?.builder,'function',`Missing ${id}`);
- let count=0;for(const p of Object.values(lessons)){assert.equal(p,SUPPORTED[p.id]);const r=p.builder(p.defaultInput);assert.ok(close(r.answer,p.__catalog.expected),`#${p.id}: ${JSON.stringify(r.answer)} != ${JSON.stringify(p.__catalog.expected)}`);assert.equal(r.steps.filter(s=>s.final).length,1);assert.equal(r.steps.at(-1).catalogLessonView.trace.truncated,false);assert.equal(p.__catalog.teaching.mode,'guided');for(const step of r.steps)assert.equal(step.catalogLessonView.source,p.code[step.codeLines[0]-1],`Line mismatch ${p.id}`);if(++count%100===0)process.stdout.write(`Checked ${count}/837 examples\n`);}
+ let count=0;for(const p of Object.values(lessons)){assert.equal(pictureUpgrades[p.id]||p,SUPPORTED[p.id]);const r=p.builder(p.defaultInput);assert.ok(close(r.answer,p.__catalog.expected),`#${p.id}: ${JSON.stringify(r.answer)} != ${JSON.stringify(p.__catalog.expected)}`);assert.equal(r.steps.filter(s=>s.final).length,1);assert.equal(r.steps.at(-1).catalogLessonView.trace.truncated,false);assert.equal(p.__catalog.teaching.mode,'guided');for(const step of r.steps)assert.equal(step.catalogLessonView.source,p.code[step.codeLines[0]-1],`Line mismatch ${p.id}`);if(++count%100===0)process.stdout.write(`Checked ${count}/837 examples\n`);}
 });
 test('every new frame renders a safe scene in VI/EN; playback is reversible and does not mutate traces',()=>{
  const host={innerHTML:'',querySelectorAll:()=>[]},ctx=vm.createContext({lang:'vi',$:()=>host,problemData:{code:[]}});
