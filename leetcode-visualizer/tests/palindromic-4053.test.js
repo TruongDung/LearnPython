@@ -95,7 +95,7 @@ test('4053 validates visual limits, runs without a native runtime and registers 
 });
 
 test('4053 each traced line and branch agrees with CPython',()=>{
- const inputs=[[[125]],[[10,12,14,16]],[[1000000000]]],payload=inputs.map(args=>({code:p.code.join('\n'),method:'run',args}));
+ const inputs=[[[125]],[[10,12,14,16]],[[1000000000]]],payload=inputs.map(args=>({code:p.code.join('\n'),method:'run',stateClasses:['Solution'],args}));
  const r=spawnSync(python,['-c',"import json,sys,runpy\nf=runpy.run_path('problems/picture-trace.py')['picture_trace']\nprint(json.dumps([json.loads(f(p)) for p in json.load(sys.stdin)]))"],{input:JSON.stringify(payload),encoding:'utf8',cwd:require('node:path').resolve(__dirname,'..'),maxBuffer:16e6});assert.equal(r.status,0,r.stderr);
  JSON.parse(r.stdout).forEach((ref,i)=>{const run=p.builder(JSON.stringify(inputs[i]));assert.equal(run.answer,ref.answer);assert.equal(run.steps.length,ref.events.length);run.steps.forEach((s,j)=>{const v=s.catalogLessonView;assert.deepEqual({line:v.line,branch:v.branch,locals:v.locals},{line:ref.events[j].line,branch:ref.events[j].branch,locals:ref.events[j].locals});});});
 });
