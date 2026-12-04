@@ -931,4 +931,5 @@ class Solution:
                 right -= 1
         return best
 `,'Sau sắp xếp, tổng quá lớn thì giảm phải; tổng hợp lệ thì lưu và tăng trái để tìm tổng lớn hơn nhưng vẫn <k.','O(n log n)','O(n)',{difficulty:'easy'});
+require('./submatrix-target-1074').attach(lessons[1074]);
 module.exports=lessons;

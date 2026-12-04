@@ -18,4 +18,5 @@ for(const entry of require('./guided-2000-3000.json')){
  if(entry.id===2234)attachGardenReplay(lesson);
  lessons[entry.id]=lesson;
 }
+for(const id of [2909,2913])require('./mountain-distinct-2909-2913').attach(lessons[id]);
 module.exports=lessons;
