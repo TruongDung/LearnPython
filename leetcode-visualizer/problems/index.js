@@ -158,6 +158,8 @@ Object.assign(categories['two-pointer'], require('./reverse-k-group-25'));
 Object.assign(categories['two-pointer'], require('./add-two-numbers-2'));
 Object.assign(categories.dp, require('./longest-palindromic-substring-5'));
 Object.assign(categories.string, require('./first-matching-3884'));
+const recent412x = require('./recent-4125-4129');
+for (const problem of Object.values(recent412x)) categories[problem.category.key][problem.id] = problem;
 Object.assign(categories.string, require('./valid-number-65'));
 Object.assign(categories.sliding, require('./minimum-window-substring-76'));
 Object.assign(categories.dp, require('./scramble-string-87'));
