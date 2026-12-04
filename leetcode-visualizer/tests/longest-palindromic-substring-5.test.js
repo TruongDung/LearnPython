@@ -15,14 +15,14 @@ test('5 center frames distinguish attempted endpoints, confirmed palindromes, an
     for(const s of cases){const r=p.builder(s),a=chars(s);let best='';
         for(const step of r.steps){const v=step.palindrome5View;assert.equal(v.source,p.code[v.line-1].trim());assert.deepEqual(step.codeLines,[v.line]);
             if(v.accepted){const [l,h]=v.accepted;assert.ok(l>=0&&h<a.length);assert.ok(pal(a.slice(l,h+1).join('')));}
-            if(v.line===6){const[l,h]=v.candidate;assert.equal(v.checked,l>=0&&h<a.length&&a[l]===a[h]);}
-            if(v.line===5&&v.checked===null&&v.candidate){assert.equal(v.kind,v.candidate[0]===v.candidate[1]?'odd':'even');assert.equal(v.accepted,null);}
+            if(v.checking){const[l,h]=v.candidate;assert.equal(v.checked,l>=0&&h<a.length&&a[l]===a[h]);}
+            if(v.source==='for left, right in ('&&v.checked===null&&v.candidate){assert.equal(v.kind,v.candidate[0]===v.candidate[1]?'odd':'even');assert.equal(v.accepted,null);}
             if(v.bestUpdated){assert.ok(chars(v.bestText).length>chars(best).length);assert.deepEqual(v.best,v.accepted);best=v.bestText;}else assert.equal(v.bestText,best);
         }
     }
     const r=p.builder('cbbd'),update=r.steps.find(s=>s.palindrome5View.bestText==='bb').palindrome5View;
     assert.equal(update.kind,'even');assert.deepEqual(update.candidate,[1,2]);
-    const mismatch=r.steps.find(s=>s.palindrome5View.line===6&&s.palindrome5View.candidate[0]===0&&s.palindrome5View.candidate[1]===3).palindrome5View;
+    const mismatch=r.steps.find(s=>s.palindrome5View.checking&&s.palindrome5View.candidate[0]===0&&s.palindrome5View.candidate[1]===3).palindrome5View;
     assert.equal(mismatch.checked,false);assert.deepEqual(mismatch.accepted,[1,2]);
 });
 test('5 DP exposes cells only when evaluated and resolves dependencies before reading them',()=>{
@@ -47,7 +47,7 @@ test('5 renderer is safe, reversible and renders both center types, mismatch, be
     const safe=p.builder('<img>');assert.doesNotMatch(ui.render(safe.steps.at(-1)),/<img>/);
 });
 test('5 shortcut navigation lands on real Python events for either approach',()=>{
-    for(const approach of[1,2])for(const kind of['check','best','answer']){const r=p.builder('cbbd',{approach});let stopped=0,rendered=0;const ui=renderer('en',{steps:r.steps,stepIndex:0,stopPlay:()=>stopped++,renderStep:()=>rendered++});ui.ctx.palindrome5Jump(kind);const v=r.steps[ui.ctx.stepIndex].palindrome5View;assert.equal(stopped,1);assert.equal(rendered,1);if(kind==='check')assert.equal(v.line,approach===1?6:9);else if(kind==='best')assert.equal(v.bestUpdated,true);else assert.equal(v.final,true);}
+    for(const approach of[1,2])for(const kind of['check','best','answer']){const r=p.builder('cbbd',{approach});let stopped=0,rendered=0;const ui=renderer('en',{steps:r.steps,stepIndex:0,stopPlay:()=>stopped++,renderStep:()=>rendered++});ui.ctx.palindrome5Jump(kind);const v=r.steps[ui.ctx.stepIndex].palindrome5View;assert.equal(stopped,1);assert.equal(rendered,1);if(kind==='check')assert.equal(v.checking,true);else if(kind==='best')assert.equal(v.bestUpdated,true);else assert.equal(v.final,true);}
 });
 test('5 Python source produces the displayed answer and exact statement states in native Python too',()=>{
     const {spawnSync}=require('node:child_process'),path=require('node:path');

@@ -5,13 +5,31 @@ const bi = (vi, en) => ({vi, en});
 const code = `class Solution:
     def longestPalindrome(self, s: str) -> str:
         best_start, best_end = 0, -1
+
         for center in range(len(s)):
-            for left, right in ((center, center), (center, center + 1)):
-                while left >= 0 and right < len(s) and s[left] == s[right]:
-                    if right - left + 1 > best_end - best_start + 1:
+
+            # Odd-length and even-length palindromes
+            for left, right in (
+                (center, center),
+                (center, center + 1),
+            ):
+
+                # Expand around the center
+                while (
+                    left >= 0
+                    and right < len(s)
+                    and s[left] == s[right]
+                ):
+                    current_length = right - left + 1
+                    best_length = best_end - best_start + 1
+
+                    # Update the longest palindrome
+                    if current_length > best_length:
                         best_start, best_end = left, right
+
                     left -= 1
                     right += 1
+
         return s[best_start:best_end + 1]`.split('\n');
 const code2 = `class Solution:
     def longestPalindrome(self, s: str) -> str:
@@ -85,17 +103,22 @@ function builder(input, params = {}) {
     const trace = runTrace({code: source.join('\n'), method: 'longestPalindrome', args: [s], maxEvents: 12000, failOnTruncate: true});
     let center = null, kind = null, accepted = null, candidate = null, checked = null;
     const tested = new Set();
-    const stages = mode === 'center' ? {
-        3: bi('Chưa có kết quả', 'Start with an empty best'),
-        4: bi('Chọn vị trí tâm', 'Choose a center'),
-        5: bi('Bắt đầu một lần mở rộng', 'Start an expansion'),
-        6: bi('Kiểm tra biên và hai ký tự', 'Check boundaries and the character pair'),
-        7: bi('Đoạn vừa khớp có dài hơn best?', 'Is the matching range longer than best?'),
-        8: bi('Lưu đoạn dài nhất mới', 'Save the new longest range'),
-        9: bi('Dời L sang trái', 'Move L left'),
-        10: bi('Dời R sang phải', 'Move R right'),
-        11: bi('Trả về chuỗi con dài nhất', 'Return the longest substring'),
-    } : {
+    const centerPhases = {
+        'best_start, best_end = 0, -1': bi('Chưa có kết quả', 'Start with an empty best'),
+        'for center in range(len(s)):': bi('Chọn vị trí tâm', 'Choose a center'),
+        'for left, right in (': bi('Bắt đầu một lần mở rộng', 'Start an expansion'),
+        'left >= 0': bi('Kiểm tra biên trái', 'Check the left boundary'),
+        'and right < len(s)': bi('Kiểm tra biên phải', 'Check the right boundary'),
+        'and s[left] == s[right]': bi('So hai ký tự', 'Compare the endpoint characters'),
+        'current_length = right - left + 1': bi('Tính độ dài đoạn hiện tại', 'Measure the current range'),
+        'best_length = best_end - best_start + 1': bi('Tính độ dài best', 'Measure the best range'),
+        'if current_length > best_length:': bi('Đoạn vừa khớp có dài hơn best?', 'Is the matching range longer than best?'),
+        'best_start, best_end = left, right': bi('Lưu đoạn dài nhất mới', 'Save the new longest range'),
+        'left -= 1': bi('Dời L sang trái', 'Move L left'),
+        'right += 1': bi('Dời R sang phải', 'Move R right'),
+        'return s[best_start:best_end + 1]': bi('Trả về chuỗi con dài nhất', 'Return the longest substring'),
+    };
+    const stages = {
         3: bi('Đọc độ dài chuỗi', 'Read the string length'),
         4: bi('Tạo bảng dp', 'Create the dp table'),
         5: bi('Chưa có kết quả', 'Start with an empty best'),
@@ -110,26 +133,31 @@ function builder(input, params = {}) {
     };
     const steps = trace.events.map(event => {
         const x = event.locals, line = event.line, final = event.returning === true;
+        const statement = source[line-1].trim();
+        let checking = false;
         if (mode === 'center') {
-            if (line === 4 && event.branch) {center = x.center; candidate = accepted = checked = null; kind = null;}
-            if (line === 5 && event.branch) {kind = x.left === x.right ? 'odd' : 'even'; accepted = checked = null; candidate = [x.left, x.right];}
-            if (line === 6) {
-                candidate = [x.left, x.right]; checked = Boolean(event.branch);
-                if (checked) accepted = [...candidate];
+            if (statement === 'for center in range(len(s)):' && event.branch) {center = x.center; candidate = accepted = checked = null; kind = null;}
+            if (statement === 'for left, right in (' && event.branch) {kind = x.left === x.right ? 'odd' : 'even'; accepted = checked = null; candidate = [x.left, x.right];}
+            if (['left >= 0', 'and right < len(s)', 'and s[left] == s[right]'].includes(statement)) {
+                candidate = [x.left, x.right];
+                if (statement === 'left >= 0') {checking = x.left < 0; checked = checking ? false : null;}
+                if (statement === 'and right < len(s)') {checking = x.right >= chars.length; checked = checking ? false : null;}
+                if (statement === 'and s[left] == s[right]') {checking = true; checked = chars[x.left] === chars[x.right];}
+                if (checked === true) accepted = [...candidate];
             }
-            if (line === 9 || line === 10) {candidate = [x.left, x.right]; checked = null;}
+            if (statement === 'left -= 1' || statement === 'right += 1') {candidate = [x.left, x.right]; checked = null;}
         } else {
             if ((line === 6 || line === 7) && event.branch) {candidate = null; checked = null; accepted = null;}
             if (line === 8) {candidate = [x.i, x.j]; checked = null; accepted = null;}
-            if (line === 9) {checked = Boolean(event.branch); if (!checked) tested.add(`${x.i},${x.j}`);}
+            if (line === 9) {checking = true; checked = Boolean(event.branch); if (!checked) tested.add(`${x.i},${x.j}`);}
             if (line === 10) {accepted = [x.i,x.j]; tested.add(`${x.i},${x.j}`);}
         }
         const start = x.best_start ?? 0, end = x.best_end ?? -1;
         if (final) {candidate = null; checked = null; center = kind = null; accepted = end >= start ? [start,end] : null;}
-        const phase = stages[line] || bi('Theo dõi thuật toán', 'Follow the algorithm');
+        const phase = (mode === 'center' ? centerPhases[statement] : stages[line]) || bi('Theo dõi thuật toán', 'Follow the algorithm');
         const view = {mode, chars, center, kind, candidate: candidate && [...candidate], accepted: accepted && [...accepted], checked,
-            best: [start,end], bestText: chars.slice(start,end+1).join(''), bestUpdated: line === (mode === 'center' ? 8 : 12),
-            table: x.dp || [], tested: [...tested], line, source: source[line-1].trim(), phase, final,
+            best: [start,end], bestText: chars.slice(start,end+1).join(''), bestUpdated: mode === 'center' ? statement === 'best_start, best_end = left, right' : line === 12,
+            checking, table: x.dp || [], tested: [...tested], line, source: source[line-1].trim(), phase, final,
             answer: final ? trace.answer : null};
         return {arr: [], highlight: [], mark: [], codeLines: [line], codeBlock: mode === 'dp' ? 2 : 1, final,
             title: phase, note: bi('', ''), vars: Object.entries(x).map(([name,value])=>({name,value,rawValue:value})), palindrome5View: view};

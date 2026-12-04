@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
-const { SUPPORTED } = require('../problems');
+// The registered native debugger is covered in dp-tree-picture-batch.test.js.
 const { readFrontendIndex, readFrontendJavaScript, readFrontendStyles } = require('./helpers/frontend-source');
 
-const problem = SUPPORTED[2787];
+const problem = require('../problems/ways-to-express-powers-2787')[2787];
 
 function bruteForce(n, x) {
   const values = [];
@@ -39,7 +39,7 @@ function rendererHarness() {
   return { context, host };
 }
 
-test('2787 is registered and matches examples plus small brute-force cases', () => {
+test('2787 legacy overview matches examples plus small brute-force cases', () => {
   assert.ok(problem);
   assert.equal(problem.builder(10, { x: 2 }).answer, 1);
   assert.equal(problem.builder(4, { x: 1 }).answer, 2);

@@ -256,6 +256,20 @@ for (const [id, problem] of Object.entries(require('./first-hundred-missing'))) 
 }
 // The remaining lessons in 100–2000 are executed through the shared source
 // tracer, with domain-specific pictures selected by the catalog renderer.
+const dpTreePictureBatch = {...require('./dp-tree-picture-batch'), ...require('./sum-queries-2569')};
+for (const problem of Object.values(dpTreePictureBatch)) {
+  const previous = Object.values(categories).map(category => category[problem.id]).find(Boolean);
+  if (previous?.tags) problem.tags = previous.tags.map(tag => ({...tag}));
+  let replaced = false;
+  for (const category of Object.values(categories)) if (Object.hasOwn(category, problem.id)) {
+    category[problem.id] = problem;
+    replaced = true;
+  }
+  if (!replaced) {
+    categories[problem.category.key] ||= {};
+    categories[problem.category.key][problem.id] = problem;
+  }
+}
 const catalogLessons = Object.assign({},
   require('./catalog-100-199'), require('./catalog-200-299'),
   require('./catalog-300-399'), require('./catalog-400-500'),

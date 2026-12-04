@@ -2,7 +2,7 @@
 function palindrome5Jump(kind) {
     if (typeof steps === 'undefined' || typeof renderStep !== 'function') return;
     if (typeof stopPlay === 'function') stopPlay();
-    const next = steps.findIndex((s,i)=>i>stepIndex && s.palindrome5View && (kind === 'best' ? s.palindrome5View.bestUpdated : kind === 'answer' ? s.final : (s.manacher5View ? s.manacher5View.checking : s.palindrome5View.line === (s.palindrome5View.mode === 'dp' ? 9 : 6))));
+    const next = steps.findIndex((s,i)=>i>stepIndex && s.palindrome5View && (kind === 'best' ? s.palindrome5View.bestUpdated : kind === 'answer' ? s.final : (s.manacher5View ? s.manacher5View.checking : s.palindrome5View.checking)));
     if (next>=0) {stepIndex=next; renderStep();}
 }
 function renderPalindrome5(step) {

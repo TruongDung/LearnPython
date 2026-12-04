@@ -3,7 +3,8 @@ const { test } = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
-const problem = require('../problems').SUPPORTED[2713];
+// Preserve checks for the legacy bounded overview; the registered native debugger is covered in dp-tree-picture-batch.test.js.
+const problem = require('../problems/increasing-cells-2713')[2713];
 
 // Independent graph oracle: recursively search every smaller cell sharing an axis.
 function oracle(mat) {
