@@ -4,6 +4,7 @@ const path = require('node:path');
 const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 
 const JAVASCRIPT_ASSETS = Object.freeze([
+  'renderer-sum-game-1927.js',
   'renderer-picture-refresh-1446-1512.js',
   'renderer-maximum-sum-queries-2736.js',
   'renderer-ugly-number-iii-1201.js',
@@ -274,6 +275,7 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 ]);
 
 const STYLESHEET_ASSETS = Object.freeze([
+  'sum-game-1927.css',
   'picture-refresh-1446-1512.css',
   'maximum-sum-queries-2736.css',
   'ugly-number-iii-1201.css',

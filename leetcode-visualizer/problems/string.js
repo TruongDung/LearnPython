@@ -19923,3 +19923,5 @@ Object.assign(module.exports, {
     builder: buildSteps1111,
   },
 });
+
+require('./sum-game-1927').attach(module.exports[1927]);
