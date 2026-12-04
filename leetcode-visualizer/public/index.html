@@ -9,7 +9,7 @@
     <title>LeetCode Visualizer</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236366f1'/><rect x='5' y='17' width='5' height='10' rx='1.5' fill='%23f8fafc'/><rect x='13' y='10' width='5' height='17' rx='1.5' fill='%23fbbf24'/><rect x='21' y='5' width='5' height='22' rx='1.5' fill='%23f8fafc'/></svg>" />
     <link rel="stylesheet" href="style.css?hiddenTagTips=v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=phase6-shell-hidden-v1&rp493=reverse-pairs-493-v3&rs327=count-range-sum-327-v1&p2472=theme-v2" />
-    <link rel="stylesheet" href="shell-ui.css?interviewPdf=v1&watch=paths-v1&v=phone-shell-responsive-v4&tag-markers-v2" />
+    <link rel="stylesheet" href="shell-ui.css?visualizationTags=v1&interviewPdf=v1&watch=paths-v1&v=phone-shell-responsive-v4&tag-markers-v2" />
     <template id="sharedVisualizationStyles" data-shared-visualization-assets="styles">
     <link rel="stylesheet" href="style-01.css?v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=median-4-v2" />
     <link rel="stylesheet" href="style-02.css?v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&rs307=range-sum-307-v2&rs308=range-sum-2d-308-v1&cs315=count-smaller-315-v2&tr42=trap-water-42-v6" />
@@ -424,12 +424,12 @@
     <link rel="stylesheet" href="all-ones-submatrices-1504.css?v=all-ones-v2" />
     <link rel="stylesheet" href="equal-xy-submatrices-3212.css?v=equal-xy-v2" />
     <link rel="stylesheet" href="increment-layers-1526.css?v=increment-layers-v2" />
-    <link rel="stylesheet" href="picture-trie-lessons.css?v=picture-trie-v2" data-problem-ids="1268 1804" />
+    <link rel="stylesheet" href="picture-trie-lessons.css?visualizationTags=v1&v=picture-trie-v2" data-problem-ids="1268 1804" />
     <link rel="stylesheet" href="system-picture-lessons.css?v=system-pictures-v3" data-problem-ids="3020 9018 9019" />
     <link rel="stylesheet" href="equal-products-3411.css?v=equal-products-v1" data-problem-ids="3411" />
-    <link rel="stylesheet" href="requested-picture-lessons.css?v=hash-pictures-v4" data-problem-ids="1 11 15 16 18 26 80 205 217 219 383 917 1203 1947 3020 3411 3799 4060 9018 9019 2246 3812 2400 2403 2420 2402 4053 1494 1478 1510 2100 2110 2143 2147 279 91 1639 1937 1143 583 1682 72 638 639 651 656 673 691 712 714 718 727 730 750 764 2493 2497 2503 2508 2556 2596 2608 2612 2662 2714 2737 2814 2852 2924 2959 2976 2977 2998 3015 3017 3018 3112 3123 3141 3235 3243 3244 323 261 685 721 803 839 924 928 947 5 3884 4125 4126 4127 4128 4129 2646 2681 2684 2707 2712 2713 2719 2741 2742 2745 2746 2750 2770 2771 2786 2787 2801 2809 2811 2569" />
-    <link rel="stylesheet" href="product-last-k-1352.css?v=product-last-k-v2" />
-    <link rel="stylesheet" href="maximum-ranges-2832.css?v=maximum-ranges-v4" />
+    <link rel="stylesheet" href="requested-picture-lessons.css?visualizationTags=v1&v=hash-pictures-v4" data-problem-ids="1 11 15 16 18 26 80 205 217 219 383 917 1203 1947 3020 3411 3799 4060 9018 9019 2246 3812 2400 2403 2420 2402 4053 1494 1478 1510 2100 2110 2143 2147 279 91 1639 1937 1143 583 1682 72 638 639 651 656 673 691 712 714 718 727 730 750 764 2493 2497 2503 2508 2556 2596 2608 2612 2662 2714 2737 2814 2852 2924 2959 2976 2977 2998 3015 3017 3018 3112 3123 3141 3235 3243 3244 323 261 685 721 803 839 924 928 947 5 3884 4125 4126 4127 4128 4129 2646 2681 2684 2707 2712 2713 2719 2741 2742 2745 2746 2750 2770 2771 2786 2787 2801 2809 2811 2569" />
+    <link rel="stylesheet" href="product-last-k-1352.css?visualizationTags=v1&v=product-last-k-v2" />
+    <link rel="stylesheet" href="maximum-ranges-2832.css?visualizationTags=v1&v=maximum-ranges-v4" />
     <link rel="stylesheet" href="maximum-equal-frequency-1224.css?v=equal-freq-v3" />
     <link rel="stylesheet" href="reverse-string-ii-541.css?v=reverse-string-ii-541-v1" />
     <link rel="stylesheet" href="reverse-words-iii-557.css?v=reverse-words-iii-557-v1" />
@@ -580,6 +580,7 @@
         </div>
 
         <div id="vizBody">
+        <nav id="visualizationTags" class="visualization-tags" aria-label="Visualization problem tags" hidden></nav>
         <div id="vizComplexity" class="viz-complexity hidden">
           <span class="cx-label" data-i18n="timeLabel">Thời gian</span>
           <span id="vizCxTime" class="cx-badge"></span>
@@ -670,7 +671,7 @@
       <button id="lastBtn" data-i18n="last">⏭</button>
     </div>
 
-    <script src="app-core.js?dpTreeBatch=v2&recent412x=v1&firstMatching3884=v1&manacher5=v1&unionPictures=v1&components323=v1&routesBits=v1&gridGraphs=v1&sequencePictures=v1&dpRefresh=v1&descentBalanceCorridor=pictures-v1&bank2100=pictures-v1&courseMailStones=1494-1478-1510-v1&palindromic4053=pictures-v2&meetingRooms2402=pictures-v1&goodIndices2420=pictures-v1&monsters2403=pictures-v1&ways2400=pictures-v1&treePictures=2246-3812-v1&sortItems1203=pictures-v2&interviewPdf=v1&guided=837-v4&equalProducts3411=pictures-v1&hashPictures=205-217-219-383-3020-9018-9019-v1&twoSum1=pictures-v1&newPictures=twelve-lessons-v1&product1352=pictures-v1&range2832=pictures-v1&equalFreq1224=pictures-v1&xy3212=layers1526-v1&allOnes1504=pictures-v1&excellent2354=pictures-v1&fs588=pictures-v1&triePictures=208-3045-v1&subtree3331=recursive-last-v2&balanced1653=pictures-v1&ab2124=line-pictures-v1&keywordSearch=unique-v1&pythonTuples=v1&watch=paths-v1&feature=find-the-difference-389-v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=string-study-roadmap-v3&g=increasing-paths-2328-v3&h=lazy-problem-assets-v1&i=lazy-shared-assets-v1&j=split-base-renderers-v2&tag-markers-v2&minimax-map=v1&five-approaches=v2&six-lis-approaches=v1&code7=v1"></script>
+    <script src="app-core.js?visualizationTags=v1&dpTreeBatch=v2&recent412x=v1&firstMatching3884=v1&manacher5=v1&unionPictures=v1&components323=v1&routesBits=v1&gridGraphs=v1&sequencePictures=v1&dpRefresh=v1&descentBalanceCorridor=pictures-v1&bank2100=pictures-v1&courseMailStones=1494-1478-1510-v1&palindromic4053=pictures-v2&meetingRooms2402=pictures-v1&goodIndices2420=pictures-v1&monsters2403=pictures-v1&ways2400=pictures-v1&treePictures=2246-3812-v1&sortItems1203=pictures-v2&interviewPdf=v1&guided=837-v4&equalProducts3411=pictures-v1&hashPictures=205-217-219-383-3020-9018-9019-v1&twoSum1=pictures-v1&newPictures=twelve-lessons-v1&product1352=pictures-v1&range2832=pictures-v1&equalFreq1224=pictures-v1&xy3212=layers1526-v1&allOnes1504=pictures-v1&excellent2354=pictures-v1&fs588=pictures-v1&triePictures=208-3045-v1&subtree3331=recursive-last-v2&balanced1653=pictures-v1&ab2124=line-pictures-v1&keywordSearch=unique-v1&pythonTuples=v1&watch=paths-v1&feature=find-the-difference-389-v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=string-study-roadmap-v3&g=increasing-paths-2328-v3&h=lazy-problem-assets-v1&i=lazy-shared-assets-v1&j=split-base-renderers-v2&tag-markers-v2&minimax-map=v1&five-approaches=v2&six-lis-approaches=v1&code7=v1"></script>
     <template id="sharedVisualizationScripts" data-shared-visualization-assets="scripts">
     <script src="app-renderers-base.js?v=base-renderers-v7-rot994&ci1254=picture-v3&ci1568=picture-v1"></script>
     <script src="renderers-01.js?v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=total-strength-2281-v2&g=strength2281-picture-v3&restricted1786=picture-v1&count1976=picture-v3&bip785=colours-v3"></script>

@@ -2211,7 +2211,33 @@ function catalogGroupsForCurrentProblem() {
   });
 }
 
+function problemAlgorithmTags(problem = problemData) {
+  const seen = new Set();
+  return [...(Array.isArray(problem?.tags) ? problem.tags : []), problem?.category]
+    .filter(tag => tag?.key && pick(tag) && !seen.has(tag.key) && seen.add(tag.key));
+}
+
+function renderVisualizationTags() {
+  const nav = $("visualizationTags");
+  if (!nav) return;
+  nav.replaceChildren();
+  nav.setAttribute("aria-label", lang === "vi" ? "Tag của bài đang trực quan hóa" : "Visualization problem tags");
+  const tags = problemAlgorithmTags();
+  nav.hidden = tags.length === 0;
+  tags.forEach(tag => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "visualization-tag";
+    button.dataset.groupKey = tag.key;
+    button.textContent = pick(tag);
+    button.title = t().jumpToTag(pick(tag), currentProblemId);
+    button.addEventListener("click", () => jumpToCatalogGroup(tag.key));
+    nav.appendChild(button);
+  });
+}
+
 function renderCatalogJumpNav() {
+  renderVisualizationTags();
   const nav = $("catalogJumpNav");
   if (!nav) return;
   nav.querySelectorAll(".catalog-jump-btn").forEach((button) => button.remove());
@@ -2518,7 +2544,7 @@ function renderProblem() {
 
   const tagsEl = $("problemTags");
   tagsEl.innerHTML = "";
-  const tagsHover = createProblemTagsHover(problemData.tags, true);
+  const tagsHover = createProblemTagsHover(problemAlgorithmTags(), true);
   if (tagsHover) tagsEl.appendChild(tagsHover);
   tagsEl.classList.toggle("hidden", !tagsHover);
   renderCatalogJumpNav();
@@ -2872,6 +2898,7 @@ async function runViz() {
     resetBreakpoints();
     resetLiveEditorState();
     show("vizPanel");
+    renderCatalogJumpNav();
     renderCode();
     renderStep();
     $("vizPanel").scrollIntoView({ behavior: "auto", block: "start" });
