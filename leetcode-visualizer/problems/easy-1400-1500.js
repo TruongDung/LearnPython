@@ -1085,4 +1085,5 @@ class Solution:
                 answer.append(providers)
         return answer
 `,'join tái sử dụng ID trống nhỏ nhất bằng min-heap. leave xóa toàn bộ chunk của người đó. request trả các chủ chunk hiện tại theo ID tăng; có người cung cấp thì người yêu cầu nhận thêm chunk.','O(operations·users+joins log users)','O(owned chunks+users)',{focus:['users','freeIds','providers','answer']});
+for(const id of [1446,1451,1455])require('./picture-refresh-1446-1512').attach(lessons[id]);
 module.exports=lessons;

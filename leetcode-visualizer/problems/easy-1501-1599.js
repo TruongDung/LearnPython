@@ -944,5 +944,6 @@ class Solution:
                 best,answer = profit,rotation
         return answer
 `,'Mỗi vòng thêm khách mới vào hàng đợi, cho tối đa bốn người lên rồi tính lợi nhuận lũy kế. Chỉ cập nhật khi lời cao hơn để giữ số vòng sớm nhất đạt cực đại; không lời thì -1.','O(customers+total customers/4)','O(1)',{focus:['waiting','boarded','profit','best','answer']});
+for(const id of [1507,1508,1509,1511,1512])require('./picture-refresh-1446-1512').attach(lessons[id]);
 module.exports=lessons;
 
