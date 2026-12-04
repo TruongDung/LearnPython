@@ -26,12 +26,60 @@ const code2 = `class Solution:
                     if length > best_end - best_start + 1:
                         best_start, best_end = i, j
         return s[best_start:best_end + 1]`.split('\n');
+
+const code3 = "class Solution:\n    def longestPalindrome(self, s: str) -> str:\n        t = \"^#\" + \"#\".join(s) + \"#$\"\n        n = len(t)\n        p = [0] * n\n        center = right = 0\n        start = max_len = 0\n\n        for i in range(1, n - 1):\n            if i < right:\n                p[i] = min(right - i, p[2 * center - i])\n\n            while t[i + p[i] + 1] == t[i - p[i] - 1]:\n                p[i] += 1\n\n            if i + p[i] > right:\n                center = i\n                right = i + p[i]\n\n            if p[i] > max_len:\n                max_len = p[i]\n                start = (i - max_len) // 2\n\n        return s[start:start + max_len]".split('\n');
+function parseManacher(input, live = false) {
+    const limit = live ? 1000 : 32;
+    if (typeof input !== 'string' || [...input].length > limit)
+        throw new RangeError('#5: Manacher hỗ trợ tối đa ' + limit + ' ký tự / Manacher accepts up to ' + limit + ' characters.');
+    if (/[\^#$]/.test(input))
+        throw new RangeError('#5: Cách Manacher dùng ^, #, $ làm ký tự chặn; hãy chọn chuỗi không chứa chúng / This Manacher snippet reserves ^, # and $.');
+    return input;
+}
+function buildManacher(input) {
+    const s = parseManacher(input), chars = [...s];
+    const trace = runTrace({code: code3.join('\n'), method: 'longestPalindrome', args: [s], maxEvents: 12000, failOnTruncate: true});
+    const completed = new Set(), records = [];
+    let seed = null, checked = null, inside = null, bestStart = 0, bestLength = 0, comparisons = 0, copies = 0;
+    const steps = trace.events.map((event,index) => {
+        const x = event.locals, line = event.line, statement = code3[line-1].trim(), final = event.returning;
+        const bestUpdated = statement === 'start = (i - max_len) // 2';
+        if (statement === 'for i in range(1, n - 1):' && event.branch) {seed = checked = inside = null;}
+        if (statement === 'if i < right:') inside = event.branch;
+        if (statement === 'p[i] = min(right - i, p[2 * center - i])') {
+            const mirror = 2*x.center-x.i;
+            seed = {i:x.i,center:x.center,mirror,mirrorRadius:x.p[mirror],limit:x.right-x.i,value:x.p[x.i]};
+            copies++;
+        }
+        if (statement.startsWith('while t[')) {
+            checked = {left:x.i-x.p[x.i]-1,right:x.i+x.p[x.i]+1,match:event.branch};
+            comparisons++;
+        }
+        if (statement === 'if p[i] > max_len:') {
+            completed.add(x.i);
+            records.push({i:x.i,radius:x.p[x.i],step:index});
+        }
+        if (bestUpdated) {bestStart=x.start;bestLength=x.max_len;}
+        const view = {s,chars,x,seed:seed&&{...seed},checked:checked&&{...checked},inside,
+            completed:[...completed],records:records.map(record=>({...record})),best:[bestStart,bestStart+bestLength-1],
+            bestText:chars.slice(bestStart,bestStart+bestLength).join(''),bestUpdated,comparisons,copies,
+            line,source:statement,condition:event.branch,checking:statement.startsWith('while t['),
+            final,answer:final?trace.answer:null};
+        return {arr:[],highlight:[],mark:[],codeBlock:3,codeLines:[line],final,
+            title:bi('Dòng '+line+' · '+statement,'Line '+line+' · '+statement),note:bi('',''),
+            vars:Object.entries(x).map(([name,value])=>({name,value,rawValue:value})),manacher5View:view,
+            palindrome5View:{mode:'manacher',chars,best:view.best,bestText:view.bestText,bestUpdated,line,final}};
+    });
+    return {s,original:s,answer:trace.answer,steps};
+}
+
 function parse(input) {
     if (typeof input !== 'string' || [...input].length > 32)
         throw new RangeError('#5: nhập chuỗi tối đa 32 ký tự để theo dõi từng bước / Enter at most 32 characters for the step-by-step view.');
     return input;
 }
 function builder(input, params = {}) {
+    if (Number(params.approach) === 3) return buildManacher(input);
     const s = parse(input), chars = [...s], mode = Number(params.approach) === 2 ? 'dp' : 'center';
     const source = mode === 'dp' ? code2 : code;
     const trace = runTrace({code: source.join('\n'), method: 'longestPalindrome', args: [s], maxEvents: 12000, failOnTruncate: true});
@@ -88,12 +136,15 @@ function builder(input, params = {}) {
     });
     return {s, original: s, answer: trace.answer, steps};
 }
-module.exports = {5: {...base, code, code2, builder, debugMode: 'line-by-line',
+module.exports = {5: {...base, code, code2, code3, builder,
+    allowEmptyInput:true,sourceLanguage:'python',code3Label:bi('Cách 3: Manacher · O(n)','Approach 3: Manacher · O(n)'),
+    extraParams:base.extraParams.map(param=>param.key==='approach'?{...param,options:[...param.options,{value:'3',label:bi('Cách 3: Manacher · O(n)','Approach 3: Manacher · O(n)')}]}:param),
+    complexity:{time:'O(n²)',space:'O(1)'},complexity2:{time:'O(n²)',space:'O(n²)'},complexity3:{time:'O(n)',space:'O(n)'}, debugMode: 'line-by-line',
     titleVi: bi('Chuỗi con đối xứng dài nhất', 'Longest palindromic substring'),
     inputLabel: bi('Chuỗi s · tối đa 32 ký tự để xem từng bước', 'String s · at most 32 characters for step-by-step viewing'),
     statement: bi('Tìm đoạn ký tự LIÊN TIẾP dài nhất đọc xuôi và ngược giống nhau. Ví dụ babad có hai đáp án dài 3: bab và aba. Visualization giữ đoạn gặp trước khi hai đoạn dài bằng nhau.', 'Find the longest CONTIGUOUS range that reads the same forwards and backwards. For example, babad has two answers of length 3: bab and aba. This visualization keeps the first range when lengths tie.'),
     approach: [bi('Tâm lẻ nằm trên một ký tự; tâm chẵn nằm giữa hai ký tự. So sánh L và R rồi mở rộng sang hai phía.', 'An odd center sits on a character; an even center sits between two characters. Compare L and R, then expand outwards.'),
         bi('Hai ký tự khác nhau hoặc vượt biên → dừng tâm đó. Chỉ cập nhật best khi đoạn đã xác nhận dài hơn.', 'A mismatch or boundary stops that expansion. Update best only when a confirmed range is longer.'),
         bi('Với DP: hai đầu phải giống nhau; đoạn dài trên 2 còn cần dp[i+1][j−1] = True. Điền đoạn ngắn trước.', 'With DP: endpoints must match; ranges longer than 2 also need dp[i+1][j−1] = True. Fill shorter ranges first.')],
-    liveArgs: input => [parse(input)],
+    liveArgs: (input, params={}) => [Number(params.approach)===3?parseManacher(input,true):parse(input)],
 }};
