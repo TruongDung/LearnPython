@@ -3,3 +3,4 @@ body:has(#problemTitle[href$="/resulting-string-after-adjacent-removals/"]) #cat
 @media(max-width:700px){.ar3561-panels{grid-template-columns:minmax(0,1fr)}.ar3561-compare b{font-size:33px}.ar3561-viz .tp-total{max-width:100px}}
 
 .ar3561-viz{container-type:inline-size;container-name:ar3561}.ar3561-viz .ar3561-alphabet svg{max-width:100%;height:auto!important}.ar3561-viz svg .ar3561-alpha-letter text{font-size:14px}@container ar3561 (max-width:470px){.ar3561-panels{grid-template-columns:minmax(0,1fr)}}
+.ar3561-viz svg .ar3561-alpha-letter .ar3561-alpha-code{font:10px monospace;fill:var(--tp-muted);opacity:.6}

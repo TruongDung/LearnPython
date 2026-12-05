@@ -21,7 +21,7 @@ function ar3561Strip(v, ids, original = false) {
 function ar3561Alphabet(current, s) {
   const a = current?.left === null || current?.left === undefined ? null : s.charCodeAt(current.left) - 97,
     b = current ? s.charCodeAt(current.right) - 97 : null,
-    point = i => [145 + 108 * Math.sin(i * 2 * Math.PI / 26), 137 - 108 * Math.cos(i * 2 * Math.PI / 26)],
+    point = (i, radius = 108) => [145 + radius * Math.sin(i * 2 * Math.PI / 26), 137 - radius * Math.cos(i * 2 * Math.PI / 26)],
     active = new Set([a, b].filter(i => i !== null));
   return `<div class="dpx-scroll ar3561-alphabet"><svg role="img" aria-label="${ar3561T('Vòng bảng chữ cái: a cũng kề z', 'Alphabet circle: a also neighbors z')}" viewBox="0 0 290 276" style="width:290px;height:276px">${Array.from({
     length: 26
@@ -34,8 +34,10 @@ function ar3561Alphabet(current, s) {
   }).join('')}${Array.from({
     length: 26
   }, (_, i) => {
-    const [x, y] = point(i);
-    return `<g class="ar3561-alpha-letter ${i === a ? 'top-letter' : ''} ${i === b ? 'new-letter' : ''}"><circle cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y + 4}">${String.fromCharCode(97 + i)}</text></g>`;
+    const [x, y] = point(i),
+      [codeX, codeY] = point(i, 81),
+      letter = String.fromCharCode(97 + i);
+    return `<g class="ar3561-alpha-letter ${i === a ? 'top-letter' : ''} ${i === b ? 'new-letter' : ''}"><title>${letter}: ${97 + i}</title><circle cx="${x}" cy="${y}" r="11"/><text x="${x}" y="${y + 4}">${letter}</text><text class="ar3561-alpha-code" x="${codeX}" y="${codeY + 3}">${97 + i}</text></g>`;
   }).join('')}<text class="ar3561-alpha-center" x="145" y="132">a ↔ z</text><text class="ar3561-small" x="145" y="157">|Δ| = 1 ${ar3561T('hoặc', 'or')} 25</text></svg></div>`;
 }
 function renderAdjacentRemovals3561(step) {
