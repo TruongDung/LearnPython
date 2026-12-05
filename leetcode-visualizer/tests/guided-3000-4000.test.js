@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const lessons=require('../problems/guided-3000-4000'),data=require('../problems/guided-3000-4000.json');
 const {verifyAnswer}=require('./helpers/guided-answers');
-const specializedLessons={...require('../problems/stone-removal-game-3360'),...require('../problems/routes-bits-pictures'),...require('../problems/first-matching-3884')};
+const specializedLessons={...require('../problems/adjacent-removals-3561'),...require('../problems/stone-removal-game-3360'),...require('../problems/routes-bits-pictures'),...require('../problems/first-matching-3884')};
 
 test('904 illustrated lessons fill the registry through 4000 and execute their examples on real source lines',()=>{
  const{SUPPORTED}=require('../problems');assert.equal(data.length,904);
