@@ -31,9 +31,9 @@ function va2097Graph(v) {
   }).join('');
   const nodes = v.nodes.map(node => {
     const [x, y] = positions.get(node), active = top === node || v.phase === 'start' && v.x.node === node;
-    return `<g class="va2097-node${node === v.x.start ? ' start' : ''}${active ? ' active' : ''}" data-node="${node}" transform="translate(${x} ${y})"><title>${node}${node === v.x.start ? ' · start' : ''}</title><ellipse rx="43" ry="25"/><text y="5" class="${String(node).length > 6 ? 'long' : ''}">${node}</text>${node === v.x.start ? '<text class="va2097-start-label" y="-33">★ start</text>' : ''}${top === node ? '<text class="va2097-top-label" y="42">top ↑</text>' : ''}</g>`;
+    return `<g class="va2097-node${node === v.x.start ? ' start' : ''}${active ? ' active' : ''}" data-node="${node}" transform="translate(${x} ${y})"><title>${node}${node === v.x.start ? ' · start' : ''}</title><ellipse rx="43" ry="25"/><text y="5" class="${String(node).length > 6 ? 'long' : String(node).length > 3 ? 'medium' : 'short'}">${node}</text>${node === v.x.start ? '<text class="va2097-start-label" y="-33">★ start</text>' : ''}${top === node ? '<text class="va2097-top-label" y="42">top ↑</text>' : ''}</g>`;
   }).join('');
-  return `<div class="dpx-scroll va2097-graph"><svg viewBox="0 0 520 440" role="img" aria-label="${va2097T('Mỗi cặp là một cạnh có hướng; tím là cạnh hiện tại, cam đã đi, xanh đã chốt', 'Every pair is a directed edge; purple is current, orange traversed, green finalized')}">${edges}${nodes}</svg></div>`;
+  return `<div class="dpx-scroll va2097-graph${v.nodes.length > 6 ? ' dense' : ''}"><svg viewBox="0 0 520 440" role="img" aria-label="${va2097T('Mỗi cặp là một cạnh có hướng; tím là cạnh hiện tại, cam đã đi, xanh đã chốt', 'Every pair is a directed edge; purple is current, orange traversed, green finalized')}">${edges}${nodes}</svg></div>`;
 }
 
 function va2097Trail(nodes, reversed = false) {

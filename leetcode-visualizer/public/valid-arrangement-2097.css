@@ -13,7 +13,8 @@
 .va2097-pair.used { border-color:var(--va-take);color:var(--va-take); }
 .va2097-pair.closed { border-color:var(--tp-good);color:var(--tp-good); }
 .va2097-pair.active { outline:2px solid var(--tp-active); }
-.va2097-graph svg { display:block;width:100%;min-width:400px;max-width:600px;margin:auto; }
+.va2097-graph svg { display:block;width:100%;max-width:600px;margin:auto; }
+.va2097-graph.dense svg { min-width:400px; }
 .va2097-edge .va2097-link { fill:none;stroke:var(--tp-border);stroke-width:2.5; }
 .va2097-edge.pending { opacity:.2; }
 .va2097-edge.used .va2097-link { stroke:var(--va-take); }
@@ -27,6 +28,8 @@
 .va2097-node.active ellipse { stroke:var(--tp-active);stroke-width:4;fill:var(--tp-soft); }
 .va2097-node text { text-anchor:middle;fill:var(--tp-text);font:700 20px monospace; }
 .va2097-node text.long { font-size:11px; }
+.va2097-node text.medium { font-size:17px; }
+.va2097-graph:not(.dense) .va2097-node text.short { font-size:26px; }
 .va2097-node text.va2097-start-label { font:12px monospace;fill:var(--tp-good); }
 .va2097-node text.va2097-top-label { font:12px monospace;fill:var(--tp-active); }
 .va2097-viz .va2097-edge.active,.va2097-viz .va2097-node.active { outline:none;box-shadow:none; }
