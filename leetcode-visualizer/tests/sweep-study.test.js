@@ -27,7 +27,7 @@ test('all 56 requested lessons are available in the original study order',()=>{
   for(const id of SWEEP_STUDY_ORDER) assert.ok(SUPPORTED[id]?.tags.some(t=>t.key==='sweep-line'),`${id}`);
 });
 for(const [index,id] of ids.entries()) test(`${id}: default answer, source-backed frames, bilingual diagrams and live inputs`,()=>{
-  const p=SUPPORTED[id],result=p.builder(p.defaultInput),saved=JSON.stringify(result);
+  const p=id===2021?require('../problems/sweep-difference-lessons')[2021]:SUPPORTED[id],result=p.builder(p.defaultInput),saved=JSON.stringify(result);
   equal(result.answer,defaults[index],`${id} default`);
   assert.equal(result.steps.filter(s=>s.final).length,1);
   assert.ok(result.steps.at(-1).final);

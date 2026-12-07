@@ -1,0 +1,39 @@
+.plp-viz { --plp-runner:#2dd4bf;--plp-catcher:#fb923c;--plp-light:#facc15; }
+[data-theme="light"] .plp-viz { --plp-runner:#0f766e;--plp-catcher:#c2410c;--plp-light:#a16207; }
+.plp-caption { font-size:16px;font-weight:700;color:var(--tp-active);line-height:1.5; }
+.plp-good { color:var(--tp-good); }.plp-bad { color:var(--tp-bad); }
+.plp-legend { display:flex;flex-wrap:wrap;gap:12px;font-size:13px;align-items:center; }
+.plp-legend .runner { color:var(--plp-runner); }.plp-legend .catcher { color:var(--plp-catcher); }
+.plp-tag-graph svg { display:block;max-width:100%;height:auto;margin:auto; }
+.plp-tag-graph.dense svg { max-width:none; }
+.plp-viz svg text { text-anchor:middle;font:12px monospace;fill:var(--tp-muted); }
+.plp-range { fill:color-mix(in srgb,var(--plp-catcher) 12%,transparent);stroke:var(--plp-catcher);stroke-dasharray:4 4; }
+.plp-person.runner { fill:var(--plp-runner); }.plp-person.catcher { fill:var(--plp-catcher); }
+.plp-person.focused circle,.plp-person.focused>path:not(.plp-cross) { stroke:var(--tp-active);stroke-width:3; }
+.plp-person.skipped { opacity:.35; }
+.plp-viz svg .plp-role { fill:var(--tp-bg);font-weight:700; }
+.plp-cross { fill:none;stroke:var(--tp-bad);stroke-width:3; }
+.plp-match-link { fill:none;stroke:var(--tp-good);stroke-width:2; }
+.plp-viz svg .plp-link-check { fill:var(--tp-good);font-weight:700; }
+.plp-rosters { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.plp-roster>div,.plp-events { display:flex;gap:6px;flex-wrap:wrap; }
+.plp-roster span,.plp-events span { display:flex;flex-direction:column;align-items:center;gap:5px;padding:7px;border:1px solid var(--tp-border);border-radius:7px; }
+.plp-roster b { font:700 20px monospace; }.plp-roster .done { opacity:.4;text-decoration:line-through; }
+.plp-roster .selected,.plp-events .selected { outline:2px solid var(--tp-active);color:var(--tp-active); }
+.plp-history { display:flex;gap:7px;flex-wrap:wrap; }.plp-history button { display:flex;flex-direction:column;gap:5px; }.plp-history b { font:14px monospace; }
+.plp-lights-graph svg { display:block;max-width:none;height:auto;margin:auto; }
+.plp-lamp-lane { opacity:.3; }.plp-lamp-lane.built { opacity:1; }
+.plp-beam { fill:none;stroke:var(--plp-light);stroke-width:10;opacity:.45; }
+.plp-lamp>path { fill:none;stroke:var(--tp-muted);stroke-width:2; }.plp-lamp circle { fill:var(--plp-light); }
+.plp-endpoint { fill:var(--plp-light);stroke:var(--plp-light); }.plp-endpoint.open { fill:var(--tp-bg); }
+.plp-viz svg .plp-plus { fill:var(--tp-good); }.plp-viz svg .plp-minus { fill:var(--tp-bad); }
+.plp-axis,.plp-tick { fill:none;stroke:var(--tp-border);stroke-width:1; }
+.plp-brightness rect { fill:var(--plp-light);opacity:.5; }.plp-brightness.chosen rect { fill:var(--tp-good);opacity:.75; }
+.plp-sweep-line { stroke:var(--tp-active);stroke-width:2;stroke-dasharray:4 3; }.plp-viz svg .plp-sweep-label { fill:var(--tp-active); }
+.plp-axis-note { color:var(--tp-muted);text-align:center; }
+.plp-light-stats { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }.plp-light-stats>div { display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border:1px solid var(--tp-border);border-radius:9px;min-width:0; }.plp-light-stats b { font:700 22px monospace;overflow-wrap:anywhere; }
+.plp-events { max-height:160px;overflow:auto;padding:3px; }.plp-events b { font:700 18px monospace; }
+.plp-result { color:var(--tp-good);text-align:center;font:700 22px monospace;border:1px solid var(--tp-good);border-radius:9px;padding:12px; }
+.plp-viz .tp-debug code { display:block;overflow:auto;white-space:pre;max-width:100%; }.plp-viz .tp-debug>div,.plp-viz .tp-head>div { min-width:0; }
+body:has(#problemTitle:is([href$="/maximum-number-of-people-that-can-be-caught-in-tag/"],[href$="/brightest-position-on-street/"])) #catalogJumpNav.is-visible { position:static;display:flex;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);max-height:none;margin:12px auto 90px;padding:8px;overflow:visible; }body:has(#problemTitle:is([href$="/maximum-number-of-people-that-can-be-caught-in-tag/"],[href$="/brightest-position-on-street/"])) #catalogJumpNav .catalog-quick-jump { position:static; }
+@media(max-width:600px) { .plp-viz .tp-head h2 { font-size:20px; }.plp-rosters { grid-template-columns:minmax(0,1fr); }.plp-caption { font-size:14px; } }
