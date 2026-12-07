@@ -76,6 +76,7 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.refueling4009View), surface: "treeView", render: (step) => { renderRefueling4009(step); } },
     { predicate: (step) => Boolean(step.peopleLightsView), surface: "treeView", render: (step) => { renderPeopleLightsPictures(step); } },
     { predicate: (step) => Boolean(step.hamsterBuckets2086View), surface: "treeView", render: (step) => { renderHamsterBuckets2086(step); } },
     { predicate: (step) => Boolean(step.arrangement2097View), surface: "treeView", render: (step) => { renderValidArrangement2097(step); } },

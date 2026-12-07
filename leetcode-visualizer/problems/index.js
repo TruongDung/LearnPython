@@ -161,6 +161,7 @@ Object.assign(categories.string, require('./first-matching-3884'));
 Object.assign(categories.string, require('./adjacent-removals-3561'));
 Object.assign(categories.graph, require('./valid-arrangement-2097'));
 Object.assign(categories.dp, require('./hamster-buckets-2086'));
+Object.assign(categories.dp, require('./refueling-4009'));
 const peopleLightsPictures = require('./people-and-lights-pictures');
 for (const problem of Object.values(peopleLightsPictures)) {
   let replaced = false;
