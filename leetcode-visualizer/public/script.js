@@ -1392,6 +1392,9 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.maxPop1854View), surface: "treeView", render: (step) => {
       renderMaxPopulation1854View(step);
     } },
+    { predicate: (step) => Boolean(step.minAvgDiff2256View), surface: "treeView", render: (step) => {
+      renderMinimumAverageDifference2256View(step);
+    } },
     { predicate: (step) => Boolean(step.carPool1094View), surface: "treeView", render: (step) => {
       renderCarPooling1094View(step);
     } },
