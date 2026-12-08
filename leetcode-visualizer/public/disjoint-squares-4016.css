@@ -1,0 +1,118 @@
+.ds4016-viz {
+  --ds-a: var(--tp-blue);
+  --ds-b: var(--tp-good);
+  --ds-cut: #fbbf24;
+}
+[data-theme="light"] .ds4016-viz { --ds-cut: #a55308; }
+.ds4016-viz .tp-head > div { min-width: 0; }
+.ds4016-viz .tp-total { max-width: 100px; text-align: center; }
+.ds4016-modes, .ds4016-formula {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  font-size: 13px;
+}
+.ds4016-modes > div, .ds4016-formula > * {
+  border: 1px solid var(--tp-border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: var(--tp-bg);
+}
+.ds4016-modes .inspecting { border-color: var(--ds-cut); }
+.ds4016-modes span, .ds4016-modes b { color: var(--ds-cut); }
+.ds4016-modes b { margin-left: 4px; }
+.ds4016-caption { font-weight: 600; font-size: 14px; color: var(--tp-muted); }
+.ds4016-scroll {
+  max-height: 390px;
+  overflow: auto;
+  border: 1px solid var(--tp-border);
+  border-radius: 12px;
+  background: var(--tp-bg);
+}
+.ds4016-board {
+  --ds-cell: clamp(33px, 9vw, 55px);
+  --ds-index: 23px;
+  display: grid;
+  grid-template-columns: var(--ds-index) auto;
+  grid-template-rows: var(--ds-index) auto;
+  width: max-content;
+  margin: auto;
+  padding: 8px 14px 15px 4px;
+}
+.ds4016-cols, .ds4016-rows {
+  display: grid;
+  place-items: center;
+  color: var(--tp-muted);
+  font: 10px monospace;
+}
+.ds4016-cols { grid-area: 1 / 2; grid-template-columns: repeat(var(--cols), var(--ds-cell)); }
+.ds4016-rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--rows), var(--ds-cell)); }
+.ds4016-grid {
+  grid-area: 2 / 2;
+  position: relative;
+  display: grid;
+  isolation: isolate;
+  grid-template-columns: repeat(var(--cols), var(--ds-cell));
+  grid-template-rows: repeat(var(--rows), var(--ds-cell));
+}
+.ds4016-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--tp-border);
+  background: var(--tp-soft);
+  color: var(--tp-text);
+  font: 600 clamp(14px, 4vw, 19px) monospace;
+}
+.ds4016-cell.wall {
+  background: repeating-linear-gradient(135deg, var(--tp-bg) 0 7px, var(--tp-soft) 7px 8px);
+  color: var(--tp-muted);
+}
+.ds4016-cell.neighbor { border-color: var(--ds-cut); }
+.ds4016-cell.scanning { border: 2px solid var(--tp-active); }
+.ds4016-dp {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 1px 3px;
+  color: var(--tp-bg) !important;
+  border-radius: 4px;
+  background: var(--tp-active);
+  font: 9px monospace !important;
+}
+.ds4016-viz .side-0 { --ds-side: var(--ds-a); }
+.ds4016-viz .side-1 { --ds-side: var(--ds-b); }
+.ds4016-formula [class^="side-"] { border-color: var(--ds-side); }
+.ds4016-formula [class^="side-"] b { color: var(--ds-side); }
+.ds4016-square {
+  position: absolute;
+  pointer-events: none;
+  top: calc(var(--r) * var(--ds-cell) + 2px);
+  left: calc(var(--c) * var(--ds-cell) + 2px);
+  width: calc(var(--k) * var(--ds-cell) - 4px);
+  height: calc(var(--k) * var(--ds-cell) - 4px);
+  border: 2px solid var(--ds-side);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ds-side) 20%, transparent);
+}
+.ds4016-square.growing { --ds-side: var(--tp-active); border-style: dashed; background: transparent; }
+.ds4016-cut { position: absolute; pointer-events: none; z-index: 1; }
+.ds4016-cut.row {
+  top: calc(var(--cut) * var(--ds-cell) - 1px);
+  inset-inline: -4px;
+  border-top: 2px dashed var(--ds-cut);
+}
+.ds4016-cut.col {
+  left: calc(var(--cut) * var(--ds-cell) - 1px);
+  inset-block: -4px;
+  border-left: 2px dashed var(--ds-cut);
+}
+.ds4016-viz .tp-debug > div { min-width: 0; }
+.ds4016-viz .tp-debug code { min-width: 0; max-width: 100%; overflow: auto; white-space: pre; }
+body:has(#problemTitle[href$="/maximum-area-of-two-non-overlapping-square-submatrices/"]) #catalogJumpNav.is-visible {
+  position: static;
+  margin: 12px auto 80px;
+  max-width: calc(100% - 24px);
+}
+body:has(#problemTitle[href$="/maximum-area-of-two-non-overlapping-square-submatrices/"]) #catalogJumpNav .catalog-quick-jump { position: static; }

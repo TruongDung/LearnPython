@@ -2,12 +2,13 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const lessons=require('../problems/guided-4000-5000'),data=require('../problems/guided-4000-5000.json');
 const {verifyAnswer}=require('./helpers/guided-answers');
+const upgrades = { ...require('../problems/refueling-4009'), ...require('../problems/disjoint-squares-4016') };
 
 
 test('112 illustrated lessons fill every known registry slot through 4123 and execute their examples on real source lines',()=>{
  const{SUPPORTED}=require('../problems');assert.equal(data.length,112);
  for(let id=4000;id<=4123;id++)assert.equal(typeof SUPPORTED[id]?.builder,'function',`Missing #${id}`);
- let count=0;for(const entry of data){const p=lessons[entry.id];assert.equal(entry.id===4009?require('../problems/refueling-4009')[4009]:p,SUPPORTED[entry.id]);const r=p.builder(p.defaultInput);verifyAnswer(entry,r.answer);
+ let count=0;for(const entry of data){const p=lessons[entry.id];assert.equal(upgrades[entry.id] ?? p,SUPPORTED[entry.id]);const r=p.builder(p.defaultInput);verifyAnswer(entry,r.answer);
   assert.equal(p.debugMode,'line-by-line');assert.equal(r.steps.filter(s=>s.final).length,1);assert.equal(r.steps.at(-1).catalogLessonView.trace.truncated,false);
   for(const step of r.steps){assert.ok(step.codeLines[0]>0&&step.codeLines[0]<=p.code.length);assert.equal(step.catalogLessonView.source,p.code[step.codeLines[0]-1]);}
   assert.ok(entry.guideVi&&entry.guideEn&&entry.provenance);if(++count%100===0)process.stdout.write(`Verified ${count}/112 examples\n`);
