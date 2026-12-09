@@ -8,7 +8,10 @@
 .mr2301-heading > span { color: var(--mr-gold); background: var(--mr-bg); padding: 8px 12px; border-radius: 9px; font-weight: 700; }
 .mr2301-viz p { color: var(--mr-muted); line-height: 1.6; margin: 9px 0 0; overflow-wrap: anywhere; }
 .mr2301-viz header > span, .mr2301-viz small { color: var(--mr-muted); }
-.mr2301-action > strong { display: block; overflow-wrap: anywhere; }
+.mr2301-action { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: center; gap: 9px; padding: 8px 12px; }
+.mr2301-action > strong { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: var(--mr-bg); color: var(--mr-gold); }
+.mr2301-action p { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mr2301-debug > small { font-size: 10px; letter-spacing: .04em; }
 .mr2301-debug pre { background: var(--mr-bg); padding: 12px; border-radius: 8px; margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mr-blue); }
 .mr2301-vars { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; }
 .mr2301-vars article { background: var(--mr-bg); border: 1px solid var(--mr-line); border-radius: 8px; padding: 8px; }
@@ -34,6 +37,12 @@
 .mr2301-legend .mapped { color: var(--mr-blue); }
 .mr2301-legend .failed, .mr2301-viz .failed > strong { color: var(--mr-red); }
 .mr2301-comparison > div { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.mr2301-pair-diagram > span { display: grid; min-width: 82px; justify-items: center; gap: 4px; }
+.mr2301-pair-diagram > span b { min-width: 52px; text-align: center; }
+.mr2301-pair-diagram > i { color: var(--mr-blue); font-size: 26px; font-style: normal; font-weight: 800; }
+.mr2301-comparison.failed .mr2301-pair-diagram > i { color: var(--mr-red); }
+.mr2301-comparison.passed .mr2301-pair-diagram > i { color: var(--mr-green); }
+.mr2301-decision { display: block; margin-top: 8px; text-align: center; letter-spacing: .08em; }
 .mr2301-comparison b { background: var(--mr-bg); padding: 10px 16px; border-radius: 8px; font-size: 26px; }
 .mr2301-comparison code { display: block; margin-top: 10px; overflow-wrap: anywhere; font-size: 12px; }
 .mr2301-viz .passed { border-color: var(--mr-green); }
@@ -41,6 +50,9 @@
 .mr2301-mappings > div { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; max-height: 160px; overflow-y: auto; }
 .mr2301-edge { display: inline-flex; gap: 7px; align-items: center; border: 1px solid var(--mr-line); border-radius: 8px; padding: 7px 12px; color: var(--mr-muted); background: var(--mr-bg); }
 .mr2301-edge.used { border-color: var(--mr-blue); color: var(--mr-blue); }
+.mr2301-mappings footer { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.mr2301-mappings footer span { padding: 4px 8px; border: 1px solid var(--mr-line); border-radius: 999px; color: var(--mr-muted); font-size: 11px; }
+.mr2301-empty { display: grid; min-width: 32px; min-height: 32px; place-items: center; border: 1px dashed var(--mr-line); border-radius: 8px; color: var(--mr-muted); }
 .mr2301-history > div { display: grid; gap: 7px; margin-top: 10px; }
 .mr2301-history article { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--mr-line); border-radius: 8px; }
 .mr2301-history code { overflow-wrap: anywhere; }

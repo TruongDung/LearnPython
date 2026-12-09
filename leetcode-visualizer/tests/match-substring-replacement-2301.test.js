@@ -154,6 +154,8 @@ test('2301 renderer aligns original strings and explains True/False, direct mapp
       context.renderMatchReplacement2301View(step);
       assert.doesNotMatch(element.innerHTML, /undefined|NaN/);
       assert.match(element.innerHTML, /mr2301-debug/);
+      if (step.matchReplacement2301View.pair) assert.match(element.innerHTML, /mr2301-pair-diagram/);
+      assert.match(element.innerHTML, /mr2301-mappings/);
       assert.equal((element.innerHTML.match(/data-index=/g) || []).length, entry[0].length * 2);
       if (step.final) assert.match(element.innerHTML, /mr2301-result/);
     }
@@ -165,6 +167,9 @@ test('2301 frontend loads its renderer before generic dispatch and supports scro
   assert.ok(registry.indexOf('step.matchReplacement2301View') < registry.indexOf('step.hardProblemView'));
   assert.match(readFrontendIndex(), /renderer-match-substring-replacement-2301\.js/);
   assert.match(readFrontendIndex(), /match-substring-replacement-2301\.css/);
+  assert.match(readFrontendIndex(), /match-substring-replacement-2301-v2/);
   assert.match(readFrontendStyles(), /\[data-theme="light"\] \.mr2301-viz/);
+  assert.match(readFrontendStyles(), /\[data-theme="light"\] \.code-panel/);
   assert.match(readFrontendStyles(), /\.mr2301-strips \{[^}]*overflow-x: auto/);
+  assert.match(readFrontendStyles(), /\.mr2301-pair-diagram > i/);
 });
