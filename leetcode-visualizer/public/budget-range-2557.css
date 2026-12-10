@@ -1,0 +1,36 @@
+.range2557-top {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px;
+}
+.range2557-top>span {
+  flex:1; min-width:45px; display:grid; gap:4px; justify-items:center; padding:6px 5px;
+  border:1px solid var(--replay-border); border-radius:8px; background:var(--replay-bg);
+}
+.range2557-top small { color:var(--replay-muted); font:11px ui-monospace,monospace; }
+.range2557-top b { font:700 clamp(13px,1.4vw,19px) ui-monospace,monospace; overflow-wrap:anywhere; text-align:center; }
+.range2557-top>i { font-style:normal; color:var(--replay-muted); }
+.range2557-strip { display:flex; flex-wrap:wrap; gap:6px; max-height:180px; overflow:auto; padding:2px; }
+.range2557-slot {
+  display:grid; justify-items:center; padding:5px 8px; min-width:34px; gap:4px;
+  border:1px solid var(--replay-border); border-radius:8px; font-family:ui-monospace,monospace;
+}
+.range2557-slot>small { color:inherit; font-size:10px; }
+.range2557-slot.inside { color:var(--replay-green); border-color:var(--replay-green); }
+.range2557-slot.blocked { color:var(--replay-red); border-style:dashed; }
+.range2557-slot.subtracted { background:color-mix(in srgb,var(--replay-red) 13%,var(--replay-bg)); }
+.range2557-slot.blocked b { text-decoration:line-through; }
+.range2557-slot.outside { color:var(--replay-muted); }
+.range2557-slot.cutoff { outline:2px solid var(--replay-gold); outline-offset:1px; }
+.range2557-key { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:7px; color:var(--replay-muted); font-size:11px; }
+.range2557-equation { display:grid; gap:8px; }
+.range2557-budget { display:flex; align-items:center; gap:8px; min-height:20px; }
+.range2557-budget>span {
+  flex:1; height:8px; border:1px solid var(--replay-border); border-radius:999px; overflow:hidden;
+}
+.range2557-budget i { display:block; height:100%; background:var(--replay-blue); }
+.is-fit .range2557-budget { color:var(--replay-green); }
+.is-over .range2557-budget { color:var(--replay-red); }
+.is-fit .range2557-budget i { background:var(--replay-green); }
+.is-over .range2557-budget i { background:var(--replay-red); }
+.range2557-history { max-height:110px; overflow:auto; padding:2px; }
+.range2557-history button { display:grid; justify-items:center; gap:4px; }
+.range2557-history small { font:10px ui-monospace,monospace; color:var(--replay-muted); }

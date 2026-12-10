@@ -4,6 +4,8 @@ const path = require('node:path');
 const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 
 const JAVASCRIPT_ASSETS = Object.freeze([
+  'picture-replay-controls.js',
+  'renderer-budget-range-2557.js',
   'renderer-lookup-mst-pictures.js',
   'renderer-submatrix-target-1074.js',
   'renderer-mountain-distinct-2909-2913.js',
@@ -278,6 +280,7 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 ]);
 
 const STYLESHEET_ASSETS = Object.freeze([
+  'budget-range-2557.css',
   'lookup-mst-pictures.css',
   'submatrix-target-1074.css',
   'mountain-distinct-2909-2913.css',

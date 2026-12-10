@@ -1,60 +1,117 @@
 function renderDisappearedNumbers448View(step) {
   const view = step.disappearedNumbers448View;
+  const host = $("treeView");
   const text = (vi, en) => lang === "vi" ? vi : en;
   const marking = view.phase === "mark";
-  const completeMarks = view.phase === "collect" || view.phase === "done";
+  const completeMarks = ["collect", "done"].includes(view.phase);
   const n = view.nums.length;
-  const phases = { initialize: text("Khởi tạo", "Initialize"), mark: text("Lượt 1 · Đánh dấu số đã có", "Pass 1 · Mark present numbers"), collect: text("Lượt 2 · Thu số thiếu", "Pass 2 · Collect missing numbers"), done: text("Hoàn tất", "Complete") };
-  const width = n * 62 - 6;
-  const cells = view.nums.map((value, index) => {
-    const classes = ["dn448-cell", value < 0 ? "seen" : completeMarks ? "missing" : "unmarked"];
-    if (index === view.current) classes.push("current");
-    if (marking && index === view.target) classes.push("target");
-    if (view.event === "mark-negative" && index === view.target) classes.push("changed");
-    if (view.event === "append-missing" && index === view.current) classes.push("found");
-    const label = index === view.current && index === view.target ? "i / index ↓" : index === view.current ? "i ↓" : marking && index === view.target ? "index ↓" : "&nbsp;";
-    return `<div class="${classes.join(" ")}" data-index="${index}" data-value="${value}"><small>${label}</small><span class="dn448-original">${text("gốc", "was")} ${view.original[index]}</span><strong>${value}</strong><span class="dn448-index">[${index}]</span><b class="dn448-number">${text("Số", "Number")} ${index + 1}</b></div>`;
+  const statusAt = value => value < 0 ? "seen" : completeMarks ? "missing" : "unmarked";
+  const width = Math.max(n * 48, 144);
+  const pitch = width / n;
+  const center = i => (i + 0.5) * pitch;
+  const active = view.target ?? view.current;
+  const cells = view.nums.map((value, i) => {
+    const classes = ["dn448-cell", statusAt(value)];
+    if (i === view.current) classes.push("current");
+    if (i === view.target) classes.push("target");
+    if (view.event === "mark-negative" && i === view.target) classes.push("changed");
+    const pointer = [i === view.current ? "i" : "", i === view.target ? "index" : ""].filter(Boolean).join("/");
+    return '<div class="' + classes.join(" ") + '" data-index="' + i + '" data-value="' + value + '">' +
+      '<small>' + (pointer || '&nbsp;') + '</small><strong>' + value + '</strong>' +
+      '<span>[' + i + ']</span></div>';
   }).join("");
   let arrow = "";
   if (marking && view.target !== null) {
-    const from = view.current * 62 + 28;
-    const to = view.target * 62 + 28;
-    const path = from === to ? `M${from - 9},32 Q${from},-4 ${to + 9},32` : `M${from},32 Q${(from + to) / 2},-14 ${to},32`;
-    arrow = `<svg class="dn448-arrow" width="${width}" height="36" role="img" aria-label="${text("Ánh xạ giá trị sang chỉ số", "Map value to index")}"><defs><marker id="dn448-arrowhead" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" /></marker></defs><path d="${path}" marker-end="url(#dn448-arrowhead)" /></svg>`;
+    const from = center(view.current);
+    const to = center(view.target);
+    const path = from === to ? 'M' + (from - 10) + ',31 Q' + from + ',-15 ' + (to + 10) + ',31' :
+      'M' + from + ',31 Q' + ((from + to) / 2) + ',-20 ' + to + ',31';
+    arrow = '<svg class="dn448-arrow" viewBox="0 0 ' + width + ' 34" width="' + width +
+      '" height="34" aria-hidden="true"><defs><marker id="dn448-arrowhead" markerWidth="7" markerHeight="7" ' +
+      'refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6Z"/></marker></defs><path d="' + path +
+      '" marker-end="url(#dn448-arrowhead)"/></svg>';
   }
-  let detail = `<p>${text("Số k được theo dõi bằng dấu của ô k−1. Giá trị tại ô đó vẫn giữ độ lớn gốc.", "Number k is tracked by the sign of slot k−1. The value in that slot keeps its original magnitude.")}</p>`;
-  if (marking && view.current !== null) {
-    detail = `<div class="dn448-mapping"><code>nums[${view.current}]</code><span>→ abs →</span><b>${view.value ?? "?"}</b><span>− 1 →</span><code>index = ${view.target ?? "?"}</code></div>`;
-    if (view.target !== null) {
-      const after = view.nums[view.target];
-      const updated = view.event === "mark-negative";
-      detail += `<p class="dn448-target-state"><code>nums[${view.target}]</code> · ${updated ? `${view.targetBefore} → <b>${after}</b>` : `<b>${after}</b>`} · ${view.accepted === false ? text("Đã âm → giữ nguyên (số trùng)", "Already negative → keep unchanged (duplicate)") : updated ? text("Đã đánh dấu số", "Marked number") + ` ${view.value}` : text("Chờ đổi dấu nếu còn dương", "Negate only if still positive")}</p>`;
-    }
-    detail += `<p>${text("Không đổi dấu lần thứ hai: số trùng không được làm ô âm trở lại thành dương.", "Do not flip a sign twice: a duplicate must not turn a negative slot positive again.")}</p>`;
-  } else if (view.phase === "collect" && view.current !== null) {
-    const value = view.nums[view.current];
-    detail = `<div class="dn448-mapping"><code>nums[${view.current}] = ${value}</code><span>${value > 0 ? "> 0" : "< 0"}</span><b>${text("Số", "Number")} ${view.current + 1}</b><span>${value > 0 ? text("bị thiếu", "is missing") : text("đã có", "is present")}</span></div><p>${text("Kết quả lấy index + 1, không lấy giá trị đang lưu trong ô.", "The output is index + 1, not the value stored in the slot.")}</p>`;
-  } else if (view.phase === "done") {
-    detail = `<p><b>${text("Kết quả", "Answer")}: [${view.missing.join(", ")}]</b> · ${text("Mỗi số bị thiếu ứng với một ô vẫn dương sau lượt đánh dấu.", "Each missing number corresponds to a slot still positive after marking.")}</p>`;
-  }
-  const numberChips = view.nums.map((value, index) => {
-    const status = value < 0 ? "seen" : completeMarks ? "missing" : "unmarked";
-    const label = value < 0 ? text("đã có", "present") : completeMarks ? text("thiếu", "missing") : text("chưa đánh dấu", "unmarked yet");
-    return `<span class="dn448-presence ${status}${(marking ? index === view.target : index === view.current) ? " active" : ""}" data-number="${index + 1}" data-status="${status}"><b>${index + 1}</b><small>${label}</small></span>`;
+  const domain = view.nums.map((value, i) => {
+    const status = statusAt(value);
+    const icon = status === "seen" ? "✓" : status === "missing" ? "×" : "·";
+    return '<span class="dn448-number ' + status + (i === active ? ' active' : '') +
+      '" data-number="' + (i + 1) + '" data-status="' + status + '"><b>' + (i + 1) +
+      '</b><small aria-hidden="true">' + icon + '</small></span>';
   }).join("");
-  const results = view.missing === null ? `<p>${text("Danh sách missing sẽ được tạo sau lượt đánh dấu.", "missing is created after the marking pass.")}</p>` : view.missing.length ? view.missing.map(value => `<b class="dn448-output">${value}</b>`).join("") : `<p>${view.phase === "done" ? text("[] · Không có số bị thiếu", "[] · No missing numbers") : text("[] · Chưa thêm số nào", "[] · No numbers appended yet")}</p>`;
-  $("treeView").innerHTML = `<section class="dn448-viz" aria-label="${text("Mô phỏng tìm số thiếu 448", "448 disappeared-numbers simulation")}">
-    <header class="dn448-heading"><div><small>448 · ${phases[view.phase]}</small><h3>${text("Dùng dấu âm để ghi nhớ số đã có", "Negative signs remember present numbers")}</h3></div><span>n = ${n}</span></header>
-    <section class="dn448-array-panel"><header><strong>nums · ${text("đổi dấu tại chỗ", "marked in place")}</strong><span>${text("Giá trị gốc → giá trị hiện tại", "Original → current values")}</span></header><div class="dn448-scroll"><div class="dn448-timeline" style="width:${width}px"><div class="dn448-arrow-space">${arrow}</div><div class="dn448-array">${cells}</div></div></div><div class="dn448-legend"><span class="seen">${text("Âm: đã đánh dấu", "Negative: marked")}</span><span class="${completeMarks ? "missing" : "unmarked"}">${completeMarks ? text("Dương: số bị thiếu", "Positive: missing number") : text("Dương: chưa đánh dấu", "Positive: unmarked yet")}</span><span>i = ${text("ô đang đọc", "reading slot")} · index = ${text("ô cần đánh dấu", "marking slot")}</span></div></section>
-    <div class="dn448-action"><strong>${escapeHtml(pick(step.title))}</strong><p>${escapeHtml(pick(step.note))}</p></div>
-    <section class="dn448-detail" data-event="${view.event}">${detail}</section>
-    <section class="dn448-presence-panel"><header><strong>${text("CÁC SỐ TRONG 1..n", "NUMBERS IN 1..n")}</strong><span>${completeMarks ? text("Đã quét hết đầu vào", "Input scan complete") : text("Theo phần đã quét", "For the scanned prefix")}</span></header><div class="dn448-presence-strip">${numberChips}</div></section>
-    <section class="dn448-results"><header><strong>missing</strong><span>${text("Số thiếu đã thu được", "Missing numbers collected")}</span></header><div>${results}</div></section>
-  </section>`;
-  const scroll = $("treeView").querySelector(".dn448-scroll");
-  const target = scroll.querySelector(".current") || scroll.querySelector(".target");
-  if (target) scroll.scrollLeft = Math.max(0, target.offsetLeft - scroll.clientWidth / 2 + target.offsetWidth / 2);
-  const presence = $("treeView").querySelector(".dn448-presence-strip");
-  const active = presence.querySelector(".active");
-  if (active) presence.scrollLeft = Math.max(0, active.offsetLeft - presence.offsetLeft - presence.clientWidth / 2 + active.offsetWidth / 2);
+  const tile = (label, value, tone = "") => '<div class="dn448-tile ' + tone + '"><small>' +
+    label + '</small><b>' + (value ?? "·") + '</b></div>';
+  let flow = "";
+  if (!completeMarks) {
+    const changedSource = view.event === "mark-negative" && view.current === view.target;
+    const read = view.current === null ? null : changedSource ? view.targetBefore : view.nums[view.current];
+    const after = view.target === null ? null : view.nums[view.target];
+    const sign = view.event === "mark-negative" ? view.targetBefore + " → " + after : after;
+    flow = [
+      tile("nums[i]", read, "read"),
+      tile("|nums[i]|", view.value, "read"),
+      tile("value − 1", view.target, "target"),
+      tile("nums[index]", sign, view.event === "mark-negative" || view.accepted === false ? "seen" : "target"),
+    ].join('<span aria-hidden="true">→</span>');
+    if (view.accepted === false) {
+      flow += '<div class="dn448-duplicate" aria-label="' +
+        text("Đã âm → giữ nguyên (số trùng)", "Already negative → keep unchanged (duplicate)") +
+        '">↻ ' + text("Trùng · giữ dấu", "Duplicate · keep sign") + '</div>';
+    }
+  } else if (view.current !== null) {
+    const value = view.nums[view.current];
+    flow = [tile("nums[i]", value, "read"), tile("> 0 ?", view.accepted === null ? null : view.accepted ? "✓" : "×",
+      view.accepted ? "missing" : ""), tile("i + 1", view.accepted ? view.current + 1 : null, "missing")].join(
+        '<span aria-hidden="true">→</span>');
+  }
+  const answer = view.missing === null ? '<code>·</code>' :
+    view.missing.map(value => '<b class="dn448-output">' + value + '</b>').join("") ||
+    '<code>[]</code>' + (step.final ? '<small>' + text("Không có số bị thiếu", "No missing numbers") + '</small>' : "");
+  const frames = typeof steps === "undefined" ? [] : steps;
+  const cursor = typeof stepIndex === "undefined" ? -1 : stepIndex;
+  const find = (event, after = -1, test = () => true) => frames.findIndex((frame, i) => {
+    const v = frame.disappearedNumbers448View;
+    return i > after && v?.event === event && test(v);
+  });
+  const button = (label, index, pressed = false) => '<button type="button" data-dn448-step="' + index +
+    '"' + (index < 0 ? ' disabled' : '') + (pressed ? ' aria-current="step"' : '') + '>' + label + '</button>';
+  host.innerHTML = '<section class="dn448-viz" aria-label="' + text("Đánh dấu và tìm số thiếu", "Mark and find missing numbers") + '">' +
+    '<nav class="dn448-steps">' + button(text("Đánh dấu", "Mark"), find("read"), !completeMarks) +
+    button(text("Tìm số thiếu", "Collect"), find("init-missing"), view.phase === "collect") +
+    button(text("Kết quả", "Result"), find("return"), step.final) + '</nav>' +
+    '<section class="dn448-board"><div class="dn448-scroll"><div class="dn448-track" style="width:' + width +
+    'px;--pitch:' + pitch + 'px"><div class="dn448-arrow-space">' + arrow + '</div><div class="dn448-array">' +
+    cells + '</div><div class="dn448-domain" aria-label="' + text("Các số từ 1 đến n", "Numbers from 1 to n") + '">' +
+    domain + '</div></div></div><div class="dn448-legend"><span class="seen">✓ ' + text("Đã có", "Present") +
+    '</span><span class="' + (completeMarks ? 'missing">× ' + text("Bị thiếu", "Missing") :
+      'unmarked">· ' + text("Chưa đánh dấu", "Unmarked")) + '</span></div></section>' +
+    (flow ? '<div class="dn448-flow">' + flow + '</div>' : '') +
+    '<section class="dn448-results"><strong>missing</strong>' + answer + '</section>' +
+    '<nav class="dn448-steps">' + button(text("Dòng tiếp →", "Next line →"), cursor >= 0 && cursor + 1 < frames.length ? cursor + 1 : -1) +
+    button(text("Đổi dấu →", "Flip sign →"), find("mark-negative", cursor)) +
+    button(text("Số trùng →", "Duplicate →"), find("mark-check", cursor, v => v.accepted === false)) +
+    button(text("Thêm số →", "Append →"), find("append-missing", cursor)) + '</nav>' +
+    '<nav class="dn448-steps dn448-examples">' +
+    [text("Mẫu", "Sample"), text("Toàn số trùng", "All duplicates"), text("Đủ số", "Complete"), text("Một ô", "Single cell")]
+      .map((label, i) => '<button type="button" data-dn448-example="' + i + '">' + label + '</button>').join("") +
+    '</nav></section>';
+  host.querySelectorAll?.("[data-dn448-step]").forEach(control => {
+    control.onclick = () => {
+      stopPlay();
+      stepIndex = Number(control.dataset.dn448Step);
+      renderStep();
+    };
+  });
+  host.querySelectorAll?.("[data-dn448-example]").forEach(control => {
+    control.onclick = () => {
+      const examples = [[4,3,2,7,8,2,3,1], [3,3,3], [2,3,1,4], [1]];
+      $("arrInput").value = examples[Number(control.dataset.dn448Example)].join(",");
+      runViz();
+    };
+  });
+  const scroll = host.querySelector(".dn448-scroll");
+  if (scroll && active !== null) {
+    const span = Math.abs((view.current ?? active) - active) * pitch;
+    const focus = span + 2 * pitch < scroll.clientWidth ? (center(view.current ?? active) + center(active)) / 2 : center(active);
+    scroll.scrollLeft = Math.max(0, focus - scroll.clientWidth / 2);
+  }
 }
