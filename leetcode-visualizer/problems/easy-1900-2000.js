@@ -953,4 +953,5 @@ class Solution:
         prefix,suffix = word[:index+1],word[index+1:]
         return prefix[::-1]+suffix
 `,'Tìm lần xuất hiện đầu của ch, đảo prefix bao gồm chính chữ đó rồi nối suffix nguyên vẹn. Nếu không có ch thì giữ nguyên word.','O(n)','O(n)');
+require('./array-lookup-pictures').attachPermutation(lessons[1920]);
 module.exports=lessons;
