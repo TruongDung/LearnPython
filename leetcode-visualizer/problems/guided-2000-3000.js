@@ -21,4 +21,5 @@ for(const entry of require('./guided-2000-3000.json')){
 for(const id of [2909,2913])require('./mountain-distinct-2909-2913').attach(lessons[id]);
 require('./array-lookup-pictures').attachReplacement(lessons[2295]);
 require('./budget-range-2557').attachBudgetRange(lessons[2557]);
+require('./alternating-subarray-2036').attachAlternatingSubarray(lessons[2036]);
 module.exports=lessons;
