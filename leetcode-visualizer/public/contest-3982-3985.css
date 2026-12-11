@@ -1,0 +1,61 @@
+.ct398x-row {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  padding: 3px 2px 7px;
+}
+.ct398x-row > span:not(.ct398x-tile) {
+  align-self: center;
+  color: var(--replay-muted);
+}
+.ct398x-tile {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  min-width: 41px;
+  padding: 7px 6px;
+  border: 1px solid var(--tone, var(--replay-border));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--tone, var(--replay-bg)) 12%, var(--replay-bg));
+  color: var(--tone, var(--replay-text));
+  font: 14px ui-monospace, monospace;
+}
+.ct398x-tile small {
+  color: inherit;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.ct398x-tile.separator { min-width: 26px; border-style: dashed; }
+.ct398x-tile.faded { opacity: .60; }
+.ct398x-tile.pointer { outline: 2px solid var(--replay-purple); outline-offset: 1px; }
+.ct398x-tile.in-range { border-bottom: 3px solid var(--replay-gold); }
+.ct398x-tile.underlined { box-shadow: inset 0 3px var(--replay-purple); }
+.ct398x-viz .blue { --tone: var(--replay-blue); }
+.ct398x-viz .gold { --tone: var(--replay-gold); }
+.ct398x-viz .green { --tone: var(--replay-green); }
+.ct398x-viz .red { --tone: var(--replay-red); }
+.ct398x-viz .purple { --tone: var(--replay-purple); }
+.ct398x-blue { color: var(--replay-blue); }
+.ct398x-gold { color: var(--replay-gold); }
+.ct398x-red { color: var(--replay-red); }
+.ct398x-equation {
+  display: block;
+  margin-top: 5px;
+  border-radius: 7px;
+  padding: 9px;
+  background: color-mix(in srgb, var(--replay-blue) 9%, var(--replay-bg));
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: 600 14px ui-monospace, monospace;
+}
+.ct398x-equation strong { color: var(--replay-blue); }
+.ct398x-key { display: flex; flex-wrap: wrap; gap: 4px 13px; margin: 0 0 4px; font-size: 11px; }
+#vizPanel:has(.ct398x-viz) .code-line { min-width: 0; width: 100%; }
+#vizPanel:has(.ct398x-viz) .code-line .txt { flex: 1; min-width: 0; }
+.ct398x-stats small { text-align: center; }
+@media (max-width: 600px) {
+  .ct398x-tile { min-width: 35px; padding: 5px; }
+  .ct398x-viz .ct398x-stats b { font-size: 14px; }
+}

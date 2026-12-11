@@ -47,4 +47,5 @@ for(const entry of require('./guided-3000-4000.json')){
  lessons[entry.id]=lesson;
 }
 require('./subsequence-replacement-3983').attachSubsequenceReplacement(lessons[3983]);
+require('./contest-3982-3985-pictures').attachContestPictures(lessons);
 module.exports=lessons;

@@ -503,6 +503,7 @@ function buildSteps1765(input) {
   const totalCells = rows * cols;
   let sourceCount = 0;
   let queue = null;
+  let wave = null;
 
   const cellKey = (row, col) => `${row},${col}`;
   function cells(current, discovered) {
@@ -531,6 +532,9 @@ function buildSteps1765(input) {
       phase: options.final ? "result" : codeLine >= 22 ? "bfs" : "sources",
       event: options.event || "setup",
       codeLine,
+      wave,
+      candidate: options.candidate || null,
+      neighborState: options.neighborState || null,
       rows,
       cols,
       cells: original.map((matrixRow, row) => matrixRow.map((isWater, col) => ({
@@ -627,6 +631,7 @@ function buildSteps1765(input) {
       vars: [{ name: "queue size", value: queue.length }],
     });
     const [row, col] = queue.shift();
+    wave = heights[row][col];
     push(23, text(`popleft → (${row},${col})`, `popleft → (${row},${col})`), text("Lấy ô ở đầu queue.", "Remove the front cell."), {
       event: "dequeue",
       current: [row, col],
@@ -644,39 +649,60 @@ function buildSteps1765(input) {
       const nc = col + dc;
       push(26, text(`next = (${nr},${nc})`, `next = (${nr},${nc})`), text("Tính tọa độ ô kề.", "Compute the neighbor coordinates."), {
         event: "neighbor",
+        candidate: [nr, nc],
         current: [row, col],
         origin: [row, col],
         direction: [dr, dc],
         vars: [{ name: "nr", value: nr }, { name: "nc", value: nc }],
       });
-      const inBounds = nr >= 0 && nr < rows && nc >= 0 && nc < cols;
-      const canVisit = inBounds && heights[nr][nc] === -1;
-      push(28, text(`Ô (${nr},${nc}) chưa có height → ${canVisit}`, `Cell (${nr},${nc}) has no height → ${canVisit}`), canVisit
-        ? text("Sóng chạm ô này lần đầu.", "The wave reaches this cell for the first time.")
-        : text("Ngoài biên hoặc đã có độ cao.", "Out of bounds or already assigned."), {
-        event: "neighbor-check",
+      const rowInBounds = nr >= 0 && nr < rows;
+      const colInBounds = nc >= 0 && nc < cols;
+      const inBounds = rowInBounds && colInBounds;
+      const neighbor = {
         current: inBounds ? [nr, nc] : [row, col],
         origin: [row, col],
         direction: [dr, dc],
-        vars: [{ name: "in bounds?", value: inBounds }, { name: "can visit?", value: canVisit }],
-      });
+        candidate: [nr, nc],
+      };
+      push(28, text(`Hàng ${nr} trong lưới? ${rowInBounds}`, `Row ${nr} in bounds? ${rowInBounds}`),
+        text("", ""), {
+          ...neighbor,
+          event: "row-check",
+          neighborState: rowInBounds ? "checking" : "outside",
+          vars: [{ name: "nr", value: nr }, { name: "row in bounds?", value: rowInBounds }],
+        });
+      if (!rowInBounds) continue;
+      push(29, text(`Cột ${nc} trong lưới? ${colInBounds}`, `Column ${nc} in bounds? ${colInBounds}`),
+        text("", ""), {
+          ...neighbor,
+          event: "column-check",
+          neighborState: colInBounds ? "checking" : "outside",
+          vars: [{ name: "nc", value: nc }, { name: "column in bounds?", value: colInBounds }],
+        });
+      if (!colInBounds) continue;
+      const canVisit = heights[nr][nc] === -1;
+      push(30, text(`Ô (${nr},${nc}) chưa có độ cao? ${canVisit}`, `Cell (${nr},${nc}) unassigned? ${canVisit}`),
+        text("", ""), {
+          ...neighbor,
+          event: "neighbor-check",
+          neighborState: canVisit ? "open" : "assigned",
+          vars: [{ name: "can visit?", value: canVisit }],
+        });
       if (!canVisit) continue;
       heights[nr][nc] = heights[row][col] + 1;
       push(32, text(`heights[${nr}][${nc}] = ${heights[nr][nc]}`, `heights[${nr}][${nc}] = ${heights[nr][nc]}`), text("Độ cao tăng 1 khi đi xa nước thêm một ô.", "Height increases by 1 for each step away from water."), {
+        ...neighbor,
         event: "height-update",
-        current: [nr, nc],
+        neighborState: "updated",
         discovered: [nr, nc],
-        origin: [row, col],
-        direction: [dr, dc],
         vars: [{ name: "new height", value: heights[nr][nc] }],
       });
       queue.push([nr, nc]);
       push(33, text(`queue.append((${nr},${nc}))`, `queue.append((${nr},${nc}))`), text("Đưa ô mới vào cuối queue.", "Add the new cell to the back of the queue."), {
+        ...neighbor,
         event: "enqueue",
-        current: [nr, nc],
+        neighborState: "updated",
         discovered: [nr, nc],
-        origin: [row, col],
-        direction: [dr, dc],
       });
     }
   }
@@ -2013,9 +2039,8 @@ const problems = {
     inputLabel: text("isWater 0/1 (hàng cách '|')", "0/1 isWater grid (rows separated by '|')"),
     debugMode: "line-by-line",
     approach: [
-      text("💧 Mọi ô nước cùng vào queue ở độ cao 0.", "💧 All water cells enter the queue at height 0."),
-      text("🌊 Sóng BFS lan đồng thời theo 4 hướng.", "🌊 BFS waves expand together in four directions."),
-      text("⛰️ Mỗi bước xa nước làm độ cao tăng 1.", "⛰️ Each step away from water raises the height by 1."),
+      text("Cho mọi ô nước vào hàng đợi với độ cao 0. Khi BFS chạm ô đất lần đầu, gán độ cao bằng ô trước + 1.",
+        "Queue all water cells at height 0. When BFS first reaches land, set its height to the previous cell’s height + 1."),
     ],
     complexity: { time: "O(rows·cols)", space: "O(rows·cols)", note: text("Mỗi ô được xử lý đúng một lần.", "Each cell is processed once.") },
     code: [

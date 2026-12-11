@@ -47,10 +47,12 @@ const expectedCode = [
   "        return heights",
 ];
 
-function render(step, language = "vi") {
-  const treeView = { innerHTML: "" };
+function render(steps, step, language = "vi") {
+  const treeView = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
   const context = {
     lang: language,
+    steps,
+    stepIndex: steps.indexOf(step),
     $: id => {
       assert.equal(id, "treeView");
       return treeView;
@@ -60,7 +62,9 @@ function render(step, language = "vi") {
     })[char]),
   };
   vm.createContext(context);
-  vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-requested-visualizations.js"), "utf8"), context);
+  for (const file of ["picture-replay-controls.js", "renderer-requested-visualizations.js"]) {
+    vm.runInContext(fs.readFileSync(require.resolve("../public/" + file), "utf8"), context);
+  }
   context.renderHighestPeak1765View(step);
   return treeView.innerHTML;
 }
@@ -80,7 +84,7 @@ test("1765 snippet and trace agree line by line", () => {
   assert.equal(problem.debugMode, "line-by-line");
   const run = problem.builder(problem.defaultInput);
   const events = new Set(run.steps.map(step => step.highestPeak1765View?.event));
-  for (const event of ["source-check", "source-height", "source-enqueue", "dequeue", "neighbor-check", "height-update", "enqueue", "result"]) {
+  for (const event of ["source-check", "source-height", "source-enqueue", "dequeue", "row-check", "column-check", "neighbor-check", "height-update", "enqueue", "result"]) {
     assert.ok(events.has(event), event);
   }
   for (const step of run.steps) {
@@ -88,10 +92,25 @@ test("1765 snippet and trace agree line by line", () => {
     assert.ok(problem.code[step.codeLines[0] - 1]?.trim());
     assert.ok(step.highestPeak1765View);
   }
-  const update = run.steps.find(step => step.highestPeak1765View.event === "height-update").highestPeak1765View;
-  assert.ok(Array.isArray(update.origin));
-  assert.ok(Array.isArray(update.direction));
-  assert.equal(Math.abs(update.direction[0]) + Math.abs(update.direction[1]), 1);
+  for (const [index, step] of run.steps.entries()) {
+    const v = step.highestPeak1765View;
+    const previous = run.steps[index - 1]?.highestPeak1765View;
+    if (v.neighborState === "outside") {
+      assert.ok(["direction", "queue-check", "queue-empty"].includes(run.steps[index + 1].highestPeak1765View.event));
+      continue;
+    }
+    if (v.event === "neighbor-check") assert.equal(v.codeLine, 30);
+    if (v.event !== "height-update") continue;
+    assert.equal(v.codeLine, 32);
+    assert.equal(previous.event, "neighbor-check");
+    const [row, col] = v.candidate;
+    const [r, c] = v.origin;
+    assert.equal(Math.abs(row - r) + Math.abs(col - c), 1);
+    assert.equal(v.cells[row][col].height, v.cells[r][c].height + 1);
+    assert.equal(previous.cells[row][col].height, -1);
+    assert.deepEqual(v.queue, previous.queue);
+    assert.deepEqual(run.steps[index + 1].highestPeak1765View.queue.at(-1), {row, col, height: v.cells[row][col].height});
+  }
   const final = run.steps.at(-1).highestPeak1765View;
   assert.equal(final.phase, "result");
   assert.deepEqual(final.answer, [[1, 0], [2, 1]]);
@@ -124,7 +143,7 @@ test("1765 renderer is picture-first and bilingual", () => {
   ];
   for (const language of ["vi", "en"]) {
     for (const frame of frames) {
-      const html = render(frame, language);
+      const html = render(run.steps, frame, language);
       assert.match(html, /hp1765-viz/);
       assert.match(html, /hp1765-grid/);
       assert.match(html, /hp1765-profile/);
@@ -133,10 +152,10 @@ test("1765 renderer is picture-first and bilingual", () => {
       assert.doesNotMatch(html, /undefined|NaN|object Object/);
     }
   }
-  const spread = render(frames[1], "vi");
+  const spread = render(run.steps, frames[1], "vi");
   assert.match(spread, /hp1765-direction/);
   assert.match(spread, /hp1765-spark/);
-  const result = render(frames[2], "en");
+  const result = render(run.steps, frames[2], "en");
   assert.match(result, /hp1765-result/);
 });
 
@@ -151,9 +170,14 @@ test("1765 renderer and styles are registered for lazy loading", () => {
 
   assert.ok(manifest["renderer-requested-visualizations.js"].includes("renderHighestPeak1765View"));
   assert.match(script, /highestPeak1765View/);
-  assert.match(html, /requested-visualizations\.css\?v=requested-visualizations-v21-1857-illustrated/);
-  assert.match(html, /renderer-requested-visualizations\.js\?v=requested-visualizations-v22-1857-illustrated/);
-  assert.match(html, /peak1765=picture-v1/);
+  for (const asset of ["requested-visualizations.css", "renderer-requested-visualizations.js"]) {
+    const declaration = html.split("\n").find(line => line.includes(asset + "?"));
+    assert.match(declaration, /peak1765=picture-v2/);
+  }
+  for (const asset of ["trie-picture-ui.css", "trie-picture-ui.js", "picture-replay-controls.js"]) {
+    const declaration = html.split("\n").find(line => line.includes(asset + "?"));
+    assert.ok(declaration.match(/data-problem-ids="([^"]+)"/)[1].split(" ").includes("1765"));
+  }
   assert.match(css, /\.hp1765-viz\s*\{/);
   assert.match(css, /#vizPanel:has\(\.hp1765-viz\) :is\(#codePanel, #codePanel2\)/);
   assert.match(renderer, /function renderHighestPeak1765View\(step\)/);
