@@ -1105,16 +1105,27 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
         "Employee": Employee,
     }
     if oracle_config is not None:
-        if oracle_config.get("type") != "guess-number":
+        oracle_type = oracle_config.get("type")
+        if oracle_type == "guess-number":
+            oracle_n, oracle_pick = oracle_config.get("n"), oracle_config.get("pick")
+            if type(oracle_n) is not int or type(oracle_pick) is not int or not 1 <= oracle_pick <= oracle_n <= 2147483647:
+                raise ValueError("Invalid guess-number API configuration.")
+            def guess(number):
+                if type(number) is not int or not 1 <= number <= oracle_n:
+                    raise ValueError("guess(number) requires an integer in [1, n].")
+                return -1 if number > oracle_pick else 1 if number < oracle_pick else 0
+            ns2["guess"] = guess
+        elif oracle_type == "first-bad-version":
+            oracle_n, first_bad = oracle_config.get("n"), oracle_config.get("firstBad")
+            if type(oracle_n) is not int or type(first_bad) is not int or not 1 <= first_bad <= oracle_n <= 2147483647:
+                raise ValueError("Invalid first-bad-version API configuration.")
+            def is_bad_version(version):
+                if type(version) is not int or not 1 <= version <= oracle_n:
+                    raise ValueError("isBadVersion(version) requires an integer in [1, n].")
+                return version >= first_bad
+            ns2["isBadVersion"] = is_bad_version
+        else:
             raise ValueError("Unknown live oracle type.")
-        oracle_n, oracle_pick = oracle_config.get("n"), oracle_config.get("pick")
-        if type(oracle_n) is not int or type(oracle_pick) is not int or not 1 <= oracle_pick <= oracle_n <= 2147483647:
-            raise ValueError("Invalid guess-number API configuration.")
-        def guess(number):
-            if type(number) is not int or not 1 <= number <= oracle_n:
-                raise ValueError("guess(number) requires an integer in [1, n].")
-            return -1 if number > oracle_pick else 1 if number < oracle_pick else 0
-        ns2["guess"] = guess
     exec(compiled, ns2)
     sys.settrace(tracer)
     try:

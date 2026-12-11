@@ -4,6 +4,7 @@ const path = require('node:path');
 const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 
 const JAVASCRIPT_ASSETS = Object.freeze([
+  'renderer-first-bad-version-278.js',
   'renderer-h-index-275.js',
   'renderer-contest-3982-3985.js',
   'renderer-subsequence-replacement-3983.js',
@@ -284,6 +285,7 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 ]);
 
 const STYLESHEET_ASSETS = Object.freeze([
+  'first-bad-version-278.css',
   'h-index-275.css',
   'contest-3982-3985.css',
   'subsequence-replacement-3983.css',
