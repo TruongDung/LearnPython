@@ -2543,7 +2543,8 @@ function renderTree(step, targetId = "treeView") {
     const ux = dx/len, uy = dy/len;
     const x1 = p.x + ux * (r + 2), y1 = p.y + uy * (r + 2);
     const x2 = c.x - ux * (r + 4), y2 = c.y - uy * (r + 4);
-    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="tree-edge${n.isNull ? " null-edge" : ""}" marker-end="url(#${arrowId})" />`;
+    const branch = n.edgeActive ? " active-branch" : n.edgeTrail ? " visited-branch" : n.isPruned ? " pruned-branch" : "";
+    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="tree-edge${n.isNull ? " null-edge" : ""}${branch}" marker-end="url(#${arrowId})" />`;
   });
 
   let circles = "";
