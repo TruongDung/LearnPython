@@ -282,6 +282,8 @@ function buildSteps1162(input) {
     }));
   }
 
+  let wave = null;
+
   function makeView(codeLine, options) {
     const levelCounts = new Map();
     let knownWater = 0;
@@ -313,7 +315,9 @@ function buildSteps1162(input) {
       26: "dequeue",
       28: "direction",
       29: "neighbor",
-      31: "neighbor-check",
+      31: "row-check",
+      32: "column-check",
+      33: "neighbor-check",
       35: "distance-update",
       36: "enqueue",
       38: "result",
@@ -322,6 +326,9 @@ function buildSteps1162(input) {
       phase: options.final ? "result" : codeLine >= 22 ? "bfs" : "sources",
       event: events[codeLine] || "setup",
       codeLine,
+      wave,
+      neighbor: options.neighbor || null,
+      verdict: options.verdict || null,
       rows,
       cols,
       cells: original.map((matrixRow, row) => matrixRow.map((inputValue, col) => ({
@@ -416,6 +423,7 @@ function buildSteps1162(input) {
       vars: [{ name: "condition", value: true }, { name: "queue size", value: queue.length }],
     });
     distance += 1;
+    wave = distance;
     push(23, text(`distance += 1 → ${distance}`, `distance += 1 → ${distance}`), text(`Bắt đầu lớp sóng ${distance}.`, `Begin wave ${distance}.`), {
       vars: [{ name: "distance", value: distance }],
     });
@@ -427,6 +435,7 @@ function buildSteps1162(input) {
       const [row, col] = queue.shift();
       push(26, text(`popleft → (${row},${col})`, `popleft → (${row},${col})`), text("Lấy ô đầu queue.", "Remove the front cell."), {
         current: [row, col],
+        origin: [row, col],
         vars: [{ name: "row", value: row }, { name: "col", value: col }, { name: "distance", value: distance }],
       });
       for (const [dr, dc] of directions) {
@@ -442,17 +451,36 @@ function buildSteps1162(input) {
           current: [row, col],
           origin: [row, col],
           direction: [dr, dc],
+          neighbor: [nr, nc],
           vars: [{ name: "nr", value: nr }, { name: "nc", value: nc }],
         });
-        const inBounds = nr >= 0 && nr < rows && nc >= 0 && nc < cols;
-        const canVisit = inBounds && grid[nr][nc] === 0;
-        push(31, text(`Ô (${nr},${nc}) là biển chưa thăm → ${canVisit}`, `Cell (${nr},${nc}) is unvisited water → ${canVisit}`), canVisit
-          ? text("Sóng BFS có thể lan vào ô này.", "The BFS wave can enter this cell.")
-          : text("Ngoài biên hoặc đã biến thành đất; bỏ qua.", "Out of bounds or already marked as land; skip it."), {
-          current: inBounds ? [nr, nc] : [row, col],
+        const rowInBounds = nr >= 0 && nr < rows;
+        const colInBounds = nc >= 0 && nc < cols;
+        const move = {
           origin: [row, col],
           direction: [dr, dc],
-          vars: [{ name: "in bounds?", value: inBounds }, { name: "can visit?", value: canVisit }],
+          neighbor: [nr, nc],
+        };
+        push(31, text('Kiểm tra hàng nr', 'Check row nr'), text("", ""), {
+          ...move,
+          current: [row, col],
+          verdict: rowInBounds ? null : "outside",
+          vars: [{ name: "nr", value: nr }, { name: "row in bounds?", value: rowInBounds }],
+        });
+        if (!rowInBounds) continue;
+        push(32, text('Kiểm tra cột nc', 'Check column nc'), text("", ""), {
+          ...move,
+          current: [row, col],
+          verdict: colInBounds ? null : "outside",
+          vars: [{ name: "nc", value: nc }, { name: "column in bounds?", value: colInBounds }],
+        });
+        if (!colInBounds) continue;
+        const canVisit = grid[nr][nc] === 0;
+        push(33, text('Biển chưa thăm?', 'Unvisited water?'), text("", ""), {
+          ...move,
+          current: [nr, nc],
+          verdict: canVisit ? "open" : "visited",
+          vars: [{ name: "grid[nr][nc]", value: grid[nr][nc] }, { name: "can visit?", value: canVisit }],
         });
         if (!canVisit) continue;
         grid[nr][nc] = 1;
@@ -460,16 +488,14 @@ function buildSteps1162(input) {
         push(35, text(`grid[${nr}][${nc}] = 1`, `grid[${nr}][${nc}] = 1`), text("Đánh dấu ngay để ô biển không vào queue lần nữa.", "Mark it immediately so it cannot be enqueued twice."), {
           current: [nr, nc],
           discovered: [nr, nc],
-          origin: [row, col],
-          direction: [dr, dc],
+          ...move,
           vars: [{ name: "new distance", value: values[nr][nc] }],
         });
         queue.push([nr, nc]);
         push(36, text(`queue.append((${nr},${nc}))`, `queue.append((${nr},${nc}))`), text("Đưa ô mới vào lớp sóng kế tiếp.", "Add the new cell to the next wave."), {
           current: [nr, nc],
           discovered: [nr, nc],
-          origin: [row, col],
-          direction: [dr, dc],
+          ...move,
         });
       }
     }
@@ -1975,9 +2001,7 @@ const problems = {
     inputLabel: text("Grid 0/1 (hàng cách '|')", "0/1 grid (rows separated by '|')"),
     debugMode: "line-by-line",
     approach: [
-      text("Đưa tất cả ô đất vào queue làm nguồn BFS.", "Put every land cell in the queue as a BFS source."),
-      text("Xử lý trọn từng lớp queue rồi tăng distance.", "Process one complete queue layer, then increase distance."),
-      text("Đổi biển đã thăm thành 1 để không enqueue lại.", "Turn visited water into 1 so it cannot be enqueued again."),
+      text("Cho mọi ô đất vào queue. BFS lan từng lớp ra biển; lớp cuối cùng cho khoảng cách xa nhất.", "Queue every land cell. BFS spreads across water in layers; the final layer gives the farthest distance."),
     ],
     complexity: { time: "O(rows·cols)", space: "O(rows·cols)", note: text("Mỗi ô được enqueue tối đa một lần.", "Each cell is enqueued at most once.") },
     code: [

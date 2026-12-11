@@ -789,99 +789,111 @@ function renderMatrix542View(step) {
 }
 
 function renderLandDistance1162View(step) {
-  const v = step.landDistance1162View || {};
-  const vi = lang === "vi";
-  const t = (viText, enText) => vi ? viText : enText;
-  const esc = requestedVizEsc;
-  const phaseIndex = v.phase === "bfs" ? 1 : v.phase === "result" ? 2 : 0;
-  const stages = [
-    ["🏝️", t("Tất cả ô đất cùng bắt đầu", "All land cells start together")],
-    ["🌊", t("Sóng BFS lan từng lớp", "BFS waves expand layer by layer")],
-    ["🎯", t("Chọn ô biển xa nhất", "Pick the farthest water cell")],
-  ].map(([icon, label], index) => {
-    const state = index < phaseIndex ? "done" : index === phaseIndex ? "active" : "";
-    const check = index < phaseIndex ? `<b aria-hidden="true">✓</b>` : "";
-    return `<span class="${state}" aria-label="${esc(label)}"><i>${icon}</i>${check}</span>${index < 2 ? "<em aria-hidden=\"true\">〰›</em>" : ""}`;
-  }).join("");
-  const currentKey = Array.isArray(v.current) ? v.current.join(",") : "";
-  const discoveredKey = Array.isArray(v.discovered) ? v.discovered.join(",") : "";
-  const originKey = Array.isArray(v.origin) ? v.origin.join(",") : "";
-  const directionKey = Array.isArray(v.direction) ? v.direction.join(",") : "";
-  const directionArrow = new Map([
-    ["1,0", "↓"], ["-1,0", "↑"], ["0,1", "→"], ["0,-1", "←"],
-  ]).get(directionKey) || "";
-  const farthestKey = v.phase === "result" && v.answer >= 0
-    ? (v.cells || []).flatMap((row) => row)
-      .filter((cell) => !cell.isLand && cell.distance === v.answer)
-      .map((cell) => `${cell.row},${cell.col}`)
-    : [];
-  const farthest = new Set(farthestKey);
-  const cells = (v.cells || []).flatMap((row) => row.map((cell) => {
-    const key = `${cell.row},${cell.col}`;
+  const v = step.landDistance1162View;
+  const t = (vi, en) => lang === "vi" ? vi : en;
+  const host = $("treeView");
+  const isFinal = v.phase === "result";
+  const tileKey = ({ row, col }) => `${row},${col}`;
+  const key = (coords) => coords?.join(",");
+  const origin = key(v.origin);
+  const neighbor = key(v.neighbor);
+  const current = key(v.current);
+  const discovered = key(v.discovered);
+  const arrow = { "1,0": "↓", "-1,0": "↑", "0,1": "→", "0,-1": "←" }[key(v.direction)];
+  const blocked = v.verdict === "outside" || v.verdict === "visited";
+  const queued = new Set(v.queue.map(tileKey));
+  const level = (d) => d < 0 ? "unvisited" : "d" + Math.min(d, 6);
+  const waves = [{ distance: 0, count: v.sourceCount }, ...v.levels].filter(({ count }) => count > 0);
+
+  const cells = v.cells.flat().map((cell) => {
+    const id = tileKey(cell);
+    const farthest = isFinal && v.answer > 0 && !cell.isLand && cell.distance === v.answer;
     const classes = [
-      "ld1162-cell",
-      cell.isLand ? "land" : cell.distance < 0 ? "unknown" : `distance-${Math.min(cell.distance, 8)}`,
-      key === currentKey ? "current" : "",
-      key === discoveredKey ? "discovered" : "",
-      key === originKey ? "origin" : "",
-      farthest.has(key) ? "farthest" : "",
+      "ld1162-cell", level(cell.distance), current === id && "current", origin === id && "origin",
+      neighbor === id && (blocked ? "blocked" : "candidate"),
+      discovered === id && "new", queued.has(id) && "queued",
+      !isFinal && cell.distance === v.wave && "wave", farthest && "farthest",
     ].filter(Boolean).join(" ");
-    const icon = cell.isLand ? "🏝️" : "🌊";
-    const distance = cell.distance < 0 ? "?" : cell.distance;
-    const aria = cell.isLand
-      ? t(`Đất (${cell.row},${cell.col})`, `Land (${cell.row},${cell.col})`)
-      : cell.distance < 0
-        ? t(`Biển chưa tới (${cell.row},${cell.col})`, `Unreached water (${cell.row},${cell.col})`)
-        : t(`Biển, khoảng cách ${cell.distance}`, `Water, distance ${cell.distance}`);
-    const rings = !cell.isLand && cell.distance >= 0
-      ? `<span class="ld1162-cell-rings" aria-hidden="true"><i></i><i></i></span>`
-      : "";
-    const arrow = key === originKey && directionArrow
-      ? `<span class="ld1162-direction" aria-hidden="true">${directionArrow}</span>`
-      : "";
-    const marker = key === discoveredKey
-      ? `<span class="ld1162-spark" aria-hidden="true">✦</span>`
-      : key === currentKey && !directionArrow
-        ? `<span class="ld1162-focus" aria-hidden="true">⌖</span>`
-        : "";
-    return `<div class="${classes}" aria-label="${esc(aria)}">
-      ${rings}<i class="ld1162-terrain" aria-hidden="true">${icon}</i><strong>${distance}</strong>${arrow}${marker}
+    const label = cell.isLand ? t("Đất · d = 0", "Land · d = 0") : cell.distance < 0 ?
+      t("Biển chưa thăm", "Unvisited water") : t("Biển", "Water") + " · d = " + cell.distance;
+    const marker = farthest ? '<i class="ld1162-flag" aria-hidden="true">⚑</i>' : "";
+    return `<div class="${classes}" role="img" title="(${id}) · ${label}" aria-label="(${id}) · ${label}">
+      ${cell.isLand ? '<i class="ld1162-island" aria-hidden="true">🏝️</i>' : ""}
+      <strong>${cell.distance < 0 ? "·" : cell.distance}</strong>${marker}
+      ${origin === id && arrow ? `<span class="ld1162-direction" data-arrow="${arrow}" aria-hidden="true">${arrow}</span>` : ""}
     </div>`;
-  })).join("");
-  const levels = (v.levels || []).map((level) => {
-    const drops = "●".repeat(Math.min(level.count, 5));
-    const overflow = level.count > 5 ? `+${level.count - 5}` : "";
-    const aria = t(`Lớp sóng ${level.distance}, ${level.count} ô biển`, `Wave ${level.distance}, ${level.count} water cells`);
-    return `<span class="${level.distance === v.maxDistance ? "farthest" : ""}" aria-label="${esc(aria)}">
-      <i><b>${level.distance}</b></i><small aria-hidden="true">${drops}${overflow}</small>
-    </span>`;
   }).join("");
-  const queue = (v.queue || []).slice(0, 8).map((cell, index) => {
-    const left = ((cell.col + 0.5) / Math.max(1, v.cols) * 100).toFixed(2);
-    const top = ((cell.row + 0.5) / Math.max(1, v.rows) * 100).toFixed(2);
-    const columnSize = (100 / Math.max(1, v.cols)).toFixed(3);
-    const rowSize = (100 / Math.max(1, v.rows)).toFixed(3);
-    const aria = t(`Ô (${cell.row},${cell.col}), khoảng cách ${cell.distance}`, `Cell (${cell.row},${cell.col}), distance ${cell.distance}`);
-    return `<span class="ld1162-ticket ${index === 0 ? "front" : ""}" aria-label="${esc(aria)}">
-      <i class="ld1162-mini-map" style="background-size:${columnSize}% ${rowSize}%"><b style="left:${left}%;top:${top}%"></b></i><strong>${cell.distance < 0 ? "?" : cell.distance}</strong>
-    </span>`;
-  }).join("") || `<b class="ld1162-empty" aria-label="${t("Queue rỗng", "Empty queue")}">∅</b>`;
-  const more = (v.queue || []).length > 8 ? `<small class="ld1162-more">+${v.queue.length - 8}</small>` : "";
-  const answer = v.phase === "result" && v.answer !== null
-    ? `<div class="ld1162-answer ${v.answer < 0 ? "empty" : ""}" aria-label="${esc(v.answer < 0 ? t("Không có biển và đất cùng lúc", "No mix of land and water") : t(`Khoảng cách lớn nhất ${v.answer}`, `Maximum distance ${v.answer}`))}">
-      <span aria-hidden="true">🎯</span><strong>${v.answer < 0 ? "—" : esc(v.answer)}</strong><i aria-hidden="true">${v.answer < 0 ? "∅" : "🌊"}</i>
-    </div>`
-    : "";
-  requestedVizSet(`<section class="ld1162-viz phase-${v.phase}" data-event="${requestedVizEsc(v.event)}">
-    <header class="ld1162-header"><div class="ld1162-stages">${stages}</div><div class="ld1162-stats">
-      <span aria-label="${t("Nguồn đất đã tìm thấy", "Land sources found")}">🏝️ <b>${v.sourceCount || 0}/${v.sourceTotal || 0}</b></span>
-      <span aria-label="${t("Ô biển đã tới", "Water reached")}">💧 <b>${v.knownWater || 0}/${v.waterCount || 0}</b></span>
-    </div></header>
-    <div class="ld1162-waves" aria-label="${t("Các lớp sóng BFS", "BFS wave layers")}"><b aria-hidden="true">🏝️</b><em aria-hidden="true">〰›</em>${levels || `<span class="empty"><i><b>?</b></i><small aria-hidden="true">···</small></span>`}<em aria-hidden="true">〰›</em><b aria-hidden="true">🎯</b></div>
-    <div class="ld1162-grid" style="--ld1162-cols:${v.cols}">${cells}</div>
-    <section class="ld1162-queue" aria-label="${t("Hàng đợi BFS, phần tử đầu ở bên trái", "BFS queue, front item on the left")}"><span class="ld1162-queue-mouth" aria-hidden="true">⇤</span><div>${queue}${more}</div></section>
-    ${answer}
-  </section>`, t("Đất phát sóng BFS; số trên biển là khoảng cách tới đất gần nhất", "Land seeds BFS waves; water labels show nearest-land distance"), "group");
+
+  const layers = waves.map(({ distance, count }) =>
+    `<span class="ld1162-chip ${level(distance)}${distance === v.wave && !isFinal ? " active" : ""}"><b>${distance}</b><small>×${count}</small></span>`).join("");
+  const queueGroups = new Map();
+  for (const cell of v.queue) {
+    if (!queueGroups.has(cell.distance)) queueGroups.set(cell.distance, []);
+    queueGroups.get(cell.distance).push(cell);
+  }
+  const ticket = (cell) =>
+    `<span class="ld1162-chip ${level(cell.distance)}${cell === v.queue[0] ? " front" : ""}">(${tileKey(cell)})</span>`;
+  const queue = [...queueGroups].map(([distance, group]) => {
+    const items = group.length <= 6 ? group.map(ticket).join("") :
+      group.slice(0, 4).map(ticket).join("") + `<small>+${group.length - 5}</small>` + ticket(group.at(-1));
+    const label = v.wave == null ? "d=0" : distance === v.wave ? t("Đang xử lý", "Current") : t("Lớp sau", "Next wave");
+    return `<div class="ld1162-queue-group ${level(distance)}${distance === v.wave ? " active" : ""}">
+      <small>${label}${v.wave == null ? "" : " · " + distance}</small><div>${items}</div></div>`;
+  }).join("");
+
+  let action = "";
+  if (v.discovered) {
+    action = `<div class="ld1162-action new"><code>(${origin})</code><b>${v.wave} + 1 → ${v.wave + 1}</b><code>(${neighbor})</code>
+      <small>grid[${neighbor}] · 0 → 1</small></div>`;
+  } else if (v.neighbor) {
+    let label = "";
+    if (v.verdict === "open") label = t("✓ Biển chưa thăm", "✓ Unvisited water");
+    if (v.verdict === "outside") label = t("× Ngoài lưới", "× Out of bounds");
+    if (v.verdict === "visited") label = t("× Đất hoặc đã thăm", "× Land or already visited");
+    action = `<div class="ld1162-action ${blocked ? "blocked" : ""}"><code>(${origin})</code><b>${arrow}</b><code>(${neighbor})</code>
+      <small>${label}</small></div>`;
+  }
+
+  let result = "";
+  if (isFinal) {
+    const description = v.answer >= 0 ? t("Xa đất nhất", "Farthest from land") :
+      v.sourceTotal === 0 ? t("Toàn biển", "All water") : t("Toàn đất", "All land");
+    result = `<div class="ld1162-result"><span>${v.answer >= 0 ? "⚑" : "∅"} ${description}</span><strong>${v.answer}</strong></div>`;
+  }
+  const next = (event) => steps.findIndex((frame, i) => i > stepIndex && frame.landDistance1162View?.event === event);
+  const examples = [
+    [t("Bốn góc", "Four corners"), "1,0,1|0,0,0|1,0,1"],
+    [t("Đảo một góc", "One corner island"), "1,0,0,0|0,0,0,0|0,0,0,0|0,0,0,0"],
+    [t("Hai ô xa nhất", "Two farthest cells"), "0,0,0,0|0,1,1,0|0,0,0,0|0,0,0,0"],
+    [t("Toàn biển", "All water"), "0,0|0,0"],
+  ];
+  requestedVizSet(`<section class="ld1162-viz" data-event="${v.event}">
+    <nav class="replay-controls" aria-label="${t("Điều khiển minh họa", "Replay controls")}">
+      ${pictureReplayButton(v.wave === null ? t("Bắt đầu BFS →", "Start BFS →") : t("Lớp sóng tiếp →", "Next wave →"), next("wave-start"))}
+      ${pictureReplayButton(t("Lan ô tiếp →", "Reach next cell →"), next("distance-update"))}
+      ${pictureReplayButton(t("Kết quả →", "Result →"), steps.length - 1, isFinal)}
+    </nav>
+    <div class="ld1162-map">
+      <header><b>${t("Bản đồ khoảng cách", "Distance map")}</b><span>🌊 ${v.knownWater}/${v.waterCount}</span></header>
+      <div class="ld1162-scroll"><div class="ld1162-grid" style="--ld1162-cols:${v.cols}">${cells}</div></div>
+      <div class="ld1162-key"><span>🏝️ ${t("Đất", "Land")} · 0</span><span>· ${t("Biển chưa thăm", "Unvisited water")}</span></div>
+    </div>
+    <div class="ld1162-waves" aria-label="${t("Các lớp BFS", "BFS waves")}"><b>d</b>${layers || "—"}</div>
+    ${action}
+    ${isFinal ? result : `<section class="ld1162-queue" aria-label="${t("Hàng đợi BFS", "BFS queue")}">
+      <header><b>queue</b><span>${v.queue.length}</span></header>
+      <div class="ld1162-track"><span>← ${t("Đầu", "Front")}</span>${queue || '<b class="ld1162-empty">∅</b>'}</div>
+    </section>`}
+    ${pictureReplayExamples(examples.map(([name]) => name))}
+  </section>`, t("Sóng BFS từ đất ra biển", "BFS waves from land into water"), "group");
+
+  const board = host.querySelector(".ld1162-scroll");
+  const focus = board?.querySelector(".current, .farthest");
+  if (focus) {
+    board.scrollLeft = focus.offsetLeft + (focus.offsetWidth - board.clientWidth) / 2;
+    board.scrollTop = focus.offsetTop + (focus.offsetHeight - board.clientHeight) / 2;
+  }
+  pictureReplayBind(host, examples.map(([, input]) => () => { $("arrInput").value = input; }));
 }
 
 function renderHighestPeak1765View(step) {

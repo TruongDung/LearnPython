@@ -469,19 +469,68 @@ class Solution:
             h = i
         return h
 `,{time:"O(n log n)",space:"O(n)",description:"The hth ranked paper needs at least h citations; find the longest valid prefix."});
-add(275,"H-Index II","search",[[0,1,3,5,6]],3,`
+const hIndexII = add(275,"H-Index II","search",[[0,1,3,5,6]],3,`
 class Solution:
     def hIndex(self, citations):
-        assert citations == sorted(citations)
-        lo, hi = 0, len(citations)
+        n = len(citations)
+        lo, hi = 0, n
         while lo < hi:
             mid = (lo + hi) // 2
-            if citations[mid] >= len(citations) - mid:
+            papers = n - mid
+            if citations[mid] >= papers:
                 hi = mid
             else:
                 lo = mid + 1
-        return len(citations) - lo
-`,{time:"O(log n)",space:"O(1)",description:"In sorted citations, binary-search the first index supporting n-index papers."});
+        return n - lo
+`,{time:"O(log n)",space:"O(1)"});
+hIndexII.statement = {
+  vi: "Tìm h lớn nhất sao cho có ít nhất h bài, mỗi bài được trích dẫn ít nhất h lần. Mảng citations đã sắp tăng dần.",
+  en: "Find the largest h such that at least h papers have h or more citations each. Citations are sorted in ascending order.",
+};
+hIndexII.approach = [{
+  vi: "Tìm vị trí đầu tiên mà citations[mid] ≥ n − mid. Mọi bài từ mid sang phải đều có ít nhất citations[mid] lượt trích dẫn.",
+  en: "Find the first index where citations[mid] ≥ n − mid. Every paper from mid onward has at least citations[mid] citations.",
+}];
+const parseHIndexArgs = hIndexII.liveArgs;
+hIndexII.liveArgs = input => {
+  const args = parseHIndexArgs(input);
+  const [citations] = args;
+  if (!Array.isArray(citations) || !citations.every((count, i) =>
+    Number.isSafeInteger(count) && count >= 0 && (i === 0 || citations[i - 1] <= count))) {
+    throw new TypeError("citations phải là mảng số nguyên không âm, sắp tăng dần / citations must be a sorted array of nonnegative integers.");
+  }
+  return args;
+};
+const traceHIndex = hIndexII.builder;
+const hIndexEvents = {
+  4: ["bounds", "Đặt lo, hi", "Initialize lo and hi"],
+  5: ["check", "Kiểm tra vùng tìm kiếm", "Check the search interval"],
+  6: ["probe", "Chọn mid", "Choose mid"],
+  7: ["count", "Đếm các bài từ mid", "Count papers from mid"],
+  8: ["compare", "So với số lượt trích dẫn", "Compare with citations"],
+  9: ["left", "Giữ mid, tìm về trái", "Keep mid and search left"],
+  11: ["right", "Bỏ mid, tìm về phải", "Skip mid and search right"],
+  12: ["result", "Trả về h-index", "Return the h-index"],
+};
+hIndexII.builder = input => {
+  hIndexII.liveArgs(input);
+  const run = traceHIndex(input);
+  for (const step of run.steps) {
+    const { line, locals, branch } = step.catalogLessonView;
+    const [event, vi, en] = hIndexEvents[line] || ["start", "Đếm số bài", "Count the papers"];
+    step.hIndex275View = {
+      event,
+      lo: locals.lo ?? null,
+      hi: locals.hi ?? null,
+      mid: line >= 6 && line <= 11 ? locals.mid : null,
+      papers: line >= 7 && line <= 11 ? locals.papers : null,
+      passes: event === "compare" ? branch : event === "left" ? true : event === "right" ? false : null,
+    };
+    step.title = { vi: `Dòng ${line} · ${vi}`, en: `Line ${line} · ${en}` };
+  }
+  return run;
+};
+
 add(277,"Find the Celebrity","graph",[[[1,1,0],[0,1,0],[1,1,1]]],1,`
 class Solution:
     def findCelebrity(self, knows):
