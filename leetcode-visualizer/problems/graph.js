@@ -18209,20 +18209,10 @@ module.exports = {
     defaultInput: "0,0,0|0,1,0|1,1,1",
     inputKind: "string",
     inputLabel: { vi: "Matrix 0/1 (hàng cách '|')", en: "0/1 matrix (rows separated by '|')" },
-    approach: [
-      {
-        vi: "Đưa tất cả ô 0 vào queue với d=0.",
-        en: "Put every zero in the queue with d=0.",
-      },
-      {
-        vi: "Cho BFS lan đồng thời theo từng lớp.",
-        en: "Spread BFS in simultaneous layers.",
-      },
-      {
-        vi: "Lần đầu tới ô: d[next] = d[cur] + 1.",
-        en: "On first visit: d[next] = d[cur] + 1.",
-      },
-    ],
+    approach: [{
+      vi: "BFS bắt đầu từ mọi ô 0 cùng lúc. Khi chạm ô mới lần đầu, gán d = d của ô trước + 1.",
+      en: "Start BFS from every zero. On a first visit, set the new distance to the previous cell's distance + 1.",
+    }],
     complexity: {
       time: "O(rows·cols)",
       space: "O(rows·cols)",

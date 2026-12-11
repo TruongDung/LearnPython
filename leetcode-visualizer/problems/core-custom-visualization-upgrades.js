@@ -54,14 +54,7 @@ function parseNumberList(value) {
 }
 
 function enhance542(result) {
-  const original = Array.isArray(result.original) ? result.original : [];
-  const finalDistances = Array.isArray(result.answer) && result.answer.length ? result.answer : [];
-  const totalCells = original.reduce((sum, row) => sum + row.length, 0);
-  const maxDistance = finalDistances.length ? Math.max(0, ...finalDistances.flat()) : 0;
-  const targetLayers = Array.from({ length: maxDistance + 1 }, (_, distance) => ({
-    distance,
-    total: finalDistances.flat().filter((value) => value === distance).length,
-  }));
+  const original = result.original;
   const operationByLine = {
     5: "enter", 6: "dimensions", 7: "distance-init", 8: "queue-init",
     9: "scan-row", 10: "scan-cell", 11: "source-check", 12: "source-distance",
@@ -69,165 +62,65 @@ function enhance542(result) {
     17: "direction-loop", 18: "neighbor-coordinate", 19: "neighbor-check",
     20: "distance-update", 21: "neighbor-enqueue", 22: "return",
   };
+  const invalid = result.answer.length === 0;
+  const parents = new Map();
+  let origin = null;
+  let direction = null;
+  let neighbor = null;
+  let wave = null;
 
-  let activeOrigin = null;
-  let activeDirection = null;
-  let activeNeighbor = null;
-
-  for (const step of result.steps || []) {
-    if (!step.bfsGrid) continue;
-    const line = Number(step.codeLines?.[0] || 0);
-    const rows = Number(step.bfsGrid.rows || original.length || 1);
-    const cols = Number(step.bfsGrid.cols || original[0]?.length || 1);
-    const distanceReady = line >= 7 && !(step.final && result.answer?.length === 0);
-    const cells = (step.bfsGrid.cells || []).map((row, rowIndex) => row.map((cell, colIndex) => {
-      const rawDistance = cell.label === "∞" ? null : Number(cell.label);
-      return {
-        row: rowIndex,
-        col: colIndex,
-        input: original[rowIndex]?.[colIndex] ?? null,
-        distance: distanceReady && Number.isFinite(rawDistance) ? rawDistance : null,
-        state: cell.cls || "empty",
-        isSource: original[rowIndex]?.[colIndex] === 0,
-      };
+  for (const step of result.steps) {
+    const [line] = step.codeLines;
+    const { rows, cols, cells: grid } = step.bfsGrid;
+    const operation = invalid ? "invalid" : operationByLine[line];
+    const phase = step.final ? "result" : line <= 8 ? "setup" : line <= 14 ? "sources" : "bfs";
+    const read = (name) => findVariable(step, (key) => key === name);
+    const counts = new Map();
+    let current = null;
+    let knownCount = 0;
+    const cells = grid.map((row, r) => row.map((cell, c) => {
+      const input = original[r]?.[c] ?? null;
+      const distance = !invalid && line >= 7 && cell.label !== "∞" ? Number(cell.label) : null;
+      if (cell.cls === "current") current = [r, c];
+      if (distance !== null) {
+        knownCount++;
+        counts.set(distance, (counts.get(distance) || 0) + 1);
+      }
+      return { row: r, col: c, input, distance, isSource: input === 0 };
     }));
-    const flatCells = cells.flat();
-    const queueCoordinates = parseCoordinateQueue(findVariable(step, (name) => name === "queue"));
-    const queue = queueCoordinates.map(([row, col], index) => ({
-      row,
-      col,
-      index,
-      distance: cells[row]?.[col]?.distance ?? null,
+    const queue = parseCoordinateQueue(read("queue")).map(([row, col]) => ({
+      row, col, distance: cells[row][col].distance,
     }));
-    const highlightedCell = flatCells.find((cell) => cell.state === "current") || null;
-    const discoveredCell = flatCells.find((cell) => cell.state === "path") || null;
-    const readNumber = (names) => {
-      const value = findVariable(step, (name) => names.includes(name));
-      if (value === null || value === undefined || value === "") return null;
-      const number = Number(value);
-      return Number.isFinite(number) ? number : null;
-    };
-    const nextRow = readNumber(["next_row"]);
-    const nextCol = readNumber(["next_col"]);
-    const deltaRow = readNumber(["delta_row"]);
-    const deltaCol = readNumber(["delta_col"]);
-    const inBounds = findVariable(step, (name) => name === "in bounds?");
-    const unvisited = findVariable(step, (name) => name === "unvisited?");
-    const phase = line <= 8 ? "setup" : line <= 14 ? "sources" : line <= 21 ? "bfs" : "result";
-    const operation = operationByLine[line] || (step.final ? "invalid" : "step");
 
-    if (operation === "dequeue" && highlightedCell) {
-      activeOrigin = [highlightedCell.row, highlightedCell.col];
-      activeDirection = null;
-      activeNeighbor = null;
+    if (operation === "queue-check" || step.final) origin = direction = neighbor = null;
+    if (operation === "dequeue") {
+      origin = current;
+      wave = cells[origin[0]][origin[1]].distance;
     }
-    if (operation === "direction-loop" && Number.isInteger(deltaRow) && Number.isInteger(deltaCol)) {
-      activeDirection = [deltaRow, deltaCol];
-      activeNeighbor = null;
+    if (operation === "direction-loop") {
+      direction = [read("delta_row"), read("delta_col")];
+      neighbor = null;
     }
-    if (operation === "neighbor-coordinate" && Number.isInteger(nextRow) && Number.isInteger(nextCol)) {
-      activeNeighbor = [nextRow, nextCol];
-    }
-    if (step.final) {
-      activeOrigin = null;
-      activeDirection = null;
-      activeNeighbor = null;
-    }
+    if (operation === "neighbor-coordinate") neighbor = [read("next_row"), read("next_col")];
+    const discovered = operation === "distance-update" || operation === "neighbor-enqueue" ? neighbor : null;
+    if (operation === "distance-update") parents.set(neighbor.join(","), origin);
+    const route = [];
+    for (let cell = discovered || origin; cell; cell = parents.get(cell.join(","))) route.push(cell);
 
-    const discovered = discoveredCell
-      ? [discoveredCell.row, discoveredCell.col]
-      : ["distance-update", "neighbor-enqueue"].includes(operation) && activeNeighbor
-        ? [...activeNeighbor]
-        : null;
-    const discoveredValue = discovered ? cells[discovered[0]]?.[discovered[1]]?.distance : null;
-    const knownCount = flatCells.filter((cell) => cell.distance !== null).length;
-    const waves = targetLayers.map((layer) => ({
-      ...layer,
-      reached: flatCells.filter((cell) => cell.distance === layer.distance).length,
-    }));
-    const originCell = activeOrigin ? cells[activeOrigin[0]]?.[activeOrigin[1]] : null;
-    const activeDistance = discoveredValue ?? originCell?.distance ?? null;
-    const sourceFocus = phase === "sources" && highlightedCell ? [highlightedCell.row, highlightedCell.col] : null;
-    const current = phase === "bfs" ? activeOrigin : sourceFocus;
-    const neighbor = phase === "bfs" ? activeNeighbor : null;
-    const currentText = current ? `(${current.join(",")})` : "";
-    const neighborText = neighbor ? `(${neighbor.join(",")})` : "";
-    const nextDistance = discoveredValue ?? (originCell?.distance !== null && originCell?.distance !== undefined ? originCell.distance + 1 : null);
-    let shortTitle;
-    let shortNote;
+    const waves = Array.from(counts, ([distance, reached]) => ({
+      distance, reached,
+    })).sort((a, b) => a.distance - b.distance);
 
-    if (step.final && !finalDistances.length) {
-      shortTitle = label("Đầu vào không hợp lệ", "Invalid input");
-      shortNote = label("Cần grid 0/1 có ít nhất một số 0.", "Use a 0/1 grid with at least one zero.");
-    } else if (operation === "distance-init") {
-      shortTitle = label(`∞ × ${totalCells}`, `∞ × ${totalCells}`);
-      shortNote = label("Chưa thăm.", "Unvisited.");
-    } else if (operation === "source-check") {
-      shortTitle = highlightedCell?.isSource ? label("0 → SOURCE", "0 → SOURCE") : label("1 → CHỜ", "1 → WAIT");
-      shortNote = highlightedCell?.isSource ? label("Nguồn d=0.", "Source d=0.") : label("Đợi sóng BFS.", "Wait for BFS wave.");
-    } else if (operation === "source-distance") {
-      shortTitle = label(`${sourceFocus ? `d(${sourceFocus.join(",")})` : "d(source)"} = 0`, `${sourceFocus ? `d(${sourceFocus.join(",")})` : "d(source)"} = 0`);
-      shortNote = label("Nguồn.", "Source.");
-    } else if (operation === "source-enqueue") {
-      shortTitle = label(`PUSH ${sourceFocus ? `(${sourceFocus.join(",")})` : "0"}`, `PUSH ${sourceFocus ? `(${sourceFocus.join(",")})` : "0"}`);
-      shortNote = label("Nhiều nguồn, một queue.", "Many sources, one queue.");
-    } else if (operation === "dequeue") {
-      shortTitle = label(`POP ${currentText} · d=${originCell?.distance ?? "?"}`, `POP ${currentText} · d=${originCell?.distance ?? "?"}`);
-      shortNote = label("Đầu queue.", "Queue front.");
-    } else if (operation === "neighbor-check") {
-      const verdict = inBounds === false ? "OUT" : unvisited === true ? "✓ NEW" : "× SKIP";
-      shortTitle = label(`${neighborText} · ${verdict}`, `${neighborText} · ${verdict}`);
-      shortNote = unvisited === true ? label("Lần đầu = ngắn nhất.", "First visit = shortest.") : label("Không cập nhật.", "No update.");
-    } else if (operation === "distance-update") {
-      shortTitle = label(`d${neighborText} = ${originCell?.distance ?? "?"} + 1 = ${nextDistance ?? "?"}`, `d${neighborText} = ${originCell?.distance ?? "?"} + 1 = ${nextDistance ?? "?"}`);
-      shortNote = label("Chốt khoảng cách.", "Lock distance.");
-    } else if (operation === "neighbor-enqueue") {
-      shortTitle = label(`PUSH ${neighborText}`, `PUSH ${neighborText}`);
-      shortNote = label("Lan tiếp.", "Keep spreading.");
-    } else if (step.final) {
-      shortTitle = label(`✓ ${totalCells}/${totalCells}`, `✓ ${totalCells}/${totalCells}`);
-      shortNote = label("Hoàn tất.", "Done.");
-    } else if (operation === "queue-check") {
-      shortTitle = label(`QUEUE · ${queue.length}`, `QUEUE · ${queue.length}`);
-      shortNote = label("FIFO.", "FIFO.");
-    } else if (operation === "direction-loop") {
-      shortTitle = label(activeDirection ? `Δ (${activeDirection.join(",")})` : "4 HƯỚNG", activeDirection ? `Δ (${activeDirection.join(",")})` : "4 DIRECTIONS");
-      shortNote = label("Thử hàng xóm.", "Try neighbor.");
-    } else if (operation === "neighbor-coordinate") {
-      shortTitle = label(`${currentText} → ${neighborText}`, `${currentText} → ${neighborText}`);
-      shortNote = label("Một bước.", "One step.");
-    } else {
-      const phaseTitle = phase === "setup" ? "SETUP" : phase === "sources" ? "SOURCES" : phase === "bfs" ? "WAVE" : "DISTANCE";
-      shortTitle = label(phaseTitle, phaseTitle);
-      shortNote = label("Multi-source BFS.", "Multi-source BFS.");
-    }
-
-    step.title = shortTitle;
-    step.note = shortNote;
+    if (!invalid) step.title = label(`Dòng ${line} · ${step.title.vi}`, `Line ${line} · ${step.title.en}`);
     step.matrix542View = {
-      phase: step.final ? "result" : phase,
-      operation,
-      rows,
-      cols,
-      cells,
-      sources: flatCells.filter((cell) => cell.isSource).map(({ row, col }) => [row, col]),
-      queue,
-      current,
-      origin: activeOrigin ? [...activeOrigin] : null,
-      discovered,
-      neighbor,
-      direction: activeDirection ? [...activeDirection] : null,
-      check: {
-        inBounds: typeof inBounds === "boolean" ? inBounds : null,
-        unvisited: typeof unvisited === "boolean" ? unvisited : null,
-      },
+      phase, operation, rows, cols, cells, queue, current, origin, neighbor, direction, discovered, route,
+      activeDistance: wave,
+      check: { inBounds: read("in bounds?"), unvisited: read("unvisited?") },
       knownCount,
-      totalCells,
-      maxDistance,
-      activeDistance,
+      totalCells: invalid ? 0 : rows * cols,
       waves,
       answer: step.final ? result.answer : null,
-      invalid: step.final && (!Array.isArray(result.answer) || result.answer.length === 0),
+      invalid,
     };
   }
   return result;

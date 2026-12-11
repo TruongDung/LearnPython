@@ -671,81 +671,121 @@ function requestedCoreGraphSvg(nodes, edges, options = {}) {
 }
 
 function renderMatrix542View(step) {
-  const v = step.matrix542View || {};
-  const vi = lang === "vi";
-  const t = (viText, enText) => vi ? viText : enText;
-  const phaseIndex = v.phase === "bfs" ? 1 : v.phase === "result" ? 2 : 0;
-  const stages = [
-    ["◎", "SOURCE"],
-    [")))", "WAVE"],
-    ["#", "DIST"],
-  ].map(([icon, name], index) => {
-    const state = index < phaseIndex ? "done" : index === phaseIndex ? "active" : "";
-    return `<span class="${state}"><i>${index < phaseIndex ? "✓" : icon}</i><b>${name}</b></span>${index < 2 ? "<em>›</em>" : ""}`;
-  }).join("");
-  const key = (cell) => Array.isArray(cell) ? `${cell[0]},${cell[1]}` : "";
-  const originKey = key(v.origin || v.current);
-  const neighborKey = key(v.neighbor);
-  const discoveredKey = key(v.discovered);
-  const cells = (v.cells || []).flatMap((row) => row.map((cell) => {
-    const cellKey = `${cell.row},${cell.col}`;
-    const known = cell.distance !== null && cell.distance !== undefined;
-    const classes = [
-      "m542-cell",
-      cell.isSource ? "source" : "",
-      known ? "known" : "unknown",
-      cellKey === originKey ? "origin" : "",
-      cellKey === neighborKey ? "neighbor" : "",
-      cellKey === discoveredKey ? "discovered" : "",
-    ].filter(Boolean).join(" ");
-    const display = known ? cell.distance : v.phase === "setup" && v.operation !== "distance-init" ? (cell.input ?? "·") : "·";
-    const aria = cell.isSource
-      ? `(${cell.row},${cell.col}), source, distance 0`
-      : `(${cell.row},${cell.col}), ${known ? `distance ${cell.distance}` : "unvisited"}`;
-    return `<div class="${classes}" style="--m542-d:${known ? cell.distance : -1}" aria-label="${requestedVizEsc(aria)}">
-      <small>${cell.row},${cell.col}</small><strong>${requestedVizEsc(display)}</strong>${cell.isSource ? "<i>◎</i>" : ""}
-    </div>`;
-  })).join("");
-  const waves = (v.waves || []).map((wave) => {
-    const complete = wave.total > 0 && wave.reached >= wave.total;
-    const active = v.phase === "bfs" && wave.distance === v.activeDistance;
-    return `<span class="${complete ? "done" : ""} ${active ? "active" : ""}" style="--wave:${wave.distance}"><i></i><b>d=${wave.distance}</b><small>${wave.reached}/${wave.total}</small></span>`;
-  }).join("<em>›</em>");
-  const queueItems = (v.queue || []).slice(0, 10).map((cell, index) => `<span class="${index === 0 ? "front" : ""}">
-    <small>${index === 0 ? "POP" : `+${index}`}</small><b>${cell.row},${cell.col}</b><i>${cell.distance ?? "·"}</i>
-  </span>`).join("<em>›</em>");
-  const queue = queueItems || `<b class="m542-empty">∅</b>`;
-  const queueMore = (v.queue || []).length > 10 ? `<small class="m542-more">+${v.queue.length - 10}</small>` : "";
-  const sourceDots = (v.sources || []).slice(0, 12).map(([row, col]) => `<i aria-label="source ${row},${col}">0</i>`).join("");
-  const sourceMore = (v.sources || []).length > 12 ? `<small>+${v.sources.length - 12}</small>` : "";
-  const origin = Array.isArray(v.origin) ? v.origin : null;
-  const neighbor = Array.isArray(v.neighbor) ? v.neighbor : null;
-  const originCell = origin ? v.cells?.[origin[0]]?.[origin[1]] : null;
-  const neighborCell = neighbor && neighbor[0] >= 0 && neighbor[0] < v.rows && neighbor[1] >= 0 && neighbor[1] < v.cols
-    ? v.cells?.[neighbor[0]]?.[neighbor[1]]
-    : null;
-  const discoveredNow = ["distance-update", "neighbor-enqueue"].includes(v.operation);
-  const verdict = v.check?.inBounds === false ? "× OUT" : discoveredNow || v.check?.unvisited === true ? "✓ NEW" : v.check?.unvisited === false ? "× SKIP" : "?";
-  const transfer = neighbor ? `<div class="m542-transfer ${discoveredNow || v.check?.unvisited === true ? "success" : v.check?.unvisited === false || v.check?.inBounds === false ? "skip" : ""}">
-    <span><small>${origin ? `(${origin.join(",")})` : "—"}</small><b>${originCell?.distance ?? "·"}</b></span>
-    <em>+1</em><strong>→</strong>
-    <span><small>(${neighbor.join(",")})</small><b>${neighborCell?.distance ?? (discoveredNow || v.check?.unvisited === true ? (originCell?.distance ?? 0) + 1 : "·")}</b></span>
-    <i>${verdict}</i>
-  </div>` : "";
-  const result = v.phase === "result"
-    ? `<div class="m542-done ${v.invalid ? "error" : ""}"><b>${v.invalid ? "!" : "✓"}</b><span>${v.invalid ? t("GRID KHÔNG HỢP LỆ", "INVALID GRID") : `${v.knownCount}/${v.totalCells}`}</span></div>`
-    : "";
+  const v = step.matrix542View;
+  const t = (vi, en) => lang === "vi" ? vi : en;
+  const esc = requestedVizEsc;
+  const host = $("treeView");
+  const examples = [
+    [t("Mẫu 3×3", "3×3 sample"), "0,0,0|0,1,0|1,1,1"],
+    [t("Một ô 0 giữa lưới", "One zero in the middle"), "1,1,1|1,0,1|1,1,1"],
+    [t("Hai nguồn 0", "Two zero sources"), "0,1,1,1,1|1,1,1,1,1|1,1,1,1,0"],
+  ];
+  const presets = pictureReplayExamples(examples.map(([label]) => label));
+  const bind = () => pictureReplayBind(host, examples.map(([, input]) => () => { $("arrInput").value = input; }));
+  const summary = t("Khoảng cách đến ô 0 gần nhất", "Distance to the nearest zero");
+  if (v.invalid) {
+    requestedVizSet(`<section class="m542-viz" data-operation="invalid">
+      <div class="m542-status blocked">⚠ ${t("Nhập lưới 0/1 hình chữ nhật có ít nhất một ô 0.", "Enter a rectangular 0/1 grid with at least one zero.")}</div>
+      ${presets}</section>`, summary, "group");
+    bind();
+    return;
+  }
 
-  requestedVizSet(`<section class="m542-viz phase-${v.phase}" data-operation="${requestedVizEsc(v.operation || "step")}">
-    <header class="m542-header"><div class="m542-stages">${stages}</div><div class="m542-score"><span>◎ <b>${(v.sources || []).length}</b></span><span>✓ <b>${v.knownCount || 0}/${v.totalCells || 0}</b></span></div></header>
-    <div class="m542-source-picture"><div>${sourceDots}${sourceMore}</div><strong>→</strong><span>QUEUE</span><strong>→</strong><i>)))</i></div>
-    <div class="m542-waves">${waves || "<span><i></i><b>d=0</b><small>0/0</small></span>"}</div>
-    <div class="m542-grid" style="--m542-cols:${v.cols}">${cells}</div>
-    ${transfer}
-    <section class="m542-queue"><header><b>QUEUE</b><small>FRONT → BACK</small></header><div>${queue}${queueMore}</div></section>
-    ${result}
-    <footer><code>${t("lần đầu = ngắn nhất", "first visit = shortest")}</code><b>O(m·n)</b></footer>
-  </section>`, t("BFS đa nguồn: khoảng cách tới số 0 gần nhất", "Multi-source BFS: distance to the nearest zero"), "group");
+  const coord = (cell) => `${cell.row},${cell.col}`;
+  const pos = (pair) => pair?.join(",");
+  const focus = pos(v.discovered || v.origin || v.current);
+  const current = pos(v.origin || v.current);
+  const candidate = pos(v.neighbor);
+  const source = pos(v.route.at(-1));
+  const route = new Set(v.route.map(pos));
+  const first = v.queue[0];
+  const queued = new Set(v.queue.map(coord));
+  const filled = v.discovered != null;
+  const blocked = v.check.inBounds === false || v.check.unvisited === false;
+  const isFinal = v.phase === "result";
+  const directions = { "1,0": "↓", "-1,0": "↑", "0,1": "→", "0,-1": "←" };
+  const arrow = directions[pos(v.direction)];
+  const level = (distance) => distance == null ? "unknown" : "d" + Math.min(distance, 5);
+
+  function grid(input) {
+    return v.cells.flat().map((cell) => {
+      const key = coord(cell);
+      const value = input ? cell.input : cell.distance ?? "·";
+      const what = input ? "mat" : "dist";
+      const classes = [
+        "m542-cell", input ? cell.isSource && "d0" : level(cell.distance),
+        cell.isSource && "zero", key === current && "active", key === focus && "follow",
+        key === source && "root",
+        !input && key === candidate && (blocked ? "blocked" : filled ? "filled" : "candidate"),
+        !input && queued.has(key) && "queued", !input && first && coord(first) === key && "front",
+        !input && route.has(key) && "route",
+      ].filter(Boolean).join(" ");
+      const label = value === "·" ? t("chưa gán", "unassigned") : value;
+      return `<div class="${classes}" role="img" aria-label="${what}[${key}] · ${label}" title="${what}[${key}] · ${label}">
+        <strong>${value}</strong>
+        ${!input && key === current && arrow ? `<i class="m542-arrow" data-arrow="${arrow}" aria-hidden="true">${arrow}</i>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  const layers = v.waves.map(({ distance, reached }) => `<span class="m542-chip ${level(distance)}${!isFinal && distance === v.activeDistance ? " active" : ""}">
+    <strong>${distance}</strong><small>×${reached}</small></span>`).join("");
+  const ticket = (cell) => `<span class="m542-chip ${level(cell.distance)}${cell === first ? " front" : ""}">
+    <strong>${cell.distance}</strong><small>(${coord(cell)})</small></span>`;
+  const queue = v.queue.length <= 8 ? v.queue.map(ticket).join("") : v.queue.slice(0, 6).map(ticket).join("") +
+    `<span class="m542-overflow">+${v.queue.length - 8}</span>` + v.queue.slice(-2).map(ticket).join("");
+
+  let action = "";
+  if (filled) {
+    const d = v.cells[v.origin[0]][v.origin[1]].distance;
+    action = `<div class="m542-status filled"><code>d(${current})</code> <strong>${d} + 1 → ${d + 1}</strong> <code>d(${candidate})</code></div>`;
+  } else if (v.neighbor) {
+    const status = v.check.inBounds === false ? t("Ngoài lưới", "Out of bounds") :
+      blocked ? t("Đã gán", "Already assigned") : v.check.unvisited ? t("Chưa gán", "Unassigned") : "";
+    action = `<div class="m542-status ${blocked ? "blocked" : ""}"><code>(${current})</code><strong>${arrow}</strong>
+      <code>(${candidate})</code><span>${blocked ? "× " : v.check.unvisited ? "✓ " : ""}${status}</span></div>`;
+  }
+
+  // Show the actual chain recorded by BFS, ending at the zero that reached this cell.
+  const path = v.route.length > 1 ? `<div class="m542-route" aria-label="${t("Đường ngắn nhất về ô 0", "Shortest path to zero")}">
+    <small>${t("Về 0", "To zero")}</small>
+    ${v.route.map(([r, c]) => `<span class="m542-chip ${level(v.cells[r][c].distance)}" title="(${r},${c})">${v.cells[r][c].distance}</span>`).join('<i aria-hidden="true">→</i>')}
+  </div>` : "";
+  const next = (predicate) => steps.findIndex((frame, i) => i > stepIndex && predicate(frame.matrix542View));
+  const wave = next((view) => view.operation === "dequeue" && view.activeDistance !== v.activeDistance);
+  const assign = next((view) => view.operation === "distance-update");
+
+  requestedVizSet(`<section class="m542-viz" data-operation="${esc(v.operation)}">
+    <nav class="replay-controls" aria-label="${t("Điều khiển minh họa", "Replay controls")}">
+      ${pictureReplayButton(v.activeDistance === null ? t("Bắt đầu BFS →", "Start BFS →") : t("Lớp tiếp →", "Next wave →"), wave)}
+      ${pictureReplayButton(t("Gán ô tiếp →", "Assign next cell →"), assign)}
+      ${pictureReplayButton(t("Kết quả →", "Result →"), steps.length - 1, isFinal)}
+    </nav>
+    <div class="m542-boards">
+      <section class="m542-board"><header><b>mat</b><span>0 · 1</span></header>
+        <div class="m542-scroll"><div class="m542-grid" style="--m542-cols:${v.cols}">${grid(true)}</div></div>
+      </section>
+      <section class="m542-board"><header><b>${t("Khoảng cách", "Distances")}</b><span>${v.knownCount}/${v.totalCells}</span></header>
+        <div class="m542-scroll"><div class="m542-grid" style="--m542-cols:${v.cols}">${grid(false)}</div></div>
+      </section>
+    </div>
+    <div class="m542-waves" aria-label="${t("Các lớp BFS", "BFS layers")}"><b>d</b> ${layers || "—"}</div>
+    ${action}
+    ${path}
+    <section class="m542-queue"><header><b>queue</b><span>${v.queue.length}</span></header>
+      <div class="m542-track"><span>← ${t("Đầu", "Front")}</span> ${queue || '<b class="m542-empty">∅</b>'}<span>${t("Cuối", "Back")}</span></div>
+    </section>
+    ${isFinal ? `<div class="m542-status filled">✓ ${t("Đã điền mọi khoảng cách", "All distances assigned")}</div>` : ""}
+    ${presets}
+  </section>`, summary, "group");
+
+  for (const board of host.querySelectorAll(".m542-scroll")) {
+    const cell = board.querySelector(".follow");
+    if (!cell) continue;
+    board.scrollLeft = cell.offsetLeft + (cell.offsetWidth - board.clientWidth) / 2;
+    board.scrollTop = cell.offsetTop + (cell.offsetHeight - board.clientHeight) / 2;
+  }
+  bind();
 }
 
 function renderLandDistance1162View(step) {
