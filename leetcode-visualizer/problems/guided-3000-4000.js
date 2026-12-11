@@ -46,4 +46,5 @@ for(const entry of require('./guided-3000-4000.json')){
  if(entry.id===3962)attachSwapReplay(lesson);
  lessons[entry.id]=lesson;
 }
+require('./subsequence-replacement-3983').attachSubsequenceReplacement(lessons[3983]);
 module.exports=lessons;
