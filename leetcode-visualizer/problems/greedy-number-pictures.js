@@ -98,6 +98,52 @@ const thresholdLabels = {
   18: ["add", "Cộng số vừa lấy", "Add the chosen number"],
   19: ["next-turn", "Tăng lượt", "Advance the turn"],
 };
+const binarySwapCode = [
+  "from heapq import heappop, heappush",
+  "",
+  "class Solution:",
+  "    def maximumScore(self, nums, s):",
+  "        score = 0",
+  "        heap = []",
+  "        for i, bit in enumerate(s):",
+  "            heappush(heap, (-nums[i], i))",
+  "            if bit == '1':",
+  "                negative, j = heappop(heap)",
+  "                score -= negative",
+  "        return score",
+];
+const binarySwapLabels = {
+  5: ["score-init", "Bắt đầu với điểm 0", "Start with zero points"],
+  6: ["heap-init", "Tạo heap rỗng", "Start an empty heap"],
+  7: ["visit", "Xét ô tiếp theo", "Visit the next position"],
+  8: ["push", "Đưa ô vào heap", "Push the position into the heap"],
+  9: ["check", "Bit hiện tại là 1?", "Is the current bit 1?"],
+  10: ["take", "Lấy giá trị lớn nhất trong đoạn đầu", "Take the largest value in the prefix"],
+  11: ["add", "Cộng điểm của ô đã chọn", "Add the selected position's points"],
+  12: ["result", "Trả về điểm lớn nhất", "Return the maximum score"],
+};
+
+function buildBinarySwaps(run) {
+  const [nums, s] = run.original;
+  const chosen = [];
+  for (const frame of run.steps) {
+    const { line, locals, branch } = frame.catalogLessonView;
+    const { i, heap, score, j } = locals;
+    const [event, vi, en] = line === 7 && !branch
+      ? ["exhausted", "Đã xét hết chuỗi", "Finished scanning the string"]
+      : binarySwapLabels[line];
+    if (event === "add") chosen.push(j);
+    const selected = frame.final ? new Set(chosen) : null;
+    frame.title = bi(`Dòng ${line} · ${vi}`, `Line ${line} · ${en}`);
+    frame.binarySwap3781View = {
+      event, branch, i: i ?? -1, heap: heap?.map(([, index]) => index) ?? [],
+      score: score ?? null, taking: event === "take" ? j : null, chosen: [...chosen],
+      finalBits: selected ? nums.map((_, index) => selected.has(index) ? "1" : "0").join("") : null,
+      bit: i === undefined ? null : s[i],
+    };
+  }
+  return run;
+}
 
 function buildThreshold(run) {
   const picks = [];
@@ -181,6 +227,7 @@ function attachGreedyNumberPictures(lessons) {
   const expression = lessons[3745];
   const negation = lessons[3752];
   const threshold = lessons[3763];
+  const binarySwaps = lessons[3781];
   attachNumberPicture(expression, expressionCode, input => {
     const args = parseArguments(input, expression.__catalog);
     if (!Array.isArray(args[0]) || args[0].length < 3 || !args[0].every(Number.isSafeInteger)) {
@@ -219,6 +266,21 @@ function attachGreedyNumberPictures(lessons) {
     "Each turn, pick an unused tile whose threshold is at most the turn number. Add its value, advance the turn, and stop if nothing is eligible."),
   bi("Đưa ô vừa mở vào max-heap, rồi lấy ô lớn nhất ở đỉnh.", "Push newly unlocked tiles into a max-heap, then take the largest tile at the root."),
   { time: "O(n log n)", space: "O(n)" }, { maxEvents: 1000 });
+
+  attachNumberPicture(binarySwaps, binarySwapCode, input => {
+    const args = parseArguments(input, binarySwaps.__catalog);
+    const [nums, s] = args;
+    if (!Array.isArray(nums) || !nums.length || !nums.every(x => Number.isInteger(x) && x >= 1 && x <= 1e9) ||
+        typeof s !== "string" || !/^[01]+$/.test(s) || s.length !== nums.length) {
+      throw new Error("Nhập [nums, s] cùng độ dài, với nums[i] từ 1 đến 10⁹ và s chỉ gồm 0, 1. / Enter [nums, s] of equal length with nums[i] in [1, 10⁹] and s containing only 0 and 1.");
+    }
+    return args;
+  }, buildBinarySwaps,
+  bi("Chỉ đổi 01 thành 10. Tối đa hóa tổng nums[i] ở những vị trí có bit 1.",
+    "Swap 01 into 10. Maximize the sum of nums[i] at positions with bit 1."),
+  bi("Mỗi bit 1 cho phép chọn một ô chưa dùng từ đầu mảng đến vị trí hiện tại. Lấy giá trị lớn nhất từ max-heap.",
+    "Each bit 1 allows one unused position from the prefix ending here. Take the largest value from a max-heap."),
+  { time: "O(n log n)", space: "O(n)" }, { maxEvents: 500 });
 }
 
 module.exports = { attachGreedyNumberPictures };

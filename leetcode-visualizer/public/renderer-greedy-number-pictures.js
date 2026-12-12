@@ -176,3 +176,61 @@ function renderThreshold3763(step) {
     ],
   });
 }
+
+function renderBinarySwaps3781(step) {
+  const v = step.binarySwap3781View;
+  const [nums, s] = step.catalogLessonView.args;
+  const t = (vi, en) => lang === "vi" ? vi : en;
+  const active = !["exhausted", "result"].includes(v.event) ? v.i : -1;
+  const chosen = new Set(v.chosen);
+  const last = v.chosen.at(-1);
+  const [root, ...rest] = v.heap;
+  const positions = step.final ? nums.map((_, i) => i) :
+    greedyNumberPositions(nums.length, [active - 1, active, active + 1, root, last, v.taking ?? -1]);
+  const slots = greedyNumberTiles(positions, i => {
+    const status = [
+      active === i ? "current" : "",
+      i <= v.i ? "prefix" : "",
+      chosen.has(i) ? "chosen" : "",
+    ].join(" ");
+    return `<div class="bs3781-column ${status}" data-index="${i}">
+      <small>${i}</small><b class="bs3781-number">${nums[i]}</b><span class="bs3781-bit ${s[i] === "1" ? "one" : ""}">${s[i]}</span>
+      ${step.final ? `<span class="bs3781-bit new ${chosen.has(i) ? "one" : ""}">${v.finalBits[i]}</span>` : ""}
+    </div>`;
+  });
+  const tile = (i, cls = "") => `<span class="gn-tile ${cls}" data-index="${i}"><small>i=${i}</small><b>${nums[i]}</b></span>`;
+  const heapTiles = greedyNumberTiles(greedyNumberPositions(rest.length, []), i => tile(rest[i], "picked"));
+  const rootTile = root === undefined ? "∅" : tile(root, "bs3781-top");
+  const score = v.score ?? "·";
+  const math = v.event === "check" ? `<div class="gn-equation"><code>${v.bit} ${v.branch ? "= 1" : "≠ 1"}</code>
+    <b class="${v.branch ? "yes" : ""}">${v.branch ? t("Lấy max", "Take max") : t("Giữ heap", "Keep heap")}</b></div>` :
+    v.event === "add" ? `<div class="gn-equation"><code>${score - nums[last]} + ${nums[last]} = ${score}</code></div>` : "";
+  const picked = greedyNumberTiles(greedyNumberPositions(v.chosen.length, []), i => tile(v.chosen[i], "bs3781-done"));
+  const taking = v.taking === null ? "" : `<div class="gn-equation"><code>${t("Vừa lấy", "Popped")}</code>${tile(v.taking, "bs3781-top")}</div>`;
+  renderGreedyNumberPicture({
+    id: 3781, event: v.event, label: t("Lần chọn tiếp →", "Next pick →"),
+    jumpTo: frame => frame.binarySwap3781View?.event === "take",
+    view: `<div class="bs3781-summary">
+      <div class="gn-equation"><code>01</code><span>→</span><b>10</b></div>
+      <div class="replay-chain"><div class="green"><small>${t("Điểm", "Score")}</small><b>${score}</b></div></div>
+    </div>
+    <section class="replay-card bs3781-array">
+      <div class="bs3781-labels" aria-hidden="true"><small>i</small><b>nums</b><span>s</span>
+      ${step.final ? `<span>${t("Tối ưu", "Best")}</span>` : ""}</div>
+      <div class="bs3781-grid replay-scroll">${slots}</div>
+    </section>
+    <div class="bs3781-detail">
+      <section class="replay-card"><header><b>Max-heap</b></header>
+        <div class="gn-row replay-scroll">${rootTile}${heapTiles}</div>${v.event === "check" ? math : ""}</section>
+      <section class="replay-card"><header><b>${t("Đã chọn", "Selected")}</b></header>
+        <div class="gn-row replay-scroll">${picked || "∅"}</div>${taking}${v.event === "add" ? math : ""}</section>
+    </div>
+    ${step.final ? `<div class="replay-result bs3781-result"><code>${v.finalBits}</code><strong>${score}</strong></div>` : ""}`,
+    examples: [
+      [t("Dời hai bit 1", "Move two ones"), [[2, 1, 5, 2, 3], "01010"]],
+      [t("Không đi sang phải", "Cannot move right"), [[1, 2, 100, 90], "1000"]],
+      [t("Điểm bằng nhau", "Tied points"), [[5, 5, 5, 1], "0011"]],
+      [t("Toàn bit 0", "All zeros"), [[4, 7, 2, 9], "0000"]],
+    ],
+  });
+}
