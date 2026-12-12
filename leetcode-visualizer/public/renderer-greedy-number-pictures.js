@@ -115,3 +115,64 @@ function renderNegation3752(step) {
     ],
   });
 }
+
+function renderThreshold3763(step) {
+  const v = step.threshold3763View;
+  const [nums, thresholds] = step.catalogLessonView.args;
+  const t = (vi, en) => lang === "vi" ? vi : en;
+  const waiting = v.order.slice(v.waitingFrom);
+  const [root, ...heapRest] = v.heap ?? [];
+  const recent = v.picks.at(-1);
+  const canEnter = index => v.step !== null && thresholds[index] <= v.step;
+  const tile = (index, cls, footer) => `<span class="gn-tile ${cls}" data-index="${index}">
+    <small>i=${index}</small><b>${nums[index]}</b>${footer ? `<small>${footer}</small>` : ""}
+  </span>`;
+  const row = (items, render) => greedyNumberTiles(greedyNumberPositions(items.length, []), i => render(items[i], i));
+  const waitingTiles = row(waiting, index => tile(index,
+    `${canEnter(index) ? "available" : "locked"} ${index === v.tested ? "focus" : ""}`, `${t("lượt", "turn")} ≥ ${thresholds[index]}`));
+  const heapTiles = row(heapRest, index => tile(index, "picked", ""));
+  const gateCheck = v.event === "gate" ? `<div class="gn-equation gn3763-gate">
+    <code>${v.tested === null ? "i = n" : `${thresholds[v.tested]} ≤ ${v.step}`}</code>
+    ${v.tested === null ? "" : `<b class="${v.branch ? "yes" : "no"}">${v.branch ? "✓" : "×"}</b>`}
+  </div>` : "";
+  const rootTile = root === undefined ? "" : tile(root,
+    `top ${root === v.tested || v.event === "empty-check" ? "focus" : ""}`, "max");
+  const stopped = step.final || (v.event === "empty-check" && v.branch);
+  const heapBody = root === undefined ? `<span class="gn3763-empty${stopped ? " stop" : ""}">∅</span>` :
+    `<div class="gn3763-root">${rootTile}</div>${heapTiles ? `<div class="gn-row replay-scroll">${heapTiles}</div>` : ""}`;
+  const picks = row(v.picks, (index, i) => tile(index,
+    `done ${v.event === "add" && index === recent ? "focus" : ""}`, `#${i + 1}`));
+  const selected = v.popped === null ? "" :
+    `<div class="gn-equation gn3763-gate"><code>${t("Vừa lấy", "Popped")}</code>${tile(v.popped, "top", "max")}</div>`;
+  const addition = v.event === "add" ? `<div class="gn-equation"><code>${v.total - nums[recent]} + ${nums[recent]} = ${v.total}</code></div>` : "";
+  const outcome = step.final ? `<div class="replay-result"><span>${t("Dừng · heap rỗng", "Stop · heap empty")}</span><strong>${v.total}</strong></div>` : "";
+  renderGreedyNumberPicture({
+    id: 3763, event: v.event, label: t("Lần lấy tiếp →", "Next pick →"), jumpTo: frame => frame.threshold3763View?.event === "pop",
+    view: `<div class="replay-chain gn3763-score">
+      <div class="blue"><small>${t("Lượt", "Turn")}</small><b>${v.step ?? "·"}</b></div>
+      <div class="green"><small>${t("Tổng", "Total")}</small><b>${v.total ?? "·"}</b></div>
+    </div>
+    <div class="gn3763-flow">
+      <section class="replay-card gn3763-wait">
+        <header><b>${t("Chờ ngưỡng", "Waiting for threshold")}</b></header>
+        <div class="gn-row replay-scroll">${waitingTiles || '<span class="gn3763-empty">∅</span>'}</div>
+        ${gateCheck}
+      </section>
+      <span class="gn3763-arrow" aria-hidden="true"></span>
+      <section class="replay-card gn3763-heap"><header><b>Max-heap</b></header>${heapBody}</section>
+      <span class="gn3763-arrow" aria-hidden="true"></span>
+      <section class="replay-card gn3763-picks">
+        <header><b>${t("Đã cộng", "Added")}</b></header>
+        <div class="gn-row replay-scroll">${picks || '<span class="gn3763-empty">∅</span>'}</div>
+        ${selected}${addition}
+      </section>
+    </div>
+    ${outcome}`,
+    examples: [
+      [t("Dừng giữa chừng", "Stop midway"), [[1, 10, 4, 2, 1, 6], [5, 1, 5, 5, 2, 2]]],
+      [t("Chưa ô nào mở", "Nothing unlocked"), [[4, 1, 5, 2, 3], [3, 3, 2, 3, 3]]],
+      [t("Lấy hết", "Pick all"), [[2, 6, 10, 13], [2, 1, 1, 1]]],
+      [t("Hai số bằng nhau", "Tied values"), [[5, 5, 11, 4], [1, 1, 3, 4]]],
+    ],
+  });
+}

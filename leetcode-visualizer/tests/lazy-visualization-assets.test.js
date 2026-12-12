@@ -27,6 +27,15 @@ test("the initial shell keeps code and theme controls styled before visualizatio
   assert.match(shellUi, /\[data-theme="light"\] body\s*\{/);
 });
 
+test("recent greedy and palindrome pictures load both code-theme assets on direct entry", () => {
+  for (const extension of ["css", "js"]) {
+    const ids = html.match(new RegExp(`trie-picture-ui\\.${extension}[^"]*" data-problem-ids="([^"]+)"`))?.[1]?.split(" ");
+    for (const id of ["3734", "3745", "3752", "3763"]) {
+      assert.ok(ids?.includes(id), `code-theme ${extension} missing for #${id}`);
+    }
+  }
+});
+
 test("the client loads only the selected problem assets and preserves script order", () => {
   assert.match(appCore, /function problemVisualizationAssetNodes\(problemId\)/);
   assert.match(appCore, /template\[data-problem-assets\]/);

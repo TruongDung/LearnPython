@@ -60,6 +60,65 @@ const negationCode = [
   "                need -= value",
   "        return sorted(-value if value in negative else value for value in range(1, n + 1))",
 ];
+const thresholdCode = [
+  "from heapq import heappop, heappush",
+  "",
+  "class Solution:",
+  "    def maxSum(self, nums, threshold):",
+  "        order = sorted(range(len(nums)), key=threshold.__getitem__)",
+  "        heap = []",
+  "        i = 0",
+  "        step = 1",
+  "        total = 0",
+  "        while True:",
+  "            while i < len(order) and threshold[order[i]] <= step:",
+  "                j = order[i]",
+  "                heappush(heap, (-nums[j], j))",
+  "                i += 1",
+  "            if not heap:",
+  "                return total",
+  "            neg_value, j = heappop(heap)",
+  "            total += -neg_value",
+  "            step += 1",
+];
+const thresholdLabels = {
+  5: ["sort", "Xếp theo ngưỡng mở", "Sort by unlock threshold"],
+  6: ["heap-init", "Tạo heap rỗng", "Start an empty heap"],
+  7: ["index-init", "Đặt con trỏ i = 0", "Set i = 0"],
+  8: ["step-init", "Bắt đầu lượt 1", "Start at turn 1"],
+  9: ["total-init", "Bắt đầu với tổng 0", "Start with a total of 0"],
+  10: ["turn", "Xét lượt hiện tại", "Start this turn"],
+  11: ["gate", "Ô đầu hàng đã mở?", "Has the first waiting tile unlocked?"],
+  12: ["read", "Lấy chỉ số j", "Read index j"],
+  13: ["push", "Đưa ô vào heap", "Push the tile into the heap"],
+  14: ["advance", "Tiến con trỏ i", "Advance i"],
+  15: ["empty-check", "Heap có rỗng?", "Is the heap empty?"],
+  16: ["result", "Heap rỗng, trả tổng", "Return the total when the heap is empty"],
+  17: ["pop", "Lấy số lớn nhất ở đỉnh", "Pop the largest number"],
+  18: ["add", "Cộng số vừa lấy", "Add the chosen number"],
+  19: ["next-turn", "Tăng lượt", "Advance the turn"],
+};
+
+function buildThreshold(run) {
+  const picks = [];
+  for (const frame of run.steps) {
+    const { line, locals, branch } = frame.catalogLessonView;
+    const [event, vi, en] = thresholdLabels[line];
+    const { order, heap, i, j, step, total } = locals;
+    if (event === "add") picks.push(j);
+    frame.title = bi(`Dòng ${line} · ${vi}`, `Line ${line} · ${en}`);
+    frame.threshold3763View = {
+      event, branch, step: step ?? null, total: total ?? null,
+      order,
+      waitingFrom: (i ?? 0) + (event === "push" ? 1 : 0),
+      heap: heap?.map(([, index]) => index) ?? null,
+      tested: event === "gate" ? order[i] ?? null : event === "read" || event === "push" ? j : null,
+      popped: event === "pop" ? j : null,
+      picks: [...picks],
+    };
+  }
+  return run;
+}
 
 function buildExpression(run) {
   const [nums] = run.original;
@@ -121,6 +180,7 @@ function attachNumberPicture(lesson, code, read, decorate, statement, approach, 
 function attachGreedyNumberPictures(lessons) {
   const expression = lessons[3745];
   const negation = lessons[3752];
+  const threshold = lessons[3763];
   attachNumberPicture(expression, expressionCode, input => {
     const args = parseArguments(input, expression.__catalog);
     if (!Array.isArray(args[0]) || args[0].length < 3 || !args[0].every(Number.isSafeInteger)) {
@@ -144,6 +204,21 @@ function attachGreedyNumberPictures(lessons) {
     "Assign signs to 1 through n, then find the lexicographically smallest arrangement with sum target."),
   bi("Đổi dấu v làm tổng giảm 2v. Xét v từ lớn xuống nhỏ, rồi sắp xếp kết quả.", "Flipping v reduces the sum by 2v. Try larger values first, then sort the result."),
   { time: "O(n log n)", space: "O(n)" }, { maxEvents: 12000, summarizeLocals: { negative: 0 } });
+
+  attachNumberPicture(threshold, thresholdCode, input => {
+    const args = parseArguments(input, threshold.__catalog);
+    const [nums, limits] = args;
+    if (!Array.isArray(nums) || !Array.isArray(limits) || !nums.length || nums.length !== limits.length ||
+        !nums.every(x => Number.isInteger(x) && x >= 1 && x <= 1e9) ||
+        !limits.every(x => Number.isInteger(x) && x >= 1 && x <= nums.length)) {
+      throw new Error("Nhập [nums, threshold] cùng độ dài, với nums[i] từ 1 đến 10⁹ và threshold[i] từ 1 đến n. / Enter equal-length arrays with nums[i] in [1, 10⁹] and threshold[i] in [1, n].");
+    }
+    return args;
+  }, buildThreshold,
+  bi("Mỗi lượt, lấy một ô chưa dùng có ngưỡng ≤ lượt. Cộng giá trị, tăng lượt. Dừng nếu hết ô hợp lệ.",
+    "Each turn, pick an unused tile whose threshold is at most the turn number. Add its value, advance the turn, and stop if nothing is eligible."),
+  bi("Đưa ô vừa mở vào max-heap, rồi lấy ô lớn nhất ở đỉnh.", "Push newly unlocked tiles into a max-heap, then take the largest tile at the root."),
+  { time: "O(n log n)", space: "O(n)" }, { maxEvents: 1000 });
 }
 
 module.exports = { attachGreedyNumberPictures };
