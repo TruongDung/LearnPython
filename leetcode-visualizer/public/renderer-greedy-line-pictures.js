@@ -23,11 +23,15 @@ function renderGreedyLinePicture(step) {
       <small>${i}</small>${draw(i)}</div>`).join('')}
     </div>`;
   }
-  function compare(a, b, labels, focus, sameGood = true) {
+  function compare(a, b, labels, focus, sameGood = true, previous) {
+    const change = (before, after, tone) => before !== undefined && before !== after
+      ? tile(`<span><s>${before}</s> → ${after}</span>`, tone)
+      : tile(after, tone);
     return board([labels[0], '', labels[1]], a.length, i => {
       const good = (a[i] === b[i]) === sameGood;
       const tone = good ? 'good' : 'bad';
-      return tile(a[i], tone) + tile(good ? '✓' : '×', 'symbol ' + tone) + tile(b[i], tone);
+      return change(previous?.a[i], a[i], tone) + tile(good ? '✓' : '×', 'symbol ' + tone)
+        + change(previous?.b[i], b[i], tone);
     }, focus);
   }
 
@@ -42,9 +46,11 @@ function renderGreedyLinePicture(step) {
     const checking = line >= 7 && line <= 9;
     const i = active(12, 15);
     const conflicts = v.bad?.__pairs__ ?? [];
-    const overflow = checking && v.freq.__pairs__.find(([x]) => x === v.x)[1] > a.length;
+    const copies = a.filter(y => y === v.x).length;
+    const blocked = b.filter(y => y === v.x).length;
+    const overflow = copies + blocked > a.length;
     const capacity = checking ? row(chip('x = ' + v.x, 'blue'),
-      chip(a.filter(y => y === v.x).length + ' + ' + b.filter(y => y === v.x).length +
+      chip(copies + ' + ' + blocked +
         (overflow ? ' > ' : ' ≤ ') + a.length, overflow ? 'bad' : 'good')) : '';
     if (step.final && result > 0) {
       const nums = a.slice();
@@ -91,8 +97,9 @@ function renderGreedyLinePicture(step) {
     const direction = inLoop(9,11) ? 1 : inLoop(12,14) ? -1 : 0;
     const i = line === 6 ? 0 : step.final ? h.indexOf(result) : active(7,14);
     const from = i - direction;
-    const width = n * 50;
-    const x = j => j * 50 + 25;
+    const width = Math.max(360, n * 50);
+    const gap = width / n;
+    const x = j => (j + 0.5) * gap;
     const max = Math.max(1, ...h.filter(Number.isFinite), ...(oldValues.h || []).filter(Number.isFinite));
     const y = value => 188 - 133 * value / max;
     const height = value => Number.isFinite(value) ? value : '∞';
@@ -107,11 +114,11 @@ function renderGreedyLinePicture(step) {
         ${cap ? `<text class="gl-cap" y="20">≤${cap}</text>` : ''}
         ${known ? `<rect x="-16" y="${top}" width="32" height="${190-top}" fill="currentColor" opacity=".18" rx="3"/>` : ''}
         ${Number.isFinite(prev) && prev > value ? `<rect x="-16" y="${y(prev)}" width="32" height="${top-y(prev)}" fill="none" stroke="currentColor" stroke-dasharray="3 3"/>` : ''}
-        ${known && Number.isFinite(h[j+1]) ? `<path d="M0 ${top} L50 ${y(h[j+1])}" stroke="currentColor" stroke-width="2"/>` : ''}
+        ${known && Number.isFinite(h[j+1]) ? `<path d="M0 ${top} L${gap} ${y(h[j+1])}" stroke="currentColor" stroke-width="2"/>` : ''}
         ${known ? `<circle cy="${top}" r="4" fill="currentColor"/>` : ''}
         <text y="${top-10}" class="gl-height">${height(value)}</text>
         <text y="207" class="gl-index">${j}</text>
-        ${j < n-1 ? `<text x="25" y="231" class="${direction && Math.min(i,from) === j ? 'gold' : 'gl-index'}">${diff[j]}</text>` : ''}
+        ${j < n-1 ? `<text x="${gap/2}" y="231" class="${direction && Math.min(i,from) === j ? 'gold' : 'gl-index'}">${diff[j]}</text>` : ''}
       </g>`;
     }).join('');
     const old = oldValues.h?.[i] ?? h[i];
@@ -125,7 +132,7 @@ function renderGreedyLinePicture(step) {
         return !frame.greedyLineView.end && (l === 8 || l === 9 && u.i === 1 || l === 12 && u.i === n-2);
       },
       view: card(t('Độ cao', 'Height') + ' · ' + t('Giới hạn ≤', 'Ceiling ≤') + ' · diff',
-        `<div class="gl-chart replay-scroll" data-focus="${x(i)}"><svg viewBox="0 0 ${width} 240" style="min-width:${width}px" role="img"
+        `<div class="gl-chart replay-scroll" data-focus="${x(i)}"><svg viewBox="0 0 ${width} 240" style="min-width:${width}px;max-height:300px" role="img"
           aria-label="h = ${h.map(height).join(', ')}">${plot}</svg></div>` + math),
       examples: [[t('Hai trần', 'Two caps'), [10,[[3,1],[8,1]],[2,2,3,1,4,5,1,1,2]]],
         [t('Đỉnh cuối', 'Peak at end'), [8,[[3,2]],[3,5,2,4,2,3,1]]],
@@ -229,15 +236,15 @@ function renderGreedyLinePicture(step) {
       if (l === 13) tokens.push(locals.i);
       if (l === 11 || l === 15) deleted.add(tokens.pop());
     }
-    const check = line === 8 && top ? top + (branch ? ' > ' : ' ≤ ') + v.c :
-      (line === 9 || line === 14) && top ? top + ' × ' + v.count[top] : '';
+    const check = line === 8 && !top ? '∅' : line === 8 && top ? top + ' > ' + v.c :
+      (line === 9 || line === 14) && top ? top + ' × ' + v.count[top] + (line === 9 ? ' = 1' : ' > 1') : '';
     return {
       ...next(t('Thêm / xóa', 'Push / pop'), 11, 13, 15),
       view: board(['s'],s.length,j => tile(s[j],deleted.has(j) ? 'deleted' : tokens.includes(j) ? 'blue' : ''),[i]) +
         card('stack → ' + t('đỉnh','top'), row(...stack.map((c,j) => tile(c, j === stack.length-1 ? 'gold' : 'blue')),
           stack.length ? '' : '∅', removed ? chip('− ' + v.removed, 'bad') : '',
           i >= 0 && line !== 13 ? chip('← ' + v.c, 'purple') : '') +
-          (check ? row(chip(check, 'gold'), chip(branch ? '✓' : '×')) : '')) +
+          (check ? row(chip(check, 'gold'), chip(line === 8 && !top ? '→ push' : branch ? '✓' : '×')) : '')) +
         card('count', row(...Object.entries(v.count).map(([c,n]) =>
           chip(c + ' × ' + n, removed && c === v.removed ? 'bad' : c === top ? 'gold' : '')))),
       examples: [[t('Giữ hai a', 'Keep both a’s'), ['aaccb']], [t('Xóa đuôi', 'Trim tail'), ['abbb']],
@@ -251,9 +258,9 @@ function renderGreedyLinePicture(step) {
     const name = p => p ? t('Lẻ','Odd') : t('Chẵn','Even');
     const plans = steps.slice(0,stepIndex+1).filter(frame => frame.catalogLessonView.line === 16)
       .map(frame => frame.catalogLessonView.locals);
-    const current = step.final || line === 4 && end ? plans.find(p => p.span === v.best[1] && p.changed.length === v.best[0]) : v;
+    const current = step.final || (line === 4 && end) ? plans.find(p => p.span === v.best[1] && p.changed.length === v.best[0]) : v;
     const start = current.start ?? 0;
-    const output = line === 4 && !end || line === 3 ? a : current.a;
+    const output = (line === 4 && !end) || line === 3 ? a : current.a;
     const chart = board(['nums', t('Mẫu','Goal'), 'a'], a.length, j => {
       const p = (start + j) % 2;
       const delta = output[j] - a[j];
@@ -335,7 +342,7 @@ function renderGreedyLinePicture(step) {
       const spent = moves.slice(0,index+1).reduce((sum, move) => sum + move.cost, 0);
       panel.innerHTML = `<header>${t('Minh họa','Example')} · ${index+1}/${moves.length}</header>
         ${row(chip(m.action,'gold'), chip('+' + m.cost), chip('Σ ' + spent, 'good'))}
-        ${compare(m.a,m.b,m.labels,m.focus,m.sameGood)}
+        ${compare(m.a,m.b,m.labels,m.focus,m.sameGood,moves[index-1])}
         <nav class="replay-controls">
           <button type="button" data-prev ${index ? '' : 'disabled'}>← ${t('Trước','Previous')}</button>
           <button type="button" data-next ${index+1 < moves.length ? '' : 'disabled'}>${t('Tiếp','Next')} →</button>

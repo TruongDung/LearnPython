@@ -29,6 +29,8 @@
   font: 600 13px ui-monospace, monospace; overflow-wrap: anywhere;
 }
 .gl-tile { font-size: 16px; min-width: 36px; height: 36px; padding: 0 6px; box-sizing: border-box; }
+.gl-tile s { color: var(--replay-muted); font-size: 13px; }
+.gl-tile > span { white-space: nowrap; }
 .gl-tile.symbol { background: none; height: 20px; border: none; }
 .gl-tile.deleted { color: var(--replay-red); text-decoration: line-through 2px; opacity: .72; }
 .gl-answer {
