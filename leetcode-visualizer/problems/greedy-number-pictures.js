@@ -224,6 +224,7 @@ function attachNumberPicture(lesson, code, read, decorate, statement, approach, 
 }
 
 function attachGreedyNumberPictures(lessons) {
+  require('./greedy-line-pictures').attachGreedyLinePictures(lessons, attachNumberPicture);
   const expression = lessons[3745];
   const negation = lessons[3752];
   const threshold = lessons[3763];

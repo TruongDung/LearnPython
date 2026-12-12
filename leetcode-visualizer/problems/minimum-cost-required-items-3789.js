@@ -72,7 +72,7 @@ function build(input) {
     const source = code[event.line - 1].trim();
     const final = index === native.events.length - 1;
     const finalPlan = locals.best_plan ?? [0, 0, 0];
-    let action = 'setup';
+    let action = ['matched','cover','choices','init','initPlan'][event.line - 3];
     if (source === 'for both_count in candidates:') {
       active = event.branch ? locals.both_count : null;
       action = event.branch ? 'candidate' : 'compare';
@@ -92,6 +92,13 @@ function build(input) {
         step: index,
       });
     }
+    if (action === 'remaining1' || action === 'remaining2') {
+      const plan = plans.find(item => item.bothCount === active);
+      if (action === 'remaining1') plan.only1 = locals.only1;
+      else plan.only2 = locals.only2;
+    }
+    if (source.startsWith('if best')) action = 'test';
+    if (source.startsWith('best_plan = (')) action = 'save';
     if (source === 'best = total_cost') {
       action = 'best';
       winner = locals.both_count;
@@ -115,6 +122,8 @@ function build(input) {
       candidate: candidate ? { ...candidate } : null,
       winner,
       action,
+      best: locals.best ?? null,
+      branch: event.branch,
       source,
       line: event.line,
       answer: final ? native.answer : null,
@@ -122,56 +131,28 @@ function build(input) {
       final,
     };
     const title = {
-      setup: bi('Chuẩn bị các điểm cần so sánh', 'Set up the candidate breakpoints'),
-      candidate: bi(`Thử ${active} món loại 3`, `Try ${active} type-3 items`),
-      compare: bi('So sánh các phương án', 'Compare the candidate plans'),
-      remaining1: bi('Tính số món loại 1 còn thiếu', 'Compute remaining type-1 items'),
-      remaining2: bi('Tính số món loại 2 còn thiếu', 'Compute remaining type-2 items'),
-      cost: bi('Tính tổng chi phí phương án', 'Calculate this plan’s total cost'),
-      best: bi('Cập nhật phương án rẻ nhất', 'Update the cheapest plan'),
-      done: bi(`Chi phí tối thiểu: ${native.answer}`, `Minimum cost: ${native.answer}`),
-    }[action];
-    const note = {
-      setup: bi(
-        `Loại 3 đáp ứng đồng thời cả hai nhu cầu. Chỉ cần xét số lượng 0, min(${need1}, ${need2}) = ${matched}, hoặc max(${need1}, ${need2}) = ${cover}.`,
-        `Type 3 contributes to both needs. Check only 0, min(${need1}, ${need2}) = ${matched}, and max(${need1}, ${need2}) = ${cover}.`,
-      ),
-      candidate: bi(
-        `Giả sử mua ${active} món loại 3; từ đó tính chính xác phần còn thiếu cho từng loại.`,
-        `Assume we buy ${active} type-3 items, then calculate exactly what remains for each type.`,
-      ),
-      compare: bi(
-        `Đã tính ${plans.filter(plan => plan.cost !== null).length} trong ${plans.length} phương án ứng viên.`,
-        `Calculated ${plans.filter(plan => plan.cost !== null).length} of ${plans.length} candidate plans.`,
-      ),
-      remaining1: bi(
-        `Nhu cầu loại 1 còn max(${need1} − ${locals.both_count}, 0) = ${locals.only1}.`,
-        `Type-1 need remaining: max(${need1} − ${locals.both_count}, 0) = ${locals.only1}.`,
-      ),
-      remaining2: bi(
-        `Nhu cầu loại 2 còn max(${need2} − ${locals.both_count}, 0) = ${locals.only2}.`,
-        `Type-2 need remaining: max(${need2} − ${locals.both_count}, 0) = ${locals.only2}.`,
-      ),
-      cost: bi(
-        `${locals.both_count} × ${costBoth} + ${locals.only1} × ${cost1} + ${locals.only2} × ${cost2} = ${locals.total_cost}.`,
-        `${locals.both_count} × ${costBoth} + ${locals.only1} × ${cost1} + ${locals.only2} × ${cost2} = ${locals.total_cost}.`,
-      ),
-      best: bi(
-        `So far, ${locals.best} là chi phí thấp nhất.`,
-        `So far, ${locals.best} is the lowest cost.`,
-      ),
-      done: bi(
-        `Chọn ${finalPlan[0]} món loại 3, ${finalPlan[1]} món loại 1 và ${finalPlan[2]} món loại 2.`,
-        `Choose ${finalPlan[0]} type-3 items, ${finalPlan[1]} type-1 items, and ${finalPlan[2]} type-2 items.`,
-      ),
+      matched: bi('Số cặp vừa đủ', 'Count matched pairs'),
+      cover: bi('Số gói đủ cho cả hai', 'Bundles covering both needs'),
+      choices: bi('Bỏ các mốc trùng', 'Remove duplicate counts'),
+      init: bi('Chưa có giá tốt nhất', 'Initialize the best cost'),
+      initPlan: bi('Chưa chọn phương án', 'Initialize the best plan'),
+      candidate: bi(`Thử ${active} gói đôi`, `Try ${active} bundles`),
+      compare: bi('Đã thử hết các mốc', 'All counts checked'),
+      remaining1: bi('Bù phần thiếu của loại 1', 'Fill the gap for type 1'),
+      remaining2: bi('Bù phần thiếu của loại 2', 'Fill the gap for type 2'),
+      cost: bi('Tính tổng chi phí', 'Add up the cost'),
+      test: event.branch ? bi('Chọn giá mới', 'Take this price') : bi('Giữ giá cũ', 'Keep the previous price'),
+      best: bi('Cập nhật giá thấp nhất', 'Update the lowest cost'),
+      save: bi('Lưu phương án', 'Save the plan'),
+      done: bi('Chi phí tối thiểu', 'Minimum cost'),
     }[action];
     return {
       arr: [],
       codeBlock: 1,
       codeLines: [event.line],
       final,
-      title,
-      note,
+      title: bi(`Dòng ${event.line} · ${title.vi}`, `Line ${event.line} · ${title.en}`),
+      note: bi('', ''),
       vars: Object.entries(locals).map(([name, value]) => ({ name, value, rawValue: value })),
       cost3789View: view,
     };
@@ -188,10 +169,8 @@ module.exports = {
     tags: [{ key: 'greedy', vi: 'Tham lam', en: 'Greedy' }],
     title: bi('Minimum Cost to Acquire Required Items', 'Minimum Cost to Acquire Required Items'),
     titleVi: bi('Chi phí tối thiểu để mua đủ vật phẩm', 'Minimum cost to acquire required items'),
-    statement: bi(
-      'Có ba loại vật phẩm: loại 1 chỉ đáp ứng nhu cầu 1, loại 2 chỉ đáp ứng nhu cầu 2, loại 3 đáp ứng cả hai. Mua đủ ít nhất need1 và need2 với chi phí nhỏ nhất.',
-      'There are three item types: type 1 satisfies need 1, type 2 satisfies need 2, and type 3 satisfies both. Meet need1 and need2 at minimum cost.',
-    ),
+    statement: bi('Mua lẻ từng loại hoặc mua gói đôi gồm cả hai. Tìm chi phí thấp nhất để mua đủ nhu cầu.',
+      'Buy singles or bundles containing one of each type. Meet both needs at minimum cost.'),
     inputKind: 'string',
     defaultInput: '3,2,1,3,2',
     inputLabel: bi('cost1,cost2,costBoth,need1,need2', 'cost1,cost2,costBoth,need1,need2'),
@@ -201,12 +180,8 @@ module.exports = {
     liveArgs: input => parse(input),
     tracePayload,
     allowEmptyInput: false,
-    approach: [
-      bi('Xét số lượng món loại 3 tại các điểm gãy 0, min(need1, need2), max(need1, need2). Với mỗi phương án, mua phần thiếu bằng loại 1 và 2 rồi chọn chi phí nhỏ nhất.',
-        'Evaluate type-3 quantities at the breakpoints 0, min(need1, need2), and max(need1, need2). Fill any remaining needs with types 1 and 2, then choose the cheapest plan.'),
-      bi('Khi số món loại 3 tăng, chi phí là hàm tuyến tính giữa hai điểm gãy; sau max(need1, need2), mỗi món chỉ làm tăng chi phí. Vì vậy nghiệm tối ưu nằm tại một trong ba điểm trên.',
-        'As the type-3 count increases, cost is linear between breakpoints; beyond max(need1, need2), every extra item only increases cost. Thus an optimum is among these three candidates.'),
-    ],
+    approach: [bi('Giữa hai mốc, mỗi gói đôi làm chi phí thay đổi một lượng cố định. Chỉ cần thử 0, min và max của hai nhu cầu.',
+      'Each bundle changes the cost by a fixed amount between breakpoints. Try zero, the smaller need and the larger need.')],
     complexity: { time: 'O(1)', space: 'O(1)', note: bi('So sánh tối đa ba phương án.', 'Compare at most three candidate plans.') },
     visualizationLimits: { completeTrace: true },
   },

@@ -80,7 +80,7 @@ test('3789 step highlights and watched values match the executed Python code', (
 
 test('3789 renderer compares purchase counts, fulfillment, costs, and the final minimum in both languages', () => {
   const run = problem.builder(problem.defaultInput);
-  const host = { innerHTML: '' };
+  const host = { innerHTML: '', querySelectorAll: () => [] };
   const context = {
     lang: 'en',
     $: () => host,
@@ -89,6 +89,7 @@ test('3789 renderer compares purchase counts, fulfillment, costs, and the final 
     stepIndex: run.steps.findIndex(step => step.cost3789View.action === 'cost'),
   };
   vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../public/picture-replay-controls.js'), 'utf8'), context);
   vm.runInContext(
     fs.readFileSync(path.join(__dirname, '../public/renderer-minimum-cost-required-items-3789.js'), 'utf8'),
     context,

@@ -1,0 +1,45 @@
+.gn-viz:has(.gl-board, .gl-chart, .gl-row) { grid-template-columns: minmax(0,1fr); }
+.gn-viz .good { --ink: var(--replay-green); }
+.gn-viz .bad { --ink: var(--replay-red); }
+.gn-viz .gold { --ink: var(--replay-gold); }
+.gn-viz .blue { --ink: var(--replay-blue); }
+.gn-viz .purple { --ink: var(--replay-purple); }
+.gl-board {
+  display: flex; align-items: stretch; gap: 5px; position: relative; padding: 5px 2px;
+  font: 14px ui-monospace, monospace;
+}
+.gl-column, .gl-labels { display: grid; flex: 0 0 auto; text-align: center; gap: 4px; padding: 4px; }
+.gl-labels {
+  position: sticky; left: 0; z-index: 1; align-items: center; background: var(--replay-bg);
+  text-align: left; font-size: 12px; color: var(--replay-muted);
+}
+.gl-column > small, .gl-labels > small { color: var(--replay-muted); font-size: 11px; }
+.gl-labels span { height: 36px; display: grid; align-items: center; }
+.gl-labels span:empty { height: 20px; }
+.gl-column.current {
+  border-radius: 9px; box-shadow: 0 0 0 2px var(--replay-gold);
+  background: color-mix(in srgb, var(--replay-gold) 9%, var(--replay-bg));
+}
+.gl-column.current small { color: var(--replay-gold); font-weight: 800; }
+.gl-row, .gl-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 5px 0; }
+.gl-chip, .gl-tile {
+  display: inline-grid; place-items: center; border: 1px solid var(--ink,var(--replay-border));
+  border-radius: 7px; padding: 5px 8px; color: var(--ink,var(--replay-text));
+  background: color-mix(in srgb,var(--ink,var(--replay-bg)) 9%, var(--replay-bg));
+  font: 600 13px ui-monospace, monospace; overflow-wrap: anywhere;
+}
+.gl-tile { font-size: 16px; min-width: 36px; height: 36px; padding: 0 6px; box-sizing: border-box; }
+.gl-tile.symbol { background: none; height: 20px; border: none; }
+.gl-tile.deleted { color: var(--replay-red); text-decoration: line-through 2px; opacity: .72; }
+.gl-answer {
+  padding: 10px 14px; border-radius: 10px; justify-content: space-between;
+  border: 1px solid currentColor; font: 18px ui-monospace, monospace;
+  color: var(--ink,var(--replay-green)); overflow-wrap: anywhere;
+}
+.gl-demo .replay-controls { margin-top: 8px; }
+.gl-demo + details summary { cursor: pointer; color: var(--replay-muted); }
+.gl-chart svg { font: 12px ui-monospace, monospace; text-anchor: middle; }
+.gl-chart g, .gl-chart text { color: var(--ink); fill: currentColor; }
+.gl-chart text.gl-cap { color: var(--replay-red); font-size: 10px; }
+.gl-chart text.gl-index { color: var(--replay-muted); }
+.gl-chart .gl-height { font-weight: 800; font-size: 15px; paint-order: stroke; stroke: var(--replay-bg); stroke-width: 3px; }
