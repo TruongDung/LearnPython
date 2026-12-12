@@ -113,62 +113,6 @@ function buildSteps804(input) {
   return { original: words, answer: encodings.size, steps };
 }
 
-function buildSteps9003(input, params) {
-  const stock = (Array.isArray(input) ? input : []).map(Number);
-  if (!stock.length || stock.some((quantity) => !Number.isInteger(quantity) || quantity < 0)) throw new Error("vmStock phải là mảng số nguyên không âm.");
-  const requested = Number(params && params.customers);
-  const customers = Number.isInteger(requested) ? Math.max(0, requested) : 4;
-  const inventory = [...stock];
-  const rentals = Math.min(customers, inventory.reduce((sum, quantity) => sum + quantity, 0));
-  const steps = [];
-  let revenue = 0;
-  const snap = (options) => {
-    steps.push({
-      title: options.title, arr: [...inventory], highlight: options.highlight || [], mark: options.mark || [], final: Boolean(options.final), codeLines: options.codeLines || [],
-      vars: [{ name: "revenue", value: revenue }, { name: "rentals", value: `${options.completed ?? 0} / ${customers}` }, { name: "price (current max)", value: options.max ?? "—" }],
-      note: options.note,
-    });
-  };
-  snap({ title: { vi: "Khởi tạo max-heap từ vmStock", en: "Initialize a max-heap from vmStock" }, codeLines: [4, 5], note: { vi: "Max-heap luôn đặt VM type còn nhiều nhất ở đầu heap.", en: "A max-heap always keeps the VM type with the largest remaining stock at its top." } });
-  for (let customer = 0; customer < rentals; customer++) {
-    const max = Math.max(...inventory);
-    const maxIndex = inventory.indexOf(max);
-    snap({ title: { vi: `Khách ${customer + 1}: lấy max=${max}`, en: `Customer ${customer + 1}: take max=${max}` }, codeLines: [7, 8], highlight: [maxIndex], completed: customer, max, note: { vi: `Type ${maxIndex + 1} có tồn kho lớn nhất nên được thuê. Giá thuê chính là ${max}, trước khi giảm.`, en: `Type ${maxIndex + 1} has the largest inventory, so it is rented. Its price is ${max}, before decrementing.` } });
-    revenue += max;
-    snap({ title: { vi: `Doanh thu += ${max}`, en: `Revenue += ${max}` }, codeLines: [9], highlight: [maxIndex], completed: customer, max, note: { vi: `Doanh thu lũy kế = ${revenue}.`, en: `Cumulative revenue = ${revenue}.` } });
-    inventory[maxIndex] -= 1;
-    snap({ title: { vi: `vmStock[${maxIndex}] giảm thành ${inventory[maxIndex]}`, en: `vmStock[${maxIndex}] decreases to ${inventory[maxIndex]}` }, codeLines: [10, 11], highlight: [maxIndex], completed: customer + 1, max, note: { vi: "Nếu vẫn dương, đẩy tồn kho mới vào max-heap.", en: "If it remains positive, push the new stock into the max-heap." } });
-  }
-  snap({ title: { vi: `Hoàn tất: revenue = ${revenue}`, en: `Complete: revenue = ${revenue}` }, codeLines: [12], completed: rentals, final: true, note: rentals < customers ? { vi: `Chỉ còn ${rentals} VM để thuê; hết tồn kho trước khách thứ ${customers}.`, en: `Only ${rentals} VMs were available; inventory ran out before customer ${customers}.` } : { vi: "Đã phục vụ đủ số khách có thể thuê.", en: "All possible rental requests have been served." } });
-  return { original: stock, answer: revenue, steps };
-}
-
-function buildSteps9004(input) {
-  const digits = (Array.isArray(input) ? input : []).map(Number);
-  if (digits.length < 2 || digits.some((digit) => !Number.isInteger(digit) || digit < 0 || digit > 9)) throw new Error("Cần ít nhất 2 chữ số từ 0 đến 9.");
-  const work = [...digits].sort((a, b) => b - a);
-  const steps = [];
-  const asNumber = () => work.join("");
-  const snap = (title, line, highlight = [], mark = [], final = false, note = "") => steps.push({ title, arr: [...work], highlight, mark, final, codeLines: [line], vars: [{ name: "largest", value: digits.slice().sort((a, b) => b - a).join("") }, { name: "current", value: asNumber() }], note });
-  snap({ vi: `Sort giảm dần → ${asNumber()} (lớn nhất)`, en: `Sort descending → ${asNumber()} (largest)` }, 3, [], [], false, { vi: "Số lớn nhất đặt chữ số lớn ở bên trái.", en: "The largest number places larger digits to the left." });
-  let pivot = work.length - 2;
-  while (pivot >= 0 && work[pivot] <= work[pivot + 1]) pivot -= 1;
-  if (pivot < 0) {
-    snap({ vi: "Không có hoán vị khác", en: "No distinct permutation exists" }, 6, [], [], true, { vi: "Mọi chữ số giống nhau, nên không tạo được số lớn nhì.", en: "All digits are equal, so no second-largest number can be formed." });
-    return { original: digits, answer: null, steps };
-  }
-  snap({ vi: `Pivot: digit ${work[pivot]} tại index ${pivot}`, en: `Pivot: digit ${work[pivot]} at index ${pivot}` }, 6, [pivot], [], false, { vi: "Đây là vị trí phải nhất còn có thể giảm để nhận số nhỏ hơn gần nhất.", en: "This is the rightmost position that can decrease to make the nearest smaller number." });
-  let swap = work.length - 1;
-  while (work[swap] >= work[pivot]) swap -= 1;
-  snap({ vi: `Chọn ${work[swap]} để đổi với pivot`, en: `Choose ${work[swap]} to swap with pivot` }, 8, [pivot, swap], [], false, { vi: "Chọn chữ số lớn nhất nhưng vẫn nhỏ hơn pivot.", en: "Choose the largest digit that is still smaller than the pivot." });
-  [work[pivot], work[swap]] = [work[swap], work[pivot]];
-  snap({ vi: `Đổi chỗ → ${asNumber()}`, en: `Swap → ${asNumber()}` }, 9, [pivot, swap], [], false, { vi: "Prefix giảm ít nhất có thể.", en: "The prefix decreases by the smallest possible amount." });
-  const suffix = work.slice(pivot + 1).reverse();
-  work.splice(pivot + 1, suffix.length, ...suffix);
-  snap({ vi: `Đảo suffix → số lớn nhì ${asNumber()}`, en: `Reverse suffix → second-largest ${asNumber()}` }, 10, [], Array.from({ length: suffix.length }, (_, index) => pivot + 1 + index), true, { vi: "Sau khi giảm pivot, suffix tăng dần là lớn nhất có thể; đây là hoán vị ngay trước số lớn nhất.", en: "After decreasing the pivot, an ascending suffix is maximal; this is the permutation immediately before the largest." });
-  return { original: digits, answer: asNumber(), steps };
-}
-
 module.exports = {
   9002: {
     id: 9002, difficulty: "hard", category: DESIGN, tags: [HASHMAP],
@@ -213,30 +157,14 @@ module.exports = {
     id: 9003, difficulty: "medium", category: HEAP, tags: [GREEDY],
     title: { vi: "Virtual Machine Rental Revenue", en: "Virtual Machine Rental Revenue" },
     titleVi: { vi: "Doanh thu cho thuê máy ảo", en: "Virtual machine rental revenue" },
-    statement: { vi: "Có các VM type với vmStock ban đầu. Mỗi khách thuê type có stock lớn nhất (giảm 1) và trả giá bằng chính stock lớn nhất đó trước khi giảm. Tính tổng doanh thu.", en: "Given VM types with initial vmStock, each customer rents the type with the largest stock (then it decreases by one) and pays that largest stock count before it decreases. Return total revenue." },
     defaultInput: [2, 2], inputKind: "nonneg", inputLabel: { vi: "vmStock", en: "vmStock" }, extraParams: [{ key: "customers", label: { vi: "m (số khách)", en: "m (customers)" }, default: 3, min: 0, max: 30 }],
-    approach: [
-      { vi: "Max-heap luôn cho VM type có tồn kho lớn nhất để khách thuê.", en: "A max-heap always provides the VM type with the largest stock for a rental." },
-      { vi: "Cộng tồn kho lớn nhất vào revenue trước khi giảm nó đi một.", en: "Add the largest stock to revenue before decrementing it by one." },
-      { vi: "Nếu stock mới vẫn dương, push lại heap để khách sau tiếp tục tranh VM type đó.", en: "If the new stock remains positive, push it back so later customers can rent that VM type." },
-    ],
-    complexity: { time: "O((n + m) log n)", space: "O(n)", note: { vi: "Khởi tạo heap O(n); mỗi lượt thuê pop và tối đa push lại một entry, đều O(log n).", en: "Heap setup is O(n); each rental pops and may push back one entry, each O(log n)." } },
-    code: ["import heapq", "", "def totalRevenue(vmStock, m):", "    max_heap = [-q for q in vmStock if q > 0]", "    heapq.heapify(max_heap)", "    revenue = 0", "    for _ in range(m):", "        max_q = -heapq.heappop(max_heap)", "        revenue += max_q", "        if max_q > 1:", "            heapq.heappush(max_heap, -(max_q - 1))", "    return revenue"],
-    builder: buildSteps9003,
   },
   9004: {
     id: 9004, difficulty: "medium", category: GREEDY, tags: [SORTING],
     title: { vi: "Second Largest Number from Digits", en: "Second Largest Number from Digits" },
     titleVi: { vi: "Số lớn nhì tạo từ các chữ số", en: "Second-largest number composable from digits" },
-    statement: { vi: "Dùng mỗi chữ số đúng một lần để tạo số lớn nhất và trả về số lớn nhì phân biệt. Ví dụ [7,9,6,3] → lớn nhất 9763, lớn nhì 9736.", en: "Use every digit exactly once to form the largest number, then return the second-largest distinct number. Example: [7,9,6,3] → largest 9763, second-largest 9736." },
     defaultInput: [7, 9, 6, 3], inputKind: "nonneg", inputLabel: { vi: "digits (0..9)", en: "digits (0..9)" }, extraParams: [],
-    approach: [
-      { vi: "Sort giảm dần để nhận số lớn nhất.", en: "Sort descending to obtain the largest number." },
-      { vi: "Tìm pivot phải nhất có thể giảm, rồi đổi với chữ số lớn nhất nhưng nhỏ hơn pivot.", en: "Find the rightmost pivot that can decrease, then swap it with the largest digit smaller than the pivot." },
-      { vi: "Đảo suffix để suffix lớn nhất có thể sau khi prefix đã giảm; đây là previous permutation.", en: "Reverse the suffix to maximize it after the prefix decreases; this is the previous permutation." },
-    ],
-    complexity: { time: "O(n log n)", space: "O(n)", note: { vi: "Sort chi phối O(n log n); bước previous permutation chỉ O(n).", en: "Sorting dominates at O(n log n); the previous-permutation step is only O(n)." } },
-    code: ["def second_largest(digits):", "    digits.sort(reverse=True)", "", "    i = len(digits) - 2", "    while i >= 0 and digits[i] <= digits[i + 1]:", "        i -= 1", "    if i < 0:", "        return None", "    j = len(digits) - 1", "    while digits[j] >= digits[i]:", "        j -= 1", "    digits[i], digits[j] = digits[j], digits[i]", "    digits[i + 1:] = reversed(digits[i + 1:])", "    return ''.join(map(str, digits))"],
-    builder: buildSteps9004,
   },
 };
+
+require('./greedy-steps').attachInterview(module.exports);

@@ -20,6 +20,12 @@ function parse(input,params={}){
  if(!Number.isInteger(s)||s<0||s>100)throw new RangeError('#4000: s phải là số nguyên từ 0 đến 100 / s must be an integer from 0 to 100.');
  return [n,s];
 }
+const captions = [
+ bi('Đủ chỗ cho tổng s?', 'Does the sum fit?'),bi('Vượt sức chứa','Capacity exceeded'),
+ bi('Bắt đầu từ 0','Start at zero'),bi('Chọn ô tiếp theo','Select the next slot'),
+ bi('Lấy tối đa 9','Take at most nine'),bi('Ghép chữ số','Append digit'),
+ bi('Trừ số vừa dùng','Subtract used units'),bi('Số lớn nhất','Largest number'),
+];
 function builder(input,params={}){
  const[n,target]=parse(input,params);
  const trace=runTrace({engine:'native',code:SOURCE.join('\n'),method:'largestInteger',args:[n,target],maxEvents:200,failOnTruncate:true});
@@ -33,7 +39,7 @@ function builder(input,params={}){
   const change=line===8?{kind:'append',before:previous.answer,digit:x.digit,after:x.answer}:line===9?{kind:'subtract',before:previous.s,digit:x.digit,after:x.s}:null;
   const view={n,target,capacity:9*n,remaining:x.s,digits:[...digits],position,transfer,change,currentAnswer:x.answer??null,line,source:SOURCE[line-1],branch:event.branch,final,result:final?trace.answer:null};
   previous={...x};
-  return {arr:[],codeLines:[line],codeBlock:1,final,title:bi('Dòng '+line,'Line '+line),note:bi('',''),vars:Object.entries(x).filter(([name])=>name!=='self').map(([name,value])=>({name,value,rawValue:value})),digitSum4000View:view};
+  return {arr:[],codeLines:[line],codeBlock:1,final,title:bi('Dòng '+line+' · '+captions[line-3].vi,'Line '+line+' · '+captions[line-3].en),note:bi('',''),vars:Object.entries(x).filter(([name])=>name!=='self').map(([name,value])=>({name,value,rawValue:value})),digitSum4000View:view};
  });
  return {original:{n,s:target},answer:trace.answer,steps};
 }

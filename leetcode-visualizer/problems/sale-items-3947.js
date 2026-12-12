@@ -50,12 +50,29 @@ function argumentsFor(input,params={}){
  if(n>24||!Number.isInteger(budget)||budget<1||budget>1e9||items.some(([f,p])=>!Number.isInteger(f)||f<1||f>n||!Number.isInteger(p)||p<1||p>1e9))throw Error('Dùng 1–24 loại, factor ∈ [1,n], price và budget ∈ [1,10⁹] / Use 1–24 types, factor ∈ [1,n], price and budget ∈ [1,10⁹].');
  return [items,budget];
 }
+const actions = [
+ bi('Đếm loại hàng','Count item types'),bi('Tìm hệ số lớn nhất','Find the largest factor'),
+ bi('Tạo bảng đếm','Initialize counts'),bi('Đọc món hàng','Read item'),bi('Đếm hệ số','Count this factor'),
+ bi('Tạo bảng bội','Initialize multiple counts'),bi('Chọn hệ số','Choose a factor'),bi('Xét bội','Visit a multiple'),
+ bi('Cộng số loại','Add matching types'),bi('Tạo danh sách ưu đãi','Start offers'),
+ bi('Chọn món','Choose an item'),bi('Loại chính món mua','Exclude the purchase itself'),
+ bi('Lưu số lượt có quà','Save gift slots'),bi('Xếp theo giá','Sort by price'),
+ bi('Tìm giá rẻ nhất','Find the lowest price'),bi('Giỏ trống','Empty basket'),
+ bi('Xét ưu đãi','Check offer'),bi('So với hai món lẻ','Compare with two singles'),
+ bi('Dừng mua kèm','Stop bundles'),bi('Tính số lượt mua','Calculate quantity'),
+ bi('Nhận hàng và quà','Collect items and gifts'),bi('Trừ tiền','Debit the cost'),
+ bi('Đã hết lượt mua được?', 'Budget exhausted?'),bi('Dừng mua kèm','Stop bundles'),
+ bi('Dùng tiền còn lại','Spend remaining funds'),bi('Thêm món lẻ','Add singles'),
+ bi('Trừ tiền mua lẻ','Pay for singles'),bi('Tổng số món','Total items'),
+];
 const execute=lesson.builder,liveArgs=lesson.liveArgs;
 lesson.builder=(input,params)=>{
  const args=argumentsFor(input,params),run=execute(JSON.stringify(args)),items=args[0],batches=[];
  let pending=false,offer=null;
  for(const step of run.steps){
   const v=step.catalogLessonView,x=v.locals,s=v.source.trim();
+  const label = s.startsWith('for ') && !v.branch ? bi('Kết thúc vòng lặp','Loop complete') : actions[v.line-3];
+  step.title=bi('Dòng '+v.line+' · '+label.vi,'Line '+v.line+' · '+label.en);
   if(s.startsWith('for price, limit, index'))offer=null;
   if(s.startsWith('take ='))offer={index:x.index,price:x.price,limit:x.limit,budget:x.budget,take:x.take};
   if(s==='total += 2 * take'&&x.take>0){

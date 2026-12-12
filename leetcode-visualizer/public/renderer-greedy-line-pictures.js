@@ -8,7 +8,7 @@ function renderGreedyLinePicture(step) {
   const row = (...items) => `<div class="gl-row">${items.join('')}</div>`;
   const card = (title, content) => `<section class="replay-card"><header>${title}</header>${content}</section>`;
   const done = step.final ? `<div class="gl-answer ${result === -1 ? 'bad' : ''}"><small>return</small>
-    <strong>${Array.isArray(result) ? JSON.stringify(result) : result}</strong></div>` : '';
+    <strong>${Array.isArray(result) ? JSON.stringify(result) : result ?? 'None'}</strong></div>` : '';
   const inLoop = (lo, hi) => !end && line >= lo && line <= hi;
   const active = (lo, hi) => inLoop(lo, hi) ? v.i : -1;
   const next = (label, ...lines) => ({
@@ -323,7 +323,9 @@ function renderGreedyLinePicture(step) {
 
   const render = {3785: forbidden, 3796: heights, 3800: binary, 3810: targetGroups,
     3816: letters, 3854: parity, 3868: balance}[id];
-  const picture = render();
+  const picture = render ? render() : greedyStepsPicture({
+    id, step, args, v, line, result, oldValues, branch, end, t, chip, tile, row, card, board, active, inLoop, next,
+  });
   const player = moves.length ? '<section class="replay-card gl-demo"></section>' : '';
   renderGreedyNumberPicture({id, event: 'line-' + line, ...picture,
     view: done + player + (player ? '<details><summary>' + t('Dữ liệu ban đầu','Original input') + '</summary>' + picture.view + '</details>' : picture.view)});

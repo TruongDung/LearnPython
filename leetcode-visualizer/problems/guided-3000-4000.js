@@ -52,4 +52,5 @@ require('./maximum-product-replacement-3732').attachMaximumProduct3732(lessons[3
 require('./greedy-number-pictures').attachGreedyNumberPictures(lessons);
 require('./course-pairs-3764').attachCoursePairs3764(lessons[3764]);
 require('./task-balance-triplet-pictures').attachTaskBalanceTripletPictures(lessons);
+require('./greedy-steps').attachSegments(lessons);
 module.exports=lessons;

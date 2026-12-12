@@ -18,4 +18,5 @@ for(const entry of require('./guided-4000-5000.json')){
  }
  lessons[entry.id]=lesson;
 }
+require('./greedy-steps').attachRoutes(lessons);
 module.exports=lessons;

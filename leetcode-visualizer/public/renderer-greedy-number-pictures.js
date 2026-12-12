@@ -12,7 +12,7 @@ function renderGreedyNumberPicture({ id, event, label, jumpTo, view, examples })
     ${view}
     ${pictureReplayExamples(examples.map(([name]) => name))}
   </section>`;
-  pictureReplayBind(host, examples.map(([, input]) => () => { $("arrInput").value = JSON.stringify(input); }));
+  pictureReplayBind(host, examples.map(([, input]) => typeof input === "function" ? input : () => { $("arrInput").value = JSON.stringify(input); }));
 }
 
 function greedyNumberPositions(length, around) {

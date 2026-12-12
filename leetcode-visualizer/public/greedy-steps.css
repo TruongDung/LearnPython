@@ -1,0 +1,25 @@
+.gs-math {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:6px;
+  padding:9px; font:600 15px ui-monospace,monospace; overflow-wrap:anywhere;
+}
+.gs-block { display:grid; justify-items:center; gap:3px; border:1px solid var(--replay-border); padding:5px; border-radius:8px; }
+.gs-block.current { border-color:var(--replay-gold); box-shadow:inset 0 0 0 1px var(--replay-gold); }
+.gs-bits { display:inline-block; padding:4px; font:700 16px ui-monospace,monospace; letter-spacing:1px; border-radius:4px; }
+.gs-bits.b1 { color:var(--replay-blue); background:color-mix(in srgb,currentColor 12%, transparent); }
+.gs-bits.b0 { color:var(--replay-purple); background:color-mix(in srgb,currentColor 10%, transparent); }
+.gs-bar { height:126px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; color:var(--ink); }
+.gs-bar b,.gs-bar i { display:block; width:30px; background:currentColor; border-radius:3px; }
+.gs-bar i { background:var(--replay-green); border-bottom:1px dashed var(--replay-bg); }
+.gs-bar strong { margin-bottom:4px; }
+.gl-board:has(.gs-bar) .gl-labels span:first-of-type { height:126px; }
+.gs-road { align-items:start; }
+.gs-stop { display:grid; justify-items:center; gap:5px; align-items:center; padding:4px; white-space:nowrap; }
+.gs-stop.current { outline:2px solid var(--replay-gold); border-radius:9px; }
+.gs-edge { padding-top:11px; display:grid; gap:5px; white-space:nowrap; text-align:center; }
+.gs-edge b { color:var(--ink); border:1px solid transparent; border-radius:5px; padding:4px; }
+.gs-edge .lit { border-color:currentColor; background:color-mix(in srgb,currentColor 10%, transparent); }
+.gs-lights { display:grid; gap:12px; margin-top:20px; }
+.gs-cycle { display:grid; grid-template-columns:60px minmax(65px,1fr) minmax(50px,auto); align-items:center; gap:8px; }
+.gs-lane { position:relative; height:16px; border-radius:5px; background:linear-gradient(to right,var(--replay-green) var(--green),var(--replay-red) var(--green)); }
+.gs-car { position:absolute; transform:translateX(-50%); top:-14px; font-style:normal; color:var(--replay-text); }
+.gs-wait { position:absolute; right:0; top:6px; height:3px; background:repeating-linear-gradient(90deg,var(--replay-bg) 0 5px,transparent 5px 8px); }
