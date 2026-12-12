@@ -194,68 +194,71 @@ function renderLexPermutation3720View(step) {
 }
 
 function renderPalindromicPermutation3734View(step) {
-  const view = step.palindrome3734View || {};
-  const target = String(view.target || "");
-  const source = String(view.s || "");
-  const middle = String(view.middle || "");
-  const candidate = String(view.candidate || "");
-  const draft = Array.isArray(view.draft) ? view.draft : [];
-  const shown = candidate ? [...candidate] : Array.from({ length: target.length }, (_, index) => draft[index] || "");
-  const activeIndex = Number.isInteger(view.activeIndex) ? view.activeIndex : -1;
-  const halfLength = Math.floor(target.length / 2);
-  const vi = lang === "vi";
-  const phaseText = {
-    count: vi ? "Đếm ký tự" : "Count characters",
-    invalid: vi ? "Không tạo được palindrome" : "Palindrome impossible",
-    split: vi ? "Tách thành các cặp" : "Split into pairs",
-    match: vi ? "Khớp nửa trái" : "Match left half",
-    blocked: vi ? "Prefix bị chặn" : "Prefix blocked",
-    compare: vi ? "So sánh toàn palindrome" : "Compare full palindrome",
-    scan: vi ? "Quét cặp lớn hơn" : "Scan larger pairs",
-    greater: vi ? "Đã tăng nửa trái" : "Left half increased",
-    suffix: vi ? "Điền suffix nhỏ nhất" : "Fill smallest suffix",
-    backtrack: vi ? "Quay lui nửa trái" : "Backtrack left half",
-    done: vi ? "Hoàn tất" : "Complete",
-    fail: vi ? "Không có đáp án" : "No answer",
-  };
-  const targetCells = [...target].map((char, index) => {
-    const mirror = target.length - 1 - activeIndex;
-    const state = index === activeIndex ? "active" : index === mirror && activeIndex >= 0 ? "mirror-active" : "";
-    return `<span class="pal3734-cell ${state}"><small>i=${index}</small><strong>${escapeHtml(char)}</strong></span>`;
+  const v = step.palindrome3734View;
+  const t = (vi, en) => lang === "vi" ? vi : en;
+  const n = v.s.length;
+  const center = n % 2 ? Math.floor(n / 2) : -1;
+  const mirror = v.activeIndex >= 0 ? n - 1 - v.activeIndex : -1;
+  const result = v.candidate ? [...v.candidate] : v.draft;
+  const restoring = ["backtrack", "restore", "pop"].includes(v.event);
+  const tile = (char, cls) => `<span class="pal3734-cell ${cls}"><b>${char || "·"}</b></span>`;
+  const row = (chars, state) => chars.map((ch, i) => tile(ch, state(i))).join("");
+  const compareClasses = i => v.difference === i ? "contrast" : "";
+  const targetCells = row([...v.target], i => i === v.activeIndex ? "focus" : compareClasses(i));
+  const buildCells = row(result, i => {
+    const side = i === center ? "center" : i < n / 2 ? "left" : "right";
+    const focused = i === v.activeIndex || i === mirror;
+    return [result[i] ? side : "empty", focused ? (restoring ? "restore" : "focus") : compareClasses(i)].join(" ");
+  });
+  const counters = v.pool ?? v.counts;
+  const pool = counters?.map((qty, i) => {
+    const ch = String.fromCharCode(97 + i);
+    const focused = ch === v.focusLetter || ch === v.s[v.sourceIndex];
+    const odd = !v.pool && v.odd?.includes(ch);
+    return qty || focused ? `<span class="pal3734-cell ${focused ? "focus" : ""} ${odd ? "restore" : ""}">
+      <b>${v.pool ? ch + ch : ch}</b><small>×${qty}</small></span>` : "";
   }).join("");
-  const palindromeCells = shown.map((char, index) => {
-    const isCenter = target.length % 2 === 1 && index === halfLength;
-    const side = isCenter ? "center" : index < halfLength ? "left" : "right";
-    const mirror = target.length - 1 - activeIndex;
-    const isActive = index === activeIndex || (activeIndex >= 0 && index === mirror);
-    let state = char ? "filled" : "empty";
-    if (isActive) state += " active";
-    if (candidate && view.phase === "done") state += " done";
-    if (view.phase === "backtrack" && isActive) state += " release";
-    const label = isCenter
-      ? (vi ? "tâm" : "center")
-      : index < halfLength
-        ? (vi ? `trái ${index}` : `left ${index}`)
-        : (vi ? `gương ${target.length - 1 - index}` : `mirror ${target.length - 1 - index}`);
-    return `<span class="pal3734-cell build ${side} ${state}"><small>${escapeHtml(label)}</small><strong>${escapeHtml(char || "—")}</strong></span>`;
-  }).join("");
-  const remaining = Array.isArray(view.remaining) ? view.remaining : [];
-  const pairCells = remaining.length
-    ? remaining.map((item) => `<span><strong>${escapeHtml(item.char)}</strong><small>× ${item.amount} ${vi ? "cặp" : "pair"}${item.amount === 1 ? "" : "s"}</small></span>`).join("")
-    : `<em>${vi ? "không còn cặp" : "no pairs remain"}</em>`;
-  const sourceCounts = Array.isArray(view.fullCount) ? view.fullCount : [];
-  const sourceSummary = sourceCounts.map((item) => `${item.char}×${item.amount}`).join("  ");
-  const relation = candidate ? (candidate > target ? ">" : candidate === target ? "=" : "<") : "?";
-  const relationState = candidate ? (candidate > target ? "greater" : "not-greater") : "pending";
-  const treeView = $("treeView");
-  treeView.innerHTML = `<section class="pal3734-viz" style="--pal3734-cols:${Math.max(target.length, 1)}">
-    <header><strong>PALINDROMIC GREEDY</strong><span>${escapeHtml(phaseText[view.phase] || "")}</span></header>
-    <section class="pal3734-source"><span><small>SOURCE</small><strong>${escapeHtml(source)}</strong></span><span><small>${vi ? "TẦN SUẤT" : "FREQUENCY"}</small><strong>${escapeHtml(sourceSummary || "—")}</strong></span><span><small>${vi ? "KÝ TỰ GIỮA" : "CENTER"}</small><strong>${escapeHtml(middle || (vi ? "không có" : "none"))}</strong></span></section>
-    <section class="pal3734-row target"><header><strong>TARGET</strong><span>${escapeHtml(target)}</span></header><div class="pal3734-cells">${targetCells}</div></section>
-    <section class="pal3734-row palindrome"><header><strong>${vi ? "PALINDROME ĐANG DỰNG" : "PALINDROME BUILD"}</strong><span>${vi ? "nửa phải = phản chiếu nửa trái" : "right half = mirror of left half"}</span></header><div class="pal3734-cells">${palindromeCells}</div></section>
-    <section class="pal3734-pool"><header><strong>${vi ? "POOL NỬA TRÁI" : "LEFT-HALF POOL"}</strong><span>${vi ? "mỗi phần tử đặt vào hai ô" : "each item fills two slots"}</span></header><div>${pairCells}</div></section>
-    <footer><span><small>${vi ? "SO SÁNH TOÀN CHUỖI" : "FULL-STRING COMPARISON"}</small><strong>${escapeHtml(candidate || (vi ? "chưa dựng xong" : "not complete"))}</strong></span><b class="${relationState}">${escapeHtml(relation)}</b><span><small>TARGET</small><strong>${escapeHtml(target)}</strong></span></footer>
+  const source = !v.pool ? `<section class="replay-card"><header><b>s</b></header>
+    <div class="pal3734-strip replay-scroll">${row([...v.s], i => i === v.sourceIndex ? "focus" : i < v.sourceIndex ? "left" : "")}</div>
+  </section>` : "";
+  const relation = !v.candidate ? "" : v.candidate === v.target ? "=" : v.candidate > v.target ? "&gt;" : "&lt;";
+  const probe = v.focusLetter && v.pool ? `<div class="pal3734-probe">
+    <b>${v.focusLetter}${v.focusLetter}</b>
+    <span>${restoring ? "←" : v.event === "available" && !v.branch ? "×" : "↔"}</span>
+    <code>[${v.activeIndex}] · [${mirror}]</code>
+  </div>` : "";
+  const summary = relation ? `<div class="pal3734-comparison" data-relation="${relation}"><code>${v.candidate}</code><b>${relation}</b><code>${v.target}</code></div>` : probe;
+  const examples = [
+    [t("Tăng một cặp", "Increase a pair"), "baba", "abba"],
+    [t("So ô giữa", "Compare the center"), "aabbc", "abaaa"],
+    [t("Thiếu cặp", "Missing pair"), "abcd", "abca"],
+    [t("Đã lớn nhất", "Already maximal"), "abba", "baab"],
+  ];
+  const jump = events => steps.findIndex((frame, i) => i > stepIndex && events.includes(frame.palindrome3734View?.event));
+  const host = $("treeView");
+  host.innerHTML = `<section class="lookup-replay pal3734-viz" data-event="${v.event}">
+    <nav class="replay-controls" aria-label="${t("Điều khiển minh họa", "Replay controls")}">
+      ${pictureReplayButton(t("Cặp tiếp →", "Next pair →"), jump(["match", "bump"]))}
+      ${pictureReplayButton(t("Quay lui →", "Backtrack →"), jump(["pop"]))}
+      ${pictureReplayButton(t("Kết quả →", "Result →"), steps.length - 1, step.final)}
+    </nav>
+    ${source}
+    <section class="replay-card replay-scroll" style="--pal3734-cols:${n}">
+      <header><b>target</b></header><div class="pal3734-cells">${targetCells}</div>
+      <header><b>Palindrome</b></header><div class="pal3734-cells">${buildCells}</div>
+      ${summary}
+    </section>
+    ${counters && !step.final ? `<section class="replay-card"><header><b>${v.pool ? t("Kho cặp", "Pair pool") : t("Tần suất", "Counts")}</b></header>
+      <div class="pal3734-pool">${pool || "∅"}</div></section>` : ""}
+    ${step.final ? `<div class="replay-result pal3734-result">${v.candidate || (v.event === "impossible"
+      ? t("∅ · Không ghép được palindrome", "∅ · No palindrome can be formed")
+      : t("∅ · Không có palindrome lớn hơn", "∅ · No greater palindrome"))}</div>` : ""}
+    ${pictureReplayExamples(examples.map(([name]) => name))}
   </section>`;
+  pictureReplayBind(host, examples.map(([, s, target]) => () => {
+    $("arrInput").value = s;
+    $("param-target").value = target;
+  }));
 }
 
 // ---- Palindrome Partitioning (#131): show the backtracking state directly. ----

@@ -49,4 +49,5 @@ for(const entry of require('./guided-3000-4000.json')){
 require('./subsequence-replacement-3983').attachSubsequenceReplacement(lessons[3983]);
 require('./contest-3982-3985-pictures').attachContestPictures(lessons);
 require('./maximum-product-replacement-3732').attachMaximumProduct3732(lessons[3732]);
+require('./greedy-number-pictures').attachGreedyNumberPictures(lessons);
 module.exports=lessons;

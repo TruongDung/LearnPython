@@ -1,0 +1,21 @@
+.gn-row, .gn-equation { display: flex; align-items: center; gap: 5px; padding: 3px; }
+.gn-row i { color: var(--replay-muted); font-style: normal; }
+.gn-tile {
+  flex: none; display: grid; place-items: center; gap: 3px; min-width: 35px; min-height: 36px;
+  padding: 5px; border: 1px solid var(--replay-border); border-radius: 6px;
+  color: var(--tone, var(--replay-text)); background: color-mix(in srgb, var(--tone, var(--replay-bg)) 10%, var(--replay-bg));
+  font: 15px ui-monospace, monospace;
+}
+.gn-tile small, .gn-tile code { font-size: 10px; }
+.gn-tile.picked { --tone: var(--replay-blue); border-color: var(--tone); }
+.gn-tile.negative { --tone: var(--replay-purple); border-color: var(--tone); }
+.gn-tile.focus { box-shadow: inset 0 0 0 2px var(--replay-gold); }
+.gn-equation {
+  width: fit-content; gap: 9px; margin-top: 7px; padding: 5px 8px; border: 1px solid var(--replay-border);
+  border-radius: 7px; background: var(--replay-bg); font: 14px ui-monospace, monospace;
+}
+.gn-equation .yes { color: var(--replay-green); }
+.gn-equation .no, .gn-fail { color: var(--replay-red); border-color: var(--replay-red); }
+.gn-slots > span { color: var(--replay-muted); }
+.gn-answer { border-color: var(--replay-green); }
+.gn-answer header { display: flex; justify-content: space-between; gap: 8px; }

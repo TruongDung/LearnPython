@@ -38,3 +38,13 @@
 .mp3732-choice strong { overflow-wrap: anywhere; font: 700 15px ui-monospace, monospace; }
 .mp3732-choice.winner strong { color: var(--replay-green); }
 .mp3732-result { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.mp3732-tile.current { box-shadow: inset 0 0 0 2px var(--replay-gold); }
+.mp3732-reading, .mp3732-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mp3732-reading { margin-top: 8px; font: 14px ui-monospace, monospace; }
+.mp3732-reading > * { padding: 7px; border-radius: 6px; background: var(--replay-bg); text-align: center; }
+.mp3732-reading .yes { color: var(--replay-green); }
+.mp3732-reading .no { color: var(--replay-red); }
+.mp3732-slots code, .mp3732-slots small { color: var(--replay-muted); }
+.mp3732-slots strong { font-size: 23px; }
+#vizPanel:has(.mp3732-viz[data-approach="1"]) #codePanel .code-section[data-block="2"],
+#vizPanel:has(.mp3732-viz[data-approach="2"]) #codePanel .code-section[data-block="1"] { display: none; }
