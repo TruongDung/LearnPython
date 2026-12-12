@@ -50,4 +50,6 @@ require('./subsequence-replacement-3983').attachSubsequenceReplacement(lessons[3
 require('./contest-3982-3985-pictures').attachContestPictures(lessons);
 require('./maximum-product-replacement-3732').attachMaximumProduct3732(lessons[3732]);
 require('./greedy-number-pictures').attachGreedyNumberPictures(lessons);
+require('./course-pairs-3764').attachCoursePairs3764(lessons[3764]);
+require('./task-balance-triplet-pictures').attachTaskBalanceTripletPictures(lessons);
 module.exports=lessons;

@@ -6,6 +6,7 @@ const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 const JAVASCRIPT_ASSETS = Object.freeze([
   'renderer-maximum-product-replacement-3732.js',
   'renderer-greedy-number-pictures.js',
+  'renderer-course-and-greedy-replays.js',
   'renderer-first-bad-version-278.js',
   'renderer-h-index-275.js',
   'renderer-contest-3982-3985.js',
@@ -289,6 +290,7 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 const STYLESHEET_ASSETS = Object.freeze([
   'maximum-product-replacement-3732.css',
   'greedy-number-pictures.css',
+  'course-and-greedy-replays.css',
   'first-bad-version-278.css',
   'h-index-275.css',
   'contest-3982-3985.css',
