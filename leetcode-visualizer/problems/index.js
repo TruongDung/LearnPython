@@ -305,6 +305,11 @@ categories.array[683] = require('./k-empty-slots-683')[683];
 for (const [id, problem] of Object.entries(require('./structure-replay-pictures'))) {
   for (const category of Object.values(categories)) if (Object.hasOwn(category, id)) category[id] = problem;
 }
+for (const [id, problem] of Object.entries(require('./range-replay-lessons'))) {
+  let replaced = false;
+  for (const category of Object.values(categories)) if (Object.hasOwn(category, id)) {category[id] = problem; replaced = true;}
+  if (!replaced) categories[problem.category.key][id] = problem;
+}
 const mathReplayUpgrade = require('./math-replay-lessons');
 for (const id of [13,29,50,60,166,168,171,172,204]) {
   for (const category of Object.values(categories)) if (Object.hasOwn(category,id)) category[id]=mathReplayUpgrade(category[id]);

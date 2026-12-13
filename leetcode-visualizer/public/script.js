@@ -76,6 +76,7 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.rangeReplay), surface: "treeView", render: (step) => renderRangeReplay(step) },
     { predicate: (step) => Boolean(step.structureReplay), surface: "treeView", render: (step) => renderStructureReplay(step) },
     { predicate: (step) => Boolean(step.bitFlips995View), surface: "treeView", render: (step) => renderBitFlips995(step) },
     { predicate: (step) => Boolean(step.equalSplit548View), surface: "treeView", render: (step) => renderEqualSplit548(step) },

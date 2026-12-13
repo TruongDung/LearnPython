@@ -4,7 +4,9 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const fs = require("node:fs");
 const vm = require("node:vm");
-const problem = require("../problems").SUPPORTED[406];
+// Preserve the legacy renderer contract; native Python frames have dedicated
+// coverage in structure-replay-pictures.test.js.
+const problem = require("../problems/queue-reconstruction-406")[406];
 
 function valid(queue) {
   return queue.every(([h, k], i) => queue.slice(0, i).filter(([height]) => height >= h).length === k);

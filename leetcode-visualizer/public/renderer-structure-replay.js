@@ -37,8 +37,8 @@ function renderStructureReplay(step) {
       if (v.event === 'draw' || v.scope === 'getRandom') body += `<div class="sr-equation"><span>0 ≤ i &lt; ${v.values.length}</span><b>i = ${e(v.i)}</b><span>→ ${e(v.values[v.i])}</span><small>P = 1/${v.values.length}</small></div>`;
       if (['replace', 'map', 'pop'].includes(v.event)) body += `<small>${t('Đang cập nhật mảng và bảng vị trí; hoàn tất khi return.', 'Array and map are being updated; both are consistent when the call returns.')}</small>`;
     } else {
-      const fixedSet = new Set(v.fixed), eligible = v.i === null ? [] : v.values.map((_, i) => i).filter(i => i <= v.i && !fixedSet.has(i));
-      body += `<div class="sr-equation"><span>${t('Chọn đều', 'Uniform choice')}</span><b>j ∈ [0, ${e(v.i)}]</b><span>${v.j === null ? '…' : `j = ${v.j}`}</span></div>`;
+      const eligible = v.i === null ? [] : v.values.map((_, i) => i).filter(i => i <= v.i);
+      body += `<div class="sr-equation"><span>${t('Chọn đều', 'Uniform choice')}</span><b>j ∈ [0, ${v.i === null?'i':v.i}]</b><span>${v.j === null ? '…' : `j = ${v.j}`}</span></div>`;
       if (v.i !== null) body += cells(eligible.map(i => i), {labels: eligible.map(() => `1/${v.i + 1}`)});
       if (v.event === 'swap') body += `<div class="sr-equation"><b>values[${v.i}]</b><span>⇄</span><b>values[${v.j}]</b><small>${t('Vị trí i được cố định', 'Position i is fixed')}</small></div>`;
     }
@@ -70,9 +70,10 @@ function renderStructureReplay(step) {
     body += `<div class="sr-equation"><span>time</span><b>${v.time}</b>${v.selected ? `<span>CPU</span><b>T${v.selected.id}</b><small>[${v.selected.start}, ${v.selected.end ?? v.selected.start + v.selected.duration})</small>` : '<span>CPU ∅</span>'}</div>`;
     const heap = v.heap, width = Math.max(300, heap.length * 60), height = 50 + Math.ceil(Math.log2(heap.length + 1)) * 75;
     const pos = i => {const depth = Math.floor(Math.log2(i + 1)), slot = i - (2 ** depth - 1); return {x: (slot + .5) * width / 2 ** depth, y: 32 + depth * 75};};
-    const graph = heap.length ? `<div class="sr-scroll"><svg viewBox="0 0 ${width} ${height}" style="min-width:${width}px" role="img" aria-label="Min heap (processing time, index)">${heap.map((row, i) => {
-      const p = pos(i), parent = i ? pos(Math.floor((i - 1) / 2)) : null;
-      return `${parent ? `<path d="M${parent.x} ${parent.y}L${p.x} ${p.y}"/>` : ''}<g class="${i === 0 ? 'good' : ''}"><rect x="${p.x - 30}" y="${p.y - 20}" width="60" height="40" rx="10"/><text x="${p.x}" y="${p.y - 2}" text-anchor="middle">T${row[1]}</text><text class="sr-heap-key" x="${p.x}" y="${p.y + 12}" text-anchor="middle">(${row[0]},${row[1]})</text></g>`;
+    const heapEdges=heap.slice(1).map((_,i)=>{const p=pos(i+1),parent=pos(Math.floor(i/2));return`<path d="M${parent.x} ${parent.y}L${p.x} ${p.y}"/>`;}).join('');
+    const graph = heap.length ? `<div class="sr-scroll"><svg viewBox="0 0 ${width} ${height}" style="min-width:${width}px;height:${Math.min(340,height)}px" role="img" aria-label="Min heap (processing time, index)">${heapEdges}${heap.map((row, i) => {
+      const p = pos(i);
+      return `<g class="${i === 0 ? 'good' : ''}"><rect x="${p.x - 30}" y="${p.y - 20}" width="60" height="40" rx="10"/><text x="${p.x}" y="${p.y - 2}" text-anchor="middle">T${row[1]}</text><text class="sr-heap-key" x="${p.x}" y="${p.y + 12}" text-anchor="middle">(${row[0]},${row[1]})</text></g>`;
     }).join('')}</svg></div>` : '<div class="sr-empty">∅</div>';
     body += panel(t('Heap thật · nhỏ nhất ở gốc', 'Actual heap · minimum at root'), graph, '(processing, index)');
     if (v.choice) body += `<div class="sr-equation"><span>heappop</span><b>(${v.choice.popped.join(', ')})</b><span>→ T${v.choice.popped[1]}</span></div>`;

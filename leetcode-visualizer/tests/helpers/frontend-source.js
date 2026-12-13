@@ -4,6 +4,7 @@ const path = require('node:path');
 const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 
 const JAVASCRIPT_ASSETS = Object.freeze([
+  'renderer-range-replay.js',
   'renderer-structure-replay.js',
   'renderer-maximum-product-replacement-3732.js',
   'renderer-greedy-number-pictures.js',
@@ -289,6 +290,7 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 ]);
 
 const STYLESHEET_ASSETS = Object.freeze([
+  'range-replay.css',
   'structure-replay.css',
   'maximum-product-replacement-3732.css',
   'greedy-number-pictures.css',
