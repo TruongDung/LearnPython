@@ -106,3 +106,30 @@ for (const [id,input,params,expected] of [
     });
   });
 }
+test('848 updates only the visited suffix, including wraparound and full turns', () => {
+  const lesson = lessons[848];
+  assert.equal(lesson.difficulty, 'medium');
+  for (const [s, shifts] of [['abc',[3,5,9]],['xyz',[1,2,3]],['az',[25,1]],['abc',[1e9,0,26]],['z',[0]]]) {
+    const run = lesson.builder(JSON.stringify([s,shifts]));
+    const expected = [...s];
+    for (const [j,delta] of shifts.entries()) {
+      for (let i=0;i<=j;i++) expected[i]=String.fromCharCode(97+(expected[i].charCodeAt(0)-97+delta)%26);
+    }
+    assert.equal(run.answer,expected.join(''));
+    const draw = renderer(run.steps);
+    for (const [index,step] of run.steps.entries()) {
+      const {line, locals} = step.catalogLessonView;
+      assert.deepEqual(step.codeLines,[line]);
+      if (line===9) assert.deepEqual(locals.answer,[...s.slice(0,locals.i),...expected.slice(locals.i)]);
+      for(const lang of ['vi','en']) {
+        const {html} = draw(index,lang);
+        assert.doesNotMatch(html,/NaN|undefined/);
+        assert.equal(html.includes('gs-alphabet'),!step.final);
+      }
+    }
+  }
+  for (const bad of [['a',[]],['A',[1]],['abc',[2]],['z',[-1]]]) {
+    assert.throws(()=>lesson.builder(JSON.stringify(bad)));
+  }
+});
+test('1844 is classified as easy', () => assert.equal(lessons[1844].difficulty,'easy'));

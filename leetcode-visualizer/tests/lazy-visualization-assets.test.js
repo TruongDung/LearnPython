@@ -30,7 +30,7 @@ test("the initial shell keeps code and theme controls styled before visualizatio
 test("recent greedy and palindrome pictures load both code-theme assets on direct entry", () => {
   for (const extension of ["css", "js"]) {
     const ids = html.match(new RegExp(`trie-picture-ui\\.${extension}[^"]*" data-problem-ids="([^"]+)"`))?.[1]?.split(" ");
-    for (const id of ["3734", "3745", "3752", "3763", "3764", "3767", "3776", "3780", "3781", "3785", "3789", "3796", "3800", "3810", "3816", "3854", "3868", "55", "134", "179", "1844", "3897", "3914", "3919", "3927", "3947", "3974", "3993", "3994", "4000", "4025", "4026", "9003", "9004"]) {
+    for (const id of ["3734", "3745", "3752", "3763", "3764", "3767", "3776", "3780", "3781", "3785", "3789", "3796", "3800", "3810", "3816", "3854", "3868", "55", "134", "179", "848", "1844", "3897", "3914", "3919", "3927", "3947", "3974", "3993", "3994", "4000", "4025", "4026", "9003", "9004"]) {
       assert.ok(ids?.includes(id), `code-theme ${extension} missing for #${id}`);
     }
   }

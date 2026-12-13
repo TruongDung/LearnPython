@@ -821,4 +821,5 @@ class Solution:
             seen.update(ending)
         return len(seen)
 `,'ending chứa OR của mọi đoạn kết thúc tại vị trí hiện tại; nối số mới vào các OR cũ và thêm đoạn một phần tử.','O(nB)','O(nB)',{focus:['arr','ending','seen']});
+require('./greedy-steps').attachShiftingLetters(lessons[848]);
 module.exports=lessons;

@@ -31,3 +31,9 @@
 .gs-different { padding:2px; border-bottom:3px solid var(--replay-gold); }
 .gl-chart svg { display:block; width:100%; }
 .gl-chart g { color:var(--ink,var(--replay-muted)); }
+.gs-shift { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); align-items:center; gap:10px; }
+.gs-shift .gl-row { justify-content:center; }
+.gs-alphabet { width:100%; max-width:270px; justify-self:center; font:600 15px ui-monospace,monospace; text-anchor:middle; }
+.gs-alphabet text { fill:var(--ink,var(--replay-muted)); }
+.gs-alphabet text.gs-letters { fill:var(--replay-text); font-size:26px; }
+.gs-alphabet text.gs-distance { fill:var(--replay-gold); font-size:19px; }

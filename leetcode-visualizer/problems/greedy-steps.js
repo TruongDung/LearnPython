@@ -392,4 +392,27 @@ function attachShift(lesson) {
   });
 }
 
-module.exports = { attachSegments, attachRoutes, attachInterview, attachClassic, attachShift };
+function attachShiftingLetters(lesson) {
+  attach(lesson, {
+    signature: 'shiftingLetters(self, s, shifts)',
+    valid: (s, shifts) => typeof s === 'string' && /^[a-z]+$/.test(s) &&
+      array(shifts,0,1e9) && shifts.length === s.length,
+    error: 'Nhập ["abc",[3,5,9]]. / Use lowercase letters and one shift in [0, 10⁹] per letter.',
+    statement: bi('Mỗi shifts[i] dịch các chữ từ đầu đến i. Sau z là a.',
+      'Each shifts[i] moves letters 0 through i forward. After z comes a.'),
+    approach: bi('Quét từ phải qua trái để cộng các lượt dịch tác động lên từng chữ. Cứ 26 bước lại về chữ cũ.',
+      'Scan right to left to accumulate each letter’s shifts. Every 26 steps returns to the same letter.'),
+    lines: [
+      ['answer = list(s)','Tách các chữ','Split the letters'],
+      ['total = 0','Bắt đầu với 0 bước','Start with zero shifts'],
+      ['for i in range(len(s)-1, -1, -1):','← Chọn chữ bên trái','← Scan right to left'],
+      ['    total = (total + shifts[i]) % 26','Cộng bước dịch, bỏ vòng đủ 26','Add the shift, discard full turns'],
+      ["    pos = ord(s[i]) - ord('a')",'Tìm vị trí chữ gốc','Locate the original letter'],
+      ['    dest = (pos + total) % 26','Đi tới chữ mới','Move around the alphabet'],
+      ["    answer[i] = chr(ord('a') + dest)",'Ghi chữ mới','Write the shifted letter'],
+      ["return ''.join(answer)",'Ghép chuỗi kết quả','Join the shifted letters'],
+    ],
+  });
+}
+
+module.exports = { attachSegments, attachRoutes, attachInterview, attachClassic, attachShift, attachShiftingLetters };

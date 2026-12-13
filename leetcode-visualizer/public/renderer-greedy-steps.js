@@ -431,6 +431,59 @@ function greedyStepsPicture({ id, step, args, v, line, result, oldValues, end, t
     };
   }
 
-  return ({55:jumps,134:gasLoop,179:largest,1844:shift,3897:segments,3914:drops,3919:routes,3927:divisors,3974:picks,3993:peaks,
+  function shiftingLetters() {
+    const [s, shifts] = args;
+    const i = active(5,9);
+    const totals = new Map(history(6).map(u => [u.i,u.total]));
+    const done = new Set(history(9).map(u => u.i));
+    const grid = board(['s','shifts','Σ % 26',t('Kết quả','Output')],s.length,j =>
+      tile(s[j],j === i ? 'blue' : '') +
+      tile('+' + shifts[j],i >= 0 && j >= i ? 'gold' : '') +
+      tile(totals.get(j) ?? '·',totals.has(j) ? 'purple' : '') +
+      tile(done.has(j) ? v.answer[j] : '·',done.has(j) ? 'good' : ''),[i]);
+    const pos = i < 0 ? -1 : s.charCodeAt(i)-97;
+    const distance = inLoop(6,9) ? v.total : 0;
+    const dest = line >= 8 && i >= 0 ? v.dest : -1;
+    const letter = k => String.fromCharCode(97+k);
+    function point(k,r) {
+      const angle = k*Math.PI/13;
+      return [125+r*Math.sin(angle),125-r*Math.cos(angle)];
+    }
+    const ring = Array.from({length:26},(_,k) => {
+      const [x,y] = point(k,110);
+      const tone = k === dest ? 'good' : k === pos ? 'blue' : '';
+      return `<g class="${tone}">
+        ${tone ? `<circle cx="${x}" cy="${y}" r="11" fill="currentColor" opacity=".18"/>` : ''}
+        <text x="${x}" y="${y+5}">${letter(k)}</text></g>`;
+    }).join('');
+    const arc = distance ? `<path d="M${point(pos,91)} A91 91 0 ${distance>13 ? 1 : 0} 1 ${point(pos+distance,91)}"
+      fill="none" stroke="var(--replay-gold)" stroke-width="4" marker-end="url(#shift848-arrow)"/>` : '';
+    const previous = totals.get(i+1) ?? 0;
+    const center = i < 0 ? 'a … z' : s[i] + ' → ' + (dest < 0 ? '?' : letter(dest));
+    const wheel = `<svg class="gs-alphabet" viewBox="0 0 250 250" role="img" aria-label="${center}">
+      <defs><marker id="shift848-arrow" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto">
+        <path d="M0 0 L4 2 L0 4Z" fill="var(--replay-gold)"/></marker></defs>
+      <circle cx="125" cy="125" r="91" stroke="var(--replay-border)" fill="none" stroke-width="3"/>
+      ${ring}${arc}
+      <text x="125" y="122" class="gs-letters">${center}</text>
+      <text x="125" y="149" class="gs-distance">${i < 0 ? '26' : line === 5 ? '…' : '+' + distance}</text>
+    </svg>`;
+    const detail = i >= 0 ? row(chip('i = '+i,'blue'),chip('+'+shifts[i],'gold')) +
+      math('('+previous+' + '+shifts[i]+') % 26 =',line === 5 ? '?' : distance) +
+      (line >= 7 ? math(s[i],'=',pos) : '') +
+      (line >= 8 ? math('('+pos+' + '+distance+') % 26 =',dest,chip(letter(dest),'good')) : '') :
+      row(chip('← '+t('Phải sang trái','Right to left'),'blue'),chip('z + 1 → a','good'));
+    return {
+      ...next(t('Dịch chữ tiếp','Next letter'),9),
+      view: grid + (step.final ? row(...history(9).reverse().map(u=>chip(s[u.i]+' + '+u.total+' → '+u.answer[u.i],'good'))) :
+        `<section class="replay-card gs-shift">${wheel}<div>${detail}</div></section>`),
+      examples: [[t('Ví dụ','Example'),['abc',[3,5,9]]],
+        [t('Qua z','Wrap around'),['xyz',[1,2,3]]],
+        [t('Tròn một vòng','Full turn'),['az',[25,1]]],
+        [t('Dịch lớn','Large shift'),['abc',[1000000000,0,26]]]],
+    };
+  }
+
+  return ({55:jumps,134:gasLoop,179:largest,848:shiftingLetters,1844:shift,3897:segments,3914:drops,3919:routes,3927:divisors,3974:picks,3993:peaks,
     3994:partition,4025:lights,4026:stations,9003:rentals,9004:digits})[id]();
 }

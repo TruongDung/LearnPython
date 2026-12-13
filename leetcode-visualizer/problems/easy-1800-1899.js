@@ -528,7 +528,7 @@ class Solution:
         for i in range(1,len(chars),2):
             chars[i] = chr(ord(chars[i-1])+int(chars[i]))
         return ''.join(chars)
-`,'Các vị trí lẻ là chữ số, cho biết dịch chữ ngay trước bao nhiêu bước trong bảng chữ cái. Thay từng ô lẻ bằng chữ đã dịch.','O(n)','O(n)');
+`,'Các vị trí lẻ là chữ số, cho biết dịch chữ ngay trước bao nhiêu bước trong bảng chữ cái. Thay từng ô lẻ bằng chữ đã dịch.','O(n)','O(n)',{difficulty:'easy'});
 add(1847,'Closest Room','search',[[[2,2],[1,2],[3,2]],[[3,1],[3,3],[5,2]]],[3,-1,3],`
 class Solution:
     def closestRoom(self, rooms, queries):
