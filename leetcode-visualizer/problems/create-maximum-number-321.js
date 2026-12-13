@@ -99,7 +99,7 @@ function builder(input, params) {
       },
     };
   });
-  return { original: nums1, answer: trace.answer, steps };
+  return { original: { nums1, nums2, k }, answer: trace.answer, steps };
 }
 
 module.exports = { code, liveArgs, builder, debugMode: 'line-by-line' };

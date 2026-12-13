@@ -1,0 +1,72 @@
+.at-viz { container-type:inline-size; }
+.at-viz .A { --tone:var(--replay-blue); }
+.at-viz .B { --tone:var(--replay-purple); }
+.at-viz .C { --tone:var(--replay-green); }
+.at-viz .D { --tone:var(--replay-gold); }
+.at-viz .replay-card { display:grid; gap:8px; }
+.at-viz .replay-card header { margin:0; }
+.at-scroll { position:relative; overflow-x:auto; scrollbar-width:thin; min-width:0; }
+.at-cell {
+  display:inline-grid; gap:3px; min-width:32px; padding:5px; border-radius:8px;
+  justify-items:center; align-content:center; line-height:1.25;
+  color:var(--tone,var(--replay-text)); font:700 18px ui-monospace,monospace;
+  border:1px solid var(--tone,var(--replay-border));
+  background:color-mix(in srgb,var(--tone,var(--replay-muted)) 8%,var(--replay-bg));
+}
+.at-cell small,.at-prefix small,.at-ops small,.at-totals small,.at-odds small {
+  display:block; font:12px ui-monospace,monospace; color:var(--replay-muted);
+}
+.at-cell.focus { box-shadow:inset 0 0 0 2px var(--replay-gold); border-color:var(--replay-gold); }
+.at-cell.tied { border-bottom:3px dotted var(--replay-gold); }
+.at-cell.empty { border-style:dashed; color:var(--replay-muted); }
+.at-cell.gone b,.at-cell.cut b { text-decoration:line-through 2px var(--replay-red); color:var(--replay-muted); }
+.at-cell.cut { --tone:var(--replay-red); border-style:dashed; }
+.at-cell.cut small { color:var(--replay-red); }
+.at-row { display:grid; grid-template-columns:66px minmax(0,1fr); align-items:center; gap:6px; }
+.at-row>strong { font:700 13px ui-monospace,monospace; color:var(--replay-muted); }
+.at-row>div { display:flex; align-items:stretch; gap:4px; flex-wrap:wrap; }
+.at-math {
+  padding:9px; background:color-mix(in srgb,var(--replay-blue) 7%,var(--replay-bg));
+  border-radius:8px; text-align:center; font:700 clamp(14px,3.4cqi,19px)/1.5 ui-monospace,monospace;
+  overflow-wrap:anywhere;
+}
+.at-math span,.at-splits b { color:var(--tone,var(--replay-gold)); }
+.at-splits { align-items:center; }
+.at-splits button { font:700 14px ui-monospace,monospace; }
+.at-ops.replay-controls { flex-wrap:nowrap; padding:3px; }
+.at-ops button { display:grid; gap:5px; white-space:nowrap; }
+.at-ops small { color:var(--replay-green); font-weight:700; }
+.at-values {
+  position:relative; width:max-content; margin:auto; display:grid; grid-auto-flow:column;
+  grid-auto-columns:var(--width); justify-items:stretch; text-align:center; padding-top:32px;
+}
+.at-values .at-cell { margin:0 2px; }
+.at-transfer {
+  position:absolute; top:7px; height:24px; border:2px solid var(--replay-gold);
+  border-bottom:none; color:var(--replay-gold); border-radius:8px 8px 0 0;
+  font:700 13px/20px ui-monospace,monospace; white-space:nowrap;
+}
+.at-transfer::before { content:'▼'; position:absolute; left:-7px; bottom:-6px; }
+.at-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+.at-pair .replay-card { align-content:start; }
+.at-pair .at-cell { font-size:14px; overflow-wrap:anywhere; }
+.at-pair .at-row { grid-template-columns:minmax(36px,max-content) minmax(0,1fr); }
+.at-odds,.at-totals { display:flex; gap:5px; flex-wrap:wrap; }
+.at-odds>div,.at-totals>section {
+  flex:1; min-width:48px; display:grid; padding:8px 3px; justify-items:center; gap:6px;
+  border-radius:9px; border:1px solid var(--tone); color:var(--tone);
+  background:color-mix(in srgb,var(--tone) 9%,var(--replay-bg)); overflow-wrap:anywhere;
+}
+.at-odds b,.at-totals b { font:700 21px ui-monospace,monospace; }
+.at-odds>div { border-bottom:6px solid var(--tone); }
+.at-prefix { display:flex; align-items:end; gap:5px; width:max-content; margin:auto; position:relative; }
+.at-prefix>div { display:grid; gap:8px; text-align:center; }
+.at-prefix .at-cell { min-width:40px; }
+.at-totals small { font-size:clamp(10px,2.8cqi,13px); text-align:center; }
+@container (max-width:420px) {
+  .at-pair { grid-template-columns:minmax(0,1fr); }
+  .at-row { grid-template-columns:50px minmax(0,1fr); }
+  .at-cell { min-width:26px; font-size:15px; padding:4px 3px; }
+  .at-prefix .at-cell { min-width:29px; }
+  .at-totals>section { flex-basis:38%; }
+}

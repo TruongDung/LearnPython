@@ -741,4 +741,5 @@ class Solution:
                     answer.append(name)
         return answer
 `,'Tên phải xuất hiện ở cả hai danh sách; giữ các tên có tổng hai chỉ số nhỏ nhất.','O(n+m)','O(n)',{difficulty:'easy'});
+require('./equal-split-548')(lessons[548]);
 module.exports=lessons;
