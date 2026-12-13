@@ -16,7 +16,6 @@ function makeStep(nums, opts) {
     vars: opts.vars || [],
     note: opts.note,
     ...(opts.slidingFreqView ? { slidingFreqView: opts.slidingFreqView } : {}),
-    ...(opts.exactK992View ? { exactK992View: opts.exactK992View } : {}),
     ...(opts.nice1248View ? { nice1248View: opts.nice1248View } : {}),
     ...(opts.balanced1234View ? { balanced1234View: opts.balanced1234View } : {}),
   };
@@ -25,276 +24,6 @@ function makeStep(nums, opts) {
 function mapText(map) {
   const entries = [...map.entries()];
   return entries.length ? `{${entries.map(([key, value]) => `${key}:${value}`).join(", ")}}` : "{}";
-}
-
-function buildSteps992(input, params) {
-  const nums = Array.isArray(input) ? input.map(Number) : [];
-  const k = Number(params?.k ?? 2);
-  if (!Number.isInteger(k) || k < 1) throw new Error("k must be a positive integer");
-  if (nums.length > 14) throw new Error("Use at most 14 numbers so both sliding windows remain readable.");
-  const steps = [];
-  const freqK = new Map(); const freqKm1 = new Map();
-  let leftK = 0; let leftKm1 = 0; let ans = 0;
-  const distinctK = () => freqK.size;
-  const distinctKm1 = () => freqKm1.size;
-  const inc = (freq, value) => freq.set(value, (freq.get(value) || 0) + 1);
-  const dec = (freq, value) => {
-    freq.set(value, freq.get(value) - 1);
-    if (freq.get(value) === 0) freq.delete(value);
-  };
-  const exactStarts = () => range(leftK, leftKm1 - 1);
-  const exactSubarrays = (right) => exactStarts().map((start) => `[${start}..${right}]`);
-  const freqObject = (freq) => Object.fromEntries([...freq.entries()].sort(([left], [right]) => Number(left) - Number(right)));
-  const snap = (title, codeLines, right = -1, note, extra = {}) => {
-    const activeRight = right >= 0 ? right : -1;
-    steps.push(makeStep(nums, {
-      title,
-      codeLines,
-      highlight: activeRight >= leftK ? range(leftK, activeRight) : [],
-      mark: activeRight >= 0 ? exactStarts() : [],
-      note,
-      vars: [
-        { name: "k", value: k },
-        { name: "right", value: activeRight >= 0 ? activeRight : "-" },
-        { name: "left_k", value: leftK },
-        { name: "left_km1", value: leftKm1 },
-        { name: "freq_k", value: mapText(freqK) },
-        { name: "freq_km1", value: mapText(freqKm1) },
-        { name: "distinct_k", value: distinctK() },
-        { name: "distinct_km1", value: distinctKm1() },
-        { name: "exact starts", value: activeRight >= 0 ? `[${exactStarts().join(", ")}]` : "[]" },
-        { name: "ans", value: ans },
-        ...(extra.vars || []),
-      ],
-      final: extra.final,
-      exactK992View: {
-        nums: [...nums],
-        k,
-        right: activeRight,
-        leftK,
-        leftKm1,
-        freqK: freqObject(freqK),
-        freqKm1: freqObject(freqKm1),
-        distinctK: distinctK(),
-        distinctKm1: distinctKm1(),
-        exactStarts: activeRight >= 0 ? exactStarts() : [],
-        exactSubarrays: activeRight >= 0 ? exactSubarrays(activeRight) : [],
-        newSubarrays: extra.newSubarrays || [],
-        ans,
-        phase: extra.phase || "setup",
-        activeValue: extra.activeValue ?? (activeRight >= 0 ? nums[activeRight] : null),
-        removingIndex: extra.removingIndex ?? null,
-        removedValue: extra.removedValue ?? null,
-        helper: extra.helper || null,
-        traceTruncated: false,
-      },
-    }));
-  };
-  snap(
-    { vi: "Hai helper add / remove", en: "The add / remove helpers" },
-    [3, 4, 5, 6, 7, 8],
-    -1,
-    {
-      vi: "add tăng tần suất; remove giảm tần suất và xóa key khi count về 0. Cả hai cửa sổ dùng chính hai helper này.",
-      en: "add increments a frequency; remove decrements it and deletes the key at zero. Both windows use these two helpers.",
-    },
-    { phase: "helpers", helper: "add / remove" },
-  );
-  snap(
-    { vi: "freq_k = freq_km1 = {}", en: "freq_k = freq_km1 = {}" },
-    [9],
-    -1,
-    {
-      vi: "Hai map tần suất sẽ lần lượt giữ cửa sổ atMost(K) và atMost(K-1).",
-      en: "The two frequency maps will respectively hold the atMost(K) and atMost(K-1) windows.",
-    },
-    { phase: "init-freq" },
-  );
-  snap(
-    { vi: "left_k = left_km1 = ans = 0", en: "left_k = left_km1 = ans = 0" },
-    [10],
-    -1,
-    {
-      vi: "Tại mỗi right, start đúng K sẽ nằm trong [left_k .. left_km1 - 1]. Đây là atMost(K) trừ atMost(K-1).",
-      en: "At each right, exact-K starts lie in [left_k .. left_km1 - 1]. This is atMost(K) minus atMost(K-1).",
-    },
-    { phase: "init-pointers" },
-  );
-  for (let right = 0; right < nums.length; right++) {
-    const value = nums[right];
-    snap(
-      { vi: `right=${right}, num=${value}`, en: `right=${right}, num=${value}` },
-      [11],
-      right,
-      { vi: "Mở rộng cả hai cửa sổ bằng phần tử mới.", en: "Expand both windows with the new value." },
-      { vars: [{ name: "num", value }], phase: "right", activeValue: value },
-    );
-    snap(
-      { vi: `add(freq_k, ${value})`, en: `add(freq_k, ${value})` },
-      [12],
-      right,
-      {
-        vi: "Gọi helper add cho cửa sổ atMost(K). Dòng helper tiếp theo sẽ tăng count.",
-        en: "Call add for the atMost(K) window. The helper line next increments its count.",
-      },
-      { vars: [{ name: "num", value }], phase: "add-k-call", activeValue: value, helper: "add(freq_k, num)" },
-    );
-    inc(freqK, value);
-    snap(
-      { vi: `freq_k[${value}] += 1`, en: `freq_k[${value}] += 1` },
-      [4],
-      right,
-      { vi: "Tần suất trong cửa sổ atMost(K) đã tăng.", en: "The atMost(K) window frequency is incremented." },
-      { vars: [{ name: "num", value }], phase: "add-k", activeValue: value, helper: "freq_k update" },
-    );
-    snap(
-      { vi: `add(freq_km1, ${value})`, en: `add(freq_km1, ${value})` },
-      [13],
-      right,
-      { vi: "Gọi cùng helper cho cửa sổ atMost(K-1).", en: "Call the same helper for the atMost(K-1) window." },
-      { vars: [{ name: "num", value }], phase: "add-km1-call", activeValue: value, helper: "add(freq_km1, num)" },
-    );
-    inc(freqKm1, value);
-    snap(
-      { vi: `freq_km1[${value}] += 1`, en: `freq_km1[${value}] += 1` },
-      [4],
-      right,
-      { vi: "Bây giờ cả hai cửa sổ đều đã nhận nums[right].", en: "Both windows now include nums[right]." },
-      { vars: [{ name: "num", value }], phase: "add-km1", activeValue: value, helper: "freq_km1 update" },
-    );
-    while (freqK.size > k) {
-      snap(
-        { vi: `freq_k có ${freqK.size} distinct > ${k}`, en: `freq_k has ${freqK.size} distinct > ${k}` },
-        [14],
-        right,
-        { vi: "Cửa sổ atMost(K) đang quá rộng, phải đẩy `left_k` sang phải.", en: "The atMost(K) window is too wide, so move `left_k` right." },
-        { vars: [{ name: "remove", value: nums[leftK] }], phase: "shrink-k-check", removingIndex: leftK, removedValue: nums[leftK] },
-      );
-      const removed = nums[leftK];
-      snap(
-        { vi: `remove(freq_k, nums[left_k]=${removed})`, en: `remove(freq_k, nums[left_k]=${removed})` },
-        [15],
-        right,
-        { vi: "Gọi remove cho phần tử ở cạnh trái của cửa sổ atMost(K).", en: "Call remove for the left edge of the atMost(K) window." },
-        { vars: [{ name: "removed", value: removed }], phase: "remove-k-call", removingIndex: leftK, removedValue: removed, helper: "remove(freq_k, nums[left_k])" },
-      );
-      freqK.set(removed, freqK.get(removed) - 1);
-      snap(
-        { vi: `freq_k[${removed}] -= 1`, en: `freq_k[${removed}] -= 1` },
-        [6],
-        right,
-        { vi: "remove trước tiên giảm count của phần tử ở cạnh trái.", en: "remove first decrements the left-edge value count." },
-        { vars: [{ name: "removed", value: removed }], phase: "remove-k", removingIndex: leftK, removedValue: removed, helper: "freq_k update" },
-      );
-      const deleteK = freqK.get(removed) === 0;
-      snap(
-        { vi: `freq_k[${removed}] == 0 -> ${deleteK}`, en: `freq_k[${removed}] == 0 -> ${deleteK}` },
-        [7],
-        right,
-        deleteK
-          ? { vi: "Count đã về 0 nên key này không còn distinct trong cửa sổ.", en: "The count reached zero, so this key is no longer distinct in the window." }
-          : { vi: "Count vẫn dương nên key vẫn ở lại trong freq_k.", en: "The count is still positive, so the key remains in freq_k." },
-        { vars: [{ name: "removed", value: removed }], phase: "remove-k-check", removingIndex: leftK, removedValue: removed, helper: "zero check" },
-      );
-      if (deleteK) {
-        freqK.delete(removed);
-        snap(
-          { vi: `del freq_k[${removed}]`, en: `del freq_k[${removed}]` },
-          [8],
-          right,
-          { vi: "Xóa key để len(freq_k) giảm đúng một distinct value.", en: "Delete the key so len(freq_k) drops by one distinct value." },
-          { vars: [{ name: "removed", value: removed }], phase: "remove-k-delete", removingIndex: leftK, removedValue: removed, helper: "delete zero key" },
-        );
-      }
-      leftK++;
-      snap(
-        { vi: `left_k += 1 -> ${leftK}`, en: `left_k += 1 -> ${leftK}` },
-        [16],
-        right,
-        { vi: "Biên trái atMost(K) dịch sang phải một ô.", en: "The atMost(K) left edge moves right by one cell." },
-        { vars: [{ name: "removed", value: removed }], phase: "move-k", removingIndex: leftK - 1, removedValue: removed },
-      );
-    }
-    while (freqKm1.size > k - 1) {
-      snap(
-        { vi: `freq_km1 có ${freqKm1.size} distinct > ${k - 1}`, en: `freq_km1 has ${freqKm1.size} distinct > ${k - 1}` },
-        [17],
-        right,
-        { vi: "Cửa sổ atMost(K-1) cũng cần thu hẹp cho đến khi chỉ còn tối đa K-1 distinct.", en: "The atMost(K-1) window must shrink until it has at most K-1 distinct values." },
-        { vars: [{ name: "remove", value: nums[leftKm1] }], phase: "shrink-km1-check", removingIndex: leftKm1, removedValue: nums[leftKm1] },
-      );
-      const removed = nums[leftKm1];
-      snap(
-        { vi: `remove(freq_km1, nums[left_km1]=${removed})`, en: `remove(freq_km1, nums[left_km1]=${removed})` },
-        [18],
-        right,
-        { vi: "Gọi remove cho phần tử ở cạnh trái của cửa sổ atMost(K-1).", en: "Call remove for the left edge of the atMost(K-1) window." },
-        { vars: [{ name: "removed", value: removed }], phase: "remove-km1-call", removingIndex: leftKm1, removedValue: removed, helper: "remove(freq_km1, nums[left_km1])" },
-      );
-      freqKm1.set(removed, freqKm1.get(removed) - 1);
-      snap(
-        { vi: `freq_km1[${removed}] -= 1`, en: `freq_km1[${removed}] -= 1` },
-        [6],
-        right,
-        {
-          vi: "remove trước tiên giảm count của phần tử ở cạnh trái.",
-          en: "remove first decrements the left-edge value count.",
-        },
-        { vars: [{ name: "removed", value: removed }], phase: "remove-km1", removingIndex: leftKm1, removedValue: removed, helper: "freq_km1 update" },
-      );
-      const deleteKm1 = freqKm1.get(removed) === 0;
-      snap(
-        { vi: `freq_km1[${removed}] == 0 -> ${deleteKm1}`, en: `freq_km1[${removed}] == 0 -> ${deleteKm1}` },
-        [7],
-        right,
-        deleteKm1
-          ? { vi: "Count đã về 0 nên key này không còn distinct trong cửa sổ.", en: "The count reached zero, so this key is no longer distinct in the window." }
-          : { vi: "Count vẫn dương nên key vẫn ở lại trong freq_km1.", en: "The count is still positive, so the key remains in freq_km1." },
-        { vars: [{ name: "removed", value: removed }], phase: "remove-km1-check", removingIndex: leftKm1, removedValue: removed, helper: "zero check" },
-      );
-      if (deleteKm1) {
-        freqKm1.delete(removed);
-        snap(
-          { vi: `del freq_km1[${removed}]`, en: `del freq_km1[${removed}]` },
-          [8],
-          right,
-          { vi: "Xóa key để len(freq_km1) giảm đúng một distinct value.", en: "Delete the key so len(freq_km1) drops by one distinct value." },
-          { vars: [{ name: "removed", value: removed }], phase: "remove-km1-delete", removingIndex: leftKm1, removedValue: removed, helper: "delete zero key" },
-        );
-      }
-      leftKm1++;
-      snap(
-        { vi: `left_km1 += 1 -> ${leftKm1}`, en: `left_km1 += 1 -> ${leftKm1}` },
-        [19],
-        right,
-        {
-          vi: "Mọi start từ left_k đến left_km1 - 1 lúc này có đúng K distinct.",
-          en: "Every start from left_k through left_km1 - 1 now has exactly K distinct values.",
-        },
-        { vars: [{ name: "removed", value: removed }], phase: "move-km1", removingIndex: leftKm1 - 1, removedValue: removed },
-      );
-    }
-    const added = leftKm1 - leftK; ans += added;
-    const newSubarrays = exactSubarrays(right);
-    snap(
-      { vi: `ans += ${leftKm1} - ${leftK} = ${added} -> ${ans}`, en: `ans += ${leftKm1} - ${leftK} = ${added} -> ${ans}` },
-      [20],
-      right,
-      {
-        vi: `Các start trong [${leftK}..${leftKm1 - 1}] tạo subarray kết thúc tại right=${right} có đúng K distinct.`,
-        en: `Starts in [${leftK}..${leftKm1 - 1}] form subarrays ending at right=${right} with exactly K distinct values.`,
-      },
-      { vars: [{ name: "new exact-K subarrays", value: added }, { name: "subarrays", value: newSubarrays.join(" ") || "none" }], phase: "count", newSubarrays },
-    );
-  }
-  snap(
-    { vi: `return ans -> ${ans}`, en: `return ans -> ${ans}` },
-    [21],
-    nums.length - 1,
-    { vi: "Tổng số subarray có đúng K giá trị distinct.", en: "Total number of subarrays with exactly K distinct values." },
-    { final: true, phase: "done" },
-  );
-  return { original: nums, k, answer: ans, steps };
 }
 
 function buildStepsPrefixExact(input, params, config) {
@@ -1412,11 +1141,21 @@ const stringTag = { key: "string", vi: "Chuỗi", en: "String" };
 const inclusionExclusionTag = { key: "inclusion-exclusion", vi: "Bao hàm – loại trừ", en: "Inclusion–Exclusion" };
 
 module.exports = {
-  992: { id: 992, difficulty: "hard", slug: "subarrays-with-k-different-integers", category, tags: [...arrayTag, inclusionExclusionTag], title: { vi: "Subarrays with K Different Integers", en: "Subarrays with K Different Integers" }, titleVi: { vi: "Subarray có đúng K giá trị khác nhau", en: "Subarrays with exactly K distinct integers" }, statement: { vi: "Đếm subarray có đúng k số nguyên phân biệt.", en: "Count subarrays containing exactly k distinct integers." }, defaultInput: [1, 2, 1, 2, 3], inputKind: "integer", inputLabel: { vi: "nums", en: "nums" }, extraParams: [{ key: "k", label: { vi: "k (số distinct chính xác)", en: "k (exact distinct count)" }, default: 2 }], approach: [
-    { vi: "Exactly K = atMost(K) - atMost(K-1).", en: "Exactly K = atMost(K) - atMost(K-1)." },
-    { vi: "Chạy hai cửa sổ cùng lúc: `left_k` giữ tối đa K distinct, `left_km1` giữ tối đa K-1 distinct.", en: "Run two windows together: `left_k` keeps at most K distinct values, `left_km1` keeps at most K-1." },
-    { vi: "Với mỗi right, số subarray đúng K kết thúc tại right là `left_km1 - left_k`.", en: "For each right, the number of exactly-K subarrays ending there is `left_km1 - left_k`." },
-  ], complexity: { time: "O(n)", space: "O(n)", note: { vi: "Mỗi phần tử được thêm/xóa khỏi mỗi cửa sổ tối đa một lần.", en: "Each element enters and leaves each window at most once." } }, code: ["class Solution:", "    def subarraysWithKDistinct(self, nums, k):", "        def add(freq, x):", "            freq[x] = freq.get(x, 0) + 1", "        def remove(freq, x):", "            freq[x] -= 1", "            if freq[x] == 0:", "                del freq[x]", "        freq_k, freq_km1 = {}, {}", "        left_k = left_km1 = ans = 0", "        for right, num in enumerate(nums):", "            add(freq_k, num)", "            add(freq_km1, num)", "            while len(freq_k) > k:", "                remove(freq_k, nums[left_k])", "                left_k += 1", "            while len(freq_km1) > k - 1:", "                remove(freq_km1, nums[left_km1])", "                left_km1 += 1", "            ans += left_km1 - left_k", "        return ans"], builder: buildSteps992 },
+  992: {
+    id: 992, difficulty: "hard", slug: "subarrays-with-k-different-integers",
+    category, tags: [...arrayTag, inclusionExclusionTag],
+    title: { vi: "Subarrays with K Different Integers", en: "Subarrays with K Different Integers" },
+    titleVi: { vi: "Đoạn con có đúng k giá trị khác nhau", en: "Subarrays with exactly k distinct integers" },
+    statement: { vi: "Đếm các đoạn liên tiếp có đúng k giá trị khác nhau.", en: "Count subarrays containing exactly k distinct integers." },
+    defaultInput: [1, 2, 1, 2, 3], inputKind: "integer", inputLabel: { vi: "nums", en: "nums" },
+    extraParams: [{ key: "k", label: { vi: "k", en: "k" }, default: 2, min: 1 }],
+    approach: [
+      { vi: "A chứa tối đa k giá trị khác nhau, B chứa tối đa k − 1.", en: "A allows up to k distinct values, B up to k − 1." },
+      { vi: "Với mỗi mép phải, các đoạn bắt đầu từ left_a đến left_b − 1 có đúng k giá trị.", en: "For each right edge, starts from left_a through left_b − 1 give exactly k distinct values." },
+    ],
+    complexity: { time: "O(n)", space: "O(n)", note: { vi: "Mỗi số vào và ra khỏi mỗi cửa sổ tối đa một lần.", en: "Each number enters and leaves each window at most once." } },
+    ...require("./exact-k-992"),
+  },
   1234: { id: 1234, difficulty: "medium", slug: "replace-the-substring-for-balanced-string", category, tags: [stringTag], title: { vi: "Replace the Substring for Balanced String", en: "Replace the Substring for Balanced String" }, titleVi: { vi: "Thay substring để chuỗi cân bằng", en: "Replace a substring to balance the string" }, statement: { vi: "Cho chuỗi chỉ gồm Q, W, E, R. Tìm độ dài substring ngắn nhất có thể thay thế để mỗi ký tự xuất hiện đúng n/4 lần.", en: "Given a string containing only Q, W, E, and R, find the shortest substring that can be replaced so every character appears exactly n/4 times." }, defaultInput: "WQWRQQQW", inputKind: "string", inputLabel: { vi: "s (chỉ Q, W, E, R)", en: "s (Q, W, E, R only)" }, extraParams: [], approach: [{ vi: "Window là đoạn sẽ bị thay thế; bộ đếm `outside` chỉ theo dõi phần chuỗi được giữ nguyên.", en: "The window is the part to replace; the `outside` counter tracks only the portion that stays unchanged." }, { vi: "Window hợp lệ khi mọi `outside[ch] <= n/4`. Khi đó các ký tự còn thiếu có thể được đặt vào window.", en: "A window is valid when every `outside[ch] <= n/4`; the missing characters can then be placed inside the window." }, { vi: "Mở rộng right cho đến khi hợp lệ, sau đó tăng left để tìm window hợp lệ ngắn nhất.", en: "Expand right until valid, then advance left to find the shortest valid window." }], complexity: { time: "O(n)", space: "O(1)", note: { vi: "Mỗi ký tự đi vào và ra khỏi window tối đa một lần; bộ đếm chỉ có bốn ký tự.", en: "Each character enters and leaves the window at most once; the counter has only four keys." } }, code: ["class Solution:", "    def balancedString(self, s: str) -> int:", "        target = len(s) // 4", "        outside = Counter(s)", "        if all(outside[ch] == target for ch in 'QWER'):", "            return 0", "        left, best = 0, len(s)", "        for right, ch in enumerate(s):", "            outside[ch] -= 1", "            while all(outside[x] <= target for x in 'QWER'):", "                best = min(best, right - left + 1)", "                outside[s[left]] += 1", "                left += 1", "        return best"], debugMode: "line-by-line", builder: buildSteps1234 },
   1248: { id: 1248, difficulty: "medium", slug: "count-number-of-nice-subarrays", category, tags: arrayTag, title: { vi: "Count Number of Nice Subarrays", en: "Count Number of Nice Subarrays" }, titleVi: { vi: "Đếm subarray có đúng K số lẻ", en: "Count subarrays with exactly K odd numbers" }, statement: { vi: "Đếm subarray có đúng k số lẻ.", en: "Count subarrays containing exactly k odd numbers." }, defaultInput: [1, 1, 2, 1, 1], inputKind: "integer", inputLabel: { vi: "nums", en: "nums" }, extraParams: [{ key: "k", label: { vi: "k (số lẻ chính xác)", en: "k (exact odd count)" }, default: 3 }], approach: [{ vi: "Đổi mỗi số lẻ thành 1 và số chẵn thành 0; prefix là số lượng số lẻ đã gặp.", en: "Treat each odd number as 1 and each even number as 0; prefix is the number of odds seen so far." }, { vi: "Tại right, cần prefix cũ `need = prefix - k`. Mỗi lần need từng xuất hiện tạo một subarray có đúng k số lẻ.", en: "At right, seek an earlier prefix `need = prefix - k`. Every prior occurrence creates one subarray with exactly k odds." }, { vi: "Luôn lưu prefix rỗng `{0: 1}` để đếm subarray bắt đầu tại index 0.", en: "Seed the empty prefix `{0: 1}` so subarrays starting at index 0 are counted." }], complexity: { time: "O(n)", space: "O(n)", note: { vi: "Duyệt một lần; frequency map lưu số lần mỗi odd-prefix đã xuất hiện.", en: "One pass; the frequency map stores how often each odd-prefix has appeared." } }, code: ["class Solution:", "    def numberOfSubarrays(self, nums, k):", "        prefix_freq = {0: 1}", "        prefix = ans = 0", "        for right, num in enumerate(nums):", "            prefix += num % 2", "            need = prefix - k", "            ans += prefix_freq.get(need, 0)", "            prefix_freq[prefix] = prefix_freq.get(prefix, 0) + 1", "        return ans"], debugMode: "line-by-line", builder: buildSteps1248 },
   930: { id: 930, difficulty: "medium", slug: "binary-subarrays-with-sum", category, tags: arrayTag, title: { vi: "Binary Subarrays With Sum", en: "Binary Subarrays With Sum" }, titleVi: { vi: "Đếm subarray nhị phân có tổng bằng Goal", en: "Binary subarrays with sum Goal" }, statement: { vi: "Đếm subarray trong mảng nhị phân có tổng đúng goal.", en: "Count binary subarrays whose sum equals goal." }, defaultInput: [1, 0, 1, 0, 1], inputKind: "binary", inputLabel: { vi: "nums (0 hoặc 1)", en: "nums (0 or 1)" }, extraParams: [{ key: "goal", label: { vi: "goal (tổng chính xác)", en: "goal (exact sum)" }, default: 2 }], complexity: { time: "O(n)", space: "O(n)", note: { vi: "Prefix sum và frequency map.", en: "Prefix sums and a frequency map." } }, code: ["class Solution:", "    def numSubarraysWithSum(self, nums, goal):", "        prefix_freq = {0: 1}", "        prefix = ans = 0", "        for right, num in enumerate(nums):", "            prefix += num", "            need = prefix - goal", "            ans += prefix_freq.get(need, 0)", "            prefix_freq[prefix] = prefix_freq.get(prefix, 0) + 1", "        return ans"], builder: buildSteps930 },
