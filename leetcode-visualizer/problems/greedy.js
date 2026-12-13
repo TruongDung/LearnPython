@@ -2117,200 +2117,6 @@ function buildSteps3014(input, params) {
     : buildSteps3014Simple(input);
 }
 
-/** LeetCode 55: Jump Game — track the farthest reachable index. */
-function buildSteps55(input) {
-  const nums = (Array.isArray(input) ? [...input] : String(input).split(",").map((s) => Number(s.trim())).filter((x) => !isNaN(x)));
-  const steps = [];
-  let farthest = 0;
-  steps.push({ title: { vi: "farthest = 0", en: "farthest = 0" }, arr: [...nums], sub: nums.map((_, i) => `[${i}]`), highlight: [], mark: [], codeLines: [3], vars: [{ name: "nums", value: `[${nums.join(",")}]` }, { name: "farthest", value: 0 }], note: { vi: "Duyệt; farthest = chỉ số xa nhất có thể tới. Nếu i > farthest → kẹt.", en: "Scan; farthest = the farthest reachable index. If i > farthest → stuck." } });
-  let answer = true;
-  for (let i = 0; i < nums.length; i++) {
-    if (i > farthest) { answer = false; steps.push({ title: { vi: `i=${i} > farthest=${farthest} → kẹt → False`, en: `i=${i} > farthest=${farthest} → stuck → False` }, arr: [...nums], sub: nums.map((_, x) => `[${x}]`), highlight: [i], mark: [], final: true, codeLines: [4, 5], vars: [{ name: "i", value: i }, { name: "farthest", value: farthest }], note: { vi: `Không thể tới i=${i} → không thể tới cuối.`, en: `Cannot reach i=${i} → cannot reach the end.` } }); break; }
-    farthest = Math.max(farthest, i + nums[i]);
-    const done = farthest >= nums.length - 1;
-    steps.push({ title: { vi: `i=${i}: farthest = max(${farthest}, ${i}+${nums[i]}) = ${farthest}`, en: `i=${i}: farthest = max → ${farthest}` }, arr: [...nums], sub: nums.map((_, x) => `[${x}]`), highlight: [i], mark: Array.from({ length: Math.min(farthest, nums.length - 1) - i + (i <= farthest ? 1 : 0) }, (_, x) => i + x), codeLines: done ? [6, 7, 8] : [6, 7], vars: [{ name: "i", value: i }, { name: "farthest", value: farthest }], note: { vi: done ? `farthest ≥ ${nums.length - 1} → tới được cuối → True!` : `Cập nhật farthest = ${farthest}.`, en: done ? `farthest ≥ ${nums.length - 1} → can reach the end → True!` : `Update farthest = ${farthest}.` } });
-    if (done) { answer = true; steps[steps.length - 1].final = true; break; }
-  }
-  if (answer && !steps[steps.length - 1].final) steps[steps.length - 1].final = true;
-  return { original: nums, answer, steps };
-}
-
-/**
- * LeetCode 134: Gas Station — greedy, line-by-line debugger.
- * Code lines (1-indexed):
- *  1  class Solution:
- *  2      def canCompleteCircuit(self, gas, cost):
- *  3          if sum(gas) < sum(cost):
- *  4              return -1
- *  5          start = 0
- *  6          tank = 0
- *  7          for i in range(len(gas)):
- *  8              tank += gas[i] - cost[i]
- *  9              if tank < 0:
- * 10                  start = i + 1
- * 11                  tank = 0
- * 12          return start
- */
-function buildSteps134(input, params) {
-  const gas = (Array.isArray(input) ? [...input] : String(input).split(",").map((s) => Number(s.trim())).filter((x) => !isNaN(x)));
-  const cost = String(params && params.cost || "3,4,5,1,2").split(",").map((s) => Number(s.trim()));
-  const n = gas.length;
-  const steps = [];
-
-  const sumGas = gas.reduce((a, b) => a + b, 0);
-  const sumCost = cost.reduce((a, b) => a + b, 0);
-
-  // Per-station settled state: "pending" | "reached" | "discarded"
-  const stateAt = new Array(n).fill("pending");
-  // Running tank value recorded right after processing that station (or null if not yet).
-  const tankAt = new Array(n).fill(null);
-
-  let start = 0;
-  let tank = 0;
-
-  // Build the gasStationView snapshot from the current state.
-  function view(o) {
-    return {
-      n,
-      sumGas, sumCost,
-      feasible: sumGas >= sumCost,
-      start,
-      tank,
-      currentIndex: (o.current === undefined ? null : o.current),
-      phase: o.phase,
-      answer: (o.answer === undefined ? null : o.answer),
-      stations: gas.map((g, x) => ({
-        index: x,
-        gas: g,
-        cost: cost[x],
-        net: g - cost[x],
-        tank: tankAt[x],
-        state: stateAt[x],
-      })),
-    };
-  }
-
-  function snap(o) {
-    steps.push({
-      title: o.title,
-      gasStationView: view(o),
-      final: o.final || false,
-      codeLines: o.codeLines || [],
-      vars: o.vars || [],
-      note: o.note,
-    });
-  }
-
-  // ── Line 3: sum(gas) < sum(cost)? ──────────────────────────────────
-  const insufficient = sumGas < sumCost;
-  snap({
-    title: { vi: `line 3: sum(gas) < sum(cost) → ${insufficient}`, en: `line 3: sum(gas) < sum(cost) → ${insufficient}` },
-    codeLines: [3], phase: "check-total",
-    vars: [
-      { name: "gas", value: `[${gas.join(",")}]` }, { name: "cost", value: `[${cost.join(",")}]` },
-      { name: "sum(gas)", value: sumGas }, { name: "sum(cost)", value: sumCost },
-    ],
-    note: {
-      vi: insufficient
-        ? `sum(gas)=${sumGas} < sum(cost)=${sumCost} → không đủ xăng cho toàn vòng → line 4 return -1.`
-        : `sum(gas)=${sumGas} ≥ sum(cost)=${sumCost} → đủ xăng, tồn tại DUY NHẤT một điểm xuất phát hợp lệ.`,
-      en: insufficient
-        ? `sum(gas)=${sumGas} < sum(cost)=${sumCost} → not enough gas for the whole loop → line 4 return -1.`
-        : `sum(gas)=${sumGas} ≥ sum(cost)=${sumCost} → enough gas, exactly ONE valid starting station exists.`,
-    },
-  });
-  if (insufficient) {
-    snap({
-      title: { vi: "line 4: return -1", en: "line 4: return -1" },
-      final: true, codeLines: [4], phase: "answer", answer: -1,
-      vars: [{ name: "answer", value: -1 }],
-      note: { vi: "Không đủ xăng để đi hết vòng, bất kể xuất phát ở đâu.", en: "Not enough gas to complete the loop, regardless of the starting point." },
-    });
-    return { original: gas, answer: -1, steps };
-  }
-
-  // ── Lines 5-6: start = 0; tank = 0 ─────────────────────────────────
-  snap({
-    title: { vi: "line 5-6: start = 0; tank = 0", en: "line 5-6: start = 0; tank = 0" },
-    codeLines: [5, 6], phase: "init",
-    vars: [{ name: "start", value: 0 }, { name: "tank", value: 0 }],
-    note: {
-      vi: "start = ứng viên điểm xuất phát hiện tại. tank = xăng còn lại trong bình khi đi từ start tới i.",
-      en: "start = current candidate starting station. tank = fuel left in the tank when driving from start to i.",
-    },
-  });
-
-  for (let i = 0; i < n; i++) {
-    // ── Line 7 ────────────────────────────────────────────────────────
-    snap({
-      title: { vi: `line 7: for i in range(len(gas)) → i = ${i}`, en: `line 7: for i in range(len(gas)) → i = ${i}` },
-      codeLines: [7], phase: "examine", current: i,
-      vars: [{ name: "i", value: i }, { name: "start", value: start }, { name: "tank", value: tank }],
-      note: { vi: `Xe đang ở station ${i}, xuất phát thử từ station ${start}.`, en: `Car is at station ${i}, tentatively started from station ${start}.` },
-    });
-
-    // ── Line 8: tank += gas[i] - cost[i] ────────────────────────────────
-    const net = gas[i] - cost[i];
-    tank += net;
-    tankAt[i] = tank;
-    snap({
-      title: { vi: `line 8: tank += gas[${i}]-cost[${i}] = ${net >= 0 ? "+" : ""}${net} → tank = ${tank}`, en: `line 8: tank += gas[${i}]-cost[${i}] = ${net >= 0 ? "+" : ""}${net} → tank = ${tank}` },
-      codeLines: [8], phase: "accumulate", current: i,
-      vars: [{ name: "gas[i]", value: gas[i] }, { name: "cost[i]", value: cost[i] }, { name: "net", value: net }, { name: "tank", value: tank }],
-      note: {
-        vi: `Đổ ${gas[i]} xăng, tốn ${cost[i]} để chạy tới station kế → net = ${net >= 0 ? "+" : ""}${net}. Bình còn tank = ${tank}.`,
-        en: `Add ${gas[i]} gas, spend ${cost[i]} to drive to the next station → net = ${net >= 0 ? "+" : ""}${net}. Tank now = ${tank}.`,
-      },
-    });
-
-    // ── Line 9: if tank < 0 ─────────────────────────────────────────────
-    const negative = tank < 0;
-    snap({
-      title: { vi: `line 9: tank < 0 → ${negative}`, en: `line 9: tank < 0 → ${negative}` },
-      codeLines: [9], phase: "check-negative", current: i,
-      vars: [{ name: "tank", value: tank }, { name: "negative?", value: negative }],
-      note: {
-        vi: negative
-          ? `tank=${tank} âm → hết xăng giữa đường. Không station nào trong [${start}..${i}] làm điểm xuất phát được → line 10-11 chuyển start.`
-          : `tank=${tank} ≥ 0 → bình vẫn còn xăng, đi tiếp, giữ nguyên start=${start}.`,
-        en: negative
-          ? `tank=${tank} is negative → ran out of gas mid-way. No station in [${start}..${i}] can be a valid start → lines 10-11 move start.`
-          : `tank=${tank} ≥ 0 → still have fuel, keep going, keep start=${start}.`,
-      },
-    });
-    if (negative) {
-      // ── Lines 10-11: start = i + 1; tank = 0 ──────────────────────────
-      const oldStart = start;
-      for (let k = oldStart; k <= i; k++) stateAt[k] = "discarded";
-      start = i + 1;
-      tank = 0;
-      snap({
-        title: { vi: `line 10-11: start = ${i}+1 = ${start}; tank = 0`, en: `line 10-11: start = ${i}+1 = ${start}; tank = 0` },
-        codeLines: [10, 11], phase: "move-start", current: i,
-        vars: [{ name: "old start", value: oldStart }, { name: "new start", value: start }, { name: "tank (reset)", value: 0 }],
-        note: {
-          vi: `Loại bỏ cả đoạn [${oldStart}..${i}] khỏi danh sách ứng viên (tô xám), thử lại từ station ${start}. Bình reset về 0.`,
-          en: `Discard the whole [${oldStart}..${i}] range (greyed out), retry from station ${start}. Tank resets to 0.`,
-        },
-      });
-    } else {
-      stateAt[i] = "reached";
-    }
-  }
-
-  // ── Line 12: return start ────────────────────────────────────────────
-  snap({
-    title: { vi: `line 12: return start = ${start}`, en: `line 12: return start = ${start}` },
-    final: true, codeLines: [12], phase: "answer", answer: start,
-    vars: [{ name: "answer", value: start }],
-    note: {
-      vi: `Đã quét hết ${n} station. Điểm xuất phát duy nhất hợp lệ = station ${start} (tô xanh).`,
-      en: `Finished scanning all ${n} stations. The unique valid starting station = ${start} (highlighted green).`,
-    },
-  });
-  return { original: gas, answer: start, steps };
-}
-
 /**
  * Custom (Gas-Station variant): maximum drivable distance from a start deposit.
  * deposits = [(position, gas), ...] sorted by position; collect gas at each
@@ -2750,22 +2556,6 @@ function buildSteps9135(input, params) {
   return { original: deposits, answer: distance + tank, steps };
 }
 
-/** LeetCode 179: Largest Number — custom comparator a+b vs b+a. */
-function buildSteps179(input) {
-  const nums = (Array.isArray(input) ? [...input] : String(input).split(",").map((s) => Number(s.trim())).filter((x) => !isNaN(x)));
-  const strs = nums.map(String);
-  const steps = [];
-  steps.push({ title: { vi: "Chuyển thành chuỗi", en: "Convert to strings" }, arr: [...nums], sub: strs, highlight: [], mark: [], codeLines: [3], vars: [{ name: "strs", value: `[${strs.join(",")}]` }], note: { vi: "So sánh a,b bằng a+b so với b+a. Nếu a+b > b+a thì a đứng trước.", en: "Compare a,b by a+b versus b+a. If a+b > b+a, a comes first." } });
-  // insertion-sort-like to show comparisons succinctly; just show sorted result via comparator
-  const sorted = [...strs].sort((a, b) => (a + b > b + a ? -1 : a + b < b + a ? 1 : 0));
-  // show a few key comparison steps
-  steps.push({ title: { vi: `Sắp xếp: [${sorted.join(",")}]`, en: `Sort: [${sorted.join(",")}]` }, arr: sorted.map(Number), sub: sorted, highlight: [], mark: [], codeLines: [4, 5, 6], vars: [{ name: "sorted", value: `[${sorted.join(",")}]` }], note: { vi: `Sắp theo comparator: chuỗi ghép lớn hơn đứng trước. Vd "9">"5">"34">"3">"30".`, en: `Sort by the comparator: the concatenation that is larger comes first. e.g. "9">"5">"34">"3">"30".` } });
-  const joined = sorted.join("");
-  const answer = joined[0] === "0" ? "0" : joined;
-  steps.push({ title: { vi: `Kết quả: "${answer}"`, en: `Result: "${answer}"` }, arr: sorted.map(Number), sub: sorted, highlight: [], mark: [], final: true, codeLines: [7, 8], vars: [{ name: "answer", value: `"${answer}"` }], note: { vi: joined[0] === "0" ? `Toàn số 0 → "0".` : `Ghép các chuỗi đã sắp → "${answer}".`, en: joined[0] === "0" ? `All zeros → "0".` : `Concatenate the sorted strings → "${answer}".` } });
-  return { original: nums, answer, steps };
-}
-
 /**
  * LeetCode 3016: Minimum Number of Pushes to Type Word II.
  * Greedy: count frequency, sort descending, assign most frequent first.
@@ -3123,38 +2913,15 @@ module.exports = {
     category: { key: "greedy", vi: "Tham lam", en: "Greedy" },
     title: { vi: "Jump Game", en: "Jump Game" },
     titleVi: { vi: "Trò nhảy (greedy farthest)", en: "Jump game (greedy farthest)" },
-    statement: { vi: "Mỗi phần tử là bước nhảy tối đa từ vị trí đó. Có thể tới ô cuối không? Nhập cách nhau dấu phẩy.", en: "Each element is the max jump length from that index. Can you reach the last index? Enter comma-separated." },
     defaultInput: [2, 3, 1, 1, 4], inputKind: "nonneg", inputLabel: { vi: "nums", en: "nums" }, extraParams: [],
-    approach: [{ vi: "Giữ farthest = chỉ số xa nhất có thể tới.", en: "Track farthest = the farthest reachable index." }, { vi: "Nếu i vượt farthest → kẹt → False.", en: "If i exceeds farthest → stuck → False." }, { vi: "Nếu farthest ≥ cuối → True.", en: "If farthest ≥ last → True." }],
-    complexity: { time: "O(n)", space: "O(1)", note: { vi: "Một lượt greedy.", en: "Single greedy pass." } },
-    code: ["class Solution:", "    def canJump(self, nums):", "        farthest = 0", "        for i, jump in enumerate(nums):", "            if i > farthest: return False", "            farthest = max(farthest, i + jump)", "            if farthest >= len(nums)-1: return True", "        return True"],
-    builder: buildSteps55,
   },
   134: {
     id: 134, difficulty: "medium", slug: "gas-station",
     category: { key: "greedy", vi: "Tham lam", en: "Greedy" },
     title: { vi: "Gas Station", en: "Gas Station" },
     titleVi: { vi: "Trạm xăng (greedy)", en: "Gas station (greedy)" },
-    statement: { vi: "gas[i] xăng nhận, cost[i] xăng đi tới trạm kế. Tìm điểm xuất phát để đi hết vòng, hoặc -1. Nhập gas; cost trong tham số.", en: "gas[i] fuel gained, cost[i] to reach the next station. Find the start to complete the loop, or -1. Enter gas; cost as a parameter." },
     defaultInput: [1, 2, 3, 4, 5], inputKind: "nonneg", inputLabel: { vi: "gas", en: "gas" },
-    extraParams: [{ key: "cost", label: { vi: "cost (cách bởi ,)", en: "cost (comma separated)" }, default: "3,4,5,1,2" }],
-    approach: [{ vi: "Nếu tổng gas < tổng cost → -1.", en: "If total gas < total cost → -1." }, { vi: "Cộng dồn tank = gas[i]-cost[i].", en: "Accumulate tank = gas[i]-cost[i]." }, { vi: "Khi tank < 0, không station nào trong đoạn vừa qua là start → start = i+1, reset tank.", en: "When tank < 0, no station in that stretch can be the start → start = i+1, reset tank." }],
-    complexity: { time: "O(n)", space: "O(1)", note: { vi: "Một lượt greedy.", en: "Single greedy pass." } },
-    code: [
-      "class Solution:",
-      "    def canCompleteCircuit(self, gas, cost):",
-      "        if sum(gas) < sum(cost):",
-      "            return -1",
-      "        start = 0",
-      "        tank = 0",
-      "        for i in range(len(gas)):",
-      "            tank += gas[i] - cost[i]",
-      "            if tank < 0:",
-      "                start = i + 1",
-      "                tank = 0",
-      "        return start",
-    ],
-    builder: buildSteps134,
+    extraParams: [{ key: "cost", type: "string", label: { vi: "cost (cách bởi ,)", en: "cost (comma separated)" }, default: "3,4,5,1,2" }],
   },
   9134: {
     id: 9134, difficulty: "medium", slug: "gas-deposits-max-distance",
@@ -3247,12 +3014,7 @@ module.exports = {
     category: { key: "greedy", vi: "Tham lam", en: "Greedy" },
     title: { vi: "Largest Number", en: "Largest Number" },
     titleVi: { vi: "Ghép số lớn nhất (comparator tùy chỉnh)", en: "Largest number (custom comparator)" },
-    statement: { vi: "Sắp xếp các số để ghép thành số LỚN NHẤT. Nhập cách nhau dấu phẩy.", en: "Arrange numbers to form the LARGEST concatenated number. Enter comma-separated." },
     defaultInput: [3, 30, 34, 5, 9], inputKind: "nonneg", inputLabel: { vi: "nums", en: "nums" }, extraParams: [],
-    approach: [{ vi: "Chuyển các số thành chuỗi.", en: "Convert numbers to strings." }, { vi: "So sánh a,b: a trước b nếu a+b > b+a.", en: "Compare a,b: a before b if a+b > b+a." }, { vi: "Ghép lại; xử lý trường hợp toàn số 0.", en: "Concatenate; handle the all-zeros case." }],
-    complexity: { time: "O(n log n)", space: "O(n)", note: { vi: "Sắp xếp với comparator tùy chỉnh.", en: "Sort with a custom comparator." } },
-    code: ["from functools import cmp_to_key", "class Solution:", "    def largestNumber(self, nums):", "        strs = list(map(str, nums))", "        strs.sort(key=cmp_to_key(lambda a,b: (a+b < b+a) - (a+b > b+a)))", "        res = ''.join(strs)", "        return '0' if res[0]=='0' else res"],
-    builder: buildSteps179,
   },
   252: {
     id: 252,
@@ -3924,3 +3686,5 @@ Object.assign(module.exports, {
     builder: buildSteps621,
   },
 });
+
+require('./greedy-steps').attachClassic(module.exports);

@@ -42,7 +42,7 @@ function renderSaleItems3947(v,language){
   body+=panel(t('Giỏ hàng','Basket'),`<div class="s7-basket">${batches.map((batch,k)=>`<div class="s7-batch ${s.pending&&k===batches.length-1?'pending':''}" data-batch="${k}"><div>${group(batch.index,batch.count)}<small>◉ ${batch.price*batch.count}</small></div>${batch.gifts.length?`<b aria-hidden="true">→</b><div class="s7-gifts">${batch.gifts.map(j=>`<span data-gift-pair="${batch.index}-${j}">${box(j,true)}<small>${t('Miễn phí','Free')}</small></span>`).join('')}</div>`:`<small>${t('Mua thường','Regular purchase')}</small>`}</div>`).join('')}</div>${s.pending?`<p class="s7-pending">◷ ${t('Đã đếm món · dòng kế trừ tiền','Copies counted · next line deducts payment')}</p>`:''}`);
  }
  if(v.final)body+=`<footer class="s7-result" data-sale-result="${v.result}"><small>✓ ${t('Tổng số món tối đa','Maximum total copies')}</small><strong>${v.result}</strong><span>${paid} ${t('mua','paid')} + ${free} ${t('quà','gifts')} · ◉ ${initial-balance} / ${initial}</span></footer>`;
- return `<section class="iv-scene si3947" data-code-line="${v.line}" data-guided-id="3947" data-sale-phase="${phase}">${body}</section>`;
+ return `<section class="iv-scene si3947" data-guided-id="3947" data-sale-phase="${phase}">${body}</section>`;
 }
 
 function renderSaleReplay3947(step) {

@@ -301,4 +301,95 @@ function attachInterview(lessons) {
   });
 }
 
-module.exports = { attachSegments, attachRoutes, attachInterview };
+function attachClassic(lessons) {
+  const list = a => typeof a === 'string' ? a.split(',').map(x => x.trim() ? Number(x) : NaN) : a;
+  attach(lessons[55], {
+    signature: 'canJump(self, nums)', space: 'O(1)',
+    sample: [[2,3,1,1,4]], parse: input => [list(input)],
+    valid: a => array(a,0,1e5),
+    error: 'Mỗi bước nhảy từ 0 đến 10⁵. / Use jump lengths from 0 to 100000.',
+    statement: bi('Bắt đầu ở ô 0. Mỗi ô cho biết độ dài nhảy tối đa. Có tới ô cuối được không?',
+      'Start at index 0. Each cell gives the maximum jump length. Can you reach the end?'),
+    approach: bi('Giữ chỉ số xa nhất có thể tới. Nếu i vượt mốc này, không thể đi tiếp.',
+      'Track the farthest reachable index. Stop if i goes beyond it.'),
+    lines: [
+      ['farthest = 0','Bắt đầu ở ô 0','Start at index 0'],
+      ['for i, jump in enumerate(nums):','Xét ô tiếp theo','Visit the next cell'],
+      ['    if i > farthest:', 'Ô này ngoài tầm?', 'Out of reach?'],
+      ['        return False', 'Kẹt trước ô này', 'Blocked before this cell'],
+      ['    reach = i + jump', 'Thử nhảy xa nhất', 'Try the longest jump'],
+      ['    farthest = max(farthest, reach)', 'Cập nhật tầm nhảy', 'Update the reachable range'],
+      ['    if farthest >= len(nums) - 1:', 'Đã tới đích?', 'Can we reach the goal?'],
+      ['        return True', 'Tới được đích', 'Goal reachable'],
+    ],
+  });
+  attach(lessons[134], {
+    signature: 'canCompleteCircuit(self, gas, cost)', space: 'O(1)',
+    sample: [[1,2,3,4,5],[3,4,5,1,2]], parse: (input,params) => [list(input),list(params?.cost ?? lessons[134].extraParams[0].default)],
+    valid: (gas,cost) => array(gas,0,1e4) && array(cost,0,1e4) && gas.length === cost.length,
+    error: 'gas và cost phải dài bằng nhau, giá trị 0…10000. / Use equal-length arrays with values 0…10000.',
+    statement: bi('Đổ gas[i] rồi tốn cost[i] để tới trạm kế. Xuất phát ở đâu để đi hết một vòng?',
+      'Fill up with gas[i] and spend cost[i] to reach the next stop. Where can you start a full circuit?'),
+    approach: bi('Nếu bình âm, bỏ cả đoạn vừa thử và bắt đầu ở trạm kế.',
+      'If the tank goes negative, skip the failed stretch and restart at the next station.'),
+    lines: [
+      ['if sum(gas) < sum(cost):','Có đủ xăng cho cả vòng?', 'Enough fuel for a full lap?'],
+      ['    return -1','Thiếu xăng','Insufficient fuel'],
+      ['start = 0','Thử từ trạm 0','Try station zero'],
+      ['tank = 0','Bình rỗng','Start with an empty tank'],
+      ['for i in range(len(gas)):', 'Dừng tại trạm i','Visit station i'],
+      ['    tank += gas[i]','Đổ xăng','Fill the tank'],
+      ['    tank -= cost[i]','Trừ xăng đi trạm kế','Pay for the next leg'],
+      ['    if tank < 0:', 'Thiếu xăng?', 'Tank below zero?'],
+      ['        start = i + 1','Bỏ đoạn vừa thử','Skip the failed stretch'],
+      ['        tank = 0','Thử lại với bình rỗng','Restart empty'],
+      ['return start','Trạm xuất phát','Starting station'],
+    ],
+  });
+  attach(lessons[179], {
+    imports: 'from functools import cmp_to_key',
+    signature: 'largestNumber(self, nums)', time: 'O(n log n)',
+    sample: [[3,30,34,5,9]], parse: input => [list(input)],
+    valid: nums => array(nums,0,1e9),
+    error: 'Mỗi số từ 0 đến 10⁹. / Use integers from 0 to 10⁹.',
+    statement: bi('Dùng tất cả các số, ghép thành chuỗi có giá trị lớn nhất.',
+      'Use every number to build the largest possible concatenation.'),
+    approach: bi('So hai cách ghép a+b và b+a. Cách lớn hơn quyết định số đứng trước.',
+      'Compare a+b and b+a. The larger concatenation determines which number goes first.'),
+    lines: [
+      ['def compare(a, b):','So hai cách ghép','Compare two orders'],
+      ['    ab = a + b','Ghép a trước','Put a first'],
+      ['    ba = b + a','Ghép b trước','Put b first'],
+      ['    return (ab < ba) - (ab > ba)','Chọn chuỗi lớn hơn','Prefer the larger concatenation'],
+      ['parts = list(map(str, nums))','Đổi số thành chuỗi','Convert to strings'],
+      ['order = sorted(parts, key=cmp_to_key(compare))','Xếp xong các số','Finish sorting'],
+      ["if order[0] == '0':",'Toàn số 0?', 'All zeros?'],
+      ["    return '0'",'Chỉ giữ một số 0','Keep one zero'],
+      ["return ''.join(order)",'Ghép thành số lớn nhất','Join the largest number'],
+    ],
+  });
+}
+
+function attachShift(lesson) {
+  attach(lesson, {
+    signature: 'replaceDigits(self, s)',
+    valid: s => typeof s === 'string' && s.length > 0 && s.length <= 100 &&
+      [...s].every((c,i) => i%2 ? /[0-9]/.test(c) && s.charCodeAt(i-1)+Number(c) <= 122 : /[a-z]/.test(c)),
+    error: 'Nhập ["a1c1e1"]. / Alternate lowercase letters and digits. Shifts must not exceed z.',
+    statement: bi('Thay mỗi chữ số bằng chữ đứng trước nó dịch sang phải bấy nhiêu bước.',
+      'Replace each digit by the preceding letter shifted forward by that many positions.'),
+    approach: bi('Đọc từng cặp chữ và số. Cộng bước dịch vào mã chữ rồi đổi lại thành ký tự.',
+      'Read each letter and digit pair. Add the shift to its character code, then convert back.'),
+    lines: [
+      ['chars = list(s)','Tách thành các ô','Split the string'],
+      ['for i in range(1, len(chars), 2):','Chọn ô chữ số','Pick the next digit'],
+      ['    letter = chars[i-1]','Đọc chữ bên trái','Read the previous letter'],
+      ['    shift = int(chars[i])','Đọc số bước','Read the shift'],
+      ['    code = ord(letter) + shift','Dịch mã chữ','Shift the character code'],
+      ['    chars[i] = chr(code)','Thay chữ số','Replace the digit'],
+      ["return ''.join(chars)",'Ghép các ô','Join the characters'],
+    ],
+  });
+}
+
+module.exports = { attachSegments, attachRoutes, attachInterview, attachClassic, attachShift };

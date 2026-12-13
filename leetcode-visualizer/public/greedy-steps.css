@@ -23,3 +23,11 @@
 .gs-lane { position:relative; height:16px; border-radius:5px; background:linear-gradient(to right,var(--replay-green) var(--green),var(--replay-red) var(--green)); }
 .gs-car { position:absolute; transform:translateX(-50%); top:-14px; font-style:normal; color:var(--replay-text); }
 .gs-wait { position:absolute; right:0; top:6px; height:3px; background:repeating-linear-gradient(90deg,var(--replay-bg) 0 5px,transparent 5px 8px); }
+
+.gs-pair { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:7px; margin:5px 0; padding:8px;
+  color:var(--ink,var(--replay-text)); font:700 18px ui-monospace,monospace; border-radius:7px; }
+.gs-pair.good { background:color-mix(in srgb,var(--replay-green) 10%,transparent); }
+.gs-pair > span { overflow-wrap:anywhere; }
+.gs-different { padding:2px; border-bottom:3px solid var(--replay-gold); }
+.gl-chart svg { display:block; width:100%; }
+.gl-chart g { color:var(--ink,var(--replay-muted)); }

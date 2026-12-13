@@ -1077,4 +1077,5 @@ class Solution:
                 merged = [max(a,b) for a,b in zip(merged,triplet)]
         return merged == target
 `,'Phép merge chỉ tăng từng tọa độ nên triplet vượt target ở bất kỳ cột nào đều không dùng được. Merge tất cả triplet an toàn rồi so với target.','O(triplets)','O(1)');
+require('./greedy-steps').attachShift(lessons[1844]);
 module.exports=lessons;

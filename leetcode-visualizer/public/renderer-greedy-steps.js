@@ -290,6 +290,147 @@ function greedyStepsPicture({ id, step, args, v, line, result, oldValues, end, t
     };
   }
 
-  return ({3897:segments,3914:drops,3919:routes,3927:divisors,3974:picks,3993:peaks,
+  function jumps() {
+    const [a] = args;
+    const last = a.length-1;
+    const i = v.i ?? 0;
+    const blocked = i > v.farthest;
+    const width = 68*a.length;
+    const x = j => 34 + j*68;
+    const path = [];
+    // Recover a feasible route from the first scan that reached each index.
+    if (result === true) {
+      const parent = [0];
+      for (const state of history(8)) {
+        while (parent.length <= Math.min(last,state.farthest)) parent.push(state.i);
+      }
+      for (let j=last; j>0; j=parent[j]) path.unshift([parent[j],j]);
+    } else if (!blocked && a[i] && i<last) path.push([i,Math.min(last,i+a[i])]);
+    const arcs = path.map(([from,to]) => {
+      const mid = (x(from)+x(to))/2;
+      return `<g class="${step.final ? 'good' : 'blue'}">
+        <path d="M${x(from)} 83 C${x(from)} 14 ${x(to)} 14 ${x(to)} 78" stroke="currentColor" stroke-width="3" fill="none"/>
+        <path d="M${x(to)-6} 73 l6 10 6 -10Z" fill="currentColor"/>
+        <text x="${mid}" y="23">+${to-from}</text></g>`;
+    }).join('');
+    const cells = a.map((value,j) => {
+      const color = j === i && blocked ? 'bad' : j === i ? 'gold' : j <= v.farthest ? 'good' : '';
+      return `<g class="${color}" transform="translate(${x(j)} 0)">
+        <rect x="-28" y="88" width="56" height="45" rx="9" fill="currentColor" fill-opacity=".10" stroke="currentColor" stroke-width="${j===i ? 3 : 1}"/>
+        <text y="115" class="gl-height">${value}</text>
+        <text y="150" class="gl-index">${j}</text>
+        ${j === i ? `<text y="184">${blocked ? '×' : '↑ i'}</text>` : ''}
+        ${j === last ? '<text y="71" x="17">⚑</text>' : ''}
+      </g>`;
+    }).join('');
+    const previous = oldValues.farthest ?? v.farthest;
+    return {
+      ...next(t('Bước nhảy tiếp','Next jump'),8,6),
+      view: card(t('Tầm nhảy','Reachable range')+' · farthest = '+v.farthest,
+        `<div class="gl-chart replay-scroll" data-focus="${x(i)}">
+          <svg role="img" aria-label="i = ${i}, farthest = ${v.farthest}" viewBox="0 0 ${width} 194" style="min-width:${width}px; max-height:220px">
+          ${arcs}${cells}<rect x="6" y="158" width="${x(Math.min(v.farthest,last))+22}" height="5" rx="2" fill="var(--replay-green)"/>
+          </svg></div>`) +
+        (blocked ? math(chip('i = '+i+' > '+v.farthest,'bad'), t('Kẹt','Blocked')) :
+          line === 8 ? math('max('+previous+', '+v.reach+') =',chip(v.farthest,'good')) :
+          line === 7 ? math(i,'+',a[i],'=',v.reach) :
+          step.final ? math('0', ...path.map(([,to]) => '→ '+to)) :
+          row(chip('i = '+i,'gold'),chip('0 … '+Math.min(last,v.farthest),'good'),chip('⚑ '+last))),
+      examples: examplesForArray([[t('Tới đích','Reachable'),[2,3,1,1,4]],
+        [t('Kẹt ở 0','Blocked by zero'),[3,2,1,0,4]],[t('Nhảy qua 0','Skip zeros'),[2,0,3,0,0,1]],
+        [t('Một ô','Single cell'),[0]]]),
+    };
+  }
+
+  function gasLoop() {
+    const [gas,cost] = args;
+    const n = gas.length;
+    const sum = a => a.reduce((acc,x) => acc+x,0);
+    const i = active(7,12);
+    const start = v.start;
+    const color = j => j === start && step.final ? 'good' : j === i ? 'gold' : j === start ? 'blue' : j < start ? 'bad' : '';
+    const stations = gas.map((g,j) => {
+      const theta = 2*Math.PI*j/n - Math.PI/2;
+      const x = 220 + 164*Math.cos(theta), y = 144 + 105*Math.sin(theta);
+      return `<g transform="translate(${x} ${y})" class="${color(j)}">
+        <rect x="-42" y="-25" width="84" height="50" rx="10" fill="var(--replay-bg)" stroke="currentColor" stroke-width="${j===i || j===start ? 3 : 1}"/>
+        <text y="-6">${j===start ? '⚑ ' : ''}#${j}</text>
+        <text y="13"><tspan fill="var(--replay-green)">+${g}</tspan> <tspan fill="var(--replay-red)">−${cost[j]}</tspan></text>
+      </g>`;
+    }).join('');
+    const tank = v.tank ?? 0;
+    const diagram = n <= 10 ? `<div class="gl-chart"><svg viewBox="0 0 440 288" style="max-height:298px" role="img" aria-label="tank = ${tank}">
+      <ellipse cx="220" cy="144" rx="164" ry="105" fill="none" stroke="var(--replay-border)" stroke-width="10"/>
+      <ellipse cx="220" cy="144" rx="164" ry="105" fill="none" stroke="var(--replay-bg)" stroke-width="2" stroke-dasharray="7 7"/>
+      <text x="220" y="113" class="gl-index">↻ tank</text>
+      <text x="220" y="146" style="font-size:28px" class="${tank<0?'bad':'good'}">${tank}</text>
+      <rect x="162" y="158" width="116" height="10" rx="4" fill="var(--replay-border)"/>
+      <rect x="162" y="158" width="${116*Math.max(0,tank)/Math.max(1,sum(gas))}" height="10" rx="4" fill="var(--replay-green)"/>
+      ${stations}</svg></div>` :
+      board(['gas','cost'],n,j=>tile('+'+gas[j],color(j))+tile('−'+cost[j],color(j)),[i]);
+    const delta = line === 8 ? gas[i] : line === 9 ? -cost[i] : null;
+    const route = [];
+    if (step.final && result >= 0) {
+      let fuel = 0;
+      for (let p=0;p<n;p++) {
+        const j = (start+p)%n;
+        fuel += gas[j]-cost[j];
+        route.push(chip('#'+j+' → '+fuel,'good'));
+      }
+    }
+    const examples = [[t('Đủ một vòng','Full lap'),[1,2,3,4,5],[3,4,5,1,2]],
+      [t('Thiếu xăng','Shortfall'),[2,3,4],[3,4,3]], [t('Bỏ hai trạm','Skip two stops'),[3,1,6],[1,4,3]]];
+    return {
+      ...next(t('Trạm tiếp','Next station'),9),
+      view: row(chip('Σ gas = '+sum(gas),'good'),chip('Σ cost = '+sum(cost),'bad'),chip('⚑ '+(start ?? '·'),'blue')) + diagram +
+        (delta !== null ? math(tank-delta, line === 8 ? '+' : '−',Math.abs(delta),'=',chip(tank,tank<0?'bad':'good')) :
+          row(chip('tank = '+tank,tank<0?'bad':'good'),line === 11 ? chip('⚑ '+oldValues.start+' → '+start,'gold') : '')) +
+        (route.length ? card(t('Xăng sau mỗi chặng','Fuel after each leg'),row(...route)) : ''),
+      examples: examples.map(([name,a,b])=>[name,()=>{ $('arrInput').value=a.join(','); $('param-cost').value=b.join(','); }]),
+    };
+  }
+
+  function largest() {
+    const [nums] = args;
+    const {a,b,ab,ba,order} = v;
+    const comparing = line >= 6 && line <= 8;
+    const diff = ba && [...ab].findIndex((c,j) => c !== ba[j]);
+    const pair = (left,right,text,win) => {
+      const digits = [...text].map((c,j) => `<b class="${j === diff ? 'gs-different' : ''}">${c}</b>`).join('');
+      return `<div class="gs-pair ${win ? 'good' : ''}">${chip(left,'blue')} + ${chip(right,'purple')} →
+        <span>${digits}</span>${win ? ' ✓' : ''}</div>`;
+    };
+    return {
+      ...next(t('So cặp tiếp','Next pair'),8,10),
+      view: card('nums',strip(nums,[],j => String(nums[j])===a ? 'blue' : String(nums[j])===b ? 'purple' : '')) +
+        (comparing ? card('a + b  ⇄  b + a',pair(a,b,ab,ba && ab>=ba) + (ba ? pair(b,a,ba,ba>=ab) : '')) :
+          order ? card(t('Thứ tự ghép','Join order'),row(...order.map(x=>tile(x,'good')))) :
+          row(chip('a + b','blue'),'⇄',chip('b + a','purple'))) +
+        (line === 12 ? math('0'.repeat(nums.length),'→ 0') : ''),
+      examples: examplesForArray([[t('Ví dụ','Example'),[3,30,34,5,9]],
+        [t('Chung tiền tố','Shared prefix'),[121,12]],[t('Toàn số 0','All zero'),[0,0,0]]]),
+    };
+  }
+
+  function shift() {
+    const [s] = args;
+    const i = active(4,8);
+    const from = i<0 ? 0 : s.charCodeAt(i-1);
+    const to = from + Number(s[i] ?? 0);
+    const alphabet = i<0 ? '' : Array.from({length:to-from+1},(_,j) =>
+      tile(String.fromCharCode(from+j),j===0?'blue':j===to-from?'good':'')).join(' → ');
+    return {
+      ...next(t('Thay tiếp','Next letter'),8),
+      view: board(['s','↓','chars'],s.length,j => tile(s[j],j===i?'gold':j===i-1?'blue':'')+
+        tile(j%2 ? '↓' : '', 'symbol')+tile(v.chars[j],v.chars[j]!==s[j]?'good':''),[i-1,i]) +
+        (i>=0 ? card(s[i-1]+' + '+s[i],row(alphabet) +
+          (line>=7 ? math(from,'+',v.shift,'=',v.code,'→',chip(String.fromCharCode(v.code),'good')) : '')) : '') +
+        row(...history(8).map(x => chip(s[x.i-1]+' + '+x.shift+' → '+x.chars[x.i],'good'))),
+      examples: [[t('Dịch một bước','One step'),['a1c1e1']],[t('Nhiều bước','Longer shifts'),['a1b2c3d4e']],
+        [t('Giữ nguyên','No shift'),['z0a0']], [t('Đến z','Reach z'),['q9']]],
+    };
+  }
+
+  return ({55:jumps,134:gasLoop,179:largest,1844:shift,3897:segments,3914:drops,3919:routes,3927:divisors,3974:picks,3993:peaks,
     3994:partition,4025:lights,4026:stations,9003:rentals,9004:digits})[id]();
 }
