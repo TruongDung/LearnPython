@@ -136,6 +136,9 @@ test("999 dedicated renderer covers board, rays, direction outcomes, and both la
   context.lang = "en";
   context.renderAvailableCapturesForRook999View(run.steps.at(-1));
   assert.match(element.innerHTML, /rook999-result is-final/);
+  assert.equal(element.innerHTML.match(/class="rook999-cell [^"]*\bblock\b/g)?.length, 3);
+  assert.equal(element.innerHTML.match(/class="rook999-cell [^"]*\bhit\b/g)?.length, 1);
+  assert.equal(element.innerHTML.match(/class="r999-path /g)?.length, 4);
 });
 
 test("999 frontend loads its dedicated renderer and responsive styles", () => {
