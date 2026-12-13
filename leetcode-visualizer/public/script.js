@@ -76,6 +76,7 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.calculator224View), surface: "treeView", render: (step) => renderCalculator224(step) },
     { predicate: (step) => Boolean(step.product3732View), surface: "treeView", render: (step) => renderMaximumProduct3732(step) },
     { predicate: (step) => Boolean(step.expression3745View), surface: "treeView", render: (step) => renderExpression3745(step) },
     { predicate: (step) => Boolean(step.negation3752View), surface: "treeView", render: (step) => renderNegation3752(step) },

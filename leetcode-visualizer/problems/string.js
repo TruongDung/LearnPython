@@ -8228,25 +8228,6 @@ function buildSteps67(input, params) {
   return { original: a, answer, steps };
 }
 
-/** LeetCode 224: Basic Calculator — stack for parentheses. */
-function buildSteps224(input) {
-  const s = String(input);
-  const steps = [];
-  function snap(o) { steps.push({ title: o.title, arr: [], highlight: [], mark: [], final: o.final || false, codeLines: o.codeLines || [], vars: o.vars || [], note: o.note }); }
-  snap({ title: { vi: "Khởi tạo result=0, sign=+1, stack=[]", en: "Init result=0, sign=+1, stack=[]" }, codeLines: [3], vars: [{ name: "s", value: `"${s}"` }], note: { vi: "Duyệt ký tự: gộp số; +/- cập nhật result; '(' đẩy ngữ cảnh; ')' gộp lại.", en: "Scan chars: build numbers; +/- update result; '(' pushes context; ')' merges back." } });
-  let result = 0, sign = 1, num = 0;
-  const stack = [];
-  for (const ch of s) {
-    if (ch >= '0' && ch <= '9') { num = num * 10 + (ch.charCodeAt(0) - 48); }
-    else if (ch === '+' || ch === '-') { result += sign * num; num = 0; sign = ch === '+' ? 1 : -1; snap({ title: { vi: `'${ch}' → result=${result}, sign=${sign}`, en: `'${ch}' → result=${result}, sign=${sign}` }, codeLines: [4, 5, 6], vars: [{ name: "result", value: result }, { name: "sign", value: sign }], note: { vi: `Cộng số trước vào result, đặt dấu mới.`, en: `Add the previous number to result, set the new sign.` } }); }
-    else if (ch === '(') { stack.push(result); stack.push(sign); result = 0; sign = 1; snap({ title: { vi: `'(' → đẩy (result, sign) vào stack`, en: `'(' → push (result, sign) onto stack` }, codeLines: [7, 8, 9], vars: [{ name: "stack", value: `[${stack.join(",")}]` }], note: { vi: `Lưu ngữ cảnh, bắt đầu tính trong ngoặc.`, en: `Save context, start evaluating inside the parentheses.` } }); }
-    else if (ch === ')') { result += sign * num; num = 0; result *= stack.pop(); result += stack.pop(); snap({ title: { vi: `')' → gộp: result=${result}`, en: `')' → merge: result=${result}` }, codeLines: [10, 11, 12], vars: [{ name: "result", value: result }, { name: "stack", value: `[${stack.join(",")}]` }], note: { vi: `Kết thúc ngoặc: nhân dấu trước '(' rồi cộng result trước '('.`, en: `Close the group: multiply by the sign before '(' then add the result before '('.` } }); }
-  }
-  const answer = result + sign * num;
-  snap({ title: { vi: `Đáp án: ${answer}`, en: `Answer: ${answer}` }, final: true, codeLines: [13], vars: [{ name: "answer", value: answer }], note: { vi: `Cộng nốt số cuối → ${answer}.`, en: `Add the final number → ${answer}.` } });
-  return { original: s, answer, steps };
-}
-
 /** LeetCode 3829: Design Ride Sharing System — two FIFO queues + lazy rider cancellation. */
 function buildSteps3829(input) {
   const parsed = parseDequeOps641(input);
@@ -11406,18 +11387,7 @@ module.exports = {
     code: ["class Solution:", "    def addBinary(self, a, b):", "        i, j, carry, res = len(a)-1, len(b)-1, 0, []", "        while i >= 0 or j >= 0 or carry:", "            total = carry", "            if i >= 0: total += int(a[i]); i -= 1", "            if j >= 0: total += int(b[j]); j -= 1", "            res.append(str(total % 2)); carry = total // 2", "        return ''.join(reversed(res))"],
     builder: buildSteps67,
   },
-  224: {
-    id: 224, difficulty: "hard", slug: "basic-calculator",
-    category: { key: "stack-queue", vi: "Stack / Queue", en: "Stack / Queue" },
-    title: { vi: "Basic Calculator", en: "Basic Calculator" },
-    titleVi: { vi: "Máy tính cơ bản (+, -, ngoặc) dùng stack", en: "Basic calculator (+, -, parentheses) using a stack" },
-    statement: { vi: "Tính biểu thức gồm +, -, ( ) và số. Nhập biểu thức s.", en: "Evaluate an expression with +, -, ( ) and integers. Enter the expression s." },
-    defaultInput: "(1+(4+5+2)-3)+(6+8)", inputKind: "string", inputLabel: { vi: "s", en: "s" }, extraParams: [],
-    approach: [{ vi: "Giữ result, sign, num khi duyệt.", en: "Track result, sign, num while scanning." }, { vi: "+/-: cộng num vào result, cập nhật sign.", en: "+/-: add num to result, update sign." }, { vi: "'(': đẩy (result, sign) vào stack, reset.", en: "'(': push (result, sign) onto the stack, reset." }, { vi: "')': gộp result với ngữ cảnh trên stack.", en: "')': merge result with the context on the stack." }],
-    complexity: { time: "O(n)", space: "O(n)", note: { vi: "Stack cho các ngoặc lồng nhau.", en: "Stack for nested parentheses." } },
-    code: ["class Solution:", "    def calculate(self, s):", "        result, sign, num, stack = 0, 1, 0, []", "        for ch in s:", "            if ch.isdigit(): num = num*10 + int(ch)", "            elif ch in '+-':", "                result += sign*num; num = 0; sign = 1 if ch=='+' else -1", "            elif ch == '(':", "                stack.append(result); stack.append(sign); result, sign = 0, 1", "            elif ch == ')':", "                result += sign*num; num = 0", "                result *= stack.pop(); result += stack.pop()", "        return result + sign*num"],
-    builder: buildSteps224,
-  },
+  224: require('./basic-calculator-224'),
   14: {
     id: 14,
     difficulty: "easy",
