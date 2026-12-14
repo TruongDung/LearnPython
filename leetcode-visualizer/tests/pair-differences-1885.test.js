@@ -8,6 +8,10 @@ const lesson = require('../problems').SUPPORTED[1885];
 const ctx = vm.createContext({});
 vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-pair-differences-1885.js'),'utf8'),ctx);
 
+test('1885 is marked as LeetCode Premium',()=>{
+  assert.equal(lesson.premium,true);
+});
+
 test('1885 counts the original index pairs exactly once, including ties and equal differences',()=>{
   const examples = [
     [[1],[1]], [[2,1,2,1],[1,2,1,2]], [[4,8,2,6,2],[2,3,5,3,4]],

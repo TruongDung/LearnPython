@@ -4,6 +4,7 @@ const bi = (vi,en) => ({vi,en});
 
 module.exports = function attach(lesson) {
   const build = lesson.builder, parse = lesson.liveArgs;
+  lesson.premium = true;
   lesson.inputLabel = bi('[nums1, nums2] · cùng độ dài, tối đa 80 số','[nums1, nums2] · equal length, up to 80 numbers');
   lesson.statement = bi('Đếm cặp i < j có nums1[i] + nums1[j] > nums2[i] + nums2[j].',
     'Count pairs i < j where nums1[i] + nums1[j] > nums2[i] + nums2[j].');
