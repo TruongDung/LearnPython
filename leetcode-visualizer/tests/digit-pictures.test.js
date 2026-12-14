@@ -104,6 +104,18 @@ test('273 keeps draft words separate until the group is appended and supports re
   assert.equal(final.match(/data-dg-group=/g).length,4);
 });
 
+test('273 highlights actual lookup indices for hundreds, tens, teens, units and scales', () => {
+  for (const [input,table,index,word] of [['345','small',3,'Three'],['345','tens',4,'Forty'],
+    ['345','small',5,'Five'],['315','small',15,'Fifteen'],['1000','labels',2,'Thousand']]) {
+    const steps=SUPPORTED[273].builder(input).steps;
+    const step=steps.find(s=>s.digitView.event==='word' && s.digitView.parts.at(-1).word.startsWith(word));
+    const html=ctx.digitPicturesHTML(step,'vi');
+    assert.ok(html.includes(table+'['+index+']'));
+    assert.ok(html.includes('<span class="dg-active"><small>['+index+']</small>'+word+'</span>'));
+    assert.equal(step.catalogLessonView.locals[table][index],word);
+  }
+});
+
 test('invalid numbers are rejected consistently by the viewer and editor', () => {
   for (const [id, invalid] of [[273,['2147483648','-1','1.5','[1,2]']],[564,['0','01','1000000000000000000','<img>']]]) {
     for (const input of invalid) {
