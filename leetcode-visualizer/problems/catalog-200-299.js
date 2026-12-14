@@ -440,24 +440,34 @@ class Solution:
 add(273,"Integer to English Words","math",[12345],"Twelve Thousand Three Hundred Forty Five",`
 class Solution:
     def numberToWords(self, num):
-        assert 0 <= num <= 2147483647
         if num == 0:
             return 'Zero'
-        small = ['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen']
-        tens = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety']
-        def chunk(n):
-            if n < 20:
-                return small[n]
-            if n < 100:
-                return (tens[n // 10] + ' ' + small[n % 10]).strip()
-            return (small[n // 100] + ' Hundred ' + chunk(n % 100)).strip()
+        small = 'Zero One Two Three Four Five Six Seven Eight Nine'.split()
+        small += 'Ten Eleven Twelve Thirteen Fourteen Fifteen'.split()
+        small += 'Sixteen Seventeen Eighteen Nineteen'.split()
+        tens = '- - Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split()
         words = []
-        for value, label in [(10**9,'Billion'), (10**6,'Million'), (1000,'Thousand'), (1,'')]:
-            count, num = divmod(num, value)
-            if count:
-                words.append((chunk(count) + ' ' + label).strip())
+        labels = ['Billion', 'Million', 'Thousand', '']
+        for i, label in enumerate(labels):
+            scale = 1000 ** (3 - i)
+            count, num = divmod(num, scale)
+            if count == 0:
+                continue
+            parts = []
+            hundreds, rest = divmod(count, 100)
+            if hundreds:
+                parts.append(small[hundreds] + ' Hundred')
+            if rest >= 20:
+                parts.append(tens[rest // 10])
+                rest %= 10
+            if rest:
+                parts.append(small[rest])
+            if label:
+                parts.append(label)
+            words.append(' '.join(parts))
         return ' '.join(words)
 `,{time:"O(log num)",space:"O(log num)",difficulty:"hard",description:"Convert groups of three digits, attaching Billion, Million and Thousand labels without extra spaces."});
+require('./digit-pictures')(lessons[273]);
 add(274,"H-Index","array",[[3,0,6,1,5]],3,`
 class Solution:
     def hIndex(self, citations):

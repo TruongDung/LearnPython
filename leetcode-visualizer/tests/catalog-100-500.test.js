@@ -23,7 +23,14 @@ test("all 172 new lessons execute their example and all 1–500 IDs have a build
   assert.equal(Object.keys(lessons).length,172);
   for(let id=1;id<=500;id++)assert.equal(typeof SUPPORTED[id]?.builder,"function",`Missing #${id}`);
   for(const p of Object.values(lessons)){
-    assert.equal(SUPPORTED[p.id],p);
+    if ([166,168,171,172].includes(p.id)) {
+      const replay = SUPPORTED[p.id];
+      assert.equal(replay.__catalog,p.__catalog);
+      assert.deepEqual(replay.code,require("../problems/math-replay-lessons")(p).code);
+      expected(replay.builder(p.defaultInput).answer,p.__catalog.expected);
+    } else if (p.id === 384) {
+      assert.equal(SUPPORTED[p.id],require("../problems/structure-replay-pictures")[384]);
+    } else assert.equal(SUPPORTED[p.id],p);
     assert.notEqual(p.complexity.time,"See algorithm");
     const result=p.builder(p.defaultInput);results.set(p.id,result);
     expected(result.answer,p.__catalog.expected,`Example #${p.id}`);
@@ -141,9 +148,21 @@ test("actual HTTP route handlers expose all lessons, validate inputs and load la
   const request=(key,id,body={})=>{const res={statusCode:200,status(code){this.statusCode=code;return this;},json(data){this.body=data;return this;}};routes.get(key)({params:{id},body},res);return res;};
   const catalog=request("GET /api/problems").body,html=fs.readFileSync(require.resolve("../public/index.html"),"utf8");
   for(const p of Object.values(lessons)){
-    assert.ok(JSON.stringify(catalog).includes(`"id":${p.id},`));assert.equal(request("GET /api/problem/:id",p.id).body.hasLiveArgs,true);
-    const res=request("POST /api/problem/:id/solve",p.id,{input:p.defaultInput});assert.equal(res.statusCode,200,`HTTP #${p.id} ${JSON.stringify(res.body)}`);expected(res.body.answer,p.__catalog.expected);
-    const args=request("POST /api/problem/:id/live-args",p.id,{input:p.defaultInput});assert.equal(args.statusCode,200);
+    assert.ok(JSON.stringify(catalog).includes(`"id":${p.id},`));
+    const meta=request("GET /api/problem/:id",p.id).body;
+    assert.equal(meta.hasLiveArgs,p.id !== 384);
+    const params=Object.fromEntries(meta.extraParams.map(field=>[field.key,field.default]));
+    const body={input:p.defaultInput,params};
+    const res=request("POST /api/problem/:id/solve",p.id,body);assert.equal(res.statusCode,200,`HTTP #${p.id} ${JSON.stringify(res.body)}`);
+    const args=request("POST /api/problem/:id/live-args",p.id,body);assert.equal(args.statusCode,200);
+    if (p.id === 384) {
+      // Shuffle now runs a sequence of design calls with a reproducible seed.
+      assert.deepEqual(args.body.design,require("../problems/structure-replay-pictures")[384].prepareLiveDesign(p.defaultInput));
+      assert.equal(res.body.answer.length,3);
+      expected(res.body.answer[0],p.__catalog.expected);
+      assert.deepEqual(res.body.answer[1],p.__catalog.sample[0]);
+      expected(res.body.answer[2],p.__catalog.expected);
+    } else expected(res.body.answer,p.__catalog.expected);
     for(const asset of ["catalog-lessons.css","renderer-catalog-lessons.js"]){const tag=html.split("\n").find(line=>line.includes(asset));assert.ok(tag.match(/data-problem-ids="([^"]+)"/)[1].split(" ").includes(String(p.id)));}
   }
   for(const input of ["bad json","null","[]",JSON.stringify([Number.MAX_SAFE_INTEGER+1])])assert.equal(request("POST /api/problem/:id/solve",105,{input}).statusCode,400);

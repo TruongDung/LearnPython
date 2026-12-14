@@ -54,7 +54,7 @@ function define(id, title, group, sample, expected, source, options = {}) {
       // JSON config is parsed in Python rather than interpolated as Python literals.
       const prefix = context + '\n'+(options.prelude||'')+"\n_viz_config = json.loads(" + JSON.stringify(JSON.stringify({ kinds: options.kinds || [], answerKind: options.answerKind })) + ")\n";
       const trace = runTrace({ engine:options.engine,harness:options.harness,code: code.join("\n"), method, args, prelude: prefix,
-        randomSeed: options.seed ?? 105, maxEvents, failOnTruncate: true,
+        randomSeed: options.seed ?? 105, maxEvents, failOnTruncate: true, exactIntegers: options.exactIntegers,
         summarizeLocals: options.traceOptions?.summarizeLocals || {},
         captureAllocations: ["TreeNode", "ListNode", "Node",...(options.captureClasses||[])], stateClasses: ["Solution",...(options.stateClasses||[])],
         sequenceClasses:["SortedList","SortedSet"],objectClasses: ["TreeNode", "ListNode", "Node",...(options.objectClasses||[])] });

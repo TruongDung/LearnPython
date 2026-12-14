@@ -406,16 +406,28 @@ class Solution:
 add(564,'Find the Closest Palindrome','string',['123'],'121',`
 class Solution:
     def nearestPalindromic(self, n):
-        value, length = int(n), len(n)
-        candidates = {10**(length-1)-1, 10**length+1}
-        prefix = int(n[:(length+1)//2])
-        for middle in (prefix-1, prefix, prefix+1):
-            text = str(middle)
-            palindrome = text + (text[:-1] if length % 2 else text)[::-1]
-            candidates.add(int(palindrome))
-        candidates.discard(value)
-        return str(min(candidates, key=lambda x: (abs(value-x), x)))
-`,'Chỉ cần gương của nửa đầu ±1 và hai mốc đổi số chữ số; hòa thì chọn số nhỏ.','O(number of digits)','O(number of digits)',{difficulty:'hard',focus:['candidates','prefix']});
+        size = len(n)
+        half = (size + 1) // 2
+        prefix = int(n[:half])
+        candidates = [10**(size - 1) - 1, 10**size + 1]
+        for shift in (-1, 0, 1):
+            left = str(prefix + shift)
+            if len(left) != half or left == '0':
+                continue
+            right = left[:size // 2][::-1]
+            candidates.append(int(left + right))
+
+        best = None
+        for candidate in sorted(candidates):
+            if candidate == int(n):
+                continue
+            gap = abs(candidate - int(n))
+            key = (gap, candidate)
+            if best is None or key < best:
+                best = key
+        return str(best[1])
+`,'Thử nửa đầu −1, 0, +1 và hai mốc đổi độ dài. Nếu bằng khoảng cách, chọn số nhỏ hơn.','O(number of digits)','O(number of digits)',{difficulty:'hard',focus:['candidates','prefix'],exactIntegers:true});
+require('./digit-pictures')(lessons[564]);
 add(565,'Array Nesting','graph',[[5,4,0,3,1,6,2]],4,`
 class Solution:
     def arrayNesting(self, nums):

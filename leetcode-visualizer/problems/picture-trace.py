@@ -134,6 +134,9 @@ def picture_trace(payload):
             return {'id': value.node_id, 'val': value.val,
                     **({'next': value.next.node_id if value.next else None}
                        if payload.get('captureNext') else {})}
+        # A JSON number outside this range would round in the browser.
+        if isinstance(value, int) and abs(value) > 2**53 - 1 and payload.get('exactIntegers'):
+            return str(value)
         if value is None or isinstance(value, (str, bool, int)):
             return value
         if isinstance(value, float):
