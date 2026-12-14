@@ -58,6 +58,11 @@
 .dg-empty { text-align:center; color:var(--muted) }
 .dg-answer { font-size:clamp(16px,3.3cqw,22px); font-weight:650; color:var(--green); overflow-wrap:anywhere; line-height:1.6 }
 .dg-answer small { display:inline-block; margin-right:6px }
+.dg-viz .dg-groups button { padding:8px 3px; box-shadow:none }
+.dg-viz .dg-groups button:disabled { opacity:1 }
+.dg-draft { display:inline-block; max-width:100%; border:1px dashed currentColor; border-radius:8px; padding:3px 8px }
+.dg-split { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; font:12px monospace; color:var(--muted) }
+.dg-split b { border:1px solid currentColor; border-radius:7px; padding:4px 7px }
 .dg-place-box { display:grid; gap:10px; text-align:center }
 .dg-place-box>b { font-size:16px }
 .dg-places { display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:6px }

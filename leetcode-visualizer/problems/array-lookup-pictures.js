@@ -15,7 +15,8 @@ function attachPermutation(lesson) {
     '            answer.append(value)',
     '        return answer',
   ];
-  const traced = define(1920, entry.title, 'array', entry.sample, entry.expected, code.join('\n'));
+  const traced = define(1920, entry.title, 'array', entry.sample, entry.expected, code.join('\n'),
+    { teaching: entry.teaching });
   const read = input => {
     const args = parseArguments(input, entry);
     const [nums] = args;

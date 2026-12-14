@@ -76,6 +76,7 @@ function setPrimaryVisualizationSurface(visibleSurface) {
 }
 
 const ORDERED_RENDERER_REGISTRY = [
+    { predicate: (step) => Boolean(step.rhombusView), surface: "treeView", render: (step) => renderRhombus1878(step) },
     { predicate: (step) => Boolean(step.pyramidView), surface: "treeView", render: (step) => renderFertilePyramids(step) },
     { predicate: (step) => Boolean(step.digitView), surface: "treeView", render: (step) => renderDigitPictures(step) },
     { predicate: (step) => Boolean(step.rangeReplay), surface: "treeView", render: (step) => renderRangeReplay(step) },

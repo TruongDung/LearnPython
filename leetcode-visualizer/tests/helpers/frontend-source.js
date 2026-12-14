@@ -4,6 +4,7 @@ const path = require('node:path');
 const PUBLIC_DIRECTORY = path.join(__dirname, '..', '..', 'public');
 
 const JAVASCRIPT_ASSETS = Object.freeze([
+  'renderer-rhombus-1878.js',
   'renderer-fertile-pyramids-2088.js',
   'renderer-digit-pictures.js',
   'renderer-range-replay.js',
@@ -292,6 +293,7 @@ const JAVASCRIPT_ASSETS = Object.freeze([
 ]);
 
 const STYLESHEET_ASSETS = Object.freeze([
+  'rhombus-1878.css',
   'fertile-pyramids-2088.css',
   'digit-pictures.css',
   'range-replay.css',

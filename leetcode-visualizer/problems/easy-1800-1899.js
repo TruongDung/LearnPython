@@ -829,18 +829,26 @@ class Solution:
 add(1878,'Get Biggest Three Rhombus Sums in a Grid','array',[[[1,2,3],[4,5,6],[7,8,9]]],[20,9,8],`
 class Solution:
     def getBiggestThree(self, grid):
-        rows,cols = len(grid),len(grid[0])
-        sums = set(value for row in grid for value in row)
-        for r in range(rows):
-            for c in range(cols):
-                for size in range(1,min((rows-1-r)//2,c,cols-1-c)+1):
+        rows, cols = len(grid), len(grid[0])
+        sums = set()
+        for row in grid:
+            sums.update(row)
+
+        moves = [(1, 1), (1, -1), (-1, -1), (-1, 1)]
+        limit = (min(rows, cols) - 1) // 2
+        for size in range(1, limit + 1):
+            for top in range(rows - 2 * size):
+                for col in range(size, cols - size):
+                    r, c = top, col
                     total = 0
-                    for offset in range(size):
-                        total += grid[r+offset][c+offset]+grid[r+size+offset][c+size-offset]
-                        total += grid[r+2*size-offset][c-offset]+grid[r+size-offset][c-size+offset]
+                    for dr, dc in moves:
+                        for _ in range(size):
+                            total += grid[r][c]
+                            r, c = r + dr, c + dc
                     sums.add(total)
-        return sorted(sums,reverse=True)[:3]
-`,'Hình thoi kích thước 0 là một ô. Với mỗi đỉnh trên và kích thước lớn hơn, đi bốn cạnh, mỗi cạnh lấy size ô để bốn đỉnh không bị đếm hai lần; lấy ba tổng khác nhau lớn nhất.','O(rows·cols·min(rows,cols)²)','O(number of rhombi)',{focus:['grid','r','c','size','offset','sums']});
+        return sorted(sums, reverse=True)[:3]
+`,'Một ô cũng là hình thoi. Đi từng cạnh, cộng trước khi di chuyển để mỗi đỉnh chỉ tính một lần.','O(m·n·min(m,n)² + k log k)','O(k)',{focus:['grid','r','c','size','total','sums']});
+require('./rhombus-1878')(lessons[1878]);
 add(1880,'Check if Word Equals Summation of Two Words','string',['acb','cba','cdb'],true,`
 class Solution:
     def isSumEqual(self, firstWord, secondWord, targetWord):

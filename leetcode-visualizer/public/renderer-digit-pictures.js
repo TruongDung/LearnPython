@@ -109,12 +109,14 @@ function digitPicturesHTML(step, language) {
       const current = d.group === i, done = d.done.includes(i);
       const skip = done && digits === '000';
       const text = i === 0 || (Number(digits) && groups.findIndex(g => Number(g)) === i) ? String(Number(digits)) : digits;
-      return `<div class="dg-trial ${current?'dg-active':''} ${digits==='000'&&!current?'dg-muted':colors[i]}">
+      const tag = input==='0' ? 'div' : 'button';
+      const attrs = tag==='button' ? `type="button" data-dg-group="${i}" title="${t('Xem nhóm','Show group')} · ${labels[i]}"` : '';
+      return `<${tag} ${attrs} class="dg-trial ${current?'dg-active':''} ${digits==='000'&&!current?'dg-muted':colors[i]}">
         <small>${labels[i]}</small><strong class="${skip?'dg-out':''}">${escape(text)}</strong>
-        <span>${skip?'×':done?'✓':current?'▼':'·'}</span></div>`;
+        <span>${skip?'×':done?'✓':current?'▼':'·'}</span></${tag}>`;
     });
     const hero = `<div class="dg-panel">
-      <div class="dg-line"><b>num = ${Number(input).toLocaleString('en-US')}</b><span>${t('Từng nhóm 3 chữ số','Groups of 3')}</span></div>
+      <div class="dg-line"><b>${Number(input).toLocaleString('en-US')}</b><span>${input==='0'?'':t('Chọn nhóm để xem lại','Select a group to replay')}</span></div>
       <div class="dg-trials dg-groups">${cards.join('')}</div></div>`;
     const focus = d.group ?? d.groups.at(-1)?.group ?? groups.findIndex(g=>Number(g));
     const value = Number(groups[focus] ?? 0);
@@ -123,12 +125,20 @@ function digitPicturesHTML(step, language) {
       `<div class="dg-empty dg-sum">${input==='0'?'0':'000 → ∅ ' + t('Bỏ qua','Skip')}</div>`;
     const words = (x.words ?? []).map((word, i) => `<span class="${colors[d.groups[i].group]}">${escape(word)}</span>`);
     if (input === '0' && v.final) words.push('<span class="dg-green">Zero</span>');
+    // Keep the current parts visibly separate until words.append executes.
+    const draft = d.group!==null && !d.done.includes(d.group) && parts.length
+      ? `<span class="dg-draft ${colors[focus]}"><small>parts</small> ${parts.map(p=>escape(p.word)).join(' ')}</span>` : '';
+    const split = d.group!==null && d.count!==null && d.count>0 && !parts.length
+      ? `<div class="dg-split"><span>${(d.count*x.scale+x.num).toLocaleString('en-US')} ÷ ${x.scale.toLocaleString('en-US')}</span>
+        <b class="${colors[focus]}">count = ${d.count}</b>
+        <span>${t('Dư','Remainder')} ${x.num.toLocaleString('en-US')}</span></div>` : '';
     const lookup = v.source.includes('parts.append') && parts.length ? `<div class="dg-line dg-center dg-lookup">
       <code>${v.source.includes('hundreds')?'small['+x.hundreds+'] + Hundred':v.source.includes('tens')?'tens['+Math.floor(x.rest/10)+']':v.source.includes('label')?'label':'small['+x.rest+']'}</code>
       → <b>${escape(parts.at(-1).word)}</b></div>` : '';
     return hero + `<div class="dg-place-box ${colors[focus]??'dg-green'}">
-      ${focus>=0?`<b>${value} · ${labels[focus]}</b>`:''}${diagram}${lookup}</div>` +
-      `<div class="dg-answer"><small>${v.final ? '✓' : 'words'}</small> ${words.join(' ') || '···'}</div>`;
+      ${focus>=0?`<b>${value} · ${labels[focus]}</b>`:''}${split}${diagram}${lookup}</div>` +
+      `<div class="dg-answer"><small>${v.final ? '✓' : 'words'}</small> ${words.join(' ') || (draft?'∅':'···')}
+        ${draft?' + '+draft:''}</div>`;
   }
 
   return `<section class="dg-viz" data-dg-id="${v.id}">${nav}${pal ? mirrorDiagram() : wordsDiagram()}
@@ -151,8 +161,11 @@ function renderDigitPictures(step) {
       };
       return;
     }
-    const next = steps.findIndex((s,i) => i > stepIndex && s.digitView?.event === button.dataset.dgJump);
-    button.disabled = next < 0;
+    const group = button.dataset.dgGroup;
+    const next = group === undefined
+      ? steps.findIndex((s,i) => i > stepIndex && s.digitView?.event === button.dataset.dgJump)
+      : steps.findIndex(s => s.digitView?.group === Number(group) && s.digitView.event === 'group');
+    button.disabled = next < 0 || next === stepIndex;
     button.onclick = () => {
       if (next < 0) return;
       stopPlay();

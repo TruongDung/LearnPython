@@ -91,6 +91,19 @@ test('273 shows hundreds, tens and units and keeps 10–19 together', () => {
   }
 });
 
+test('273 keeps draft words separate until the group is appended and supports replaying skipped groups', () => {
+  const run = SUPPORTED[273].builder('1000019');
+  const split = run.steps.find(s=>s.digitView.count===1);
+  const writing = run.steps.findLast(s=>s.digitView.event==='word');
+  const skipped = run.steps.find(s=>s.digitView.group===2 && s.digitView.event==='group');
+  assert.match(ctx.digitPicturesHTML(split,'en'),/1,000,019 ÷ 1,000,000/);
+  assert.match(ctx.digitPicturesHTML(writing,'en'),/dg-draft.*Nineteen/);
+  assert.match(ctx.digitPicturesHTML(skipped,'vi'),/000 → ∅ Bỏ qua/);
+  const final = ctx.digitPicturesHTML(run.steps.at(-1),'en');
+  assert.doesNotMatch(final,/dg-draft/);
+  assert.equal(final.match(/data-dg-group=/g).length,4);
+});
+
 test('invalid numbers are rejected consistently by the viewer and editor', () => {
   for (const [id, invalid] of [[273,['2147483648','-1','1.5','[1,2]']],[564,['0','01','1000000000000000000','<img>']]]) {
     for (const input of invalid) {

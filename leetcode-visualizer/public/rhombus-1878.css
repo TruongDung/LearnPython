@@ -1,0 +1,58 @@
+#treeView:has(>.rh-viz) { min-width:0; padding:0; border:0; background:transparent; overflow:visible }
+#vizPanel:has(.rh-viz) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
+#vizPanel:has(.rh-viz) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.rh-viz) :is(.viz-left,.viz-right) { min-width:0 }
+.rh-viz {
+  --bg:#12213a; --ink:#e6efff; --line:#385173; --faint:#a5b8d6;
+  --green:#53e7bb; --gold:#ffcd65; --blue:#7ebaff;
+  display:grid; gap:12px; color:var(--ink); font-size:13px; container-type:inline-size;
+}
+[data-theme="light"] .rh-viz {
+  --bg:#f5f9ff; --ink:#142e52; --line:#c4d5eb; --faint:#56708e;
+  --green:#007861; --gold:#a55700; --blue:#1a61bc;
+}
+.rh-viz * { box-sizing:border-box; min-width:0 }
+.rh-viz :is(nav,header,.rh-moves,.rh-legend,.rh-sum) { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.rh-viz header { justify-content:space-between; min-height:26px }
+.rh-viz button,.rh-paper,.rh-sum,.rh-blank {
+  border:1px solid var(--line); background:var(--bg); color:inherit; border-radius:12px; padding:12px;
+}
+.rh-viz button { cursor:pointer; font:inherit; font-size:12px; padding:7px 9px; border-radius:9px }
+.rh-viz button:is([aria-pressed="true"],:hover,:focus-visible):enabled { border-color:var(--blue); color:var(--blue) }
+.rh-viz nav button:disabled { opacity:.5; cursor:default }
+.rh-moves span { font:bold 18px monospace; color:var(--faint) }
+.rh-moves .current { color:var(--gold); border-bottom:2px solid }
+.rh-grid { display:block; width:100%; margin:7px auto 12px }
+.rh-grid text { font:12px monospace; fill:var(--faint); text-anchor:middle; dominant-baseline:central }
+.rh-tile rect { fill:var(--bg); stroke:var(--line); stroke-width:1.5 }
+.rh-tile text { fill:var(--ink); font-weight:bold }
+.rh-tile.inside text { fill:var(--faint); opacity:.65 }
+.rh-tile.inside rect { stroke-dasharray:3 3 }
+.rh-grid polygon,.rh-grid polyline { fill:none; stroke:var(--blue); stroke-width:3; stroke-linejoin:round }
+.rh-grid polyline,.rh-grid polygon.complete { stroke:var(--green); stroke-width:5 }
+.rh-tile.edge rect,.rh-tile.singles rect { stroke:var(--blue); stroke-width:2.5 }
+.rh-tile.used rect { fill:var(--green); stroke:var(--green) }
+.rh-tile.cursor rect { fill:var(--gold); stroke:var(--gold) }
+.rh-tile:is(.used,.cursor) text,.rh-tile circle { fill:var(--bg) }
+.rh-legend,.rh-sum { justify-content:center }
+.rh-legend { font-size:12px; color:var(--blue) }
+.rh-legend span:first-child,.rh-sum small { color:var(--gold) }
+.rh-legend span:nth-child(2),.rh-sum b { color:var(--green) }
+.rh-sum { font:600 16px monospace }
+.rh-sum b { font-size:21px }
+.rh-ranks { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+.rh-ranks button,.rh-blank { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; min-height:62px }
+.rh-ranks svg { width:44px; height:40px; fill:var(--line) }
+.rh-ranks .on { fill:var(--green) }
+.rh-ranks b { font:700 clamp(12px,3.4cqw,22px) monospace; overflow-wrap:anywhere }
+.rh-ranks small,.rh-blank { color:var(--faint) }
+.rh-ranks button:disabled { border-color:var(--green); cursor:default }
+@container (max-width:450px) {
+  .rh-viz .rh-ranks button { flex-direction:column; padding:6px 1px; gap:4px }
+  .rh-viz :is(.rh-paper,.rh-sum) { padding:8px }
+  .rh-viz .rh-sum { gap:5px; font-size:14px }
+}
+@media(max-width:600px) {
+  body:has(.rh-viz) .viz-right { order:-1 }
+  body:has(.rh-viz) .vars-panel { position:static }
+}
