@@ -24837,82 +24837,6 @@ function buildSteps943(input) {
   return { steps, answer };
 }
 
-// ─── 1397: Find All Good Strings ───
-function buildSteps1397(input, params = {}) {
-  const lower = String(input ?? "").trim();
-  const upper = String(params.s2 ?? "").trim();
-  const evil = String(params.evil ?? "").trim();
-  const n = lower.length;
-  if (!/^[a-z]+$/.test(lower) || !/^[a-z]+$/.test(upper) || !/^[a-z]+$/.test(evil) || n < 1 || n > 6 || upper.length !== n || evil.length > 4 || lower > upper) {
-    throw new Error("Use lowercase s1/s2 of the same length 1 to 6, s1 <= s2, and an evil string up to 4 letters.");
-  }
-  const m = evil.length;
-  const lps = Array(m).fill(0);
-  for (let index = 1, length = 0; index < m;) {
-    if (evil[index] === evil[length]) lps[index++] = ++length;
-    else if (length) length = lps[length - 1];
-    else index++;
-  }
-  const advance = (matched, char) => {
-    let next = matched;
-    while (next > 0 && evil[next] !== char) next = lps[next - 1];
-    if (evil[next] === char) next++;
-    return next;
-  };
-  const MOD = 1000000007;
-  const memo = new Map();
-  const steps = [];
-  const TRACE_LIMIT = 340;
-  let traceTruncated = false;
-  const snapshot = ({ line, phase, pos, matched, tightLow, tightHigh, prefix, char = null, nextMatched = null, total = null, note, force = false }) => {
-    if (!force && steps.length >= TRACE_LIMIT) { traceTruncated = true; return; }
-    const memoEntries = [...memo.entries()].slice(-14).map(([key, value]) => {
-      const [i, match, lowFlag, highFlag] = key.split("|");
-      return { pos: Number(i), matched: Number(match), tightLow: lowFlag === "1", tightHigh: highFlag === "1", value };
-    });
-    steps.push({
-      title: { vi: `dp(pos=${pos}, match=${matched})`, en: `dp(pos=${pos}, match=${matched})` },
-      note, final: phase === "done", arr: [], sub: [], highlight: [], mark: [], codeLines: [line],
-      vars: [{ name: "pos", value: pos }, { name: "matched evil prefix", value: matched }, { name: "memo states", value: memo.size }, ...(char ? [{ name: "char", value: char }] : []), ...(total != null ? [{ name: "count", value: total }] : [])],
-      goodStrings1397View: { lower, upper, evil, lps, pos, matched, tightLow, tightHigh, prefix, char, nextMatched, total, memoEntries, phase, answer: phase === "done" ? total : null, traceTruncated },
-    });
-  };
-  const keyOf = (pos, matched, tightLow, tightHigh) => `${pos}|${matched}|${tightLow ? 1 : 0}|${tightHigh ? 1 : 0}`;
-  const dfs = (pos, matched, tightLow, tightHigh, prefix) => {
-    const key = keyOf(pos, matched, tightLow, tightHigh);
-    if (memo.has(key)) {
-      snapshot({ line: 14, phase: "memo", pos, matched, tightLow, tightHigh, prefix, total: memo.get(key), note: { vi: "State này đã được tính trước đó, lấy lại từ memo.", en: "This state was computed before, so reuse its memoized count." } });
-      return memo.get(key);
-    }
-    if (pos === n) {
-      snapshot({ line: 15, phase: "base", pos, matched, tightLow, tightHigh, prefix, total: 1, note: { vi: "Đã tạo đủ n ký tự mà chưa khớp evil, nên đây là một good string.", en: "All n characters are built without matching evil, so this is one good string." } });
-      return 1;
-    }
-    const from = tightLow ? lower.charCodeAt(pos) : 97;
-    const to = tightHigh ? upper.charCodeAt(pos) : 122;
-    snapshot({ line: 19, phase: "enter", pos, matched, tightLow, tightHigh, prefix, note: { vi: `Tại pos ${pos}, thử ký tự từ “${String.fromCharCode(from)}” đến “${String.fromCharCode(to)}”.`, en: `At pos ${pos}, try characters from “${String.fromCharCode(from)}” to “${String.fromCharCode(to)}”.` } });
-    let total = 0;
-    for (let code = from; code <= to; code++) {
-      const char = String.fromCharCode(code);
-      const nextMatched = advance(matched, char);
-      if (nextMatched === m) {
-        snapshot({ line: 21, phase: "blocked", pos, matched, tightLow, tightHigh, prefix, char, nextMatched, total, note: { vi: `Thêm “${char}” tạo evil “${evil}”, nên bỏ nhánh này.`, en: `Adding “${char}” completes evil “${evil}”, so reject this branch.` } });
-        continue;
-      }
-      const child = dfs(pos + 1, nextMatched, tightLow && code === from, tightHigh && code === to, prefix + char);
-      total = (total + child) % MOD;
-      snapshot({ line: 22, phase: "add", pos, matched, tightLow, tightHigh, prefix, char, nextMatched, total, note: { vi: `Chọn “${char}” đóng góp ${child}; tổng state hiện tại là ${total}.`, en: `Choosing “${char}” contributes ${child}; the running state total is ${total}.` } });
-    }
-    memo.set(key, total);
-    snapshot({ line: 23, phase: "store", pos, matched, tightLow, tightHigh, prefix, total, note: { vi: "Lưu tổng này vào memo cho state (pos, match, lowerBound, upperBound).", en: "Store this total in memo for the (pos, match, lowerBound, upperBound) state." } });
-    return total;
-  };
-  snapshot({ line: 5, phase: "kmp", pos: 0, matched: 0, tightLow: true, tightHigh: true, prefix: "", note: { vi: `KMP lps cho evil “${evil}” là [${lps.join(", ")}].`, en: `KMP lps for evil “${evil}” is [${lps.join(", ")}].` } });
-  const answer = dfs(0, 0, true, true, "");
-  snapshot({ line: 24, phase: "done", pos: n, matched: 0, tightLow: false, tightHigh: false, prefix: "", total: answer, note: { vi: `Có ${answer} good strings trong [${lower}, ${upper}] không chứa “${evil}”.`, en: `There are ${answer} good strings in [${lower}, ${upper}] that do not contain “${evil}”.` }, force: true });
-  return { steps, answer };
-}
-
 // ─── 1655: Distribute Repeating Integers ───
 function parseIntegerList1655(value, name) {
   const items = Array.isArray(value) ? value : String(value ?? "").split(",");
@@ -25340,16 +25264,7 @@ Object.assign(module.exports, {
     code: ["class Solution:", "    def shortestSuperstring(self, words):", "        words = list(dict.fromkeys(words))", "        words = [w for i, w in enumerate(words) if not any(i != j and w in other for j, other in enumerate(words))]", "        n = len(words)", "        def overlap(a, b):", "            for size in range(min(len(a), len(b)), -1, -1):", "                if a.endswith(b[:size]): return size", "        ov = [[overlap(a, b) for b in words] for a in words]", "        dp = [[None] * n for _ in range(1 << n)]", "        for i, word in enumerate(words):", "            dp[1 << i][i] = word", "        for mask in range(1 << n):", "            for last in range(n):", "                if dp[mask][last] is None: continue", "                for nxt in range(n):", "                    if mask & (1 << nxt): continue", "                    candidate = dp[mask][last] + words[nxt][ov[last][nxt]:]", "                    new_mask = mask | (1 << nxt)", "                    if dp[new_mask][nxt] is None or len(candidate) < len(dp[new_mask][nxt]): dp[new_mask][nxt] = candidate", "        return min((text for text in dp[-1] if text is not None), key=len)"],
     liveArgs: (input) => [parseWords943(input)], builder: buildSteps943,
   },
-  1397: {
-    id: 1397, difficulty: "hard", slug: "find-all-good-strings", category: { key: "dp", vi: "Quy hoạch động", en: "Dynamic Programming" }, tags: [{ key: "kmp", vi: "KMP", en: "KMP" }],
-    title: { vi: "Find All Good Strings", en: "Find All Good Strings" }, titleVi: { vi: "Đếm good strings", en: "Count good strings" },
-    statement: { vi: "Đếm string độ dài n trong [s1, s2] không chứa substring evil.", en: "Count length-n strings in [s1, s2] that do not contain the substring evil." },
-    defaultInput: "aa", inputKind: "string", inputLabel: { vi: "s1 (cận dưới)", en: "s1 (lower bound)" }, extraParams: [{ key: "s2", type: "string", label: { vi: "s2 (cận trên)", en: "s2 (upper bound)" }, default: "da" }, { key: "evil", type: "string", label: { vi: "evil (cấm xuất hiện)", en: "evil (forbidden substring)" }, default: "b" }],
-    approach: [{ vi: "KMP theo dõi bao nhiêu ký tự đầu evil đang khớp. Digit-DP giữ thêm hai cờ tight để string không vượt s1/s2.", en: "KMP tracks how much of evil is currently matched. Digit DP also keeps two tight flags so the string stays within s1/s2." }],
-    complexity: { time: "O(n·|evil|·26·4)", space: "O(n·|evil|·4)", note: { vi: "Visualization giới hạn n ≤ 6, |evil| ≤ 4.", en: "The visualization limits n to 6 and |evil| to 4." } },
-    code: ["from functools import cache", "class Solution:", "    def findGoodStrings(self, n, s1, s2, evil):", "        m = len(evil)", "        lps = [0] * m", "        for i in range(1, m):", "            j = lps[i - 1]", "            while j and evil[i] != evil[j]: j = lps[j - 1]", "            lps[i] = j + (evil[i] == evil[j])", "        def advance(matched, char):", "            while matched and evil[matched] != char: matched = lps[matched - 1]", "            return matched + (evil[matched] == char)", "        @cache", "        def dp(pos, matched, tight_low, tight_high):", "            if pos == n: return 1", "            lo = s1[pos] if tight_low else 'a'", "            hi = s2[pos] if tight_high else 'z'", "            total = 0", "            for char in map(chr, range(ord(lo), ord(hi) + 1)):", "                next_matched = advance(matched, char)", "                if next_matched == m: continue", "                total += dp(pos + 1, next_matched, tight_low and char == lo, tight_high and char == hi)", "            return total % 1_000_000_007", "        return dp(0, 0, True, True)"],
-    liveArgs: (input, params) => [String(input).length, String(input), String(params.s2), String(params.evil)], builder: buildSteps1397,
-  },
+  1397: require('./good-strings-1397'),
   1655: {
     id: 1655, difficulty: "hard", slug: "distribute-repeating-integers", category: { key: "dp", vi: "Quy hoạch động", en: "Dynamic Programming" }, tags: [{ key: "bitmask", vi: "Bitmask", en: "Bitmask" }],
     title: { vi: "Distribute Repeating Integers", en: "Distribute Repeating Integers" }, titleVi: { vi: "Phân phối số nguyên lặp lại", en: "Distribute repeating integers" },
