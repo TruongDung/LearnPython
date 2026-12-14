@@ -5,7 +5,7 @@ function digitPicturesHTML(step, language) {
   const x = v.locals, t = (vi, en) => language === 'vi' ? vi : en;
   const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
   const pal = v.id === 564, input = String(v.args[0]);
-  const examples = pal ? ['123', '1221', '1000', '999', '1'] : ['12345', '1000019', '2147483647', '0'];
+  const examples = pal ? ['123', '1221', '1000', '999', '1'] : ['12345', '315', '1000019', '2147483647', '0'];
   const jumps = pal
     ? [['mirror', t('Phản chiếu', 'Mirror')], ['gap', t('So khoảng cách', 'Compare gaps')]]
     : [['word', t('Thêm từ', 'Add word')], ['group', t('Xong nhóm', 'Finish group')]];
@@ -62,6 +62,45 @@ function digitPicturesHTML(step, language) {
       </div>` + (best ? `<div class="dg-answer">${escape(input)} → ${escape(best)} <small>Δ ${escape(x.best[0])}</small></div>` : '');
   }
 
+  function placeValues(value, parts, index) {
+    const rest = value % 100;
+    const tens = Math.floor(rest / 10), ones = rest % 10;
+    const terms = [value-rest, ...(rest < 20 ? [rest] : [tens*10,ones])].filter(Boolean);
+    const blocks = terms.map(term => {
+      const shapes = [];
+      if (term >= 100) {
+        const count = term / 100;
+        for (let i=0;i<count;i++) {
+          const cols = Math.min(count,3), rows = Math.ceil(count/3);
+          shapes.push(`<rect x="${(3-cols)*14+2+i%3*28}" y="${(3-rows)*14+2+Math.floor(i/3)*28}" width="25" height="25" rx="2" fill="url(#dg-hundred)" stroke="currentColor"/>`);
+        }
+      } else {
+        const bars = Math.floor(term/10), dots = term%10;
+        for (let i=0;i<bars;i++) {
+          shapes.push(`<rect x="${(9-bars)*4.5+2+i*9-(dots?21:0)}" y="7" width="7" height="70" rx="2" fill="url(#dg-ten)" stroke="currentColor"/>`);
+        }
+        for (let i=0;i<dots;i++) {
+          const x = (bars ? 55 : 42) + (i%3-(Math.min(dots,3)-1)/2)*(bars ? 17 : 21);
+          shapes.push(`<circle cx="${x}" cy="${42-11*(Math.ceil(dots/3)-1)+Math.floor(i/3)*22}" r="7"/>`);
+        }
+      }
+      const part = parts.find(p=>p.value===term);
+      return `<div class="dg-place ${part && part===parts.at(-1)?'dg-active':''}">
+        <svg role="img" aria-label="${term}" viewBox="0 0 84 84">${shapes.join('')}</svg>
+        <b>${term}</b><strong>${part ? escape(part.word) : '…'}</strong></div>`;
+    });
+    return `<div class="dg-places">
+      <svg width="0" height="0" aria-hidden="true"><defs>
+        <pattern id="dg-hundred" width="2.5" height="2.5" patternUnits="userSpaceOnUse">
+          <rect width="2" height="2" fill="currentColor"/></pattern>
+        <pattern id="dg-ten" width="7" height="7" patternUnits="userSpaceOnUse">
+          <rect width="7" height="6" fill="currentColor"/></pattern>
+      </defs></svg>
+      ${blocks.join('<span>+</span>')}
+      ${index<3 && parts.some(p=>typeof p.value==='string') ? `<strong>× 10<sup>${(3-index)*3}</sup> → ${escape(parts.at(-1).word)}</strong>` : ''}
+    </div>`;
+  }
+
   function wordsDiagram() {
     const labels = ['Billion', 'Million', 'Thousand', t('Đơn vị','Units')];
     const groups = input.padStart(12,'0').match(/.{3}/g);
@@ -77,20 +116,18 @@ function digitPicturesHTML(step, language) {
     const hero = `<div class="dg-panel">
       <div class="dg-line"><b>num = ${Number(input).toLocaleString('en-US')}</b><span>${t('Từng nhóm 3 chữ số','Groups of 3')}</span></div>
       <div class="dg-trials dg-groups">${cards.join('')}</div></div>`;
-    const chunks = d.groups.slice();
-    if (d.group !== null && !d.done.includes(d.group)) chunks.push({group:d.group,parts:d.parts});
-    const rows = chunks.map(({group, parts}) => {
-      const current = group === d.group;
-      const values = parts.map(({value, word}, i) => `<div class="dg-word ${current && i===parts.length-1 && d.event==='word'?'dg-active':''}">
-        <b>${typeof value === 'string' ? '×10<sup>' + (3-group)*3 + '</sup>' : escape(value)}</b><span>↓</span><strong>${escape(word)}</strong></div>`);
-      const skipped = current && d.count === 0;
-      return `<div class="dg-breakdown ${colors[group]}"><b>${Number(groups[group])}</b><span>→</span>
-        <div>${skipped ? '∅ ' + t('Bỏ qua','Skip') : values.join('') || '···'}</div></div>`;
-    });
+    const focus = d.group ?? d.groups.at(-1)?.group ?? groups.findIndex(g=>Number(g));
+    const value = Number(groups[focus] ?? 0);
+    const parts = d.group !== null ? d.parts : d.groups.at(-1)?.parts ?? [];
+    const diagram = value ? placeValues(value, parts, focus) :
+      `<div class="dg-empty dg-sum">${input==='0'?'0':'000 → ∅ ' + t('Bỏ qua','Skip')}</div>`;
     const words = (x.words ?? []).map((word, i) => `<span class="${colors[d.groups[i].group]}">${escape(word)}</span>`);
     if (input === '0' && v.final) words.push('<span class="dg-green">Zero</span>');
-    const hint = d.group === null && !v.final && !rows.length ? groups.map((digits,i) => Number(digits) ? `<b class="${colors[i]}">${Number(digits)}${i<3?' × 10<sup>'+3*(3-i)+'</sup>':''}</b>` : '').filter(Boolean).join(' + ') : '';
-    return hero + (hint ? `<div class="dg-line dg-center dg-sum">${hint}</div>` : '') + rows.join('') +
+    const lookup = v.source.includes('parts.append') && parts.length ? `<div class="dg-line dg-center dg-lookup">
+      <code>${v.source.includes('hundreds')?'small['+x.hundreds+'] + Hundred':v.source.includes('tens')?'tens['+Math.floor(x.rest/10)+']':v.source.includes('label')?'label':'small['+x.rest+']'}</code>
+      → <b>${escape(parts.at(-1).word)}</b></div>` : '';
+    return hero + `<div class="dg-place-box ${colors[focus]??'dg-green'}">
+      ${focus>=0?`<b>${value} · ${labels[focus]}</b>`:''}${diagram}${lookup}</div>` +
       `<div class="dg-answer"><small>${v.final ? '✓' : 'words'}</small> ${words.join(' ') || '···'}</div>`;
   }
 

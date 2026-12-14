@@ -1,0 +1,71 @@
+#treeView:has(>.py-viz) { min-width:0; padding:0; border:0; background:transparent; overflow:visible }
+#vizPanel:has(.py-viz) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
+#vizPanel:has(.py-viz) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.py-viz) :is(.viz-left,.viz-right) { min-width:0 }
+.py-viz {
+  --paper:#12213a; --ink:#e6efff; --line:#354b69; --faint:#95a8c6;
+  --green:#4aded0; --gold:#ffd16e; --blue:#7ebaff; --red:#ff8493;
+  color:var(--ink); display:grid; min-width:0; font-size:13px; gap:12px; container-type:inline-size;
+}
+[data-theme="light"] .py-viz {
+  --paper:#f6f9ff; --ink:#142e52; --line:#c4d5eb; --faint:#65768c;
+  --green:#06796c; --gold:#a55700; --blue:#1a61bc; --red:#bd2646;
+}
+.py-viz * { min-width:0; box-sizing:border-box }
+.py-viz :is(nav,.py-gallery,.py-caption,.py-legend,.py-calc,.py-heights,.py-heights span,.py-stats,.py-stats div,button) {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:7px
+}
+.py-viz :is(nav,.py-gallery) { justify-content:flex-start }
+.py-viz button {
+  font:inherit; font-size:12px; color:var(--ink); background:var(--paper); cursor:pointer;
+  border:1px solid var(--line); padding:7px 10px; border-radius:9px;
+}
+.py-viz button:is([aria-pressed="true"],:hover,:focus-visible):enabled { border-color:var(--blue); color:var(--blue) }
+.py-viz button:disabled { opacity:.45; cursor:default }
+.py-viz .py-icon { width:32px; height:23px; fill:currentColor; color:var(--green) }
+.py-board,.py-stats div,.py-calc { background:var(--paper); border:1px solid var(--line); padding:12px; border-radius:13px }
+.py-stats div { flex:1; font:bold 22px monospace; gap:12px; padding:10px 4px }
+.py-stats .focus { border-color:var(--gold); color:var(--gold) }
+.py-stats .focus svg { color:inherit }
+.py-stats .py-count,.py-gallery b { color:var(--green) }
+.py-viz .py-caption { justify-content:space-between; color:var(--faint); font-family:monospace }
+.py-caption b { color:var(--ink) }
+.py-grid { display:block; width:100%; margin:9px auto 15px }
+.py-grid text { fill:currentColor; text-anchor:middle; font:bold 21px monospace }
+.py-grid .py-index { font:12px monospace; color:var(--faint) }
+.py-tile rect { fill:currentColor; fill-opacity:.09; stroke:currentColor; stroke-opacity:.55; stroke-width:1.4 }
+.py-tile path { stroke:currentColor; opacity:.55; stroke-width:1.5 }
+.py-tile.land,.py-legend span:first-child { color:var(--green) }
+.py-tile.dry,.py-legend span:nth-child(2) { color:var(--faint) }
+.py-tile.neighbor,.py-legend span:nth-child(4) { color:var(--blue) }
+.py-tile.blocked { color:var(--red) }
+.py-tile.apex,.py-legend span:nth-child(3) { color:var(--gold) }
+.py-tile.inside { color:var(--green) }
+.py-tile:is(.apex,.neighbor,.inside,.blocked) rect { stroke-opacity:1; stroke-width:2.5; fill-opacity:.27 }
+.py-tile:is(.apex,.inside) rect { fill-opacity:1 }
+.py-tile:is(.apex,.inside) text { fill:var(--paper) }
+.py-arrows { stroke:var(--blue); stroke-width:2; fill:none }
+.py-grid marker path { fill:var(--blue) }
+.py-legend { font-size:12px }
+.py-calc { font:600 clamp(13px,3cqw,18px) monospace }
+.py-calc b { padding:5px; border-radius:6px; color:var(--blue) }
+.py-calc b.minimum { color:var(--paper); background:var(--gold) }
+.py-heights { font-family:monospace; color:var(--green) }
+.py-heights span { border:1px solid; border-radius:8px; padding:6px }
+.py-heights .py-icon { height:32px; width:52px }
+.py-gallery { max-height:150px; overflow:auto; padding:2px }
+.py-footprint { width:51px; height:35px }
+.py-footprint .shape { fill:var(--green) }
+.py-footprint .tip { fill:var(--gold) }
+.py-footprint .soil { fill:var(--green); opacity:.22 }
+.py-footprint .gap { fill:var(--line); opacity:.4 }
+@container (max-width:380px) {
+  .py-viz .py-calc { gap:3px; padding:9px 2px }
+  .py-viz .py-stats div { gap:4px; font-size:17px }
+  .py-board { padding:8px }
+  .py-viz button { padding:6px }
+}
+@media(max-width:600px) {
+  body:has(.py-viz) .viz-right { order:-1 }
+  body:has(.py-viz) .vars-panel { position:static }
+}

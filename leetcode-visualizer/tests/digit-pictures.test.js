@@ -80,6 +80,17 @@ test('273 spells teens, tens, hundreds and nonempty scales exactly once', () => 
   }
 });
 
+test('273 shows hundreds, tens and units and keeps 10–19 together', () => {
+  for (const [input,terms] of [['345',[300,40,5]],['315',[300,15]],['19',[19]],['900',[900]]]) {
+    const steps=SUPPORTED[273].builder(input).steps;
+    const writing=steps.findLast(s=>s.digitView.event==='word');
+    const html=ctx.digitPicturesHTML(writing,'vi');
+    assert.deepEqual(Array.from(html.matchAll(/role="img" aria-label="(\d+)"/g),match=>Number(match[1])),terms);
+    assert.match(html,/dg-lookup/);
+    assert.ok(html.includes(writing.digitView.parts.at(-1).word));
+  }
+});
+
 test('invalid numbers are rejected consistently by the viewer and editor', () => {
   for (const [id, invalid] of [[273,['2147483648','-1','1.5','[1,2]']],[564,['0','01','1000000000000000000','<img>']]]) {
     for (const input of invalid) {
