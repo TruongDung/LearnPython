@@ -901,16 +901,22 @@ class Solution:
 add(1885,'Count Pairs in Two Arrays','array',[[2,1,2,1],[1,2,1,2]],1,`
 class Solution:
     def countPairs(self, nums1, nums2):
-        differences = sorted(a-b for a,b in zip(nums1,nums2))
-        left,right,answer = 0,len(differences)-1,0
+        diff = []
+        for a, b in zip(nums1, nums2):
+            diff.append(a - b)
+        diff.sort()
+        left, right = 0, len(diff) - 1
+        answer = 0
         while left < right:
-            if differences[left]+differences[right] > 0:
-                answer += right-left
+            pair_sum = diff[left] + diff[right]
+            if pair_sum > 0:
+                answer += right - left
                 right -= 1
             else:
                 left += 1
         return answer
 `,'Điều kiện nums1[i]+nums1[j]>nums2[i]+nums2[j] thành diff[i]+diff[j]>0. Sau sắp xếp, nếu hai đầu dương thì mọi vị trí từ left đến right-1 đều ghép được với right.','O(n log n)','O(n)');
+require('./pair-differences-1885')(lessons[1885]);
 add(1887,'Reduction Operations to Make the Array Elements Equal','array',[[5,1,3]],3,`
 class Solution:
     def reductionOperations(self, nums):

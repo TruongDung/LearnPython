@@ -1,0 +1,51 @@
+#treeView:has(>.pd-viz) { min-width:0; padding:0; border:0; background:transparent; overflow:visible }
+#vizPanel:has(.pd-viz) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
+#vizPanel:has(.pd-viz) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.pd-viz) :is(.viz-left,.viz-right) { min-width:0 }
+.pd-viz {
+  --paper:#12213a; --ink:#e6efff; --line:#385173; --faint:#a5b8d6;
+  --green:#53e7bb; --gold:#ffcd65; --blue:#7ebaff; --red:#ff8f99;
+  display:grid; gap:12px; color:var(--ink); font-size:13px; container-type:inline-size;
+}
+[data-theme="light"] .pd-viz {
+  --paper:#f5f9ff; --ink:#142e52; --line:#c4d5eb; --faint:#56708e;
+  --green:#007861; --gold:#a55700; --blue:#1a61bc; --red:#bd2646;
+}
+.pd-viz * { box-sizing:border-box; min-width:0 }
+.pd-viz :is(nav,header,.pd-history) { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.pd-viz header { justify-content:space-between; color:var(--faint) }
+.pd-viz header b { color:var(--green); font:700 18px monospace }
+.pd-viz button,.pd-board { border:1px solid var(--line); background:var(--paper); color:inherit; border-radius:12px; padding:12px }
+.pd-viz button { cursor:pointer; font:inherit; font-size:12px; padding:7px 9px; border-radius:9px }
+.pd-viz button:is([aria-pressed="true"],:hover,:focus-visible):enabled { border-color:var(--blue); color:var(--blue) }
+.pd-viz button:disabled { opacity:.55; cursor:default }
+.pd-scroll { overflow-x:auto; scrollbar-width:thin; margin:10px 0 }
+.pd-grid { display:block; width:100%; margin:auto }
+.pd-grid text { fill:var(--ink); font:bold 16px monospace; text-anchor:middle; dominant-baseline:central }
+.pd-grid .pd-label { font:13px monospace; fill:var(--faint) }
+.pd-grid .pd-pointer { font:bold 16px monospace; fill:var(--gold) }
+.pd-cell rect { fill:var(--paper); stroke:var(--line); stroke-width:1.5 }
+.pd-cell.active rect { fill:var(--gold); stroke:var(--gold) }
+.pd-cell.active text { fill:var(--paper) }
+.pd-cell.endpoint rect { stroke:var(--blue) }
+.pd-cell.past { opacity:.45 }
+.pd-grid path { stroke:var(--line); fill:none; stroke-width:2 }
+.pd-grid path.endpoint { stroke:var(--blue) }
+.pd-viz .accept { color:var(--green) }
+.pd-viz .reject { color:var(--red) }
+.pd-grid path:is(.accept,.reject) { stroke:currentColor; stroke-width:2.5 }
+.pd-grid path.reject { stroke-dasharray:5 3 }
+.pd-grid circle { fill:currentColor }
+.pd-equation { display:grid; text-align:center; gap:7px; font:600 clamp(13px,3.5cqw,18px) monospace; border-top:1px solid var(--line); padding-top:12px }
+.pd-equation small { color:var(--faint); font-weight:400 }
+.pd-history { max-height:140px; overflow:auto; padding:2px }
+.pd-pairs b { color:var(--green); margin-right:5px }
+@container (max-width:380px) {
+  .pd-grid .pd-label { font-size:15px }
+  .pd-viz .pd-board { padding:9px 5px }
+  .pd-viz button { font-size:11px; padding:6px }
+}
+@media(max-width:600px) {
+  body:has(.pd-viz) .viz-right { order:-1 }
+  body:has(.pd-viz) .vars-panel { position:static }
+}

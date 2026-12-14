@@ -101,6 +101,32 @@ function digitPicturesHTML(step, language) {
     </div>`;
   }
 
+  function lookupDiagram() {
+    const line=v.source.trim();
+    const setup=/^(small|tens) (\+?=)/.exec(line);
+    if (setup) {
+      const name=setup[1], table=x[name];
+      const start=v.oldValues[name]?.length ?? 0;
+      const entries=table.slice(start).map((word,i)=>
+        `<span><small>[${start+i}]</small>${escape(word)}</span>`);
+      return `<div class="dg-lookup"><code>${name}</code><div class="dg-table">${entries.join('')}</div></div>`;
+    }
+    if (line==='rest %= 10') {
+      return `<div class="dg-lookup"><code>${v.oldValues.rest} % 10</code> → <b>${x.rest}</b></div>`;
+    }
+    if (!line.startsWith('parts.append')) return '';
+    const hundreds=line.includes('hundreds'), tens=line.includes('tens'), label=line.includes('label');
+    const name=label?'labels':tens?'tens':'small';
+    const index=label?x.i:tens?Math.floor(x.rest/10):hundreds?x.hundreds:x.rest;
+    const table=x[name];
+    const start=Math.max(0,Math.min(index-1,table.length-3));
+    const entries=table.slice(start,start+3).map((word,i)=>
+      `<span class="${start+i===index?'dg-active':''}"><small>[${start+i}]</small>${escape(word||'∅')}</span>`);
+    const key=tens?`${x.rest} // 10 → `:hundreds?`${x.count} // 100 → `:'';
+    return `<div class="dg-lookup"><code>${key}${name}[${index}]${hundreds?' + " Hundred"':''}</code>
+      <div class="dg-table">${entries.join('')}</div></div>`;
+  }
+
   function wordsDiagram() {
     const labels = ['Billion', 'Million', 'Thousand', t('Đơn vị','Units')];
     const groups = input.padStart(12,'0').match(/.{3}/g);
@@ -132,9 +158,7 @@ function digitPicturesHTML(step, language) {
       ? `<div class="dg-split"><span>${(d.count*x.scale+x.num).toLocaleString('en-US')} ÷ ${x.scale.toLocaleString('en-US')}</span>
         <b class="${colors[focus]}">count = ${d.count}</b>
         <span>${t('Dư','Remainder')} ${x.num.toLocaleString('en-US')}</span></div>` : '';
-    const lookup = v.source.includes('parts.append') && parts.length ? `<div class="dg-line dg-center dg-lookup">
-      <code>${v.source.includes('hundreds')?'small['+x.hundreds+'] + Hundred':v.source.includes('tens')?'tens['+Math.floor(x.rest/10)+']':v.source.includes('label')?'label':'small['+x.rest+']'}</code>
-      → <b>${escape(parts.at(-1).word)}</b></div>` : '';
+    const lookup = lookupDiagram();
     return hero + `<div class="dg-place-box ${colors[focus]??'dg-green'}">
       ${focus>=0?`<b>${value} · ${labels[focus]}</b>`:''}${split}${diagram}${lookup}</div>` +
       `<div class="dg-answer"><small>${v.final ? '✓' : 'words'}</small> ${words.join(' ') || (draft?'∅':'···')}
