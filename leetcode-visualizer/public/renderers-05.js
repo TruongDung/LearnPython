@@ -115,88 +115,99 @@ function renderValidSequenceView(step) {
   </div>`;
 }
 
-function renderLongestDuplicateView(step) {
-  const view = step.longestDupView || {};
-  const vi = lang === "vi";
-  const source = String(view.s || "");
-  const chars = Array.isArray(view.chars) ? view.chars : [...String(view.s || "")];
-  const windows = Array.isArray(view.windows) ? view.windows : [];
-  const history = Array.isArray(view.history) ? view.history : [];
-  const currentStart = Number.isInteger(view.currentStart) ? view.currentStart : -1;
-  const previousStart = Number.isInteger(view.previousStart) ? view.previousStart : -1;
-  const length = Number.isInteger(view.mid) ? view.mid : 0;
-  const bestStart = Number.isInteger(view.bestStart) ? view.bestStart : -1;
-  const bestLength = Number.isInteger(view.bestLength) ? view.bestLength : 0;
-  const phaseIndex = ["intro", "choose-length"].includes(view.phase) ? 0
-    : ["hash-init", "slide", "match"].includes(view.phase) ? 1
-      : 2;
-  const phaseLabels = vi
-    ? ["1 · Chọn độ dài L", "2 · Quét Rolling Hash", "3 · Cập nhật đáp án"]
-    : ["1 · Choose length L", "2 · Scan rolling hashes", "3 · Update answer"];
-  const phases = phaseLabels.map((label, index) => `<span class="${index < phaseIndex ? "done" : index === phaseIndex ? "active" : ""}">${index < phaseIndex ? "✓" : ""}<b>${escapeHtml(label)}</b></span>`).join("");
-
-  const tested = new Map(history.map((item) => [item.mid, item.found]));
-  const lengthCells = Array.from({ length: Math.max(0, chars.length - 1) }, (_, index) => {
-    const candidate = index + 1;
-    const classes = ["ld1044-length"];
-    if (candidate === view.mid) classes.push("current");
-    if (tested.has(candidate)) classes.push(tested.get(candidate) ? "feasible" : "infeasible");
-    if (candidate < view.lo || candidate > view.hi) classes.push("outside");
-    return `<span class="${classes.join(" ")}"><small>L</small><strong>${candidate}</strong></span>`;
-  }).join("");
-
-  const charCells = chars.map((char, index) => {
-    const inCurrent = length > 0 && index >= currentStart && index < currentStart + length;
-    const inPrevious = length > 0 && index >= previousStart && index < previousStart + length;
-    const inBest = bestLength > 0 && index >= bestStart && index < bestStart + bestLength;
-    const classes = ["ld1044-char"];
-    if (inBest) classes.push("best");
-    if (inCurrent) classes.push("current");
-    if (inPrevious) classes.push("previous");
-    return `<span class="${classes.join(" ")}"><small>${index}</small><strong>${escapeHtml(char)}</strong><em>${inCurrent ? "B" : inPrevious ? "A" : ""}</em></span>`;
-  }).join("");
-
-  let hashDetail = `<div class="ld1044-hash idle"><small>${vi ? "ROLLING HASH" : "ROLLING HASH"}</small><strong>hash(window)</strong><span>${vi ? "Chọn L trước khi bắt đầu quét" : "Choose L before scanning"}</span></div>`;
-  if (view.phase === "hash-init") {
-    hashDetail = `<div class="ld1044-hash"><small>${vi ? "HASH CỬA SỔ ĐẦU" : "FIRST WINDOW HASH"}</small><strong>h = ${escapeHtml(String(view.currentHash))}</strong><span>power = ${view.base}<sup>${view.mid}</sup> mod ${view.mod} = ${escapeHtml(String(view.power))}</span></div>`;
-  } else if (["slide", "match"].includes(view.phase)) {
-    const state = view.decision === "found" ? "success" : view.decision === "collision" ? "collision" : "";
-    hashDetail = `<div class="ld1044-hash ${state}"><small>${vi ? "CÔNG THỨC TRƯỢT" : "ROLLING FORMULA"}</small><strong>h' = (h × ${view.base} − '${escapeHtml(view.outgoing)}' × power + '${escapeHtml(view.incoming)}') mod M</strong><span>${escapeHtml(String(view.previousHash))} → ${escapeHtml(String(view.currentHash))}</span></div>`;
+function longestDuplicateHTML(v, language) {
+  const t = (vi,en)=>language==='vi'?vi:en;
+  const esc = value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const chars = [...v.s], n = chars.length;
+  const slice = (start,size)=>esc(chars.slice(start,start+size).join(''));
+  const length = v.final ? v.best?.length??0 : v.trial?.length??0;
+  const start = v.final ? v.best?.start??null : v.start;
+  const previous = v.final ? v.best?.previous??null : v.previous;
+  const matched = v.final ? Boolean(v.best) : v.matched;
+  const width = !v.final && start===0 ? v.partial : length;
+  const range = (i,from,len)=>from!==null && i>=from && i<from+len;
+  const ends = v.history.at(-1);
+  const decided = ends && ends.index===v.trial?.index;
+  const presets = ['banana','aaaaa','abcabc','abcd'].map(s=>
+    `<button type="button" data-dup-input="${s}" aria-pressed="${s===v.s}">${s}</button>`).join('');
+  const jumps = [['length',t('Độ dài','Length')],['window',t('Cửa sổ','Window')],['decision',t('Kết luận','Decision')]];
+  const nav = jumps.map(([event,label])=>`<button type="button" data-dup-event="${event}">${label} →</button>`).join('');
+  const lengths = Array.from({length:Math.max(0,n-1)},(_,i)=>{
+    const k=i+1, tested=v.history.find(item=>item.length===k);
+    const active=!v.final && k===length && !decided;
+    const kind=tested ? tested.found?'yes':'no' : v.lo!==null && (k<v.lo || k>v.hi)?'out':'';
+    const content=`${k}${tested?tested.found?' ✓':' ×':''}`;
+    return tested ? `<button type="button" data-dup-step="${tested.decision}" class="${kind}">${content}</button>`
+      : `<span class="${active?'active':kind}">${content}</span>`;
+  }).join('');
+  const indices = chars.map((_,i)=>`<small>${i}</small>`).join('');
+  const letters = chars.map((ch,i)=>{
+    const first=range(i,previous,length), second=range(i,start,width);
+    const kind=first && second?'both':first?'first':second?'second':'';
+    return `<b class="${kind}" ${second?'data-dup-current':''}>${esc(ch)}</b>`;
+  }).join('');
+  // Keep both spans in the same coordinate system as the original string.
+  function strip(from,len,kind) {
+    if(from===null || !len)return '';
+    return `<div class="dup-strip ${kind}" style="grid-column:${from+1}/span ${len}">
+      ${chars.slice(from,from+len).map(ch=>`<span>${esc(ch)}</span>`).join('')}</div>`;
   }
+  const strips=previous!==null ? `<div class="dup-row">${strip(previous,length,'first')}</div>
+    <div class="dup-row">${strip(start,length,'second')}</div>` : '';
+  const matchLabel = previous===null ? '' :
+    `<div class="dup-match"><b class="first">[${previous}…${previous+length-1}]</b>
+    <strong>${matched===null?'?':matched?'=':'≠'}</strong>
+    <b class="second">[${start}…${start+length-1}]</b></div>`;
+  const scan = !v.final && start!==null && previous===null ?
+    `<div class="dup-slide">${v.outgoing!==null?`<span class="no">− ${esc(chars[v.outgoing])}</span> →`:''}
+      <b>${slice(start,width)||'·'}</b>
+      ${v.incoming!==null?`← <span class="yes">+ ${esc(chars[v.incoming])}</span>`:''}
+      <code>hash = ${v.hash}</code></div>`:'';
+  const windows = v.windows.map(w=>{
+    const kind=w.start===previous?'first':w.start===start?'second':'';
+    return `<button type="button" class="${kind}" data-dup-step="${w.index}">
+      <small>[${w.start}]</small><b>${slice(w.start,length)}</b><small>#${w.hash}</small></button>`;
+  }).join('');
+  const best = v.best?slice(v.best.start,v.best.length):'';
+  const bounds = v.lo!==null && v.lo<=v.hi ? `[${v.lo}, ${v.hi}]` : '';
+  const decision = v.final ? '✓' : decided && bounds ? ends.found?t('Thử dài hơn →','Try longer →'):t('← Thử ngắn hơn','← Try shorter') : '';
+  const heading = v.final ? t('Độ dài đã thử','Tested lengths') : t('Độ dài','Length')+' '+bounds;
+  return `<section class="ld1044-viz">
+    <nav>${presets}</nav>
+    <div class="dup-panel">
+      <header><b>${heading}</b><strong>${decision}</strong></header>
+      <div class="dup-lengths">${lengths||'∅'}</div>
+    </div>
+    <div class="dup-panel">
+      <header><b>${length?'L = '+length:'s'}</b><span>${matched && previous!==null && previous+length>start?t('Chồng lấn','Overlap') : 'n = '+n}</span></header>
+      <div class="dup-viewport"><div class="dup-track" style="--cols:${Math.max(n,1)}">
+        <div class="dup-row">${indices}</div><div class="dup-row">${letters||'""'}</div>${strips}
+      </div></div>${matchLabel}${scan}
+    </div>
+    <div class="dup-best"><small>${v.final?'return':'best'}</small> <b>"${best}"</b><span>L = ${v.best?.length??0}</span></div>
+    ${!v.final && windows?`<div class="dup-windows">${windows}</div>`:''}
+    ${v.final?'':`<nav>${nav}</nav>`}
+  </section>`;
+}
 
-  const visibleWindows = windows.slice(-12);
-  const hiddenCount = windows.length - visibleWindows.length;
-  const windowRows = visibleWindows.map((item) => {
-    const isCurrent = item.start === currentStart;
-    const isPrevious = item.start === previousStart;
-    const classes = [item.status || "seen"];
-    if (isCurrent) classes.push("current");
-    if (isPrevious) classes.push("previous");
-    const status = isPrevious ? "MATCH A" : isCurrent && view.decision === "found" ? "MATCH B" : item.status === "collision" ? "COLLISION" : isCurrent ? "CURRENT" : "SEEN";
-    return `<tr class="${classes.join(" ")}"><td>${item.start}</td><td><code>"${escapeHtml(item.text)}"</code></td><td><code>${escapeHtml(String(item.hash))}</code></td><td><span>${status}</span></td></tr>`;
-  }).join("");
-  const windowsTable = windows.length
-    ? `<div class="ld1044-table-wrap"><table class="ld1044-table"><thead><tr><th>start</th><th>substring</th><th>hash</th><th>state</th></tr></thead><tbody>${hiddenCount > 0 ? `<tr><td colspan="4">… ${hiddenCount} ${vi ? "cửa sổ trước" : "earlier windows"}</td></tr>` : ""}${windowRows}</tbody></table></div>`
-    : `<div class="ld1044-empty">${vi ? "Chưa tạo cửa sổ hash" : "No hash window yet"}</div>`;
-
-  const historyRows = history.map((item) => `<tr><td>${item.round}</td><td>[${item.lo}, ${item.hi}]</td><td>${item.mid}</td><td><b class="${item.found ? "yes" : "no"}">${item.found ? (vi ? "CÓ" : "YES") : (vi ? "KHÔNG" : "NO")}</b></td><td>[${item.nextLo}, ${item.nextHi}]</td></tr>`).join("");
-  const historyTable = historyRows
-    ? `<table class="ld1044-history"><thead><tr><th>#</th><th>[lo, hi]</th><th>mid</th><th>dup?</th><th>${vi ? "khoảng mới" : "next range"}</th></tr></thead><tbody>${historyRows}</tbody></table>`
-    : `<div class="ld1044-empty">${vi ? "Chưa có quyết định binary search" : "No binary-search decision yet"}</div>`;
-  const bestText = bestLength > 0 ? source.slice(bestStart, bestStart + bestLength) : "";
-  const decisionText = view.decision === "longer" ? (vi ? "Có duplicate → lo = mid + 1" : "Duplicate found → lo = mid + 1")
-    : view.decision === "shorter" ? (vi ? "Không có duplicate → hi = mid − 1" : "No duplicate → hi = mid − 1")
-      : view.decision === "found" ? (vi ? "Hash trùng + chuỗi trùng → tìm thấy" : "Same hash + same text → found")
-        : (vi ? "Đang kiểm tra" : "Checking");
-
-  $("treeView").innerHTML = `<div class="ld1044-viz">
-    <div class="ld1044-phases">${phases}</div>
-    <section class="ld1044-bounds"><header><strong>BINARY SEARCH · LENGTH</strong><span>lo=${view.lo} · hi=${view.hi}${view.mid === null ? "" : ` · mid=${view.mid}`}</span></header><div>${lengthCells}</div></section>
-    <section class="ld1044-string"><header><strong>s = "${escapeHtml(view.s || "")}"</strong><span>${vi ? "A/B là hai lần xuất hiện được xác nhận" : "A/B are the confirmed occurrences"}</span></header><div class="ld1044-char-row">${charCells}</div></section>
-    <div class="ld1044-main">${hashDetail}<div class="ld1044-best"><small>BEST SO FAR</small><strong>"${escapeHtml(bestText)}"</strong><span>start=${bestStart} · length=${bestLength}</span></div></div>
-    <section class="ld1044-section"><header><strong>${vi ? "CÁC CỬA SỔ ĐÃ QUÉT · L=" : "SCANNED WINDOWS · L="}${view.mid ?? "—"}</strong><span>${escapeHtml(decisionText)}</span></header>${windowsTable}</section>
-    <section class="ld1044-section history"><header><strong>${vi ? "NHẬT KÝ BINARY SEARCH" : "BINARY SEARCH LOG"}</strong><span>${vi ? "CÓ → sang phải · KHÔNG → sang trái" : "YES → right · NO → left"}</span></header>${historyTable}</section>
-  </div>`;
+function renderLongestDuplicateView(step) {
+  const host=$('treeView');
+  host.innerHTML=longestDuplicateHTML(step.longestDupView,lang);
+  const viewport=host.querySelector('.dup-viewport');
+  const current=viewport.querySelector('[data-dup-current]');
+  if(current)viewport.scrollLeft=Math.max(0,current.offsetLeft-viewport.clientWidth/4);
+  host.querySelectorAll('button').forEach(button=>{
+    button.onkeydown=e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();};
+    const {dupInput,dupEvent,dupStep}=button.dataset;
+    if(dupInput) {
+      button.onclick=()=>{stopPlay();$('arrInput').value=dupInput;runViz();};
+      return;
+    }
+    const target=dupStep!==undefined ? Number(dupStep) :
+      steps.findIndex((s,i)=>i>stepIndex && s.longestDupView?.event===dupEvent);
+    button.disabled=target<0||target===stepIndex;
+    button.onclick=()=>{if(target>=0){stopPlay();stepIndex=target;renderStep();}};
+  });
 }
 
 // ---- Render a single step ----
