@@ -68,7 +68,7 @@ function builder(input,params) {
     const stack = rec.frames.filter(frame=>frame.name==='dp').map(frame=>frame.locals);
     const dp = stack.at(-1);
     const pos = dp?.pos??0;
-    let event = '', cached = false;
+    let event = '', reuseIndex = null;
     if (scope==='dp' && source==='if pos == n:') {
       levels[pos] = {counts:[],ch:null,k:null};
       event = 'enter';
@@ -87,13 +87,14 @@ function builder(input,params) {
         event='block';
       } else if (source.startsWith('ways = dp')) {
         // On a cache hit, Python returns without entering another dp frame.
-        cached=trace.events[index-1].scope==='dp' && !trace.events[index-1].returning;
+        const cached=!trace.events[index-1].returning;
+        if (cached) reuseIndex=memo.get(key(pos+1,x.k,x.keep_low,x.keep_high));
         event=cached?'reuse':'child';
       } else if (source==='total += ways') {
         state.counts.push([x.ch,x.ways,index]);
         event='add';
       } else if (rec.returning) {
-        memo.set(key(x.pos,x.matched,x.low,x.high),rec.returned);
+        memo.set(key(x.pos,x.matched,x.low,x.high),index);
         event=pos===n?'valid':'store';
       }
     } else if (scope==='advance' && source==='k = lps[k - 1]') event='fallback';
@@ -102,13 +103,18 @@ function builder(input,params) {
     const prefix=stack.slice(0,-1).map(frame=>frame.ch).join('');
     const ch=dp?state.ch:null;
     const k=scope==='advance'?x.k:dp?state.k:null;
+    // While following LPS links, k still describes the prefix before ch.
+    const consumed=scope==='advance' ? source==='k += 1'||source==='return k' : k!==null;
     const counts=dp||final?state.counts:[];
-    const total=final?trace.answer:dp?.total??0;
+    const total=final?trace.answer:event==='valid'?1:dp?.total??0;
+    const buildingLps=!dp && !final && x.i!==undefined &&
+      (source.startsWith('for i ') ? branch : /^(j |while j|if evil\[i\]|lps\[i\])/.test(source));
     const view={
-      lower,upper,evil,prefix,pos,ch,k,matched:dp?.matched??0,
+      lower,upper,evil,prefix,pos,ch,k,consumed,matched:dp?.matched??0,
       low:dp?.low??true,high:dp?.high??true,lo:dp?.lo??null,hi:dp?.hi??null,
-      lps:rec.outer.lps??x.lps??[],i:!dp&&!final&&branch!==false&&source!=='def advance(k, ch):'&&line<=13?x.i??null:null,
-      event,scope,total,counts:counts.slice(),memoSize:memo.size,
+      lps:rec.outer.lps??x.lps??[],i:buildingLps?x.i:null,
+      event,scope,total,counts:counts.slice(),memoSize:memo.size,reuseIndex,
+      fallback:event==='fallback'?trace.events[index-1].locals.k:null,
       ways:['add','reuse','child'].includes(event)?x.ways:null,final
     };
     const vars=Object.entries(x).map(([name,value])=>({name,value}));

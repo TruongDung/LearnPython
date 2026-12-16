@@ -4864,40 +4864,98 @@ function renderSuperstring943View(step) {
     </div>`;
 }
 
-function renderGoodStrings1397View(step) {
-  const view = step.goodStrings1397View || {};
-  const lower = String(view.lower || "");
-  const upper = String(view.upper || "");
-  const evil = String(view.evil || "");
-  const pos = Number.isInteger(view.pos) ? view.pos : 0;
-  const prefix = String(view.prefix || "");
-  const bound = (label, text, kind) => `<div class="good1397-bound ${kind}"><small>${label}</small><div>${[...text].map((char, index) => `<span class="${index === pos ? "cursor" : index < prefix.length ? "fixed" : ""}">${escapeHtml(char)}</span>`).join("")}</div></div>`;
-  const pattern = [...evil].map((char, index) => `<span class="${index < (view.matched || 0) ? "matched" : ""}"><b>${escapeHtml(char)}</b><small>${view.lps?.[index] ?? 0}</small></span>`).join("");
-  const state = [
-    ["pos", pos],
-    ["match", `${view.matched ?? 0}/${evil.length}`],
-    ["low", view.tightLow ? "T" : "F"],
-    ["high", view.tightHigh ? "T" : "F"],
-  ].map(([label, value]) => `<span><small>${label}</small><strong>${escapeHtml(String(value))}</strong></span>`).join("");
-  const memoRows = (Array.isArray(view.memoEntries) ? view.memoEntries : []).map((entry) => `<div class="good1397-memo"><code>(${entry.pos},${entry.matched},${entry.tightLow ? 1 : 0},${entry.tightHigh ? 1 : 0})</code><strong>${entry.value}</strong></div>`).join("");
-  const action = view.phase === "blocked"
-    ? pick({ vi: `Them '${view.char}' se tao evil: bo nhanh.`, en: `Adding '${view.char}' completes evil: skip it.` })
-    : view.phase === "add"
-      ? pick({ vi: `Chon '${view.char}' -> match ${view.nextMatched}; cong vao tong.`, en: `Choose '${view.char}' -> match ${view.nextMatched}; add its count.` })
-      : view.phase === "done"
-        ? pick({ vi: "Da dem xong tat ca good strings.", en: "All good strings are counted." })
-        : pick({ vi: "KMP theo doi prefix evil dang khop.", en: "KMP tracks the matching evil prefix." });
-
-  $("treeView").innerHTML = `
-    <div class="good1397-viz">
-      <header><strong>FIND ALL GOOD STRINGS</strong><span>${escapeHtml(view.phase || "dp")}</span></header>
-      <div class="good1397-bounds">${bound("s1", lower, "lower")}${bound("prefix", `${prefix}${".".repeat(Math.max(0, lower.length - prefix.length))}`, "prefix")}${bound("s2", upper, "upper")}</div>
-      <div class="good1397-main">
-        <section class="good1397-panel"><header><strong>EVIL + KMP LPS</strong><span>matched prefix</span></header><div class="good1397-pattern">${pattern}</div><div class="good1397-action">${escapeHtml(action)}</div><div class="good1397-state">${state}</div></section>
-        <section class="good1397-panel"><header><strong>MEMO STATE</strong><span>${view.memoEntries?.length ?? 0} shown</span></header><div class="good1397-memos">${memoRows || `<div class="good1397-empty">dp(pos, match, low, high)</div>`}</div></section>
-      </div>
-      <footer><span><small>${escapeHtml(pick({ vi: "ky tu dang thu", en: "character tried" }))}</small><strong>${escapeHtml(view.char || "-")}</strong></span><span><small>${escapeHtml(pick({ vi: "tong state", en: "state total" }))}</small><strong>${view.total ?? "-"}</strong></span><span class="${view.phase === "done" ? "answer" : ""}"><small>${escapeHtml(pick({ vi: "good strings", en: "good strings" }))}</small><strong>${view.answer ?? "-"}</strong></span></footer>
+function goodStrings1397HTML(v, language) {
+  const t=(vi,en)=>language==='vi'?vi:en;
+  const {lower,upper,evil,prefix,pos,ch,counts,event,total}=v;
+  const examples=[
+    ['aa','da','b',t('Mẫu','Example')],
+    ['aa','ad','ab',t('4 chuỗi','4 strings')],
+    ['aaab','aaac','aab','KMP'],
+    ['abc','abc','bc',t('Bị chặn','Blocked')]
+  ];
+  const presets=examples.map(([a,b,e,name])=>`<button type="button" data-gs-input="${a},${b},${e}"
+    aria-pressed="${a===lower&&b===upper&&e===evil}">${name}</button>`).join('');
+  const actions=[['try',t('Thử chữ','Try letter')],['block',t('Bỏ nhánh','Blocked')],
+    ['reuse','Cache'],['root',t('Tổng nhánh','Branch total')]];
+  const jumps=actions.map(([id,text])=>`<button type="button" data-gs-jump="${id}">${text} →</button>`).join('');
+  const word=prefix+(ch??''), complete=pos===lower.length;
+  const matched=v.k??v.matched, blocked=matched===evil.length;
+  const matchEnd=v.consumed ? word.length : pos;
+  const tiles=(s,style)=>[...s].map((letter,i)=>`<b class="${style(i)}">${letter}</b>`).join('');
+  const board=`<div class="gs-board">
+    <div class="gs-line"><small>s1</small>${tiles(lower,i=>i===pos&&v.low?'low':'muted')}</div>
+    <div class="gs-line"><small>${t('Chuỗi','String')}</small>${tiles(word.padEnd(lower.length,'·'),i=>
+      i>=word.length?'empty':i>=matchEnd-matched&&i<matchEnd?(blocked?'bad':'match'):i===pos?'active':'fixed')}</div>
+    <div class="gs-line"><small>s2</small>${tiles(upper,i=>i===pos&&v.high?'high':'muted')}</div>
+  </div>`;
+  const pattern=[...evil].map((letter,i)=>`<span><b class="${v.i===i?'active':i<matched?blocked?'bad':'match':''}">${letter}</b>
+    <small>${v.lps[i]??'·'}</small></span>`).join('');
+  const transition = v.fallback!==null ? `k = ${v.fallback} ↩ ${v.k}` :
+    v.i!==null ? `lps[${v.i}] = ${v.lps[v.i]}` : `${v.matched} → ${matched} / ${evil.length}`;
+  const patternBox=`<div class="gs-pattern">
+    <div class="gs-line"><span><small>evil</small><small>lps</small></span>${pattern}</div>
+    <strong class="${blocked?'bad':''}">${blocked?'× '+t('Bị chặn','Blocked'):transition}</strong></div>`;
+  const first=v.lo??(v.low?lower[pos]:'a'), last=v.hi??(v.high?upper[pos]:'z');
+  const options=complete?[]:Array.from({length:last.charCodeAt(0)-first.charCodeAt(0)+1},(_,i)=>String.fromCharCode(first.charCodeAt(0)+i));
+  const branches=options.map((letter,i)=>{
+    const item=counts[i], current=letter===ch, rejected=item?.[1]===null || (current&&blocked);
+    const style=rejected?'bad':current?'active':item?'good':'';
+    const count=item?item[1]??'×':rejected?'×':current&&v.ways!==null?v.ways:'·';
+    const tag=item?'button':'span';
+    const attrs=item?`type="button" data-gs-at="${item[2]}"`:'';
+    return `<${tag} ${attrs} class="gs-branch ${style}"><b>${letter}</b><small>${count}</small></${tag}>`;
+  }).join('');
+  const fan=options.length<=8?`<svg class="gs-fan" aria-hidden="true" viewBox="0 0 100 24" preserveAspectRatio="none">
+    ${options.map((letter,i)=>{
+      const x=(i+.5)*100/options.length;
+      return `<path class="${letter===ch?'active':''}" d="M50 0V5Q50 10 ${(50+x)/2} 12T${x} 24"/>`;
+    }).join('')}</svg>`:'';
+  const choices=complete?`<div class="gs-terminal">${word} ${event==='valid'?'✓ +1':''}</div>`:
+    `<div class="gs-tree"><b class="gs-root">${prefix||'ε'}</b>
+      <div style="--count:${options.length}" class="gs-leaves">${fan}<div class="gs-branches">${branches}</div></div>
     </div>`;
+  let equation='';
+  if(event==='add') equation=`${total-v.ways} + ${v.ways} = `;
+  else if(event==='block') equation=`${total} + 0 = `;
+  else if(v.final && counts.length<=8)equation=counts.map(row=>row[1]??0).join(' + ')+' = ';
+  const cache=event==='reuse'?`<button type="button" data-gs-at="${v.reuseIndex}">↩ cache = ${v.ways}</button>`:'';
+  return `<section class="gs1397">
+    <nav>${presets}</nav>
+    <div class="gs-card">${board}${patternBox}</div>
+    <div class="gs-card">
+      <header><b>${complete?'pos = n':`pos = ${pos}`}</b><span>${complete?'':`${first} … ${last}`}</span><small>cache · ${v.memoSize}</small></header>
+      ${choices}
+      <div class="gs-result">${cache}<small>${v.final||event==='valid'?'return':'total'}</small><span>${equation}<b>${total}</b></span></div>
+    </div>
+    ${v.final?'':`<nav>${jumps}</nav>`}
+  </section>`;
+}
+
+function renderGoodStrings1397View(step) {
+  const host=$('treeView');
+  host.innerHTML=goodStrings1397HTML(step.goodStrings1397View,lang);
+  host.querySelectorAll('button').forEach(button=>{
+    button.onkeydown=e=>{if(e.key===' '||e.key==='Enter')e.stopPropagation();};
+    const {gsInput,gsJump,gsAt}=button.dataset;
+    if(gsInput){
+      button.onclick=()=>{
+        stopPlay();
+        const [a,b,e]=gsInput.split(',');
+        $('arrInput').value=a;
+        $('extraParams').querySelector('[data-param="s2"]').value=b;
+        $('extraParams').querySelector('[data-param="evil"]').value=e;
+        runViz();
+      };
+      return;
+    }
+    const target=gsAt!==undefined?Number(gsAt):steps.findIndex((s,i)=>{
+      if(i<=stepIndex || !s.goodStrings1397View)return false;
+      const {pos,event}=s.goodStrings1397View;
+      return gsJump==='root'?pos===0 && (event==='add'||event==='block'):event===gsJump;
+    });
+    button.disabled=target<0 || target===stepIndex;
+    button.onclick=()=>{if(target>=0){stopPlay();stepIndex=target;renderStep();}};
+  });
 }
 
 function renderDistribute1655BacktrackView(step) {
