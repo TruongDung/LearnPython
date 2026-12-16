@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const problem = require('../problems').SUPPORTED[126];
+const {runTrace} = require('../problems/wasm-picture-trace');
 
 function normalize(paths) {
   return paths.map(pathItems => pathItems.join('>')).sort();
@@ -50,7 +51,7 @@ test('126 is registered as layered BFS plus parent-DAG backtracking', () => {
   assert.equal(problem.id, 126);
   assert.equal(problem.slug, 'word-ladder-ii');
   assert.equal(problem.difficulty, 'hard');
-  assert.equal(problem.debugMode, 'semantic');
+  assert.equal(problem.debugMode, 'line-by-line');
   assert.ok(problem.tags.some(tag => tag.key === 'bfs'));
   assert.ok(problem.tags.some(tag => tag.key === 'backtracking'));
   assert.match(problem.code.join('\n'), /parents\[new_word\]\.add\(word\)/);
@@ -73,8 +74,37 @@ test('126 matches the official examples', () => {
     endWord: 'cog',
   });
   assert.deepEqual(missing.answer, []);
-  assert.equal(missing.steps[0].wordLadder126View.operation, 'missing-end');
-  assert.equal(missing.steps[0].final, true);
+  assert.deepEqual(missing.steps.map(step=>step.codeLines[0]), [5,6,7]);
+  assert.equal(missing.steps.at(-1).wordLadder126View.operation, 'missing-end');
+  assert.equal(missing.steps.at(-1).final, true);
+});
+
+test('126 follows Python, including failed comparisons, both DFS call sites and returns',()=>{
+  for (const [beginWord,endWord,input] of [
+    ['hit','cog',problem.defaultInput], ['hit','cog','hot,dot,cog'],
+    ['hit','cog','hot,dot'], ['red','tax','ted,tex,red,tax,tad,den,rex,pee'],
+    ['a','b','b'], ['aaaaaaaa','aaaaaaab','aaaaaaaa,aaaaaaab'],
+  ]) {
+    const params = {beginWord,endWord};
+    const built = problem.builder(input,params);
+    const trace = runTrace({code:problem.code.join('\n'),method:'findLadders',
+      args:problem.liveArgs(input,params),traceCalls:['dfs'],maxEvents:12000,failOnTruncate:true});
+    assert.deepEqual(built.steps.map(s=>s.codeLines),trace.events.map(e=>[e.line]));
+    assert.deepEqual(normalize(built.answer),normalize(pathBfsOracle(beginWord,endWord,input.split(','))));
+    built.steps.forEach((step,k)=>{
+      const v = step.wordLadder126View, rec = trace.events[k];
+      assert.deepEqual(Object.fromEntries(step.vars.map(({name,value})=>[name,value])),rec.locals);
+      assert.deepEqual(v.parents,rec.outer.parents??{});
+      assert.deepEqual(v.answers,rec.outer.result??[]);
+      if (rec.scope==='dfs')assert.deepEqual(v.backtrackPath,rec.locals.path);
+      if (v.diff!==null)assert.equal(v.diff,[...v.currentWord].filter((c,i)=>c!==v.candidateWord[i]).length);
+      for(const [child,ps] of Object.entries(v.parents))for(const p of ps){
+        assert.equal(v.levels[child],v.levels[p]+1);
+        assert.ok(differsByOne(p,child));
+      }
+      assert.equal(step.final,k===trace.events.length-1);
+    });
+  }
 });
 
 test('126 agrees with an independent full-path BFS oracle', () => {
@@ -176,7 +206,7 @@ test('126 custom renderer handles every state in English and Vietnamese', () => 
   const end = source.indexOf('\nfunction renderHouseRobberView(step)', start);
   assert.ok(start >= 0 && end > start);
 
-  const element = {};
+  const element = {clientWidth:602};
   const context = {
     lang: 'en',
     $: () => element,
@@ -188,17 +218,29 @@ test('126 custom renderer handles every state in English and Vietnamese', () => 
   const traces = [
     problem.builder(problem.defaultInput, { beginWord: 'hit', endWord: 'cog' }).steps,
     problem.builder('hot,dot,dog', { beginWord: 'hit', endWord: 'cog' }).steps,
+    problem.builder('hot,dot,cog', { beginWord: 'hit', endWord: 'cog' }).steps,
   ];
   for (const language of ['en', 'vi']) {
     context.lang = language;
+    element.clientWidth = language==='vi' ? 266 : 602;
     for (const trace of traces) {
-      for (const step of trace) {
+      context.steps = trace;
+      const original = JSON.stringify(trace);
+      for (const [index,step] of trace.entries()) {
+        context.stepIndex = index;
         context.renderWordLadder126View(step);
         assert.match(element.innerHTML, /wl126-viz/);
-        assert.match(element.innerHTML, /PARENT DAG/);
-        assert.match(element.innerHTML, /SHORTEST PATHS FOUND|ĐƯỜNG NGẮN NHẤT ĐÃ TÌM/);
+        assert.match(element.innerHTML, /<svg/);
+        const v = step.wordLadder126View;
+        const edges = Object.entries(v.parents).flatMap(([w,ps])=>ps.map(p=>p+'-'+w));
+        assert.deepEqual([...element.innerHTML.matchAll(/data-edge="([a-z-]+)"/g)].map(m=>m[1]),edges);
+        if(v.operation==='add-parent')assert.match(element.innerHTML,/parents\[cog\]/);
+        if(v.backtrackPath.length)assert.match(element.innerHTML,/wl126-node is-path/);
+        if(step.final && !v.answers.length)assert.match(element.innerHTML,/\[\]/);
+        if(step.final && v.answers.length)assert.match(element.innerHTML,/wl126-answers/);
         assert.doesNotMatch(element.innerHTML, /undefined|NaN|Infinity/);
       }
+      assert.equal(JSON.stringify(trace),original);
     }
   }
 });

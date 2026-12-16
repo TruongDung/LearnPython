@@ -1199,148 +1199,148 @@ function renderLIS2407View(step) {
 }
 
 function renderWordLadder126View(step) {
-  const view = step.wordLadder126View || {};
-  const vi = lang === "vi";
-  const words = Array.isArray(view.words) ? view.words : [];
-  const dictionary = Array.isArray(view.dictionary) ? view.dictionary : [];
-  const levels = view.levels && typeof view.levels === "object" ? view.levels : {};
-  const parents = view.parents && typeof view.parents === "object" ? view.parents : {};
-  const frontier = new Set(Array.isArray(view.frontier) ? view.frontier : []);
-  const nextFrontier = new Set(Array.isArray(view.nextFrontier) ? view.nextFrontier : []);
-  const backtrackPath = Array.isArray(view.backtrackPath) ? view.backtrackPath : [];
-  const pathWords = new Set(backtrackPath);
-  const answers = Array.isArray(view.answers) ? view.answers : [];
-  const activeEdge = view.activeEdge || null;
-  const phaseIndex = Number.isInteger(view.phaseIndex) ? view.phaseIndex : 0;
-  const phaseLabels = vi
-    ? ["1 · Từ điển", "2 · BFS theo layer", "3 · Parent DAG", "4 · DFS đi ngược", "5 · Đáp án"]
-    : ["1 · Dictionary", "2 · Layered BFS", "3 · Parent DAG", "4 · Backward DFS", "5 · Answers"];
-
-  const phasesHtml = phaseLabels.map((label, index) => {
-    const classes = index < phaseIndex ? "is-done" : index === phaseIndex ? "is-active" : "";
-    return `<span class="${classes}">${index < phaseIndex ? "✓ " : ""}${escapeHtml(label)}</span>`;
-  }).join("");
-
-  const renderLetters = (word, changedIndex = -1) => String(word || "").split("").map((letter, index) => (
-    `<b class="${index === changedIndex ? "is-changed" : ""}">${escapeHtml(letter)}</b>`
-  )).join("");
-
-  const currentWord = view.currentWord;
-  const candidateWord = view.candidateWord;
-  let comparisonHtml = "";
-  if (currentWord && candidateWord) {
-    const reverse = view.decision === "backtrack";
-    const fromWord = reverse ? candidateWord : currentWord;
-    const toWord = reverse ? currentWord : candidateWord;
-    const changedIndex = Number.isInteger(view.changedIndex) && view.changedIndex >= 0
-      ? view.changedIndex
-      : (() => {
-          for (let index = 0; index < String(fromWord).length; index += 1) {
-            if (fromWord[index] !== toWord[index]) return index;
-          }
-          return -1;
-        })();
-    comparisonHtml = `<div class="wl126-transform">
-      <span>${renderLetters(fromWord, changedIndex)}</span>
-      <i>→</i>
-      <span>${renderLetters(toWord, changedIndex)}</span>
-      <em>${reverse ? (vi ? "đi ngược parent" : "follow parent backward") : (vi ? "đổi đúng 1 ký tự" : "change exactly 1 letter")}</em>
-    </div>`;
+  const host = $('treeView');
+  const v = step.wordLadder126View;
+  const {beginWord, endWord, wordList, levels, parents, frontier, answers, operation:op,
+    currentWord:word, candidateWord:next, diff, backtrackPath:path} = v;
+  const t = (vi,en)=>lang==='vi' ? vi : en;
+  const replay = typeof steps==='undefined' ? [step] : steps;
+  const index = typeof stepIndex==='undefined' ? 0 : stepIndex;
+  const examples = [
+    [t('Hai đường','Two paths'),'hit','cog','hot,dot,dog,lot,log,cog'],
+    [t('Ba đường','Three paths'),'red','tax','ted,tex,red,tax,tad,den,rex,pee'],
+    [t('Bị ngắt','Disconnected'),'hit','cog','hot,dot,cog'],
+    [t('Thiếu đích','Missing goal'),'hit','cog','hot,dot,dog'],
+  ];
+  const samples = examples.map(([label,a,b,list],k)=>`<button type="button" data-wl-sample="${k}"
+    aria-pressed="${beginWord===a && endWord===b && wordList.join(',')===list}">${label}</button>`).join('');
+  const jumps = [
+    [t('Cạnh mới','Edge'),['discover','add-parent']],
+    [t('Thêm cha','Extra parent'),['add-parent']],
+    ['DFS',['dfs-start']],
+    [t('Lưu đường','Save path'),['emit-path']],
+    [t('Kết quả','Result'),['done','unreachable','missing-end']],
+  ];
+  const jumpButton = (label,at)=>`<button type="button" data-wl-at="${at}" ${at<0||at===index?'disabled':''}>${label}</button>`;
+  const nav = jumps.map(([label,ops])=>jumpButton(label+' →',replay.findIndex((s,j)=>
+    j>index && ops.includes(s.wordLadder126View?.operation)))).join('');
+  const goalMissing = !wordList.includes(endWord);
+  const dfs = step.codeLines[0]>=29 && !step.final;
+  const failed = step.final && !answers.length;
+  const distance = levels[endWord];
+  const unseen = wordList.filter(w=>levels[w]===undefined);
+  const letters = (a,b)=>`<span>${[...a].map((c,j)=>`<b class="${b && c!==b[j]?'changed':''}">${c}</b>`).join('')}</span>`;
+  const compare = (a,b,arrow,info)=>`<div class="wl126-transform">${letters(a,b)}<i>${arrow}</i>${letters(b,a)}${info}</div>`;
+  function action() {
+    if (failed) return `<span class="red">${goalMissing?endWord+' ∉ wordList':t('Không có đường đi','No path')} · []</span>`;
+    if (step.final) return `<b class="green">${answers.length} ${t('đường','paths')} · ${distance} ${t('lần đổi','changes')}</b>`;
+    if (next) {
+      const verdict = diff===null ? '' : `<strong class="${diff===1?'green':'red'}">${diff} ${diff===1?'✓':'✕'}</strong>`;
+      return compare(word,next,'→',verdict);
+    }
+    if (path.length) {
+      const route = [...path];
+      if (v.parent) route.push(v.parent);
+      return `<div class="wl126-chain">${route.map(w=>`<b>${w}</b>`).join('<i>→</i>')}</div>`;
+    }
+    if (op==='check-end') return `<b class="${goalMissing?'red':'green'}">${endWord} ${goalMissing?'∉':'∈'} wordList</b>`;
+    if (frontier.length) return `<div class="wl126-chain"><small>layer</small>${frontier.map(w=>
+      `<b class="${w===word?'gold':''}">${w}</b>`).join('')}</div>`;
+    return `<b>${beginWord} → … → ${endWord}</b>`;
   }
 
-  const maxLevel = Math.max(0, ...Object.values(levels).filter(Number.isInteger));
-  const layerHtml = Array.from({ length: maxLevel + 1 }, (_, depth) => {
-    const layerWords = words.filter(word => levels[word] === depth);
-    const nodesHtml = layerWords.map(word => {
-      const classes = ["wl126-node"];
-      if (word === view.beginWord) classes.push("is-begin");
-      if (word === view.endWord) classes.push("is-end");
-      if (frontier.has(word)) classes.push("is-frontier");
-      if (nextFrontier.has(word)) classes.push("is-next");
-      if (word === currentWord) classes.push("is-current");
-      if (word === candidateWord) classes.push("is-candidate");
-      if (pathWords.has(word)) classes.push("is-path");
-      const wordParents = Array.isArray(parents[word]) ? parents[word] : [];
-      const parentHtml = wordParents.length
-        ? wordParents.map(parent => {
-            const edgeActive = activeEdge && activeEdge.from === parent && activeEdge.to === word;
-            return `<span class="${edgeActive ? "is-active" : ""}">← ${escapeHtml(parent)}</span>`;
-          }).join("")
-        : `<span class="is-root">${depth === 0 ? (vi ? "bắt đầu" : "start") : "—"}</span>`;
-      return `<article class="${classes.join(" ")}">
-        <small>${vi ? "tầng" : "level"} ${depth}</small>
-        <strong>${escapeHtml(word)}</strong>
-        <div>${parentHtml}</div>
-      </article>`;
-    }).join("");
-    return `<section class="wl126-layer">
-      <header><b>L${depth}</b><span>${depth === 0 ? "0 " + (vi ? "bước đổi" : "changes") : `${depth} ${vi ? "bước đổi" : "changes"}`}</span></header>
-      <div>${nodesHtml}</div>
-    </section>`;
-  }).join("");
-
-  const unseenWords = dictionary.filter(word => levels[word] === undefined);
-  const unseenHtml = unseenWords.length
-    ? unseenWords.map(word => `<span class="${word === view.endWord ? "is-end" : ""}">${escapeHtml(word)}</span>`).join("")
-    : `<em>${vi ? "không còn từ chưa thăm" : "no unvisited words"}</em>`;
-
-  const forwardPath = [...backtrackPath].reverse();
-  const backtrackHtml = forwardPath.length
-    ? forwardPath.map((word, index) => `${index ? "<i>→</i>" : ""}<span>${escapeHtml(word)}</span>`).join("")
-    : `<em>${vi ? "DFS chưa bắt đầu" : "DFS has not started"}</em>`;
-
-  const answersHtml = answers.length
-    ? answers.map((path, answerIndex) => `<article><small>#${answerIndex + 1}</small><div>${path.map((word, index) => `${index ? "<i>→</i>" : ""}<strong>${escapeHtml(word)}</strong>`).join("")}</div></article>`).join("")
-    : `<p>${view.operation === "missing-end" || view.operation === "no-path" ? (vi ? "Không có đường đi." : "No path exists.") : (vi ? "Chưa hoàn thành đường nào." : "No completed path yet.")}</p>`;
-
-  const operation = String(view.operation || "init");
-  const actionByOperation = {
-    "missing-end": vi ? "endWord không có trong wordList ⇒ trả về [] ngay." : "endWord is absent from wordList ⇒ return [] immediately.",
-    init: vi ? "BFS bắt đầu với frontier chỉ có beginWord." : "BFS starts with beginWord as the only frontier word.",
-    "layer-check": vi ? "Mọi từ trong frontier hiện tại có cùng khoảng cách ngắn nhất." : "Every word in the current frontier has the same shortest distance.",
-    "remove-layer": vi ? "Khóa layer cũ để DAG không có cạnh đi lùi." : "Lock the old layer so the DAG cannot contain backward edges.",
-    "next-layer": vi ? "Chuẩn bị một set cho các từ đạt được sau đúng 1 bước nữa." : "Prepare a set for words reachable in exactly one more change.",
-    "scan-word": vi ? `Mở rộng ${currentWord}; chỉ giữ từ có trong dictionary.` : `Expand ${currentWord}; keep only words in the dictionary.`,
-    candidate: vi ? "Candidate hợp lệ: đúng một chữ khác và vẫn chưa bị khóa." : "Valid candidate: exactly one letter differs and the word is not locked.",
-    discover: vi ? "Lần đầu tới từ này: đặt layer và lưu parent." : "First arrival: assign its layer and store its parent.",
-    "add-parent": vi ? "Cùng shortest layer: thêm parent, không enqueue lần hai." : "Same shortest layer: add another parent without enqueuing twice.",
-    "found-end": vi ? "Đã thấy endWord, nhưng phải quét hết layer để không bỏ sót parent khác." : "endWord is found, but finish the layer so no other parent is lost.",
-    "finish-layer": vi ? "Chuyển next_layer thành frontier; BFS dừng nếu layer này chứa endWord." : "Promote next_layer to frontier; BFS stops if this layer contains endWord.",
-    "no-path": vi ? "Frontier rỗng trước khi tới endWord ⇒ không có lời giải." : "The frontier emptied before endWord ⇒ there is no solution.",
-    "dfs-start": vi ? "Parent DAG đã xong; giờ đi ngược từ endWord." : "The parent DAG is complete; now walk backward from endWord.",
-    "dfs-enter": vi ? `Đang dựng path ngược tại ${currentWord}.` : `Building a backward path at ${currentWord}.`,
-    "choose-parent": vi ? "Chọn một parent ở layer trước và đi sâu tiếp." : "Choose one parent in the prior layer and recurse.",
-    "emit-path": vi ? "Đã chạm beginWord: đảo path ngược và lưu một đáp án." : "beginWord reached: reverse the backward path and save one answer.",
-    backtrack: vi ? "Quay lui để thử parent khác; đây là cách tìm đủ mọi path." : "Backtrack to try another parent; this is how every path is found.",
-    done: vi ? "BFS bảo đảm ngắn nhất; DFS bảo đảm liệt kê đầy đủ." : "BFS guarantees shortestness; DFS guarantees complete enumeration.",
-  };
-
-  $("treeView").innerHTML = `<section class="wl126-viz" role="img" aria-label="${vi ? "Trực quan hóa Word Ladder II bằng BFS và DFS" : "Word Ladder II BFS and DFS visualization"}">
-    <header><strong>WORD LADDER II</strong><span>${escapeHtml(view.beginWord || "")} → ${escapeHtml(view.endWord || "")}</span></header>
-    <div class="wl126-phases">${phasesHtml}</div>
-    <section class="wl126-rule">
-      <span><b>BFS</b>${vi ? "xây các layer ngắn nhất" : "build shortest layers"}</span>
-      <i>→</i>
-      <span><b>PARENTS</b>${vi ? "giữ mọi cách đi vào" : "keep every shortest entry"}</span>
-      <i>→</i>
-      <span><b>DFS</b>${vi ? "dựng tất cả đáp án" : "build all answers"}</span>
-    </section>
-    <section class="wl126-action">${escapeHtml(actionByOperation[operation] || operation)}</section>
-    ${comparisonHtml}
-    <section class="wl126-panel">
-      <header><strong>${vi ? "PARENT DAG THEO BFS LAYER" : "PARENT DAG BY BFS LAYER"}</strong><span>${vi ? "mỗi nhãn ← là một cạnh parent" : "each ← label is one parent edge"}</span></header>
-      <div class="wl126-layers">${layerHtml}</div>
-    </section>
-    <section class="wl126-unseen"><b>${vi ? "CHƯA THĂM" : "UNVISITED"}</b><div>${unseenHtml}</div></section>
-    <section class="wl126-backtrack">
-      <header><strong>${vi ? "PATH DFS ĐANG DỰNG" : "CURRENT DFS PATH"}</strong><span>${backtrackPath.length ? (vi ? "hiển thị theo chiều begin → end" : "shown begin → end") : ""}</span></header>
-      <div>${backtrackHtml}</div>
-    </section>
-    <section class="wl126-answers">
-      <header><strong>${vi ? "ĐƯỜNG NGẮN NHẤT ĐÃ TÌM" : "SHORTEST PATHS FOUND"}</strong><span>${answers.length}</span></header>
-      <div>${answersHtml}</div>
-    </section>
+  // Stack the BFS layers vertically on a narrow screen.
+  const cols = [];
+  Object.entries(levels).forEach(([w,d])=>{ (cols[d]??=[]).push(w); });
+  const nodeWidth = Math.max(58,beginWord.length*12+20);
+  const dx = nodeWidth+40, dy = 62;
+  const rows = Math.max(...cols.map(col=>col.length));
+  const vertical = host.clientWidth < 510 && cols.length*dx>host.clientWidth && rows<=3;
+  const width = vertical ? rows*(nodeWidth+14)+32 : cols.length*dx-24;
+  const height = vertical ? cols.length*dy : rows*dy+30;
+  const points = new Map();
+  cols.forEach((col,d)=>col.forEach((w,k)=>points.set(w,{
+    x:vertical ? 26+(k+(rows-col.length+1)/2)*(nodeWidth+14) : 8+nodeWidth/2+d*dx,
+    y:vertical ? (d+.5)*dy : 26+(k+(rows-col.length+1)/2)*dy
+  })));
+  const pair = (a,b)=>a+'-'+b;
+  const routeEdges = new Set(path.slice(1).map((p,j)=>pair(p,path[j])));
+  const finished = new Set();
+  if (step.final) answers.forEach(route=>route.slice(1).forEach((w,j)=>finished.add(pair(route[j],w))));
+  const edges = Object.entries(parents).map(([child,ps])=>ps.map(p=>{
+    const from = points.get(p), to = points.get(child);
+    const key = pair(p,child);
+    const reverse = routeEdges.has(key) || (v.parent===p && word===child);
+    const active = next===child && word===p;
+    const style = reverse || finished.has(key) ? 'green' : active ? 'gold' : ps.length>1 ? 'purple' : '';
+    const [a,b] = reverse ? [to,from] : [from,to];
+    const sign = reverse ? -1 : 1;
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const curve = vertical ?
+      `M${a.x} ${a.y+sign*19} C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y-sign*21}` :
+      `M${a.x+sign*nodeWidth/2} ${a.y} C${mx} ${a.y} ${mx} ${b.y} ${b.x-sign*(nodeWidth/2+2)} ${b.y}`;
+    return `<path class="wl126-edge ${style}" data-edge="${key}" d="${curve}"
+      marker-end="url(#wl126-${style||'blue'})"/>`;
+  }).join('')).join('');
+  const markers = ['blue','purple','green','gold'].map(color=>
+    `<marker id="wl126-${color}" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="${color}" fill="currentColor" d="M0 0L8 4L0 8Z"/></marker>`).join('');
+  const nodes = [...points].map(([w,{x,y}])=>{
+    const active = path.includes(w) || (step.final && answers.some(route=>route.includes(w)));
+    const state = active ? 'is-path' : w===word ? 'is-current' : w===next || parents[w]?.length>1 ?
+      'is-child' : frontier.includes(w) ? 'is-frontier' : '';
+    return `<g class="wl126-node ${state}" transform="translate(${x} ${y})">
+      <rect x="${-nodeWidth/2}" y="-19" width="${nodeWidth}" height="38" rx="10"/>
+      <text y="6">${w}</text></g>`;
+  }).join('');
+  const guides = cols.map(([w],k)=>`<text class="wl126-level" x="${vertical?12:points.get(w).x}" y="${vertical?points.get(w).y+4:17}">${k}</text>`).join('');
+  const diagram = `<div class="wl126-scroll"><svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"
+    role="img" aria-label="${t('Đồ thị theo tầng BFS','BFS layers')}">
+    <defs>${markers}</defs>${guides}${edges}${nodes}</svg></div>`;
+  const focus = next && points.has(next) ? next : v.parent || path.at(-1) || word || frontier[0] || endWord;
+  const incoming = parents[focus];
+  const parentRow = incoming?.length ? `<div class="wl126-chain"><small>parents[${focus}]</small>
+    ${incoming.map(p=>`<b class="${p===word && next===focus?'gold':'purple'}">${p}</b>`).join('')}</div>` : '';
+  const bank = unseen.length ? `<div class="wl126-chain"><small>${t('Chưa tới','Unreached')}</small>${unseen.map(w=>
+    `<b class="${w===next?'gold':w===endWord?'purple':''}">${w}</b>`).join('')}</div>` : '';
+  const paths = answers.map((route,k)=>{
+    const at = replay.findIndex(s=>s.wordLadder126View?.operation==='emit-path' && s.wordLadder126View.answers.length===k+1);
+    const label = route.map(w=>`<b>${w}</b>`).join('<i>→</i>');
+    return jumpButton(label,at);
+  }).join('');
+  host.innerHTML = `<section class="wl126-viz">
+    <nav>${samples}</nav>
+    <article><header><b>${beginWord} → ${endWord}</b>
+      ${v.found && !dfs && !step.final ? `<span class="green">${endWord} ✓</span>` : ''}
+      <strong>${step.final?'return':dfs?(vertical?'DFS ↑':'DFS ←'):(vertical?'BFS ↓':'BFS →')}</strong></header>
+      <div class="wl126-action">${action()}</div>
+      ${diagram}${parentRow}${bank}
+    </article>
+    ${paths?`<div class="wl126-answers">${paths}</div>`:''}
+    ${step.final?'':`<nav>${nav}</nav>`}
   </section>`;
+  host.querySelectorAll?.('button').forEach(btn=>{
+    btn.onkeydown=e=>{if (e.key===' '||e.key==='Enter') e.stopPropagation();};
+    btn.onclick=()=>{
+      stopPlay();
+      if (btn.dataset.wlSample!==undefined) {
+        const [,start,goal,list]=examples[btn.dataset.wlSample];
+        $('arrInput').value=list;
+        $('extraParams').querySelector('[data-param="beginWord"]').value=start;
+        $('extraParams').querySelector('[data-param="endWord"]').value=goal;
+        runViz();
+      } else {
+        stepIndex=Number(btn.dataset.wlAt);
+        renderStep();
+      }
+    };
+  });
+  const scroll=host.querySelector?.('.wl126-scroll');
+  if (scroll && points.has(focus)) {
+    const {x,y}=points.get(focus);
+    scroll.scrollLeft=x-scroll.clientWidth/2;
+    scroll.scrollTop=y-scroll.clientHeight/2;
+  }
 }
 
 function renderHouseRobberView(step) {

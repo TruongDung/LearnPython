@@ -2531,377 +2531,94 @@ function parseWordLadder126(input, params = {}) {
   return { beginWord, endWord, wordList };
 }
 
+const wordLadder126Code = `from collections import defaultdict
+
+class Solution:
+    def findLadders(self, beginWord, endWord, wordList):
+        remaining = wordList.copy()
+        if endWord not in remaining:
+            return []
+
+        parents = defaultdict(set)
+        layer = {beginWord}
+        found = False
+        while layer and not found:
+            remaining = [w for w in remaining if w not in layer]
+            next_layer = set()
+            for word in sorted(layer):
+                for new_word in remaining:
+                    pairs = list(zip(word, new_word))
+                    diff = sum(a != b for a, b in pairs)
+                    if diff != 1:
+                        continue
+                    next_layer.add(new_word)
+                    parents[new_word].add(word)
+                    if new_word == endWord:
+                        found = True
+            layer = next_layer
+
+        if not found:
+            return []
+        result = []
+
+        def dfs(word, path):
+            if word == beginWord:
+                result.append(path[::-1])
+                return
+            for parent in sorted(parents[word]):
+                path.append(parent)
+                dfs(parent, path)
+                path.pop()
+
+        dfs(endWord, [endWord])
+        return result`.split('\n');
+
 function buildSteps126(input, params = {}) {
-  const { beginWord, endWord, wordList } = parseWordLadder126(input, params);
-  const original = wordList.join(",");
-  const allWords = [beginWord, ...wordList.filter(word => word !== beginWord)];
-  const wordOrder = new Map(allWords.map((word, index) => [word, index]));
-  const wordSet = new Set(wordList);
-  const levels = { [beginWord]: 0 };
-  const parents = {};
-  const edges = [];
-  const answers = [];
-  const steps = [];
-  let frontier = [beginWord];
-  let nextFrontier = [];
-  let layer = 0;
-  let found = false;
-
-  const differsByOne = (first, second) => {
-    let changes = 0;
-    let changedIndex = -1;
-    for (let index = 0; index < first.length; index += 1) {
-      if (first[index] !== second[index]) {
-        changes += 1;
-        changedIndex = index;
-        if (changes > 1) return { matches: false, changedIndex: -1 };
-      }
-    }
-    return { matches: changes === 1, changedIndex };
+  const {beginWord, endWord, wordList} = parseWordLadder126(input, params);
+  const {runTrace} = require('./problems/wasm-picture-trace');
+  const trace = runTrace({
+    code:wordLadder126Code.join('\n'), method:'findLadders',
+    args:[beginWord, endWord, wordList], traceCalls:['dfs'],
+    maxEvents:12000, failOnTruncate:true,
+  });
+  const labels = {
+    5:'init', 6:'check-end', 7:'missing-end', 9:'init-parents', 10:'start-layer',
+    11:'init-found', 12:'layer-check', 13:'remove-layer', 14:'next-layer',
+    15:'scan-word', 16:'candidate', 17:'pair', 18:'count', 19:'compare',
+    20:'skip', 21:'enqueue', 22:'discover', 23:'check-goal', 24:'found-end',
+    25:'finish-layer', 27:'check-found', 28:'unreachable', 29:'init-result',
+    31:'define-dfs', 32:'dfs-enter', 33:'emit-path', 34:'dfs-return',
+    35:'choose-parent', 36:'append', 37:'recurse', 38:'backtrack',
+    40:'dfs-start', 41:'done',
   };
-
-  const availableNeighbors = word => [...wordSet]
-    .map(candidate => ({ candidate, ...differsByOne(word, candidate) }))
-    .filter(item => item.matches)
-    .sort((first, second) => (wordOrder.get(first.candidate) ?? 999) - (wordOrder.get(second.candidate) ?? 999));
-
-  const cloneParents = () => Object.fromEntries(
-    Object.entries(parents).map(([word, list]) => [word, [...list]]),
-  );
-
-  const makeView = ({
-    operation,
-    phaseIndex,
-    currentWord = null,
-    candidateWord = null,
-    changedIndex = -1,
-    decision = null,
-    backtrackPath = [],
-    activeEdge = null,
-  }) => ({
-    operation,
-    phaseIndex,
-    beginWord,
-    endWord,
-    words: [...allWords],
-    dictionary: [...wordList],
-    levels: { ...levels },
-    parents: cloneParents(),
-    edges: edges.map(edge => ({ ...edge })),
-    frontier: [...frontier],
-    nextFrontier: [...nextFrontier],
-    layer,
-    currentWord,
-    candidateWord,
-    changedIndex,
-    decision,
-    found,
-    backtrackPath: [...backtrackPath],
-    activeEdge: activeEdge ? { ...activeEdge } : null,
-    answers: answers.map(path => [...path]),
+  const levels = {[beginWord]:0};
+  const steps = trace.events.map((record,index)=>{
+    const {line, locals:x, outer, scope, branch, timing} = record;
+    const final = index===trace.events.length-1;
+    let operation = labels[line];
+    if ([15,16,35].includes(line) && !branch) operation = 'loop-end';
+    if (line===22 && x.parents[x.new_word].length>1) operation = 'add-parent';
+    if ((line===37 || line===40) && timing==='after') operation = 'resume';
+    // A node becomes visible when enqueued. Its incoming edge appears on
+    // the following Python line, only after parents has been updated.
+    if (line===21) levels[x.new_word] = levels[x.word]+1;
+    const comparing = line>=16 && line<=24 && operation!=='loop-end';
+    const currentWord = scope==='dfs' || comparing || (line===15 && branch) ? x.word : null;
+    const backtrackPath = x.path ?? (operation==='dfs-start' ? [endWord] : []);
+    const view = {
+      operation, beginWord, endWord, wordList, levels:{...levels},
+      parents:outer.parents??{}, frontier:line<27 ? outer.layer??[] : [],
+      currentWord, candidateWord:comparing ? x.new_word : null,
+      diff:comparing && line>=18 ? x.diff : null,
+      parent:operation==='choose-parent' ? x.parent : null,
+      backtrackPath, answers:outer.result??[], found:outer.found??false,
+    };
+    const phase = line>=29 ? 'DFS' : 'BFS';
+    const vars = Object.entries(x).map(([name,value])=>({name,value}));
+    return {arr:[], codeBlock:1, codeLines:[line], final, vars, wordLadder126View:view,
+      title:{vi:'Dòng '+line+' · '+phase, en:'Line '+line+' · '+phase}, note:{vi:'',en:''}};
   });
-
-  const snapshot = ({ title, note, codeLine, vars = [], final = false, ...view }) => {
-    const currentIndex = view.currentWord ? allWords.indexOf(view.currentWord) : -1;
-    const candidateIndex = view.candidateWord ? allWords.indexOf(view.candidateWord) : -1;
-    steps.push({
-      title,
-      note,
-      codeLines: [codeLine],
-      final,
-      arr: allWords.map(word => levels[word] ?? 0),
-      sub: [...allWords],
-      highlight: candidateIndex >= 0 ? [candidateIndex] : currentIndex >= 0 ? [currentIndex] : [],
-      mark: currentIndex >= 0 && candidateIndex >= 0 ? [currentIndex] : [],
-      vars: [
-        { name: "layer", value: layer },
-        { name: "frontier", value: `[${frontier.join(", ")}]` },
-        { name: "found", value: found },
-        ...vars,
-      ],
-      wordLadder126View: makeView(view),
-    });
-  };
-
-  if (!wordSet.has(endWord)) {
-    snapshot({
-      operation: "missing-end",
-      phaseIndex: 0,
-      codeLine: 6,
-      title: { vi: `Không có "${endWord}" trong từ điển`, en: `"${endWord}" is missing from the dictionary` },
-      note: {
-        vi: "Mọi từ sau beginWord phải nằm trong wordList, nên thiếu endWord đồng nghĩa không thể tạo đường đi.",
-        en: "Every word after beginWord must be in wordList, so a missing endWord makes every path impossible.",
-      },
-      vars: [{ name: "return", value: "[]" }],
-      final: true,
-    });
-    return { original, answer: [], steps };
-  }
-
-  snapshot({
-    operation: "init",
-    phaseIndex: 0,
-    codeLine: 9,
-    title: { vi: `Bắt đầu tại "${beginWord}"`, en: `Start at "${beginWord}"` },
-    note: {
-      vi: "BFS chỉ lưu frontier hiện tại và các cạnh parent. Không lưu cả path trong queue.",
-      en: "BFS stores only the current frontier and parent edges—not complete paths in the queue.",
-    },
-    vars: [{ name: "beginWord", value: beginWord }, { name: "endWord", value: endWord }],
-  });
-
-  while (frontier.length > 0 && !found) {
-    snapshot({
-      operation: "layer-check",
-      phaseIndex: 1,
-      codeLine: 11,
-      title: { vi: `Mở BFS layer ${layer}`, en: `Open BFS layer ${layer}` },
-      note: {
-        vi: `Tất cả từ trong frontier đều cách beginWord đúng ${layer} bước. Ta phải xử lý hết layer trước khi dừng.`,
-        en: `Every frontier word is exactly ${layer} steps from beginWord. We must finish the whole layer before stopping.`,
-      },
-    });
-
-    for (const word of frontier) wordSet.delete(word);
-    snapshot({
-      operation: "remove-layer",
-      phaseIndex: 1,
-      codeLine: 12,
-      title: { vi: "Khóa các layer cũ", en: "Lock the older layers" },
-      note: {
-        vi: "Xóa frontier khỏi word_set để không đi ngược về layer cũ; các từ của next_layer vẫn còn để nhận nhiều parent.",
-        en: "Remove the frontier from word_set to prevent backward edges; next-layer words remain available to collect multiple parents.",
-      },
-    });
-
-    const nextLayer = new Set();
-    nextFrontier = [];
-    snapshot({
-      operation: "next-layer",
-      phaseIndex: 1,
-      codeLine: 13,
-      title: { vi: `Tạo layer ${layer + 1} rỗng`, en: `Create empty layer ${layer + 1}` },
-      note: { vi: "Từ mới sẽ được gom vào đây.", en: "Newly reached words will be collected here." },
-    });
-
-    for (const word of frontier) {
-      snapshot({
-        operation: "scan-word",
-        phaseIndex: 1,
-        currentWord: word,
-        codeLine: 14,
-        title: { vi: `Mở rộng "${word}"`, en: `Expand "${word}"` },
-        note: {
-          vi: "Thử thay từng vị trí bằng a..z; visualization chỉ hiện các kết quả thật sự có trong word_set.",
-          en: "Try a..z at each position; the visualization shows only candidates that actually exist in word_set.",
-        },
-        vars: [{ name: "word", value: word }],
-      });
-
-      for (const { candidate, changedIndex } of availableNeighbors(word)) {
-        const alreadyInNextLayer = nextLayer.has(candidate);
-        snapshot({
-          operation: "candidate",
-          phaseIndex: 1,
-          currentWord: word,
-          candidateWord: candidate,
-          changedIndex,
-          decision: alreadyInNextLayer ? "same-layer-parent" : "discover",
-          activeEdge: { from: word, to: candidate },
-          codeLine: 18,
-          title: { vi: `"${word}" → "${candidate}" hợp lệ`, en: `"${word}" → "${candidate}" is valid` },
-          note: {
-            vi: `Chỉ ký tự thứ ${changedIndex + 1} thay đổi và "${candidate}" vẫn còn trong word_set.`,
-            en: `Only character ${changedIndex + 1} changes, and "${candidate}" is still in word_set.`,
-          },
-          vars: [{ name: "new_word", value: candidate }, { name: "changed index", value: changedIndex }],
-        });
-
-        nextLayer.add(candidate);
-        if (!alreadyInNextLayer) {
-          nextFrontier.push(candidate);
-          levels[candidate] = layer + 1;
-        }
-        if (!parents[candidate]) parents[candidate] = [];
-        if (!parents[candidate].includes(word)) {
-          parents[candidate].push(word);
-          parents[candidate].sort((first, second) => (wordOrder.get(first) ?? 999) - (wordOrder.get(second) ?? 999));
-          edges.push({ from: word, to: candidate });
-        }
-        snapshot({
-          operation: alreadyInNextLayer ? "add-parent" : "discover",
-          phaseIndex: 2,
-          currentWord: word,
-          candidateWord: candidate,
-          changedIndex,
-          decision: alreadyInNextLayer ? "same-layer-parent" : "discover",
-          activeEdge: { from: word, to: candidate },
-          codeLine: 20,
-          title: alreadyInNextLayer
-            ? { vi: `Thêm parent thứ ${parents[candidate].length} cho "${candidate}"`, en: `Add parent ${parents[candidate].length} for "${candidate}"` }
-            : { vi: `Đưa "${candidate}" vào layer ${layer + 1}`, en: `Place "${candidate}" in layer ${layer + 1}` },
-          note: alreadyInNextLayer
-            ? {
-                vi: `Không enqueue lần nữa, nhưng phải giữ cạnh ${word} → ${candidate}; cạnh này có thể tạo thêm một đáp án ngắn nhất.`,
-                en: `Do not enqueue it again, but keep ${word} → ${candidate}; this edge may produce another shortest answer.`,
-              }
-            : {
-                vi: `Đây là lần đầu "${candidate}" xuất hiện ở khoảng cách ${layer + 1}.`,
-                en: `This is the first time "${candidate}" is reached at distance ${layer + 1}.`,
-              },
-          vars: [{ name: `parents[${candidate}]`, value: `[${parents[candidate].join(", ")}]` }],
-        });
-
-        if (candidate === endWord) {
-          found = true;
-          snapshot({
-            operation: "found-end",
-            phaseIndex: 2,
-            currentWord: word,
-            candidateWord: candidate,
-            changedIndex,
-            decision: "found",
-            activeEdge: { from: word, to: candidate },
-            codeLine: 22,
-            title: { vi: `Đã chạm endWord "${endWord}"`, en: `Reached endWord "${endWord}"` },
-            note: {
-              vi: "Đánh dấu found nhưng vẫn xử lý hết frontier hiện tại để giữ mọi parent ngắn nhất khác của endWord.",
-              en: "Set found, but finish the current frontier so every other shortest parent of endWord is preserved.",
-            },
-          });
-        }
-      }
-    }
-
-    frontier = [...nextFrontier];
-    layer += 1;
-    snapshot({
-      operation: "finish-layer",
-      phaseIndex: 2,
-      codeLine: 23,
-      title: { vi: `Chốt BFS layer ${layer}`, en: `Finish BFS layer ${layer}` },
-      note: found
-        ? {
-            vi: `Layer chứa "${endWord}" đã hoàn tất. Mọi cạnh trong DAG bây giờ đều thuộc một đường đi ngắn nhất tiềm năng.`,
-            en: `The layer containing "${endWord}" is complete. Every DAG edge now belongs to a potential shortest path.`,
-          }
-        : {
-            vi: `Frontier tiếp theo: [${frontier.join(", ")}].`,
-            en: `Next frontier: [${frontier.join(", ")}].`,
-          },
-    });
-  }
-
-  if (!found) {
-    snapshot({
-      operation: "no-path",
-      phaseIndex: 4,
-      codeLine: 25,
-      title: { vi: "BFS kết thúc mà không thấy endWord", en: "BFS ended without reaching endWord" },
-      note: { vi: "Không tồn tại chuỗi biến đổi hợp lệ.", en: "No valid transformation sequence exists." },
-      vars: [{ name: "return", value: "[]" }],
-      final: true,
-    });
-    return { original, answer: [], steps };
-  }
-
-  snapshot({
-    operation: "dfs-start",
-    phaseIndex: 3,
-    backtrackPath: [endWord],
-    codeLine: 26,
-    title: { vi: "BFS xong: bắt đầu đi ngược DAG", en: "BFS complete: walk backward through the DAG" },
-    note: {
-      vi: `BFS đảm bảo DAG chỉ giữ cạnh giữa hai layer liên tiếp. DFS đi từ "${endWord}" về "${beginWord}" để dựng từng đáp án.`,
-      en: `BFS guarantees that the DAG keeps only edges between consecutive layers. DFS walks from "${endWord}" back to "${beginWord}" to build each answer.`,
-    },
-  });
-
-  function reconstruct(word, backwardPath) {
-    snapshot({
-      operation: "dfs-enter",
-      phaseIndex: 3,
-      currentWord: word,
-      backtrackPath: backwardPath,
-      codeLine: 27,
-      title: { vi: `DFS đang ở "${word}"`, en: `DFS is at "${word}"` },
-      note: {
-        vi: `Path tạm đang đi ngược: ${backwardPath.join(" ← ")}.`,
-        en: `The temporary path runs backward: ${backwardPath.join(" ← ")}.`,
-      },
-    });
-
-    if (word === beginWord) {
-      const completePath = [...backwardPath].reverse();
-      answers.push(completePath);
-      snapshot({
-        operation: "emit-path",
-        phaseIndex: 4,
-        currentWord: word,
-        backtrackPath: backwardPath,
-        codeLine: 29,
-        title: { vi: `Lưu đáp án #${answers.length}`, en: `Save answer #${answers.length}` },
-        note: {
-          vi: completePath.join(" → "),
-          en: completePath.join(" → "),
-        },
-        vars: [{ name: "path", value: `[${completePath.join(", ")}]` }],
-      });
-      return;
-    }
-
-    for (const parent of parents[word] || []) {
-      const nextPath = [...backwardPath, parent];
-      snapshot({
-        operation: "choose-parent",
-        phaseIndex: 3,
-        currentWord: word,
-        candidateWord: parent,
-        decision: "backtrack",
-        backtrackPath: nextPath,
-        activeEdge: { from: parent, to: word },
-        codeLine: 32,
-        title: { vi: `Chọn parent "${parent}" của "${word}"`, en: `Choose parent "${parent}" of "${word}"` },
-        note: {
-          vi: `Đi ngược cạnh ${parent} → ${word}.`,
-          en: `Follow the edge ${parent} → ${word} backward.`,
-        },
-      });
-      reconstruct(parent, nextPath);
-      snapshot({
-        operation: "backtrack",
-        phaseIndex: 3,
-        currentWord: word,
-        candidateWord: parent,
-        decision: "backtrack",
-        backtrackPath: backwardPath,
-        activeEdge: { from: parent, to: word },
-        codeLine: 34,
-        title: { vi: `Quay lại "${word}"`, en: `Backtrack to "${word}"` },
-        note: {
-          vi: `Bỏ "${parent}" khỏi path tạm để thử parent tiếp theo.`,
-          en: `Remove "${parent}" from the temporary path and try the next parent.`,
-        },
-      });
-    }
-  }
-
-  reconstruct(endWord, [endWord]);
-  snapshot({
-    operation: "done",
-    phaseIndex: 4,
-    codeLine: 36,
-    title: { vi: `Hoàn tất: ${answers.length} đường ngắn nhất`, en: `Complete: ${answers.length} shortest paths` },
-    note: {
-      vi: `Mỗi đường có ${answers[0]?.length || 0} từ; BFS quyết định độ ngắn nhất, DFS chỉ liệt kê các đường trong parent DAG.`,
-      en: `Every path has ${answers[0]?.length || 0} words; BFS guarantees shortestness, while DFS only enumerates paths in the parent DAG.`,
-    },
-    vars: [{ name: "path_count", value: answers.length }, { name: "path_length", value: answers[0]?.length || 0 }],
-    final: true,
-  });
-
-  return { original, answer: answers.map(path => [...path]), steps };
+  return {original:wordList.join(','), answer:trace.answer, steps};
 }
 
 // ─── 815: Bus Routes ───
@@ -3431,4 +3148,4 @@ function buildSteps1391(input) {
   return { original: grid, answer: found, steps };
 }
 
-module.exports = { buildSteps1293, buildSteps1368, buildSteps1391, buildSteps2290, buildSteps2577, buildSteps3341, buildSteps3342, buildSteps1377, parseWordLadder126, buildSteps126, buildSteps815 };
+module.exports = { buildSteps1293, buildSteps1368, buildSteps1391, buildSteps2290, buildSteps2577, buildSteps3341, buildSteps3342, buildSteps1377, parseWordLadder126, wordLadder126Code, buildSteps126, buildSteps815 };

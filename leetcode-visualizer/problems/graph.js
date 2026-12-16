@@ -11,6 +11,7 @@ const {
   buildSteps3342,
   buildSteps1377,
   parseWordLadder126,
+  wordLadder126Code,
   buildSteps126,
   buildSteps815,
 } = require("../builders_graph");
@@ -19641,14 +19642,8 @@ module.exports = {
     title: { vi: "Word Ladder II", en: "Word Ladder II" },
     titleVi: { vi: "Chuỗi biến đổi từ II", en: "All shortest word transformation paths" },
     statement: {
-      vi:
-        "Cho beginWord, endWord và wordList. Tìm TẤT CẢ chuỗi biến đổi ngắn nhất từ beginWord → endWord, " +
-        "mỗi bước thay đúng 1 ký tự và từ kết quả phải có trong wordList. " +
-        "Nhập wordList dưới dạng các từ cách nhau bởi dấu phẩy.",
-      en:
-        "Given beginWord, endWord and wordList. Find ALL shortest transformation sequences from beginWord to endWord, " +
-        "changing exactly one letter at a time where each intermediate word must be in wordList. " +
-        "Enter wordList as comma-separated words.",
+      vi: "Đổi đúng một chữ mỗi bước. Tìm mọi đường ngắn nhất từ beginWord đến endWord qua các từ trong wordList.",
+      en: "Change one letter per step. Find all shortest paths from beginWord to endWord using words in wordList.",
     },
     defaultInput: "hot,dot,dog,lot,log,cog",
     inputKind: "string",
@@ -19667,67 +19662,20 @@ module.exports = {
         default: "cog",
       },
     ],
-    approach: [
-      {
-        vi: "BFS theo từng layer để chỉ giữ các cạnh thuộc khoảng cách ngắn nhất; queue không cần chứa cả path.",
-        en: "Run BFS layer by layer to keep only shortest-distance edges; the queue does not need to store complete paths.",
-      },
-      {
-        vi: "Mỗi từ ở layer mới lưu TẤT CẢ parent từ layer trước, vì nhiều parent có thể tạo nhiều đáp án ngắn nhất.",
-        en: "Each word in a new layer stores ALL parents from the prior layer because multiple parents can produce multiple shortest answers.",
-      },
-      {
-        vi: "Sau khi BFS hoàn tất layer chứa endWord, DFS đi ngược parent DAG để dựng mọi chuỗi kết quả.",
-        en: "After BFS finishes the layer containing endWord, DFS walks backward through the parent DAG to build every result.",
-      },
-    ],
+    approach: [{
+      vi: "BFS lưu mọi từ cha cùng tầng. DFS lần ngược từ đích và đảo đường đi.",
+      en: "BFS keeps every parent in the same layer. DFS walks back from the target and reverses each path.",
+    }],
     complexity: {
-      time: "O(N · L² + P · L)",
-      space: "O(N · L)",
+      time: "O(N² · L + P · D)",
+      space: "O(N + E + L + P · D)",
       note: {
-        vi: "N = số từ, L = độ dài từ. BFS: O(N·L²). Reconstruct paths: O(P·L) với P là số path. Bộ nhớ: O(N·L).",
-        en: "N = word count, L = word length. BFS: O(N·L²). Path reconstruction: O(P·L) where P = path count. Memory: O(N·L).",
+        vi: "N từ, L chữ mỗi từ, E cạnh, P đường đi dài D từ. Minh họa tối đa 12 từ, mỗi từ 8 chữ.",
+        en: "N words, L letters per word, E edges, P paths of D words. Demo limit of 12 words, up to 8 letters each.",
       },
     },
-    code: [
-      "from collections import defaultdict, deque",
-      "",
-      "class Solution:",
-      "    def findLadders(self, beginWord, endWord, wordList):",
-      "        word_set = set(wordList)",
-      "        if endWord not in word_set:",
-      "            return []",
-      "        parents = defaultdict(set)",
-      "        layer = {beginWord}",
-      "        found = False",
-      "        while layer and not found:",
-      "            word_set -= layer",
-      "            next_layer = set()",
-      "            for word in layer:",
-      "                for i in range(len(word)):",
-      "                    for c in 'abcdefghijklmnopqrstuvwxyz':",
-      "                        new_word = word[:i] + c + word[i+1:]",
-      "                        if new_word in word_set:",
-      "                            next_layer.add(new_word)",
-      "                            parents[new_word].add(word)",
-      "                            if new_word == endWord:",
-      "                                found = True",
-      "            layer = next_layer",
-      "        if not found:",
-      "            return []",
-      "        result = []",
-      "        def dfs(word, path):",
-      "            if word == beginWord:",
-      "                result.append(list(reversed(path)))",
-      "                return",
-      "            for parent in parents[word]:",
-      "                path.append(parent)",
-      "                dfs(parent, path)",
-      "                path.pop()",
-      "        dfs(endWord, [endWord])",
-      "        return result",
-    ],
-    debugMode: "semantic",
+    code: wordLadder126Code,
+    debugMode: "line-by-line",
     liveArgs: (input, params) => {
       const parsed = parseWordLadder126(input, params);
       return [parsed.beginWord, parsed.endWord, parsed.wordList];
