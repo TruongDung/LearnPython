@@ -163,10 +163,19 @@ class Solution:
         answer = 0
         for r in range(rows):
             for c in range(cols):
-                if picture[r][c] == 'B' and row_count[r] == col_count[c] == 1:
-                    answer += 1
+                if picture[r][c] != 'B':
+                    continue
+                if row_count[r] != 1:
+                    continue
+                if col_count[c] != 1:
+                    continue
+                answer += 1
         return answer
-`,'Một điểm đen cô đơn khi hàng và cột của nó đều chỉ có đúng một điểm đen.','O(RC)','O(R+C)',{focus:['picture','row_count','col_count']});
+`,'Đếm theo hàng và cột. Chỉ lấy ô đen có cả hai bộ đếm bằng 1.','O(R × C)','O(R + C)',{
+  vi:'Điểm ảnh đen cô đơn',guide:'Count by row and column. Keep a black pixel only when both counts equal 1.',
+  focus:['row_count','col_count','answer'],
+});
+require('./lonely-pixel-531').attachLonelyPixel531(lessons[531]);
 add(532,'K-diff Pairs in an Array','array',[[3,1,4,1,5],2],2,`
 class Solution:
     def findPairs(self, nums, k):
