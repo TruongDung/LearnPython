@@ -205,18 +205,42 @@ require('./k-diff-pairs-532')(lessons[532]);
 add(533,'Lonely Pixel II','array',[['WBWBBW','WBWBBW','WBWBBW','WWBWBW'],3],6,`
 class Solution:
     def findBlackPixel(self, picture, target):
-        from collections import Counter
-        patterns = [''.join(row) for row in picture]
-        counts = Counter(patterns)
-        columns = [sum(row[c] == 'B' for row in picture) for c in range(len(picture[0]))]
+        rows, cols = len(picture), len(picture[0])
+        row_count = [0] * rows
+        col_count = [0] * cols
+        copies = {}
+
+        for r in range(rows):
+            key = ''.join(picture[r])
+            copies[key] = copies.get(key, 0) + 1
+            for c in range(cols):
+                if picture[r][c] == 'B':
+                    row_count[r] += 1
+                    col_count[c] += 1
+
         answer = 0
-        for r, row in enumerate(patterns):
-            if row.count('B') == target and counts[row] == target:
-                for c, color in enumerate(row):
-                    if color == 'B' and columns[c] == target:
-                        answer += 1
+        for r in range(rows):
+            key = ''.join(picture[r])
+            same = copies[key]
+            for c in range(cols):
+                if picture[r][c] != 'B':
+                    continue
+                if row_count[r] != target:
+                    continue
+                if col_count[c] != target:
+                    continue
+                if same != target:
+                    continue
+                answer += 1
+
         return answer
-`,'Đếm điểm đen theo hàng/cột và số hàng giống hệt nhau; cả ba số phải bằng target.','O(RC)','O(RC)',{focus:['picture','columns','counts']});
+`,'Đếm ô đen theo hàng, theo cột và đếm các hàng giống hệt nhau. Cả ba số phải bằng target.','O(R × C)','O(R × C)',{
+  vi:'Điểm ảnh đen cô đơn II',
+  guide:'Match the row count, column count and number of identical rows to target.',
+  focus:['row_count','col_count','copies','answer'],
+  traceOptions:{maxEvents:10000,summarizeLocals:{picture:0}},
+});
+require('./lonely-pixel-533').attachLonelyPixel533(lessons[533]);
 add(534,'Game Play Analysis III','sql',[[{player_id:1,event_date:'2016-03-01',games_played:5},{player_id:1,event_date:'2016-05-02',games_played:6}]], [{player_id:1,event_date:'2016-03-01',games_played_so_far:5},{player_id:1,event_date:'2016-05-02',games_played_so_far:11}],`
 class Solution:
     def cumulativeGames(self, activity):

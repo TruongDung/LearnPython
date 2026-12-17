@@ -24,18 +24,21 @@ const titles = {
   21:bi('Kết quả','Result'),
 };
 
+function readPixelArgs(input, catalog) {
+  const args = parseArguments(input, catalog);
+  const [picture] = args;
+  const validRow = row=>typeof row==='string' ? /^[BW]+$/.test(row) :
+    Array.isArray(row) && row.length>0 && row.every(v=>v==='B'||v==='W');
+  if (!Array.isArray(picture) || !picture.length ||
+      !picture.every(row=>validRow(row) && row.length===picture[0].length)) {
+    throw new RangeError('Các hàng phải dài bằng nhau và chỉ gồm B, W / Use equal rows of B and W · ' + JSON.stringify(catalog.sample));
+  }
+  return args;
+}
+
 function attachLonelyPixel531(lesson) {
   const build = lesson.builder;
-  const read = input=>{
-    const [picture] = parseArguments(input,lesson.__catalog);
-    const validRow = row=>typeof row==='string' ? /^[BW]+$/.test(row) :
-      Array.isArray(row) && row.length>0 && row.every(v=>v==='B'||v==='W');
-    if (!Array.isArray(picture) || !picture.length ||
-        !picture.every(row=>validRow(row) && row.length===picture[0].length)) {
-      throw new RangeError('Các hàng phải dài bằng nhau và chỉ gồm B, W / Use equal rows of B and W · [["BW","WB"]]');
-    }
-    return [picture];
-  };
+  const read = input=>readPixelArgs(input,lesson.__catalog);
   Object.assign(lesson,{
     statement:bi('Đếm ô đen duy nhất trên cả hàng và cột của nó.',
       'Count black pixels with no other black pixel in their row or column.'),
@@ -64,4 +67,4 @@ function attachLonelyPixel531(lesson) {
   });
 }
 
-module.exports = {attachLonelyPixel531};
+module.exports = {attachLonelyPixel531,readPixelArgs};
