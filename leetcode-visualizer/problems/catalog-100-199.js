@@ -394,15 +394,7 @@ class Solution:
             n >>= 1
         return answer
 `,{time:"O(32)",space:"O(1)",difficulty:"easy",description:"Move exactly 32 low bits into the reversed result, including leading zeros."});
-add(192,"Word Frequency","shell",["the day is sunny the the\nthe sunny is is"],[["the",4],["is",3],["sunny",2],["day",1]],`
-class Solution:
-    def frequency(self, text):
-        from collections import Counter
-        counts = Counter()
-        for word in text.split():
-            counts[word] += 1
-        return sorted(counts.items(), key=lambda pair: (-pair[1], pair[0]))
-`,{time:"O(n + u log u)",space:"O(u)",description:"Tokenize whitespace, count words, then sort by descending frequency (alphabetically for ties).",reference:"tr -s '[:space:]' '\\n' < words.txt | sed '/^$/d' | sort | uniq -c | sort -k1,1nr -k2,2 | awk '{print $2, $1}'"});
+lessons[192] = require("./word-frequency-192");
 add(193,"Valid Phone Numbers","shell",[["987-123-4567","123 456 7890","(123) 456-7890"]],["987-123-4567","(123) 456-7890"],`
 class Solution:
     def validNumbers(self, lines):

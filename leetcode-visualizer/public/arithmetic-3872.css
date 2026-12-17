@@ -1,0 +1,75 @@
+/* 3872 · equal differences form a straight line */
+#treeView:has(>.ar3872) { min-width:0; padding:0; border:0; background:none; overflow:visible }
+#vizPanel:has(.ar3872) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.ar3872) #codePanel { max-height:clamp(340px,62vh,640px); overflow:auto; scrollbar-width:none }
+#vizPanel:has(.ar3872) #codePanel::-webkit-scrollbar { display:none }
+#vizPanel:has(.ar3872) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.ar3872) #stepNote:empty { display:none }
+.ar3872 {
+  --paper:#122039; --ink:#edf4ff; --line:#405674; --muted:#a3b7d5;
+  --blue:#79bcff; --violet:#c7a6ff; --amber:#ffca69; --green:#57e3bc; --red:#ff8795;
+  display:grid; gap:10px; color:var(--ink); font-size:13px; container-type:inline-size
+}
+[data-theme="light"] .ar3872 {
+  --paper:#f6faff; --ink:#173456; --line:#c6d6ec; --muted:#526988;
+  --blue:#145ec4; --violet:#7435bd; --amber:#a24d00; --green:#007259; --red:#bf2346
+}
+.ar3872 * { box-sizing:border-box; min-width:0 }
+.ar3872 .green { color:var(--green) }
+.ar3872 .blue { color:var(--blue) }
+.ar3872 .amber,.ar3872 .selected { color:var(--amber) }
+.ar3872 .red { color:var(--red) }
+.ar3872 .violet { color:var(--violet) }
+.ar3872 :is(nav,header) { display:flex; flex-wrap:wrap; gap:7px; align-items:center }
+.ar3872 header { justify-content:space-between; font-size:14px; overflow-wrap:anywhere }
+.ar3872 small { color:var(--muted); font-size:12px }
+.ar3872 button { border:1px solid var(--line); background:var(--paper); color:inherit; padding:7px 10px; font:inherit; cursor:pointer; border-radius:8px }
+.ar3872 button:is(:hover,:focus-visible,[aria-pressed="true"],[aria-current="step"]) {
+  border-color:var(--blue); color:var(--blue); background:color-mix(in srgb,var(--blue) 8%,var(--paper))
+}
+.ar3872 .ar-phases button { flex:1 0 auto; padding-inline:5px; font-weight:bold }
+.ar3872 section { display:grid; gap:9px; padding:12px; background:var(--paper); border:1px solid var(--line); border-radius:14px }
+.ar-board { display:grid; grid-template-columns:44px 1fr; align-items:start }
+.ar-labels { margin-top:174px }
+.ar-scroll,.ar3872 .ar-strip { overflow-x:auto; scrollbar-width:thin }
+.ar-data { margin:auto }
+.ar-data svg { display:block; overflow:visible; text-anchor:middle; font:700 16px monospace }
+.ar-guide { stroke:var(--line); stroke-dasharray:2 4 }
+.ar-point rect { fill:var(--paper); stroke:currentColor; stroke-width:2 }
+.ar-point text { fill:currentColor }
+.ar-point:is(.green,.amber,.blue,.violet) rect { fill:color-mix(in srgb,currentColor 10%,var(--paper)) }
+.ar-point.old { color:var(--red) }
+.ar-point.old rect,.ar-old { stroke-dasharray:4 4 }
+.ar-link { stroke:currentColor; color:var(--muted); stroke-width:2 }
+.ar-link:is(.blue,.green,.violet) { stroke-width:3 }
+.ar-old,.ar-arrow { stroke:var(--red); stroke-width:1.6; fill:none }
+.ar-arrow { stroke:var(--amber); stroke-width:2 }
+.ar-cols { display:flex }
+.ar-col,.ar-labels { flex:1; display:grid; gap:5px; grid-template-rows:repeat(4,31px); text-align:center; align-items:center; font:600 14px monospace; color:var(--muted) }
+.ar-labels { font-size:12px }
+.ar3872 .ar-col button { height:100%; padding:0; margin-inline:4px; box-shadow:none; border-style:dashed; font-size:13px }
+.ar3872 .ar-col button.selected { border:1px solid currentColor; background:color-mix(in srgb,currentColor 9%,var(--paper)) }
+.ar-col b { display:grid; place-items:center; height:100%; margin-inline:4px; border-radius:7px; border:1px solid var(--line); font-weight:600 }
+.ar-col b:is(.blue,.violet) { border-color:currentColor; background:color-mix(in srgb,currentColor 8%,var(--paper)) }
+.ar-math { text-align:center; font:600 17px monospace; padding:11px 0 2px; border-top:1px solid var(--line); overflow-wrap:anywhere }
+.ar3872 strong { font:700 18px monospace }
+.ar3872 .ar-strip { display:flex; align-items:center; justify-content:safe center; gap:6px; padding:5px; box-shadow:none; border:none; font:700 17px monospace }
+.ar-strip b { padding:6px 10px; flex:none; border:1px solid currentColor; border-radius:8px; background:color-mix(in srgb,currentColor 8%,var(--paper)) }
+.ar-strip small { flex:none; color:var(--green) }
+@container (max-width:420px) {
+  .ar3872 section { padding:9px 6px }
+  .ar3872 nav { gap:4px }
+  .ar3872 nav button { padding:6px 4px; font-size:11px }
+  .ar3872 .ar-board { grid-template-columns:36px 1fr }
+  .ar3872 .ar-labels { font-size:10px }
+  .ar3872 .ar-data svg { font-size:14px }
+  .ar3872 .ar-col b,.ar3872 .ar-col button { margin-inline:1px; font-size:12px }
+  .ar3872 .ar-math { font-size:14px }
+  .ar3872 .ar-strip { gap:4px; font-size:14px }
+  .ar3872 .ar-strip b { padding:4px 6px }
+  .ar3872 header { justify-content:space-evenly }
+}
+@media(max-width:600px) {
+  body:has(.ar3872) .viz-right { order:-1 }
+  body:has(.ar3872) .vars-panel { position:static }
+}

@@ -56108,7 +56108,7 @@
       "Enumeration"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def longestArithmetic(self, nums):\n        n = len(nums)\n        d = [0] * n\n        for i in range(1, n):\n            d[i] = nums[i] - nums[i - 1]\n        f = [2] * n\n        g = [2] * n\n        f[0] = g[n - 1] = 1\n        for i in range(2, n):\n            if d[i] == d[i - 1]:\n                f[i] = f[i - 1] + 1\n        for i in range(n - 3, -1, -1):\n            if d[i + 1] == d[i + 2]:\n                g[i] = g[i + 1] + 1\n        ans = 3\n        for i in range(n):\n            ans = max(ans, f[i], g[i])\n            if i > 0:\n                ans = max(ans, f[i - 1] + 1)\n            if i + 1 < n:\n                ans = max(ans, g[i + 1] + 1)\n            if 0 < i < n - 1:\n                diff = nums[i + 1] - nums[i - 1]\n                if diff % 2 == 0:\n                    diff //= 2\n                    k = 3\n                    if i > 1 and diff == d[i - 1]:\n                        k += f[i - 1] - 1\n                    if i < n - 2 and diff == d[i + 2]:\n                        k += g[i + 1] - 1\n                    ans = max(ans, k)\n        return ans",
+    "code": "class Solution:\n    def longestArithmetic(self, nums):\n        n = len(nums)\n        d = [0] * n\n        for i in range(1, n):\n            d[i] = nums[i] - nums[i - 1]\n\n        left = [1] * n\n        for i in range(1, n):\n            left[i] = 2\n            if i > 1 and d[i] == d[i - 1]:\n                left[i] = left[i - 1] + 1\n\n        right = [1] * n\n        for i in range(n - 2, -1, -1):\n            right[i] = 2\n            if i + 2 < n and d[i + 1] == d[i + 2]:\n                right[i] = right[i + 1] + 1\n\n        ans = max(left)\n        for i in range(n):\n            if i >= 2:\n                ans = max(ans, left[i - 1] + 1)\n            if i + 2 < n:\n                ans = max(ans, 1 + right[i + 1])\n\n            if i == 0 or i == n - 1:\n                continue\n            gap = nums[i + 1] - nums[i - 1]\n            if gap % 2:\n                continue\n            step = gap // 2\n            a = b = 1\n            if i >= 2 and d[i - 1] == step:\n                a = left[i - 1]\n            if i + 2 < n and d[i + 2] == step:\n                b = right[i + 1]\n            ans = max(ans, a + 1 + b)\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -56129,19 +56129,21 @@
       ]
     ],
     "expected": 5,
-    "guideVi": "Theo dõi từng ô; ô vàng đang xét, ô xanh vừa đổi giá trị.",
+    "guideVi": "Cùng công sai → nối đoạn. Thử thay một đầu hoặc lấy trung bình hai số kề ô giữa.",
     "focus": [
       "ans",
-      "n",
       "d",
-      "f"
+      "left",
+      "right",
+      "gap",
+      "step"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
-    "guideEn": "Follow the cells; gold marks the current item and green marks a changed value.",
+    "guideEn": "Equal differences extend a run. Change one end or use the average of the two neighbors.",
     "scene": {
       "compact": true,
       "debug": true,
@@ -56155,7 +56157,7 @@
       "origin": "doocs/leetcode",
       "license": "CC-BY-SA-4.0",
       "url": "https://github.com/doocs/leetcode/blob/main/solution/3800-3899/3872.Longest Arithmetic Sequence After Changing At Most One Element/README_EN.md",
-      "modifications": "Type/format normalization, runnable teaching adapter, dialect adaptation or corrected source."
+      "modifications": "Named left and right run lengths, separated gap and step, and initialized the best length from the unmodified array."
     }
   },
   {
