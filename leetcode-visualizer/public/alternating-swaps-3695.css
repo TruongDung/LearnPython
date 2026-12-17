@@ -1,0 +1,81 @@
+#treeView:has(> .as3695) { min-width:0; padding:0; border:0; background:none }
+#vizPanel:has(.as3695) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.as3695) #codePanel { overflow:auto; max-height:clamp(340px,64vh,630px) }
+#vizPanel:has(.as3695) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.as3695) #stepNote:empty { display:none }
+.tp-viz.as3695 {
+  --amber:#ffca72;
+  display:grid; gap:10px; padding:6px; font-size:14px; container-type:inline-size;
+}
+[data-theme="light"] .as3695 { --amber:#a64b00 }
+.as3695 :is(section,nav,header,.as-board,.as-strip) { min-width:0 }
+.as3695 .plus { color:var(--tp-good) }
+.as3695 .minus { color:var(--tp-bad) }
+.as3695 .g0 { color:var(--tp-blue) }
+.as3695 .g1 { color:var(--tp-active) }
+.as3695 .g2 { color:var(--amber) }
+.as3695 .g3 { color:var(--tp-good) }
+.as3695 .g4 { color:var(--tp-bad) }
+.as3695 :is(nav,header,.as-strip,.as-detail) { display:flex; align-items:center; gap:7px; flex-wrap:wrap }
+.as3695 button { box-shadow:none; font-size:13px; font-weight:500; line-height:1.3; padding:7px 10px; white-space:nowrap }
+.as3695 button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg))
+}
+.as3695 .as-phases button { flex:1; font-weight:650 }
+.as3695 section {
+  display:grid; gap:8px; padding:14px; border:1px solid var(--tp-border);
+  border-radius:15px; background:var(--tp-bg);
+}
+.as3695 header { gap:12px; font-weight:600; font-size:13px }
+.as3695 header strong { margin-right:auto; font:700 15px monospace }
+.as3695 header b {
+  background:var(--tp-soft); border-radius:7px; padding:6px 9px; font:700 15px monospace; overflow-wrap:anywhere;
+}
+.as3695 .as-board,.as3695 .as-strip { overflow-x:auto; scrollbar-width:thin }
+.as3695 svg { display:block; margin:auto; max-width:none; text-anchor:middle; font:700 18px monospace }
+.as3695 svg text { fill:currentColor }
+.as3695 .as-index,.as3695 .as-parent { fill:var(--tp-muted); font:500 12px monospace }
+.as3695 .marked :is(.as-index,.as-parent) { font-weight:700; fill:var(--amber) }
+.as3695 svg rect {
+  fill:color-mix(in srgb,currentColor 8%,var(--tp-bg)); stroke:currentColor; stroke-width:1.7;
+}
+.as3695 .as-slot:not(.filled) rect { stroke-dasharray:4 4; fill:var(--tp-bg) }
+.as3695 .marked rect { stroke-width:3; fill:color-mix(in srgb,currentColor 16%,var(--tp-bg)) }
+.as3695 .as-num.marked rect { stroke:var(--amber) }
+.as3695 svg path { stroke:currentColor; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.as3695 .as-edge.pending { color:var(--tp-muted); stroke-dasharray:4 5; opacity:.72 }
+.as3695 .as-edge.active { color:var(--amber); stroke-width:3.5 }
+.as3695 .as-arrow path { stroke-width:2.6 }
+.as3695 .as-arrow .as-halo { stroke:var(--tp-bg); stroke-width:7 }
+.as3695 .as-arrow.faded { opacity:.35 }
+.as3695 .as-detail { border-top:1px solid var(--tp-border); padding-top:8px }
+.as3695 small { font:500 12px monospace; color:var(--tp-muted) }
+.as3695 .as-strip { position:relative; flex-wrap:nowrap; flex:1 1 140px; padding:3px; min-height:57px }
+.as3695 .as-strip button { font:600 13px monospace; padding:7px 9px }
+.as3695 .as-tile {
+  flex:none; display:grid; justify-items:center; gap:3px; min-width:44px; padding:4px 8px;
+  border:1px solid var(--tp-border); border-radius:8px; font:700 16px monospace
+}
+.as3695 .as-tile.used b { text-decoration:line-through; color:var(--tp-muted) }
+.as3695 .as-tile:is(.plus,.minus) { border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg)) }
+.as3695 .as-math {
+  padding:12px 6px; text-align:center; font:600 17px/1.4 monospace; background:var(--tp-soft);
+  border-radius:9px; overflow-wrap:anywhere; white-space:pre-wrap; max-height:110px; overflow:auto
+}
+.as3695 .as-controls button { flex:1 }
+.as3695 kbd { font:600 11px monospace; color:var(--tp-active) }
+.as3695 .replay-examples { border-top:1px solid var(--tp-border); padding-top:9px }
+.as3695 .replay-examples button { font-size:12px }
+@container (max-width:440px) {
+  .as3695 section { padding:9px }
+  .as3695 header { gap:7px; font-size:12px }
+  .as3695 header b { font-size:13px }
+  .as3695 nav { gap:4px }
+  .as3695 nav button { font-size:12px; padding:7px 5px }
+  .as3695 .as-math { font-size:15px }
+  .as3695 .as-phases button { flex-basis:21% }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.as3695) .viz-right { order:-1 }
+  #vizPanel:has(.as3695) .vars-panel { position:static }
+}

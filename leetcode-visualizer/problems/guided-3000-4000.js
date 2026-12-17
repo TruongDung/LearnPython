@@ -51,6 +51,7 @@ require('./contest-3982-3985-pictures').attachContestPictures(lessons);
 require('./maximum-product-replacement-3732').attachMaximumProduct3732(lessons[3732]);
 require('./nondecreasing-3738').attachNondecreasing3738(lessons[3738]);
 require('./arithmetic-3872').attachArithmetic3872(lessons[3872]);
+require('./alternating-swaps-3695').attachAlternatingSwaps3695(lessons[3695]);
 require('./greedy-number-pictures').attachGreedyNumberPictures(lessons);
 require('./course-pairs-3764').attachCoursePairs3764(lessons[3764]);
 require('./task-balance-triplet-pictures').attachTaskBalanceTripletPictures(lessons);

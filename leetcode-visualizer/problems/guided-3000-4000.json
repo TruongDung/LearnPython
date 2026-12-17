@@ -45383,9 +45383,9 @@
       "Sorting"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, nums, swaps):\n        parent=list(range(len(nums)))\n        def root(node):\n            while parent[node]!=node:\n                node=parent[node]\n            return node\n        for u,v in swaps:\n            parent[root(u)]=root(v)\n        groups=defaultdict(list)\n        for i in range(len(nums)):\n            groups[root(i)].append(i)\n        answer=0\n        for indices in groups.values():\n            values=sorted(nums[i] for i in indices)\n            positive=sum(i%2==0 for i in indices)\n            answer+=sum(values[-positive:]) if positive else 0\n            answer-=sum(values[:len(values)-positive])\n        return answer\n",
+    "code": "class Solution:\n    def maxAlternatingSum(self, nums, swaps):\n        n = len(nums)\n        parent = list(range(n))\n        size = [1] * n\n\n        def find(x):\n            while parent[x] != x:\n                parent[x] = parent[parent[x]]\n                x = parent[x]\n            return x\n\n        for u, v in swaps:\n            a = find(u)\n            b = find(v)\n            if a == b:\n                continue\n            if size[a] < size[b]:\n                a, b = b, a\n            parent[b] = a\n            size[a] += size[b]\n\n        groups = {}\n        for i in range(n):\n            root = find(i)\n            groups.setdefault(root, []).append(i)\n\n        answer = 0\n        for indices in groups.values():\n            order = sorted(indices, key=nums.__getitem__)\n            lo, hi = 0, len(order) - 1\n            for i in indices:\n                if i % 2 == 0:\n                    j = order[hi]\n                    hi -= 1\n                    answer += nums[j]\n                else:\n                    j = order[lo]\n                    lo += 1\n                    answer -= nums[j]\n\n        return answer\n",
     "license": "local",
-    "method": "run",
+    "method": "maxAlternatingSum",
     "names": [
       "nums",
       "swaps"
@@ -45420,8 +45420,8 @@
       null,
       null
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
