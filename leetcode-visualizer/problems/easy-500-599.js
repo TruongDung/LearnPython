@@ -179,16 +179,29 @@ require('./lonely-pixel-531').attachLonelyPixel531(lessons[531]);
 add(532,'K-diff Pairs in an Array','array',[[3,1,4,1,5],2],2,`
 class Solution:
     def findPairs(self, nums, k):
-        from collections import Counter
         if k < 0:
             return 0
-        counts = Counter(nums)
+
+        counts = {}
+        for x in nums:
+            counts[x] = counts.get(x, 0) + 1
+
         answer = 0
-        for value in counts:
-            if (k == 0 and counts[value] > 1) or (k > 0 and value + k in counts):
-                answer += 1
+        for x, freq in counts.items():
+            if k == 0:
+                if freq >= 2:
+                    answer += 1
+            else:
+                y = x + k
+                if y in counts:
+                    answer += 1
+
         return answer
-`,'Mỗi giá trị chỉ đếm một cặp với value+k; nếu k=0 phải có hai bản sao.','O(n)','O(n)');
+`,'Mỗi x chỉ ghép với x + k một lần. Khi k = 0, cần ít nhất hai số x.','O(n)','O(n)',{
+  guide:'Pair each x with x + k once. For k = 0, x must occur at least twice.',
+  exactIntegers:true,
+});
+require('./k-diff-pairs-532')(lessons[532]);
 add(533,'Lonely Pixel II','array',[['WBWBBW','WBWBBW','WBWBBW','WWBWBW'],3],6,`
 class Solution:
     def findBlackPixel(self, picture, target):
