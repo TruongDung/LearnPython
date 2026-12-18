@@ -31945,7 +31945,7 @@
       "Li Chao Tree"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def minimumCost(self, nums, cost, k):\n        n = len(nums)\n        prefixNums = list(itertools.accumulate(nums, initial=0))\n        prefixCost = list(itertools.accumulate(cost, initial=0))\n        dp = [math.inf] * n + [0]\n        for i in range(n - 1, -1, -1):\n            for j in range(i, n):\n                dp[i] = min(dp[i], prefixNums[j + 1] * (prefixCost[j + 1] - prefixCost[i]) + k * (prefixCost[n] - prefixCost[i]) + dp[j + 1])\n        return dp[0]",
+    "code": "class Solution:\n    def minimumCost(self, nums, cost, k):\n        n = len(nums)\n        prefix = [0] * (n + 1)\n        weight = [0] * (n + 1)\n        for i in range(n):\n            prefix[i + 1] = prefix[i] + nums[i]\n            weight[i + 1] = weight[i] + cost[i]\n\n        dp = [float(\"inf\")] * (n + 1)\n        dp[n] = 0\n        for i in range(n - 1, -1, -1):\n            fee = k * (weight[n] - weight[i])\n            for j in range(i + 1, n + 1):\n                part = weight[j] - weight[i]\n                base = prefix[j] * part\n                total = base + fee + dp[j]\n                if total < dp[i]:\n                    dp[i] = total\n\n        return dp[0]",
     "license": "MIT",
     "kinds": [
       null,
@@ -31974,19 +31974,22 @@
       1
     ],
     "expected": 110,
-    "guideVi": "Mỗi ô lưu lời giải nhỏ; ô mới được ghép từ các trạng thái đã tính.",
+    "guideVi": "Mỗi lần mở đoạn ở i, cộng k cho mọi trọng số từ i đến cuối. Thử các điểm cắt j và giữ chi phí nhỏ nhất.",
     "focus": [
-      "dp",
-      "n",
-      "prefixNums",
-      "prefixCost"
+      "i",
+      "j",
+      "part",
+      "base",
+      "fee",
+      "total",
+      "dp"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
-    "guideEn": "Each cell stores a smaller solution; combine computed states to update the next cell.",
+    "guideEn": "Each segment start adds k to every remaining weight. Try each cut j and keep the lowest cost.",
     "scene": {
       "compact": true,
       "debug": true,
@@ -32002,7 +32005,12 @@
       "origin": "walkccc/LeetCode",
       "license": "MIT",
       "url": "https://github.com/walkccc/LeetCode/blob/9b85aa1/solutions/3500. Minimum Cost to Divide Array Into Subarrays/3500.py",
-      "modifications": "Type/format normalization and runnable teaching adapter."
+      "modifications": "Expanded the prefix sums, suffix fee and per-cut DP updates for line-by-line replay."
+    },
+    "maxEvents": 20500,
+    "summarizeLocals": {
+      "nums": 0,
+      "cost": 0
     }
   },
   {
