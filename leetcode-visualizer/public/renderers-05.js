@@ -2127,55 +2127,145 @@ function renderWordBreakView(step) {
 }
 
 function renderCoinChangeView(step) {
-  const view = step.coinChangeView || {};
-  const vi = lang === "vi";
-  const cells = Array.isArray(view.cells) ? view.cells : [];
-  const phaseLabels = {
-    init: vi ? "Khởi tạo" : "Initialize",
-    base: vi ? "Cơ sở" : "Base case",
-    compute: vi ? "Tính ô mới" : "Compute cell",
-    try: vi ? "Thử xu" : "Try coin",
-    update: vi ? "Cập nhật" : "Update",
-    done: vi ? "Hoàn tất" : "Complete",
-  };
+  const host = $("treeView");
+  const t = (vi, en) => lang === "vi" ? vi : en;
+  const { coins, amount, currentIndex: i, currentCoin: coin, coinIndex, sourceIndex: prev,
+    candidate, branch, answer } = step.coinChangeView;
+  const line = step.codeLines[0];
+  const samples = [
+    [t("Mẫu 1", "Sample 1"), [1,2,5], 11],
+    ["3 + 3", [1,3,4], 6],
+    [t("Không thể", "Impossible"), [2], 3],
+    [t("Tổng 0", "Zero"), [1], 0],
+    ["1 · 5 · 10 · 25", [1,5,10,25], 11],
+  ];
 
-  const cellsHtml = cells.map((cell) => {
-    const classes = ["cc322-cell"];
-    if (cell.amount === view.currentIndex) classes.push("current");
-    if (cell.amount === view.sourceIndex) classes.push("source");
-    const valueText = cell.value === null ? "∞" : cell.value;
-    const chips = Array.isArray(cell.coins) && cell.coins.length
-      ? cell.coins.map((coin) => `<span class="cc322-coin">${coin}</span>`).join("")
-      : (cell.value === 0 ? `<span class="cc322-none">∅</span>` : "");
-    return `<div class="${classes.join(" ")}">
-      <small>[${cell.amount}]</small>
-      <strong>${valueText}</strong>
-      <div class="cc322-coins">${chips}</div>
-    </div>`;
-  }).join("");
+  // Only navigation targets may look ahead. Values and winning coins come
+  // exclusively from assignments executed through the displayed line.
+  const dp = Array(amount + 1).fill("∞");
+  const wins = [], trials = [], cells = [];
+  let next = null, old = null;
+  const focus = i || (amount ? 1 : 0);
+  steps.forEach((s, at) => {
+    const v = s.coinChangeView;
+    const n = s.codeLines[0];
+    if (n === 7 && v.branch && v.currentIndex === focus) trials[v.coinIndex] = at;
+    if (n === 4 || (n === 7 && !v.branch)) cells[v.currentIndex] = at;
+    if (at > stepIndex) {
+      if (next === null && n === 13) next = at;
+      return;
+    }
+    if (n === 4) dp[0] = 0;
+    if (n === 13) {
+      old = dp[v.currentIndex];
+      dp[v.currentIndex] = v.candidate;
+      wins[v.currentIndex] = at;
+    }
+  });
 
-  let action = "";
-  if (view.phase === "try" || view.phase === "update") {
-    const src = view.sourceIndex >= 0 ? `dp[${view.sourceIndex}]` : "—";
-    action = `dp[${view.currentIndex}] ← min(dp[${view.currentIndex}], ${src} + 1×<span class="cc322-coin sm">${view.currentCoin}</span>)`;
-  } else if (view.phase === "done") {
-    action = view.answer < 0
-      ? (vi ? "không tạo được → −1" : "cannot form → −1")
-      : `dp[${view.amount}] = <b>${view.answer}</b>`;
-  } else if (view.phase === "compute") {
-    action = `${vi ? "đang tính" : "computing"} dp[${view.currentIndex}]`;
-  } else {
-    action = vi ? "chuẩn bị bảng dp" : "prepare dp table";
+  function token(value) {
+    const color = coins.indexOf(value) % 4;
+    return `<b class="cc-token metal${color}">${value}</b>`;
   }
-
-  const coinLegend = view.coins.map((coin) => `<span class="cc322-coin">${coin}</span>`).join("");
-
-  $("treeView").innerHTML = `<section class="cc322-viz" role="img" aria-label="${vi ? "Trực quan hóa Coin Change" : "Coin Change visualization"}">
-    <header><strong>COIN CHANGE</strong><span class="cc322-phase">${escapeHtml(phaseLabels[view.phase] || view.phase || "")}</span></header>
-    <section class="cc322-rule"><b>CORE RULE</b><strong>dp[i] = min(dp[i − coin] + 1)</strong><span>${vi ? "mỗi ô = số xu ít nhất; chip bên trong = các xu tạo nên số tiền đó" : "each cell = fewest coins; chips inside = the coins that build that amount"}</span></section>
-    <section class="cc322-action"><small>${vi ? "XU CÓ" : "COINS"}: </small><span class="cc322-legend">${coinLegend}</span><strong>${action}</strong></section>
-    <section class="cc322-grid">${cellsHtml}</section>
-  </section>`;
+  function path(sum) {
+    const route = [];
+    for (let j = sum; j > 0 && wins[j] != null;) {
+      const at = wins[j], v = steps[at].coinChangeView;
+      route.push({ at, coin: v.currentCoin, to: j });
+      j = v.sourceIndex;
+    }
+    return route.reverse();
+  }
+  function stack(sum, extraCoin = null) {
+    if (dp[sum] === "∞") return '<b class="cc-inf">∞</b>';
+    const values = path(sum).map(item => item.coin);
+    if (extraCoin !== null) values.push(extraCoin);
+    if (!values.length) return '<b class="cc-empty">∅</b>';
+    if (values.length <= 5) return values.map(token).join("");
+    const counts = new Map();
+    for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
+    return [...counts].map(([value, count]) =>
+      `<span>${token(value)}${count > 1 ? " ×" + count : ""}</span>`
+    ).join("");
+  }
+  function table() {
+    const items = dp.map((v, j) => {
+      const style = j === i ? "current" : j === prev ? "source" : v === "∞" ? "empty" : "";
+      const at = wins[j] ?? cells[j];
+      return `<button type="button" class="${style}" data-replay-step="${at}" aria-label="dp[${j}] = ${v}">
+        <small>${j}</small><strong>${v}</strong></button>`;
+    }).join("");
+    const edge = prev === null ? "" : `<div class="cc-edge" style="--span:${coin+1}; grid-column:${prev+2} / span ${coin+1}">
+      <span>+${coin}</span></div>`;
+    return `<div class="cc-scroll"><div class="cc-table" style="--count:${dp.length}">
+      <div class="cc-axis"><small>i</small><strong>dp</strong></div>${items}${edge}
+    </div></div>`;
+  }
+  function formula() {
+    switch (line) {
+      case 3: return `dp = [∞] × ${amount+1}`;
+      case 4: return 'dp[0] = 0';
+      case 6: return branch ? `i = ${i}` : 'dp ✓';
+      case 7: return branch ? `coin = ${coin}` : `dp[${i}] = ${dp[i]}`;
+      case 8: return `${coin} > ${i} &nbsp; ${branch ? "✓" : "✗"}`;
+      case 9: return `${coin} > ${i} &nbsp; ↷ ${t("Bỏ qua", "Skip")}`;
+      case 10: return `prev = ${i} − ${coin} = ${prev}`;
+      case 11: return `dp[${prev}] + 1 = ${dp[prev]} + 1 = ${candidate}`;
+      case 12: return `${candidate} &lt; ${dp[i]} &nbsp; ${branch ? "✓" : "✗"}`;
+      case 13: return `dp[${i}] &nbsp; ${old} → <strong>${dp[i]}</strong>`;
+      case 15: return `dp[${amount}] == ∞ &nbsp; ${branch ? "✓" : "✗"}`;
+      default: return `return ${answer}`;
+    }
+  }
+  function exchange() {
+    if (step.final) {
+      if (answer === -1) return `<div class="cc-miss">${amount} &nbsp; ✕ &nbsp; ${t("Không đổi được", "Unreachable")}</div>`;
+      if (answer === 0) return `<div class="cc-none">∅ &nbsp; 0 ${t("xu", "coins")}</div>`;
+      const hops = path(amount).map(({ at, coin, to }) =>
+        pictureReplayButton(`+ ${token(coin)} <span>→</span> <strong>${to}</strong>`, at)
+      ).join("");
+      return `<div class="cc-path"><b>0</b>${hops}</div>`;
+    }
+    const card = (sum, style) => `<div class="cc-pile ${style}">
+      <small>dp[${sum}] = ${dp[sum]}</small><div>${stack(sum)}</div></div>`;
+    if (line === 11 || line === 12) {
+      return `<div class="cc-pile source"><small>candidate = ${candidate}</small><div>${stack(prev, coin)}</div></div>
+        <div class="cc-add">${line === 11 ? "?" : branch ? "&lt;" : "≥"}</div>${card(i,"current")}`;
+    }
+    if (prev !== null) return `${card(prev,"source")}
+      <div class="cc-add">+ ${token(coin)} ${line === 13 ? "→" : "?"}</div>${card(i,"current")}`;
+    if (coin !== null) return `<div class="cc-add">${token(coin)} ${line >= 8 && coin > i ? "✕" : "→"}</div>${card(i,"current")}`;
+    if (i === null) return `<div class="cc-add">0 <span>···</span> ${amount}</div>`;
+    return card(i,"current");
+  }
+  const bank = coins.map((c, k) => pictureReplayButton(token(c), trials[k], k === coinIndex)).join("");
+  host.innerHTML = `<div class="tp-viz cc322-viz" data-line="${line}">
+    <header><div class="cc-bank">${bank}</div><strong>${t("Tổng", "Target")} <b>${amount}</b></strong></header>
+    <section>
+      ${table()}
+      <div class="cc-flow">${exchange()}</div>
+      <div class="cc-formula">${formula()}</div>
+    </section>
+    <nav class="cc-actions">
+      ${pictureReplayButton(t("Làm lại","Restart"), 0)}
+      ${pictureReplayButton(t("Dòng tiếp","Next line") + " <kbd>F10</kbd>", step.final ? null : stepIndex + 1)}
+      ${pictureReplayButton(t("Cập nhật tiếp","Next update") + " →", next)}
+      ${pictureReplayButton(t("Kết quả","Result"), steps.length - 1, step.final)}
+    </nav>
+    ${pictureReplayExamples(samples.map(([label]) => label))}
+  </div>`;
+  pictureReplayBind(host, samples.map(([, values, target]) => () => {
+    stopPlay();
+    $("arrInput").value = values.join(",");
+    $("param-amount").value = target;
+  }));
+  host.querySelectorAll("[data-replay-example]").forEach((button, k) => {
+    const [, values, target] = samples[k];
+    button.setAttribute("aria-pressed", String(amount === target && coins.join() === values.join()));
+  });
+  const scroller = host.querySelector(".cc-scroll");
+  const active = host.querySelector(".cc-table .current");
+  if (active) scroller.scrollLeft = active.offsetLeft - (scroller.clientWidth - active.offsetWidth) / 2;
 }
 
 function renderMissingNumberView(step) {

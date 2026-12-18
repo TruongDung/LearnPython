@@ -1,6 +1,8 @@
 // Auto-generated: do not edit headers manually.
 // Module of LeetCode Visualizer — category-specific builders and problem entries.
 
+const coinChange322 = require("./coin-change-322");
+
 /**
  * Generate steps for LeetCode 746: Min Cost Climbing Stairs.
  *
@@ -6408,210 +6410,6 @@ function buildSteps1140(piles) {
   });
 
   return { piles: [...piles], answer, steps };
-}
-
-/**
- * LeetCode 322: Coin Change.
- * dp[i] = min coins to make amount i.
- * dp[0] = 0, dp[i] = min(dp[i - coin] + 1) for each coin.
- */
-function buildSteps322(nums, params) {
-  const coins = [...nums].sort((a, b) => a - b);
-  const amount = params.amount || 11;
-  const steps = [];
-  const INF = amount + 1;
-  const dp = new Array(amount + 1).fill(INF);
-  const choice = new Array(amount + 1).fill(-1); // choice[i] = coin picked to reach dp[i]
-
-  // Rebuild the coin combination that composes dp[j] by following choices.
-  const comboOf = (j) => {
-    const out = [];
-    let rem = j;
-    let guard = 0;
-    while (rem > 0 && choice[rem] > 0 && guard++ <= amount) {
-      out.push(choice[rem]);
-      rem -= choice[rem];
-    }
-    return rem === 0 ? out : null;
-  };
-
-  const viewCells = () => Array.from({ length: amount + 1 }, (_, j) => ({
-    amount: j,
-    value: dp[j] >= INF ? null : dp[j],
-    coins: comboOf(j),
-  }));
-
-  const push = (meta, step) => {
-    steps.push(Object.assign({}, step, {
-      coinChangeView: {
-        coins: [...coins],
-        amount,
-        phase: meta.phase || "",
-        currentIndex: Number.isInteger(meta.currentIndex) ? meta.currentIndex : -1,
-        sourceIndex: Number.isInteger(meta.sourceIndex) ? meta.sourceIndex : -1,
-        currentCoin: meta.currentCoin ?? null,
-        answer: meta.final ? (dp[amount] >= INF ? -1 : dp[amount]) : null,
-        cells: viewCells(),
-      },
-    }));
-  };
-
-  // Line 3: dp = [float('inf')] * (amount + 1)
-  push({ phase: "init" }, {
-    title: { vi: "dp = [inf] * (amount + 1)", en: "dp = [inf] * (amount + 1)" },
-    arr: dp.map((v) => (v >= INF ? 0 : v)),
-    sub: dp.map((v) => (v >= INF ? "∞" : String(v))),
-    highlight: [],
-    mark: [],
-    codeLines: [3],
-    vars: [
-      { name: "coins", value: `[${coins.join(", ")}]` },
-      { name: "amount", value: amount },
-      { name: "dp", value: `[∞] × ${amount + 1}` },
-    ],
-    note: {
-      en: `Idea: dp[i] = fewest coins to make amount i. We fill dp from 0 up to ${amount}. Start with ∞ everywhere (∞ = "not reachable yet").`,
-      vi: `Ý tưởng: dp[i] = số xu ít nhất để tạo số tiền i. Ta điền dp từ 0 đến ${amount}. Ban đầu để ∞ ở mọi ô (∞ = "chưa tạo được").`,
-    },
-  });
-
-  // Line 4: dp[0] = 0
-  dp[0] = 0;
-  push({ phase: "base", currentIndex: 0 }, {
-    title: { vi: "dp[0] = 0", en: "dp[0] = 0" },
-    arr: dp.map((v) => (v >= INF ? 0 : v)),
-    sub: dp.map((v) => (v >= INF ? "∞" : String(v))),
-    highlight: [0],
-    mark: [],
-    codeLines: [4],
-    vars: [
-      { name: "dp[0]", value: 0 },
-    ],
-    note: {
-      en: `Base case: making amount 0 needs 0 coins. Every other dp[i] will be built from this starting point.`,
-      vi: `Trường hợp cơ sở: tạo số tiền 0 cần 0 xu. Mọi dp[i] khác sẽ được xây dựng từ điểm khởi đầu này.`,
-    },
-  });
-
-  for (let i = 1; i <= amount; i++) {
-    // Line 5: for i in range(1, amount + 1)
-    push({ phase: "compute", currentIndex: i }, {
-      title: { vi: `Tính dp[${i}] (số tiền = ${i})`, en: `Compute dp[${i}] (amount = ${i})` },
-      arr: dp.slice(0, i + 1).map((v) => (v >= INF ? 0 : v)),
-      sub: dp.slice(0, i + 1).map((v) => (v >= INF ? "∞" : String(v))),
-      highlight: [i],
-      mark: [],
-      codeLines: [5],
-      vars: [
-        { name: "i", value: i },
-        { name: "dp[i]", value: dp[i] >= INF ? "∞" : dp[i] },
-      ],
-      note: {
-        en: `Now compute dp[${i}] = fewest coins to make amount ${i}. We will try every coin and pick the best.`,
-        vi: `Bây giờ tính dp[${i}] = số xu ít nhất để tạo số tiền ${i}. Ta sẽ thử từng loại xu và chọn cách tốt nhất.`,
-      },
-    });
-
-    for (const coin of coins) {
-      // Lines 6-7: for coin in coins → if coin <= i (merged into one clear step)
-      const canUse = coin <= i;
-      push({ phase: "try", currentIndex: i, currentCoin: coin, sourceIndex: canUse ? i - coin : -1 }, {
-        title: canUse
-          ? { vi: `Thử xu ${coin} (≤ ${i} ✓)`, en: `Try coin ${coin} (≤ ${i} ✓)` }
-          : { vi: `Thử xu ${coin} (> ${i}, bỏ qua)`, en: `Try coin ${coin} (> ${i}, skip)` },
-        arr: dp.slice(0, i + 1).map((v) => (v >= INF ? 0 : v)),
-        sub: dp.slice(0, i + 1).map((v) => (v >= INF ? "∞" : String(v))),
-        highlight: [i],
-        mark: canUse ? [i - coin] : [],
-        codeLines: [6, 7],
-        vars: [
-          { name: "i (đang tính)", value: i },
-          { name: "coin (đang thử)", value: coin },
-          { name: "coin ≤ i ?", value: `${coin} ≤ ${i} → ${canUse ? "Đúng" : "Sai"}` },
-        ],
-        note: canUse
-          ? {
-              en: `Try coin ${coin}. Since ${coin} ≤ ${i}, we can use one ${coin}-coin, then add the best way to make the leftover ${i} − ${coin} = ${i - coin}. Source cell 📍 dp[${i - coin}], target cell 👉 dp[${i}].`,
-              vi: `Thử xu ${coin}. Vì ${coin} ≤ ${i}, ta có thể dùng 1 đồng xu ${coin}, rồi cộng thêm cách tốt nhất để tạo phần còn lại ${i} − ${coin} = ${i - coin}. Ô nguồn 📍 dp[${i - coin}], ô đích 👉 dp[${i}].`,
-            }
-          : {
-              en: `Try coin ${coin}. Since ${coin} > ${i}, this coin is bigger than the amount we need — skip it.`,
-              vi: `Thử xu ${coin}. Vì ${coin} > ${i}, xu này lớn hơn số tiền cần tạo — bỏ qua.`,
-            },
-      });
-
-      // Line 8: dp[i] = min(dp[i], dp[i-coin]+1) — only if canUse
-      if (canUse) {
-        const oldDpi = dp[i];
-        const candidate = dp[i - coin] + 1;
-        let updated = false;
-        if (candidate < dp[i]) {
-          dp[i] = candidate;
-          choice[i] = coin;
-          updated = true;
-        }
-        const srcTxt = dp[i - coin] >= INF ? "∞" : String(dp[i - coin]);
-        const candTxt = candidate >= INF ? "∞" : String(candidate);
-        const oldTxt = oldDpi >= INF ? "∞" : String(oldDpi);
-        const newTxt = dp[i] >= INF ? "∞" : String(dp[i]);
-        push({ phase: "update", currentIndex: i, currentCoin: coin, sourceIndex: i - coin }, {
-          title: updated
-            ? { vi: `Cập nhật dp[${i}] = ${newTxt} ✓`, en: `Update dp[${i}] = ${newTxt} ✓` }
-            : { vi: `Giữ nguyên dp[${i}] = ${newTxt}`, en: `Keep dp[${i}] = ${newTxt}` },
-          arr: dp.slice(0, i + 1).map((v) => (v >= INF ? 0 : v)),
-          sub: dp.slice(0, i + 1).map((v) => (v >= INF ? "∞" : String(v))),
-          highlight: [i],
-          mark: [i - coin],
-          codeLines: [8],
-          vars: [
-            { name: "công thức", value: `dp[${i - coin}] + 1 xu` },
-            { name: `📍 dp[${i - coin}] (nguồn)`, value: srcTxt },
-            { name: "candidate = nguồn + 1", value: candTxt },
-            { name: `👉 dp[${i}] cũ`, value: oldTxt },
-            { name: `👉 dp[${i}] mới`, value: newTxt },
-            { name: "tốt hơn?", value: updated ? "CÓ → cập nhật" : "không" },
-          ],
-          note: updated
-            ? {
-                en: `Candidate = dp[${i - coin}] + 1 = ${srcTxt} + 1 = ${candTxt}. That beats the old dp[${i}] = ${oldTxt}, so dp[${i}] becomes ${newTxt}.`,
-                vi: `Ứng viên = dp[${i - coin}] + 1 = ${srcTxt} + 1 = ${candTxt}. Nhỏ hơn dp[${i}] cũ = ${oldTxt}, nên dp[${i}] = ${newTxt}.`,
-              }
-            : {
-                en: `Candidate = dp[${i - coin}] + 1 = ${srcTxt} + 1 = ${candTxt}. It is not better than the current dp[${i}] = ${oldTxt}, so keep dp[${i}] = ${newTxt}.`,
-                vi: `Ứng viên = dp[${i - coin}] + 1 = ${srcTxt} + 1 = ${candTxt}. Không nhỏ hơn dp[${i}] hiện tại = ${oldTxt}, nên giữ nguyên dp[${i}] = ${newTxt}.`,
-              },
-        });
-      }
-    }
-  }
-
-  // Line 9: return dp[amount] if dp[amount] != float('inf') else -1
-  const answer = dp[amount] >= INF ? -1 : dp[amount];
-  const coinsUsed = answer >= 0 ? (comboOf(amount) || []) : [];
-
-  push({ phase: "done", currentIndex: amount, final: true }, {
-    title: { vi: "return dp[amount]", en: "return dp[amount]" },
-    arr: dp.map((v) => (v >= INF ? 0 : v)),
-    sub: dp.map((v) => (v >= INF ? "∞" : String(v))),
-    highlight: [],
-    mark: [amount],
-    final: true,
-    codeLines: [9],
-    vars: [
-      { name: "dp[amount]", value: answer },
-      { name: "coins used", value: answer >= 0 ? `[${coinsUsed.join(", ")}]` : "impossible" },
-    ],
-    note: {
-      en: answer >= 0
-        ? `Answer = dp[${amount}] = ${answer}. The fewest coins to make ${amount} is ${answer}, e.g. [${coinsUsed.join(", ")}] (sum = ${amount}).`
-        : `dp[${amount}] is still ∞, so amount ${amount} cannot be made from coins [${coins.join(", ")}] → return -1.`,
-      vi: answer >= 0
-        ? `Đáp án = dp[${amount}] = ${answer}. Số xu ít nhất để tạo ${amount} là ${answer}, ví dụ [${coinsUsed.join(", ")}] (tổng = ${amount}).`
-        : `dp[${amount}] vẫn là ∞, nên không thể tạo số tiền ${amount} từ các xu [${coins.join(", ")}] → trả về -1.`,
-    },
-  });
-
-  return { original: [...nums], answer, steps };
 }
 
 /**
@@ -22179,12 +21977,12 @@ module.exports = {
     slug: "coin-change",
     category: { key: "dp", vi: "Quy hoạch động", en: "Dynamic Programming" },
     title: { vi: "Coin Change", en: "Coin Change" },
-    titleVi: { vi: "Đổi xu (DP unbounded knapsack)", en: "Coin change (unbounded knapsack DP)" },
+    titleVi: { vi: "Đổi xu", en: "Coin Change" },
     statement: {
       vi: "Cho mảng coins (mệnh giá xu, dùng không giới hạn) và amount. Trả về số xu ít nhất để tạo amount. Nếu không được, trả -1.",
       en: "Given coins (denominations, unlimited supply) and an amount, return the fewest coins to make that amount. If impossible, return -1.",
     },
-    defaultInput: [1, 5, 10, 25],
+    defaultInput: [1, 2, 5],
     inputKind: "positive",
     inputLabel: { vi: "coins (mệnh giá)", en: "coins (denominations)" },
     extraParams: [
@@ -22198,18 +21996,9 @@ module.exports = {
         en: "For each amount 1..amount, try n coins → O(amount × n). DP table O(amount).",
       },
     },
-    code: [
-      "class Solution:",
-      "    def coinChange(self, coins, amount):",
-      "        dp = [float('inf')] * (amount + 1)",
-      "        dp[0] = 0",
-      "        for i in range(1, amount + 1):",
-      "            for coin in coins:",
-      "                if coin <= i:",
-      "                    dp[i] = min(dp[i], dp[i-coin]+1)",
-      "        return dp[amount] if dp[amount] != float('inf') else -1",
-    ],
-    builder: buildSteps322,
+    debugMode: "line-by-line",
+    code: coinChange322.code,
+    builder: coinChange322.buildSteps322,
   },
   740: {
     id: 740,

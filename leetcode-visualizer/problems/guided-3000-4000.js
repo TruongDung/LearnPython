@@ -57,4 +57,5 @@ require('./greedy-number-pictures').attachGreedyNumberPictures(lessons);
 require('./course-pairs-3764').attachCoursePairs3764(lessons[3764]);
 require('./task-balance-triplet-pictures').attachTaskBalanceTripletPictures(lessons);
 require('./greedy-steps').attachSegments(lessons);
+require('./palindrome-3503').attachPalindrome3503(lessons[3503]);
 module.exports=lessons;

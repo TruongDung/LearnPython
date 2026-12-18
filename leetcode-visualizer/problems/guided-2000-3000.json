@@ -27214,7 +27214,7 @@
       "Prefix Sum"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def beautifulSubarrays(self, nums):\n        ans = 0\n        prefix = 0\n        prefixCount = collections.Counter({0: 1})\n        for num in nums:\n            prefix ^= num\n            ans += prefixCount[prefix]\n            prefixCount[prefix] += 1\n        return ans",
+    "code": "class Solution:\n    def beautifulSubarrays(self, nums):\n        ans = 0\n        prefix = 0\n        freq = {0: 1}\n\n        for i, num in enumerate(nums):\n            prefix ^= num\n            matches = freq.get(prefix, 0)\n            ans += matches\n            freq[prefix] = matches + 1\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null
@@ -27235,14 +27235,17 @@
       ]
     ],
     "expected": 2,
-    "guideVi": "Các hàng bit cho thấy bit nào đang bật. Theo dõi mask trước và sau XOR/AND/OR; bit được đổi tương ứng một điều kiện hoặc một lựa chọn.",
+    "guideVi": "Hai mốc XOR tiền tố bằng nhau tạo một đoạn XOR bằng 0. Đếm các mốc cũ trước khi lưu mốc mới.",
     "focus": [
-      "ans",
+      "i",
+      "num",
       "prefix",
-      "prefixCount"
+      "matches",
+      "ans",
+      "freq"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],

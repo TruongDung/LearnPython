@@ -1,0 +1,80 @@
+#vizPanel:has(.pm3503) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.pm3503) #codePanel { overflow:auto; max-height:clamp(360px,66vh,650px) }
+#vizPanel:has(.pm3503) .code-line { min-width:100%; width:max-content; white-space:pre }
+#vizPanel:has(.pm3503) .code-line .txt { flex:none; white-space:pre; overflow-wrap:normal; word-break:normal }
+.tp-viz.pm3503 {
+  display:grid; gap:10px; padding:6px; font-size:14px; container-type:inline-size; --gold:#ffcf78
+}
+[data-theme="light"] .pm3503 { --gold:#a14e07 }
+.pm3503 :is(nav,section,.pm-source,.pm-stage,.pm-track,.pm-math,button) { min-width:0 }
+.pm3503 nav { display:flex; flex-wrap:wrap; gap:7px; align-items:center }
+.pm3503 button { padding:8px 10px; box-shadow:none; font-size:13px; line-height:1.3 }
+.pm3503 :is(.pm-tabs,.pm-actions) button { flex:1 0 auto; font-weight:600 }
+.pm3503 button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 8%,var(--tp-bg))
+}
+.pm3503 .s { color:var(--tp-blue) }
+.pm3503 .t { color:var(--tp-active) }
+.pm3503 .mid { color:var(--gold) }
+.pm3503 .bad { color:var(--tp-bad) }
+.pm3503 .link { color:var(--tp-good) }
+.pm3503 section {
+  display:grid; gap:10px; padding:14px; border-radius:14px; background:var(--tp-bg);
+  border:1px solid var(--tp-border); font:600 15px monospace
+}
+.pm3503 .pm-source { display:grid; grid-template-columns:50px 1fr; gap:8px }
+.pm3503 .pm-track,.pm3503 .pm-stage { position:relative; overflow:auto; scrollbar-width:thin }
+.pm3503 .pm-track { display:flex; gap:6px; padding:3px }
+.pm3503 .pm-tile,.pm3503 .pm-key {
+  display:grid; flex:1 0 34px; grid-template-rows:16px 38px 18px; row-gap:4px; text-align:center; align-items:center
+}
+.pm3503 .pm-key { padding-block:3px }
+.pm3503 .pm-key strong { grid-row:2; font-size:20px }
+.pm3503 .pm-key small { grid-row:3 }
+.pm3503 .pm-key::before { content:"i"; grid-row:1; color:var(--tp-muted); font-size:12px }
+.pm3503 .pm-key.t::before { content:"j" }
+.pm3503 small { font:600 12px monospace; color:var(--tp-muted) }
+.pm3503 .pm-tile b,.pm3503 .pm-mirror b {
+  display:grid; place-items:center; background:var(--tp-soft); font-size:20px;
+  height:100%; border-radius:8px; border:1px solid var(--tp-border)
+}
+.pm3503 .pm-tile:is(.s,.t,.mid,.bad) b,.pm3503 .pm-mirror b {
+  border-color:currentColor; background:color-mix(in srgb,currentColor 11%,var(--tp-bg))
+}
+.pm3503 .cursor b { outline:2px solid currentColor; outline-offset:1px }
+.pm3503 .cursor small,.pm3503 .pm-key small { color:inherit }
+.pm3503 .pm-stage { min-height:103px; border-top:1px solid var(--tp-border) }
+.pm3503 .pm-mirror { width:min(100%,calc(var(--len) * 55px)); min-width:calc(var(--len) * 31px); margin:5px auto }
+.pm3503 svg { display:block; width:100%; height:48px }
+.pm3503 path { fill:none; stroke:currentColor; stroke-width:2; vector-effect:non-scaling-stroke }
+.pm3503 .pending { color:var(--tp-muted); stroke-dasharray:4 3 }
+.pm3503 .pm-mirror > div { display:grid; grid-template-columns:repeat(var(--len),1fr); height:40px }
+.pm3503 .pm-mirror b { margin-inline:3px }
+.pm3503 .pm-idle { display:grid; height:100px; place-items:center; color:var(--tp-muted) }
+.pm3503 .pm-math {
+  background:var(--tp-soft); text-align:center; border-radius:9px; padding:12px 6px; font:600 16px/1.4 monospace;
+}
+.pm3503 section > button {
+  display:grid; align-items:center; grid-template-columns:48px minmax(0,1fr) 36px;
+  color:var(--tp-good); font:600 16px monospace; gap:6px; min-height:44px
+}
+.pm3503 section > button span { color:var(--tp-muted); font-size:13px }
+.pm3503 section > button b { overflow-wrap:anywhere; letter-spacing:2px }
+.pm3503 section > button strong { font-size:19px }
+.pm3503 kbd { color:var(--tp-active); font:600 11px monospace }
+.pm3503 .replay-examples { border-top:1px solid var(--tp-border); padding-top:9px }
+.pm3503 .replay-examples button { font-size:12px }
+@container (max-width:440px) {
+  .pm3503 nav { gap:4px }
+  .pm3503 nav button { font-size:12px; padding:7px 5px }
+  .pm3503 section { gap:7px; padding:9px }
+  .pm3503 .pm-source { grid-template-columns:37px 1fr; gap:4px }
+  .pm3503 .pm-track { gap:5px }
+  .pm3503 .pm-tile { flex-basis:29px }
+  .pm3503 .pm-math { font-size:13px }
+  .pm3503 small { font-size:11px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.pm3503) .viz-right { order:-1 }
+  #vizPanel:has(.pm3503) .vars-panel { position:static }
+}

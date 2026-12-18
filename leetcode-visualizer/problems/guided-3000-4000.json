@@ -32084,7 +32084,7 @@
       "Enumeration"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def longestPalindrome(self, s, t):\n        m = len(s)\n        n = len(t)\n        suffix = self._getPalindromeLengths(s, True)\n        prefix = self._getPalindromeLengths(t, False)\n        ans = max(max(suffix), max(prefix))\n        dp = [[0] * n for _ in range(m)]\n        for i in range(m):\n            for j in range(n - 1, -1, -1):\n                if s[i] == t[j]:\n                    dp[i][j] = 2 + (dp[i - 1][j + 1] if i > 0 and j < n - 1 else 0)\n                    extend = max(suffix[i + 1] if i + 1 < m else 0, prefix[j - 1] if j > 0 else 0)\n                    ans = max(ans, dp[i][j] + extend)\n        return ans\n\n    def _getPalindromeLengths(self, s, isSuffix):\n        n = len(s)\n        dp = [[False] * n for _ in range(n)]\n        lengths = [0] * n\n        for i in range(n - 1, -1, -1):\n            for j in range(i, n):\n                if s[i] == s[j] and (j - i < 2 or dp[i + 1][j - 1]):\n                    dp[i][j] = True\n                    index = i if isSuffix else j\n                    lengths[index] = max(lengths[index], j - i + 1)\n        return lengths",
+    "code": "class Solution:\n    def longestPalindrome(self, s, t):\n        m, n = len(s), len(t)\n        start = [0] * (m + 1)\n        end = [0] * (n + 1)\n        best = 0\n\n        for side, text in enumerate((s, t)):\n            size = len(text)\n            pal = [[False] * size for _ in range(size)]\n            for l in range(size - 1, -1, -1):\n                for r in range(l, size):\n                    if text[l] != text[r]:\n                        continue\n                    if r - l > 1 and not pal[l + 1][r - 1]:\n                        continue\n                    pal[l][r] = True\n                    length = r - l + 1\n                    if side == 0:\n                        start[l] = max(start[l], length)\n                    else:\n                        end[r + 1] = max(end[r + 1], length)\n                    best = max(best, length)\n\n        dp = [[0] * (n + 1) for _ in range(m + 1)]\n        for i in range(m):\n            for j in range(n - 1, -1, -1):\n                if s[i] != t[j]:\n                    continue\n                pairs = 1 + dp[i][j + 1]\n                dp[i + 1][j] = pairs\n                middle = max(start[i + 1], end[j])\n                length = 2 * pairs + middle\n                best = max(best, length)\n\n        return best",
     "license": "MIT",
     "kinds": [
       null,
@@ -32098,24 +32098,27 @@
     "returnKind": null,
     "group": "dp",
     "sample": [
-      "a",
-      "a"
+      "abcde",
+      "ecdba"
     ],
-    "expected": 2,
-    "guideVi": "Mỗi ô lưu lời giải nhỏ; ô mới được ghép từ các trạng thái đã tính.",
+    "expected": 5,
+    "guideVi": "Ghép hai đầu đối xứng, rồi chèn đoạn đối xứng dài nhất từ s hoặc t vào giữa.",
     "focus": [
-      "ans",
-      "dp",
-      "prefix",
-      "m",
-      "n"
+      "l",
+      "r",
+      "i",
+      "j",
+      "pairs",
+      "middle",
+      "length",
+      "best"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
-    "guideEn": "Each cell stores a smaller solution; combine computed states to update the next cell.",
+    "guideEn": "Match the outer pairs, then take the longest adjacent palindrome from s or t as the center.",
     "scene": {
       "compact": true,
       "debug": true,
@@ -32131,7 +32134,14 @@
       "origin": "walkccc/LeetCode",
       "license": "MIT",
       "url": "https://github.com/walkccc/LeetCode/blob/9b85aa1/solutions/3503. Longest Palindrome After Substring Concatenation I/3503.py",
-      "modifications": "Type/format normalization and runnable teaching adapter."
+      "modifications": "Inlined both palindrome scans and separated mirrored pairs, center length and best updates for replay."
+    },
+    "maxEvents": 19000,
+    "summarizeLocals": {
+      "pal": 0,
+      "dp": 0,
+      "start": 0,
+      "end": 0
     }
   },
   {

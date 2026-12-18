@@ -2583,41 +2583,107 @@
 @media (max-width: 760px) { .h2320-viz { padding: 11px 8px; } .h2320-phases { grid-template-columns: repeat(3,minmax(0,1fr)); } .h2320-debug { grid-template-columns: 1fr; } .h2320-debug small { grid-row: auto; } .h2320-branches { grid-template-columns: 1fr; } .h2320-branches > em { text-align: center; } .h2320-square { grid-template-columns: 1fr; } .h2320-square > em { text-align: center; } }
 
 
-/* LeetCode 322 · Coin Change (min coins + coin chips per cell) */
-.cc322-viz { display: grid; gap: 12px; padding: 16px; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .25); border-radius: 13px; background: radial-gradient(circle at top right, rgba(250, 204, 21, .12), transparent 40%), #0f172a; }
-.cc322-viz > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.cc322-viz > header > strong { color: #fde68a; font: 800 14px/1 "SFMono-Regular", Consolas, monospace; letter-spacing: .04em; }
-.cc322-phase { padding: 5px 8px; border-radius: 6px; color: #fef3c7; background: rgba(245, 158, 11, .2); font: 800 10px/1 "SFMono-Regular", Consolas, monospace; text-transform: uppercase; }
-.cc322-rule, .cc322-action { min-width: 0; border: 1px solid #334155; border-radius: 10px; background: rgba(15, 23, 42, .74); }
-.cc322-rule { display: grid; grid-template-columns: auto 1fr; gap: 3px 9px; align-items: center; padding: 10px 12px; border-left: 4px solid #f59e0b; }
-.cc322-rule b { grid-row: 1 / 3; padding: 4px 6px; border-radius: 5px; background: #b45309; color: #fff; font: 800 10px/1 "SFMono-Regular", Consolas, monospace; }
-.cc322-rule strong { color: #fde68a; font: 800 13px/1.35 "SFMono-Regular", Consolas, monospace; }
-.cc322-rule span { color: #94a3b8; font-size: 10px; }
-.cc322-action { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-left: 4px solid #22d3ee; }
-.cc322-action small { color: #67e8f9; font: 800 9px/1 "SFMono-Regular", Consolas, monospace; letter-spacing: .04em; }
-.cc322-action strong { color: #f8fafc; font: 700 12px/1.4 "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; }
-.cc322-action strong b { color: #86efac; }
-.cc322-legend { display: inline-flex; gap: 4px; }
-.cc322-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-.cc322-cell { flex: 0 0 60px; min-height: 78px; display: grid; grid-template-rows: auto auto 1fr; gap: 3px; padding: 7px 5px; border: 1px solid #475569; border-radius: 10px; background: #1e293b; text-align: center; }
-.cc322-cell small { color: #64748b; font: 700 9px/1 "SFMono-Regular", Consolas, monospace; }
-.cc322-cell strong { color: #f8fafc; font: 800 18px/1 "SFMono-Regular", Consolas, monospace; }
-.cc322-cell.current { border-color: #fbbf24; background: rgba(217, 119, 6, .2); box-shadow: 0 0 0 2px rgba(251, 191, 36, .18); }
-.cc322-cell.current strong { color: #fef3c7; }
-.cc322-cell.source { border-color: #22d3ee; background: rgba(34, 211, 238, .14); box-shadow: 0 0 0 2px rgba(34, 211, 238, .16); }
-.cc322-coins { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 3px; }
-.cc322-coin { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b); color: #7c2d12; font: 800 10px/1 "SFMono-Regular", Consolas, monospace; border: 1px solid #d97706; }
-.cc322-coin.sm { transform: translateY(2px); }
-.cc322-none { color: #64748b; font-size: 12px; }
-[data-theme="light"] .cc322-viz { color: #0f172a; border-color: #cbd5e1; background: radial-gradient(circle at top right, #fef3c7, transparent 40%), #fff; }
-[data-theme="light"] .cc322-rule, [data-theme="light"] .cc322-action { border-color: #cbd5e1; background: #f8fafc; }
-[data-theme="light"] .cc322-rule strong { color: #b45309; }
-[data-theme="light"] .cc322-action strong, [data-theme="light"] .cc322-cell strong { color: #0f172a; }
-[data-theme="light"] .cc322-cell { border-color: #cbd5e1; background: #fff; }
-[data-theme="light"] .cc322-cell.current { background: #fffbeb; border-color: #d97706; }
-[data-theme="light"] .cc322-cell.source { background: #ecfeff; border-color: #0891b2; }
-@media (max-width: 560px) { .cc322-viz { padding: 12px; } .cc322-rule { grid-template-columns: 1fr; } .cc322-rule b { grid-row: auto; width: max-content; } .cc322-cell { flex-basis: 52px; } }
-
+/* LeetCode 322 · Coin Change */
+#vizPanel:has(.cc322-viz) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.cc322-viz) #codePanel { overflow:auto; max-height:clamp(360px,66vh,650px) }
+#vizPanel:has(.cc322-viz) .code-line { min-width:100%; width:max-content; white-space:pre }
+#vizPanel:has(.cc322-viz) .code-line .txt { flex:none; white-space:pre; overflow-wrap:normal; word-break:normal }
+.tp-viz.cc322-viz {
+  display:grid; gap:12px; container-type:inline-size; padding:7px; font-size:14px;
+}
+.cc322-viz :is(header,section,nav,.cc-bank,.cc-flow,.cc-scroll,.cc-pile,.cc-path) { min-width:0 }
+.cc322-viz :is(header,nav,.cc-bank,.cc-flow,.cc-add,.cc-path,.cc-pile > div,.cc-pile span) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+}
+.cc322-viz button { font-size:13px; padding:8px 10px; line-height:1.3; box-shadow:none }
+.cc322-viz header { justify-content:space-between }
+.cc322-viz header strong { color:var(--tp-muted); font-size:14px }
+.cc322-viz header b { color:var(--tp-good); margin-left:6px; font:700 22px monospace }
+.cc322-viz .cc-token {
+  --rim:#ac6212; --face:#ffce60; --ink:#60350c;
+  display:inline-grid; place-items:center; min-width:34px; height:34px; margin:0; padding:0 6px;
+  background:linear-gradient(135deg,#fff9 0%, transparent 56%),var(--face);
+  border:1px solid var(--rim); border-radius:50px; color:var(--ink);
+  box-shadow:inset 0 0 0 2px var(--face),inset 0 0 0 3px var(--rim),0 2px 0 var(--rim);
+  font:800 15px monospace;
+}
+.cc322-viz .metal1 { --rim:#617289; --face:#d6e4f5; --ink:#243650 }
+.cc322-viz .metal2 { --rim:#a44920; --face:#ffa571; --ink:#642407 }
+.cc322-viz .metal3 { --rim:#206c67; --face:#8bdfcb; --ink:#143d39 }
+.cc322-viz .cc-bank { gap:4px }
+.cc322-viz .cc-bank button { padding:5px 6px 7px; border-radius:26px; background:none; border-color:transparent }
+.cc322-viz .cc-bank .cc-token { height:40px; min-width:40px; font-size:17px }
+.cc322-viz button:is([aria-current],[aria-pressed="true"]),.cc322-viz .cc-bank button:hover:enabled {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg))
+}
+.cc322-viz section {
+  display:grid; gap:12px; padding:15px; border:1px solid var(--tp-border); border-radius:15px; background:var(--tp-bg);
+  font:600 15px monospace;
+}
+.cc322-viz .cc-scroll,.cc322-viz .cc-path { position:relative; overflow:auto; scrollbar-width:thin }
+.cc322-viz .cc-table {
+  display:grid; grid-template-columns:32px repeat(var(--count),minmax(36px,1fr));
+  grid-template-rows:auto 28px; gap:0 4px; padding:5px;
+  min-width:calc(42px + var(--count) * 40px);
+}
+.cc322-viz .cc-axis,.cc322-viz .cc-table button {
+  display:grid; grid-template-rows:24px 36px; place-items:center; font:600 15px monospace; padding:0;
+}
+.cc322-viz .cc-axis { position:sticky; left:0; z-index:2; background:var(--tp-bg); color:var(--tp-muted) }
+.cc322-viz .cc-table button { background:var(--tp-soft); border-radius:8px }
+.cc322-viz .cc-table small { font-size:12px }
+.cc322-viz .cc-table strong { font-size:17px }
+.cc322-viz .cc-table .empty,.cc322-viz .cc-inf,.cc322-viz .cc-empty { color:var(--tp-muted) }
+.cc322-viz .source { color:var(--tp-blue) }
+.cc322-viz .current,.cc322-viz .cc-formula strong,.cc322-viz .cc-path strong { color:var(--tp-good) }
+.cc322-viz :is(.cc-table button,.cc-pile):is(.source,.current) {
+  border:1px solid currentColor; background:color-mix(in srgb,currentColor 10%,var(--tp-bg));
+}
+.cc322-viz .cc-edge {
+  grid-row:2; display:flex; justify-content:center; align-items:end; position:relative;
+  margin:1px calc((100% + 4px) / (2 * var(--span)) - 2px) 8px;
+  border:2px solid var(--tp-blue); border-top:0; border-radius:0 0 6px 6px; color:var(--tp-blue)
+}
+.cc322-viz .cc-edge::after {
+  content:""; position:absolute; right:-5px; top:2px; width:6px; height:6px;
+  border-top:2px solid; border-left:2px solid; transform:rotate(45deg);
+}
+.cc322-viz .cc-edge span { background:var(--tp-bg); padding:0 4px; transform:translateY(50%); font-size:13px }
+.cc322-viz .cc-flow { justify-content:center; min-height:106px; gap:12px }
+.cc322-viz .cc-pile {
+  padding:12px; display:grid; gap:11px; min-height:100px; flex:1 1 110px; max-width:240px;
+  text-align:center; border-radius:12px; align-content:center;
+}
+.cc322-viz .cc-pile small { font-size:14px }
+.cc322-viz .cc-pile > div { justify-content:center; gap:7px; min-height:38px }
+.cc322-viz .cc-pile span { gap:4px; font-size:13px }
+.cc322-viz .cc-add,.cc322-viz .cc-inf,.cc322-viz .cc-empty { font-size:22px }
+.cc322-viz .cc-add { justify-content:center }
+.cc322-viz .cc-formula {
+  background:var(--tp-soft); padding:14px 6px; font-size:17px;
+  line-height:1.4; text-align:center; border-radius:10px; overflow-wrap:anywhere
+}
+.cc322-viz .cc-path { justify-content:center; max-height:210px; padding:6px }
+.cc322-viz .cc-path button { display:flex; align-items:center; gap:6px; font:600 16px monospace }
+.cc322-viz .cc-miss { color:var(--tp-bad) }
+.cc322-viz .cc-none { color:var(--tp-good) }
+.cc322-viz .cc-actions button { flex:1 0 auto; font-weight:600 }
+.cc322-viz kbd { font:600 11px monospace; color:var(--tp-active) }
+.cc322-viz .replay-examples { border-top:1px solid var(--tp-border); padding-top:10px }
+.cc322-viz .replay-examples button { font-size:12px }
+@container (max-width:480px) {
+  .cc322-viz section { padding:9px; gap:8px }
+  .cc322-viz :is(nav,.cc-flow,.cc-add) { gap:5px }
+  .cc322-viz nav button { font-size:12px; padding:7px 5px }
+  .cc322-viz .cc-pile { padding:7px 3px; flex-basis:85px }
+  .cc322-viz .cc-pile small { font-size:12px }
+  .cc322-viz .cc-token { min-width:29px; height:29px; font-size:13px }
+  .cc322-viz .cc-formula,.cc322-viz .cc-add { font-size:14px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.cc322-viz) .viz-right { order:-1 }
+  #vizPanel:has(.cc322-viz) .vars-panel { position:static }
+}
 
 /* LeetCode 1386 · Cinema Seat Allocation */
 .cin1386-viz { display: grid; gap: 12px; padding: 16px; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .25); border-radius: 13px; background: radial-gradient(circle at top right, rgba(52, 211, 153, .12), transparent 40%), #0f172a; }
