@@ -607,7 +607,8 @@ class Solution:
             if not s.startswith(prefix):
                 return False
         return False
-`,'Nối nguyên từng từ từ đầu mảng. Chỉ thành công ở ranh giới giữa các từ; s kết thúc giữa một từ không phải prefix hợp lệ của mảng.','O(total prefix characters)','O(s length)');
+`,'Ghép nguyên từng từ, theo thứ tự từ đầu mảng.','O(Σ |prefix|)','O(max |prefix|)',{vi:'Ghép từ đầu mảng',guide:'Join whole words in order, starting at index 0.',focus:['word','prefix']});
+require('./prefix-string-1961').attachPrefixString1961(lessons[1961]);
 add(1962,'Remove Stones to Minimize the Total','greedy',[[5,4,9],2],12,`
 class Solution:
     def minStoneSum(self, piles, k):
