@@ -97,6 +97,7 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.partition3500View), surface: "treeView", render: (step) => renderPartitionCost3500(step) },
     { predicate: (step) => Boolean(step.pixel533View), surface: "treeView", render: (step) => renderLonelyPixel533(step) },
     { predicate: (step) => Boolean(step.pixel531View), surface: "treeView", render: (step) => renderLonelyPixel531(step) },
+    { predicate: (step) => Boolean(step.prefix1961View), surface: "treeView", render: (step) => renderPrefixString1961(step) },
     { predicate: (step) => Boolean(step.expression3745View), surface: "treeView", render: (step) => renderExpression3745(step) },
     { predicate: (step) => Boolean(step.negation3752View), surface: "treeView", render: (step) => renderNegation3752(step) },
     { predicate: (step) => Boolean(step.threshold3763View), surface: "treeView", render: (step) => renderThreshold3763(step) },

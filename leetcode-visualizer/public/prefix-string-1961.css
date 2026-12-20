@@ -1,0 +1,64 @@
+/* 1961 · one column per character shared by both strings */
+#treeView:has(>.ps1961) { min-width:0; padding:0; border:0; background:transparent; overflow:visible }
+#vizPanel:has(.ps1961) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.ps1961) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
+#vizPanel:has(.ps1961) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.ps1961) #stepNote:empty { display:none }
+.ps1961 {
+  --paper:#122039; --ink:#edf4ff; --line:#405775; --muted:#b4c4db;
+  --blue:#7ebeff; --violet:#cbb1ff; --gold:#ffcb6c; --green:#59e9b7; --red:#ff8c9e;
+  display:grid; gap:10px; container-type:inline-size; color:var(--ink); font-size:13px
+}
+[data-theme="light"] .ps1961 {
+  --paper:#f6faff; --ink:#183253; --line:#c5d6ec; --muted:#526988;
+  --blue:#145dc4; --violet:#7536c3; --gold:#a64600; --green:#007654; --red:#bf2043
+}
+.ps1961 * { min-width:0; box-sizing:border-box }
+.ps1961 :is(nav,header,.ps-words,.ps-status) { display:flex; flex-wrap:wrap; align-items:center; gap:7px }
+.ps1961 button { border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; color:var(--ink); background:var(--paper); cursor:pointer }
+.ps1961 button:disabled { cursor:default; opacity:.5; box-shadow:none }
+.ps1961 button:enabled:is(:hover,:focus-visible,[aria-current="step"],[aria-pressed="true"]) {
+  color:var(--tone,var(--blue)); border-color:currentColor; background:color-mix(in srgb,currentColor 10%,var(--paper))
+}
+.ps1961 .ps-jump button { flex:1 0 auto; font-weight:650 }
+.ps1961 section { display:grid; gap:16px; padding:15px; border:1px solid var(--line); border-radius:14px; background:var(--paper); font:600 14px monospace }
+.ps1961 header { justify-content:space-between }
+.ps1961 small,.ps-words span { color:var(--muted); font-size:12px }
+.ps-tone0 { --tone:var(--blue) }
+.ps-tone1 { --tone:var(--violet) }
+.ps-tone2 { --tone:var(--green) }
+.ps-tone3 { --tone:var(--gold) }
+.ps1961 .ps-words button { display:flex; align-items:center; gap:7px; max-width:100%; overflow-wrap:anywhere; white-space:pre-wrap }
+.ps1961 .ps-words small { flex:none; font-weight:400 }
+.ps1961 .ps-words .used { color:var(--tone); border-color:currentColor }
+.ps1961 .ps-words .active { outline:2px solid var(--tone); outline-offset:2px }
+.ps-compare { display:grid; grid-template-columns:auto 1fr; gap:10px; padding-top:16px; border-top:1px solid var(--line) }
+.ps-labels,.ps-col { display:grid; grid-template-rows:38px 25px 38px; align-items:center; justify-items:center }
+.ps-labels { justify-items:end; color:var(--muted); font-size:13px }
+.ps-labels b:last-child { grid-row:3 }
+.ps-track { display:flex; position:relative; gap:3px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin }
+.ps-col { flex:0 0 clamp(24px,5.5cqi,36px); font-size:18px }
+.ps-col b { width:100%; height:100%; display:grid; place-items:center; border:1px solid var(--line); border-radius:7px; white-space:pre }
+.ps-col .part { color:var(--tone); background:color-mix(in srgb,var(--tone) 9%,transparent); border-color:var(--tone) }
+.ps-col .blank { background:none; border:1px dashed var(--line) }
+.ps-col .ghost { border-color:var(--tone); opacity:.65 }
+.ps-col.same span,.ps-status.pass { color:var(--green) }
+.ps-col.wrong,.ps-status.fail { color:var(--red) }
+.ps-col.wrong b { border-color:var(--red); background:color-mix(in srgb,var(--red) 12%,transparent); color:var(--red) }
+.ps-status { justify-content:space-between; color:var(--blue); padding:10px; border-radius:9px; background:color-mix(in srgb,currentColor 8%,transparent); overflow-wrap:anywhere }
+@container (max-width:410px) {
+  .ps1961 section { padding:10px; font-size:12px }
+  .ps1961 button { padding:6px; font-size:12px }
+  .ps1961 nav { gap:5px }
+  .ps1961 .replay-examples button { flex:1 0 42% }
+  .ps-compare { gap:5px }
+  .ps-labels { font-size:11px }
+  .ps-track.compact { gap:1px }
+  .ps-track.compact .ps-col { flex-basis:max(14px,calc((100% - 12px)/13)); font-size:13px }
+  .ps-track.compact b { border-radius:4px }
+  .ps1961 .ps-jump { padding-right:16px }
+}
+@media(max-width:600px) {
+  body:has(.ps1961) .viz-right { order:-1 }
+  body:has(.ps1961) .vars-panel { position:static }
+}
