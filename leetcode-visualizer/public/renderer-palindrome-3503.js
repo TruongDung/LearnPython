@@ -4,7 +4,7 @@ function renderPalindrome3503(step) {
   const host = $('treeView');
   const tr = (vi, en) => lang === 'vi' ? vi : en;
   const { args: [s,t], line, locals: x, branch } = step.catalogLessonView;
-  const { phase, i, j, l, r, start, end, selection: pick, winner } = step.palindrome3503View;
+  const { phase, i, j, l, r, start, end, selection: pick, winner, rolling, row } = step.palindrome3503View;
   const samples = [
     ['abc + ba', ['abcde','ecdba']],
     ['ab + cccba', ['ab','cccba']],
@@ -12,13 +12,32 @@ function renderPalindrome3503(step) {
     ['∅ + aaaa', ['b','aaaa']],
     [tr('Không trùng','Disjoint'), ['abc','def']],
   ];
-  const nextPair = steps.findIndex((v, at) => at > stepIndex && v.codeLines[0] === 30);
+  const nextPair = steps.findIndex((v, at) => at > stepIndex &&
+    (rolling ? v.codeLines[0] === 28 && v.catalogLessonView.locals.pairs : v.codeLines[0] === 30));
   const nextBest = steps.findIndex((v, at) => at > stepIndex && v.palindrome3503View.winner?.at === at);
   const tabs = [
     ['s', 's'], ['t', 't'], ['join', tr('Ghép s + t','Join s + t')], ['done',tr('Kết quả','Result')],
   ].map(([key,label]) => pictureReplayButton(label, steps.findIndex(v => v.palindrome3503View.phase === key), key === phase)).join('');
-  const rejected = [14,16,29].includes(line) || ([13,15,28].includes(line) && branch);
-  const pending = line === 12 || line === 27 || (line === 13 && r-l > 1 && !branch);
+  const rejected = rolling ?
+    (line >= 13 && line <= 17 && (!x.same || line >= 14 && !x.inner)) || (j !== null && line >= 28 && !x.pairs) :
+    [14,16,29].includes(line) || ([13,15,28].includes(line) && branch);
+  const pending = line === 12 || line === 27 || (line === 13 && r-l > 1 && !rejected);
+
+  function rollingRow() {
+    if (!row) return '';
+    const join = phase === 'join';
+    const dest = join ? j : r;
+    // Short centers and mismatches skip the lookup in Python.
+    const src = join ? (j !== null && s[i] === t[j] ? j+1 : null) : (r-l >= 2 ? r-1 : null);
+    const cells = row.map((val,idx) => {
+      const style = idx === dest ? 'cursor t' : idx === src ? 's' : '';
+      const label = idx === src ? (join ? 'j+1' : 'r−1') : idx === dest ? (join ? 'j' : 'r') : idx;
+      return `<div class="pm-tile ${style}"><small>${label}</small><b>${join ? val : val ? '✓' : '·'}</b></div>`;
+    }).join('');
+    return `<div class="pm-source pm-row">
+      <div class="pm-key"><small>${join ? '←' : '→'}</small><strong>${join ? 'dp' : 'pal'}</strong></div>
+      <div class="pm-track">${cells}</div></div>`;
+  }
   function source(name, text) {
     const first = name === 's';
     const lo = first ? pick?.a : pick?.c;
@@ -62,6 +81,19 @@ function renderPalindrome3503(step) {
   function formula() {
     if (step.final) return `return ${x.best}`;
     if ([8,11,12,26,27].includes(line) && !branch) return tr('Hết lượt','Scan complete') + ' ✓';
+    if (rolling) {
+      switch (line) {
+        case 10: return `pal = [False] × ${x.size}`;
+        case 14: return r-l < 2 ? 'r − l < 2 ✓' : `inner = pal[${r-1}] = ${x.inner ? 'True' : 'False'}`;
+        case 15: return `pal[${r}] = ${x.same ? 'True' : 'False'} and ${x.inner ? 'True' : 'False'}`;
+        case 16: return `pal[${r}] ${rejected ? '✕' : '✓'}`;
+        case 17: case 31: return 'continue →';
+        case 25: return `dp = [0] × ${t.length+1}`;
+        case 28: return rejected ? `${s[i]} ≠ ${t[j]} → 0` : `dp[${j+1}] + 1 = ${row[j+1]} + 1 = ${x.pairs}`;
+        case 29: return `dp[${j}] = ${x.pairs}`;
+        case 30: return `pairs = ${x.pairs} ${rejected ? '✕' : '✓'}`;
+      }
+    }
     switch (line) {
       case 3: return `m = ${s.length} · n = ${t.length}`;
       case 4: return `start = [0] × ${s.length+1}`;
@@ -95,6 +127,7 @@ function renderPalindrome3503(step) {
     <nav class="pm-tabs">${tabs}</nav>
     <section>
       ${source('s',s)}${source('t',t)}
+      ${rollingRow()}
       <div class="pm-stage">${mirror()}</div>
       <div class="pm-math ${rejected ? 'bad' : ''}">${formula()}</div>
       ${pictureReplayButton(`<span>best</span><b>${best}</b><strong>${x.best ?? '·'}</strong>`,winner?.at)}
