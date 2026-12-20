@@ -11928,7 +11928,7 @@
       "String"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def countPrefixes(self, words, s):\n        return sum(map(s.startswith, words))",
+    "code": "class Solution:\n    def countPrefixes(self, words, s):\n        count = 0\n\n        for i, word in enumerate(words):\n            if len(word) > len(s):\n                continue\n\n            for j, ch in enumerate(word):\n                if ch != s[j]:\n                    break\n            else:\n                count += 1\n\n        return count",
     "license": "MIT",
     "kinds": [
       null,
@@ -11953,10 +11953,16 @@
       "abc"
     ],
     "expected": 3,
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
-    "focus": [],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
-    "engine": "native",
+    "guideVi": "So từng từ từ vị trí 0. Nếu vòng lặp kết thúc mà không gặp break, tăng count.",
+    "focus": [
+      "i",
+      "word",
+      "j",
+      "ch",
+      "count"
+    ],
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
@@ -11964,8 +11970,9 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
-    }
+      "notes": "Expanded sum(map(s.startswith, words)) into explicit comparisons for line-by-line replay."
+    },
+    "guideEn": "Compare each word from index 0. The loop’s else counts a word only when no mismatch caused a break."
   },
   {
     "id": 2256,

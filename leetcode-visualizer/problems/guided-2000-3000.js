@@ -7,6 +7,7 @@ for(const entry of require('./guided-2000-3000.json')){
  const options={engine:entry.engine,harness:entry.harness,prelude:entry.prelude,method:entry.method,names:entry.names,kinds:entry.kinds,answerKind:entry.returnKind||undefined,difficulty:entry.difficulty,focus:entry.focus,description:entry.description,reference:entry.reference,stateClasses:entry.classes||[],objectClasses:(entry.classes||[]).filter(name=>name!=='Solution'),captureClasses:entry.captureClasses||[],exposeState:true,traceOptions:{maxEvents:entry.maxEvents||12000},teachingMode:'guided',provenance:entry.provenance};
  if(entry.id===2234){options.engine='wasm';options.prelude='from bisect import bisect_right';options.maxArrayLength=12;options.scene={compact:true,debug:true,kind:'gardens'};options.guide='Complete gardens closest to target, then raise the minimum of the remaining gardens.';}
  if(entry.id===2076){options.scene={compact:true,debug:true,kind:'restricted-friends'};}
+ if(entry.id===2255)options.maxArrayLength=100;
  const lesson=defineEasy(entry.id,entry.title,entry.group,entry.sample,entry.expected,entry.code,ideas[entry.id]||entry.guideVi,'Xem các vòng lặp và kích thước trạng thái trong code','Không tính lịch sử mô phỏng',options);
  if(entry.engine==='javascript'){
   lesson.codeLabel={vi:'JavaScript · chạy thật · đồng hồ ảo',en:'JavaScript · actual execution · virtual clock'};
@@ -24,4 +25,5 @@ require('./array-lookup-pictures').attachReplacement(lessons[2295]);
 require('./budget-range-2557').attachBudgetRange(lessons[2557]);
 require('./alternating-subarray-2036').attachAlternatingSubarray(lessons[2036]);
 require('./beautiful-subarrays-2588').attachBeautifulSubarrays(lessons[2588]);
+require('./count-prefixes-2255').attachCountPrefixes(lessons[2255]);
 module.exports=lessons;
