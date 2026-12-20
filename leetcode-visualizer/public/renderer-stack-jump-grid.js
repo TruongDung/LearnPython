@@ -41,16 +41,97 @@ function jgPrices(v,vi){
     jgCard(vi?'Giá cuối cùng':'Final prices',jgScroll('answer',v.locals.answer?v.locals.answer.map((price,i)=>{const d=v.discounts.find(d=>d.index===i);return `<button type="button" data-jg-item="${i}" data-price-index="${i}" data-price-value="${price}" class="jg-price ${selected?.index===i?'is-written':''}"><small>#${i}</small>${d?`<s>${v.model[i]}</s>`:`<span class="jg-original">${v.model[i]}</span>`}<b>${price}</b><small>${d?'−'+d.discount+' · #'+d.to:v.result!==null?vi?'không giảm':'no discount':vi?'chờ…':'waiting…'}</small></button>`;}).join(''):'—','jg-lane')+`<span class="jg-hidden" data-native-array="answer" data-array-values="${jgEsc(JSON.stringify(v.locals.answer??null))}"></span>`)+
     (selected?jgCard('answer[i] -= price',`<div class="jg-equation">${jgStat('#'+selected.index,selected.before)}<i>−</i>${jgStat('#'+selected.to,selected.discount)}<i>=</i>${jgStat('answer[i]',selected.after)}</div>`):'')+jgStack(v,vi)+jgComparison(v,vi);
 }
-function jgRanges(v,vi,selection){
-  const s=v.scratch,ready=s.count!==undefined,mid=s.mid,right=s.right,lo=s.left===undefined?null:s.left+1,hi=right===undefined?null:right-1;
-  const chosen=selection&&ready&&selection[0]>=lo&&selection[0]<=mid&&selection[1]>=mid&&selection[1]<=hi?selection:null;
-  let pairs='';
-  if(ready){const cells=[];for(let l=lo;l<=mid;l++){let row='';for(let r=mid;r<=hi;r++)row+=`<button type="button" data-jg-pair="${l}:${r}" class="${chosen?.[0]===l&&chosen?.[1]===r?'is-written':''}" aria-label="Subarray ${l} through ${r}">[${l}…${r}]</button>`;cells.push(`<div>${row}</div>`);}pairs=jgCard(vi?'Một cách chọn đầu × một cách chọn cuối':'One start choice × one end choice',jgScroll('pairs',cells.join(''),'jg-pairs'),vi?'Chọn ô để tô đoạn con':'Select a cell to highlight its subarray');}
-  return `<div class="jg-phases"><span class="${v.phase==='max'?'is-active':''}">MAX ${jgFmt(v.totals.max)}</span><i>−</i><span class="${v.phase==='min'?'is-active':''}">MIN ${jgFmt(v.totals.min)}</span></div>`+
-    jgCard('nums · '+(v.phase==='min'?'MIN':'MAX'),jgBars(v,{chosen:mid,range:chosen??(ready?[lo,hi]:null)}),vi?'Khi trùng, cực trị bên phải sở hữu đoạn':'On ties, the rightmost extremum owns the subarray')+
-    jgCard(vi?'Số đoạn do mid sở hữu':'Subarrays owned by mid',`<div class="jg-equation">${jgStat('mid',mid)}${jgStat('left_choices',s.left_choices)}<i>×</i>${jgStat('right_choices',s.right_choices)}<i>=</i>${jgStat('count',s.count)}</div><div class="jg-equation">${jgStat('nums[mid]',mid===undefined?null:v.model[mid])}<i>×</i>${jgStat('count',s.count)}<i>=</i>${jgStat('value',s.value)}</div>`)+pairs+jgStack(v,vi)+jgComparison(v,vi)+
-    jgCard('Σ MAX − Σ MIN',`<div class="jg-equation">${jgStat('max',v.outer.max_sum)}<i>−</i>${jgStat('min',v.outer.min_sum)}<i>=</i>${jgStat('return',v.result)}</div>`);
+function jgRanges(v, vi, selection) {
+  const {model: nums, scratch: s, locals: x, phase, current, totals, ledger, comparison} = v;
+  const tr = (a,b) => vi ? a : b;
+  const line = v.source.line, done = v.result !== null, n = nums.length;
+  const list = typeof steps === 'undefined' ? [] : steps;
+  const jump = (text, at, active = false) =>
+    `<button type="button" data-jg-step="${at}" ${at < 0 ? 'disabled' : ''} ${active ? 'aria-current="step"' : ''}>${text}</button>`;
+  const phaseTab = kind => jump(`${kind.toUpperCase()} <b>${totals[kind] ?? '·'}</b>`,
+    list.findIndex(frame => frame.stackJumpGridView.phase === kind), phase === kind && !done);
+  const mid = s.mid, ready = s.count != null;
+  const lo = done ? 0 : s.left + 1, hi = done ? n-1 : s.right - 1;
+  const valid = (a,b) => a >= lo && b <= hi && a <= b && (done || a <= mid && b >= mid);
+  const [a,b] = selection && valid(...selection) ? selection : [lo,hi];
+  const owner = kind => ledger.find(row => row.phase === kind && row.left < a &&
+    row.index >= a && row.index <= b && b < row.right);
+  const max = done && owner('max'), min = done && owner('min');
+  const low = Math.min(0,...nums), high = Math.max(0,...nums);
+  const scale = 88 / (high - low || 1);
+  const zero = 6 + high * scale;
+  const bars = nums.map((num, k) => {
+    const tone = done ? k === max.index && k === min.index ? 'both' :
+      k === max.index ? 'max' : k === min.index ? 'min' : '' : k === mid ? phase : '';
+    const inside = (done || s.left != null) && k >= a && k <= b;
+    const marker = k === current ? 'R' : k === mid ? 'M' : k === s.left ? 'L' : '';
+    const style = `--h:${Math.max(2, Math.abs(num)*scale)}px;--y:${zero-Math.max(0,num)*scale}px`;
+    const recorded = ledger.find(row => row.phase === (phase || 'max') && row.index === k);
+    const at = recorded?.step ?? list.findIndex(frame => {
+      const w = frame.stackJumpGridView;
+      return w.phase === (phase || 'max') && w.change?.kind === 'write' && w.change.index === k;
+    });
+    return `<button type="button" data-jg-step="${at}" class="rg-bar ${tone} ${inside?'inside':''} ${k===current?'cursor':''}" style="${style}">
+      <small>${marker ? marker+'=' : ''}${k}</small><span><i></i></span><b>${num}</b></button>`;
+  }).join('');
+
+  function formula() {
+    if (done) return `${totals.max} − (${totals.min}) = <b>${v.result}</b>`;
+    if (line === 5) return 'n = '+n;
+    if (line === 7) return 'Σ MAX − Σ MIN';
+    if (line === 8 || line === 30) return 'total = '+x.total;
+    if (line === 9) return 'stack = []';
+    if (line === 10) return 'limit = '+x.limit;
+    if (line === 12) return current === null ? '✓' : 'right = '+current;
+    if (line === 13) return 'current = '+x.current;
+    if (line === 14) return x.stack.length ? 'stack ≠ ∅' : 'stack = ∅';
+    if (line === 15) return 'top = '+x.top;
+    if (line >= 16 && line <= 18) return `${comparison.left} ${comparison.op} ${comparison.right} &nbsp; ${comparison.pass?'✓ POP':'✕ '+tr('Giữ','Keep')}`;
+    if (line === 20) return `POP → mid = ${mid}`;
+    if (line === 21) return `L = ${s.left} &lt; M = ${mid} &lt; R = ${s.right}`;
+    if (line === 22) return `M − L = ${mid} − (${s.left}) = ${s.left_choices}`;
+    if (line === 23) return `R − M = ${s.right} − ${mid} = ${s.right_choices}`;
+    if (line === 24) return `${s.left_choices} × ${s.right_choices} = ${s.count} ${tr('đoạn','subarrays')}`;
+    if (line === 25) return `${nums[mid]} × ${s.count} = ${s.value}`;
+    if (line === 26) return `${x.total-s.value} + (${s.value}) = <b>${x.total}</b>`;
+    if (line === 28) return `${current} &lt; ${n} ${v.branch ? '✓' : '✕'}`;
+    if (line === 29) return `PUSH [${current}] = ${nums[current]}`;
+    return `Σ ${phase.toUpperCase()} = ${totals[phase]}`;
+  }
+  function grid() {
+    if (!ready && !done) return '';
+    const rows = [];
+    for (let left = lo; left <= (done ? hi : mid); left++) {
+      const row = [];
+      for (let right = done ? 0 : mid; right <= hi; right++) {
+        if (left > right) { row.push('<i></i>'); continue; }
+        const slice = nums.slice(left,right+1);
+        const value = done ? Math.max(...slice) - Math.min(...slice) : nums[mid];
+        row.push(`<button type="button" data-jg-pair="${left}:${right}" aria-label="[${left}…${right}] = ${value}" aria-pressed="${a===left && b===right}">${value}</button>`);
+      }
+      rows.push(`<div><small>${left}</small>${row.join('')}</div>`);
+    }
+    const indices = Array.from({length:hi-(done ? 0 : mid)+1}, (_,k) => `<small>${k+(done ? 0 : mid)}</small>`);
+    const summary = done ? `${jump('MAX '+nums[max.index],max.step)} − ${jump('MIN '+nums[min.index],min.step)} = ${nums[max.index]-nums[min.index]}` :
+      `${phase.toUpperCase()} = ${nums[mid]} &nbsp; · &nbsp; ${s.left_choices} × ${s.right_choices}`;
+    return `<div class="rg-summary"><b>[${a}…${b}]</b> ${summary}</div>
+      <div class="rg-grid"><div><div><small>↘</small>${indices.join('')}</div>${rows.join('')}</div></div>`;
+  }
+  const stack = (x.stack || []).map((idx,k) =>
+    `<span class="${k===x.stack.length-1?'top':''}"><small>${idx}</small>${nums[idx]}</span>`).join('');
+  const controls = [['line',tr('Dòng tiếp','Next line')+' <kbd>F10</kbd>'],['pop','POP →'],['write',tr('Cộng →','Add →')]];
+  return `<article class="tp-viz rg2104" data-source-line="${line}">
+    <nav>${jump('↺',0)}${phaseTab('max')}${phaseTab('min')}${jump(tr('Kết quả','Result'),list.length-1,done)}</nav>
+    <section>
+      <div class="rg-bars" style="--zero:${zero}px">${bars}</div>
+      ${done ? '' : `<div class="rg-stack"><small>stack</small>${stack || '∅'}${mid==null?'':`<b>↗ ${nums[mid]}</b>`}</div>`}
+      <div class="rg-formula">${formula()}</div>${grid()}
+    </section>
+    <nav>${controls.map(([key,name])=>jump(name,jgNext(key))).join('')}</nav>
+    <nav class="rg-examples">${JG_CASES[2104].map(([input,vn,en],k)=>`<button type="button" data-jg-case="${k}" aria-pressed="${input===nums.join()}">${tr(vn,en)}</button>`).join('')}</nav>
+  </article>`;
 }
+
 function jgGrid(v,vi,rectangle){
   const grid=v.model,rows=grid.length,cols=grid[0].length,size=76,w=Math.max(260,cols*size+48),h=rows*size+65,px=c=>(w-cols*size+14)/2+c*size,py=r=>38+r*size;
   const cur=v.current,pathSet=new Set(v.path.map(p=>p.join(','))),proposal=v.proposal;
@@ -107,7 +188,17 @@ function renderStackJumpGrid(step,options={}){
   const v=step.stackJumpGridView,host=document.getElementById('treeView');if(!v||!host)return;
   const vi=typeof lang!=='undefined'&&lang==='vi',open=host.querySelector('.jg-native')?.open??false,historyOpen=host.querySelector('.jg-history')?.open??false;
   const scrolls=new Map([...host.querySelectorAll('[data-jg-scroll]')].map(el=>[el.dataset.jgScroll,{x:el.scrollLeft,y:el.scrollTop}]));
-  const main=v.id===3221?jgHops(v,vi):v.id===1475?jgPrices(v,vi):v.id===2104?jgRanges(v,vi,options.pair):v.id===2617?jgVisited(v,vi):jgHistogram(v,vi,options.rectangle);
+  if (v.id === 2104) {
+    const grid = host.querySelector('.rg-grid');
+    host.innerHTML = jgRanges(v,vi,options.pair);
+    jgBind(host);
+    const bars = host.querySelector('.rg-bars');
+    const focus = bars?.querySelector('.cursor, .max, .min, .both');
+    if (focus) bars.scrollLeft = focus.offsetLeft - (bars.clientWidth - focus.offsetWidth) / 2;
+    if (grid && options.pair) host.querySelector('.rg-grid').scrollTo(grid.scrollLeft,grid.scrollTop);
+    return;
+  }
+  const main=v.id===3221?jgHops(v,vi):v.id===1475?jgPrices(v,vi):v.id===2617?jgVisited(v,vi):jgHistogram(v,vi,options.rectangle);
   const jumps=[['line',vi?'Dòng →':'Line →'],...(v.id===3221?[]:[['pop','POP →']]),['write',v.id===1475?vi?'Giảm →':'Discount →':vi?'Cộng / ghi →':'Add / write →'],['result',vi?'Kết quả ↠':'Result ↠']];
   host.innerHTML=`<article class="tr-viz jg-viz" data-problem-id="${v.displayId??v.id}" data-source-line="${v.source.line}" role="region" aria-label="LeetCode ${v.displayId??v.id}"><header class="tr-header"><div><small>LEETCODE ${v.displayId??v.id}</small><h2>${JG_TITLES[v.id][vi?0:1]}</h2></div><code>${v.id===2617?'ROW + COLUMN HEAPS':v.id===3221?'SUFFIX MAX':'MONOTONIC STACK'}</code></header><nav class="tr-presets" aria-label="Examples">${JG_CASES[v.id].map((c,i)=>`<button type="button" data-jg-case="${i}">${c[vi?1:2]}</button>`).join('')}</nav><div class="tr-source"><span>${vi?'Sau dòng':'After line'} <b>L${v.source.line}</b></span><code>${jgEsc(v.source.text)}</code>${v.branch===null?'':`<strong class="${v.branch?'is-good':'is-muted'}">${v.branch?'True ✓':'False ×'}</strong>`}</div><div class="jg-work">${main}</div><details class="tr-native jg-history"><summary>${vi?'Các lần cập nhật':'Recorded updates'} · ${v.ledger.length}</summary><div class="jg-ledger">${v.ledger.map(row=>`<button type="button" data-jg-step="${row.step}"><small>${row.cell?'['+row.cell+']':row.phase?row.phase+' #'+row.index:'#'+row.index}</small><b>${jgEsc(jgFmt(row.total??row.after))}</b></button>`).join('')||'∅'}</div></details><details class="tr-native jg-native"><summary>${vi?'Biến Python · từng frame':'Python locals · every frame'}</summary>${v.frames.map(f=>`<div class="jg-frame"><code>${jgEsc(f.name)}</code><pre>${jgEsc(JSON.stringify(f.locals,null,2))}</pre></div>`).join('')}</details>${v.result===null?'':`<output class="tr-answer" data-answer="${jgEsc(JSON.stringify(v.result))}"><small>${vi?'Kết quả':'Result'}</small><strong>${jgEsc(jgFmt(v.result))}</strong></output>`}<footer class="tr-footer"><div>${jumps.map(([kind,label])=>`<button type="button" data-jg-jump="${kind}" ${jgNext(kind)<0?'disabled':''}>${label}</button>`).join('')}</div></footer></article>`;
   const details=host.querySelector('.jg-native'),history=host.querySelector('.jg-history');if(details)details.open=open;if(history)history.open=historyOpen;

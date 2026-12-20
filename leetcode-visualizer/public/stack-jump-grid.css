@@ -3,3 +3,65 @@
 @container(max-width:340px){.jg-stat{padding:8px;min-width:56px}.jg-stat b{font-size:20px}.jg-equation{gap:7px}.jg-viz .tr-footer button{font-size:11px;padding:7px}.jg-header h2{font-size:18px}}
 
 .jg-bar.is-pending{opacity:.4}
+
+/* 2104 · contribution of each maximum and minimum */
+#vizPanel:has(.rg2104) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.rg2104) #codePanel { overflow:auto; max-height:clamp(360px,66vh,650px) }
+#vizPanel:has(.rg2104) .code-line { min-width:100%; width:max-content; white-space:pre }
+#vizPanel:has(.rg2104) .code-line .txt { flex:none; white-space:pre; overflow-wrap:normal; word-break:normal }
+.tp-viz.rg2104 { display:grid; gap:10px; padding:6px; container-type:inline-size; font-size:14px }
+.rg2104 :is(nav,section,.rg-bars,.rg-stack,.rg-grid,.rg-formula) { min-width:0 }
+.rg2104 :is(nav,.rg-summary,.rg-stack) { display:flex; align-items:center; flex-wrap:wrap; gap:7px }
+.rg2104 button { padding:8px; font:600 13px/1.3 monospace; box-shadow:none }
+.rg2104 nav button { flex:1 0 auto; font-family:inherit }
+.rg2104 button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg))
+}
+.rg2104 nav:first-child button:nth-child(2) b,.rg2104 .max,.rg2104 .rg-summary button:first-of-type { color:var(--tp-blue) }
+.rg2104 nav:first-child button:nth-child(3) b,.rg2104 .min,.rg2104 .rg-summary button:last-of-type { color:var(--tp-active) }
+.rg2104 .both,.rg2104 .rg-formula b { color:var(--tp-good) }
+.rg2104 section { display:grid; gap:10px; padding:12px; border:1px solid var(--tp-border);
+  border-radius:14px; background:var(--tp-bg); font:600 14px monospace }
+.rg2104 :is(.rg-bars,.rg-grid,.rg-stack) { position:relative; overflow:auto; scrollbar-width:thin }
+.rg2104 .rg-bars { display:flex; gap:5px; padding:4px }
+.rg2104 .rg-bar { flex:1 0 auto; padding:6px; display:grid; gap:3px; min-width:50px;
+  background:var(--tp-soft); font:600 15px monospace }
+.rg2104 .rg-bar small { font-size:12px; color:var(--tp-muted) }
+.rg2104 .rg-bar span { height:100px; position:relative; display:block }
+.rg2104 .rg-bar span::before { content:""; position:absolute; inset:var(--zero) 0 auto; border-top:1px solid var(--tp-border) }
+.rg2104 .rg-bar i { position:absolute; inset:var(--y) 12% auto; height:var(--h); border-radius:5px;
+  background:var(--tp-muted); opacity:.6 }
+.rg2104 .rg-bar.inside { border-color:var(--tp-good) }
+.rg2104 .rg-bar.inside i { background:var(--tp-good) }
+.rg2104 .rg-bar:is(.max,.min,.both) i { background:currentColor; opacity:1 }
+.rg2104 .rg-bar:is(.max,.min,.both) { border-color:currentColor; background:color-mix(in srgb,currentColor 10%,var(--tp-bg)) }
+.rg2104 .rg-bar.cursor { outline:2px solid var(--tp-active); outline-offset:1px }
+.rg2104 .rg-stack { min-height:46px; padding:3px; flex-wrap:nowrap; white-space:nowrap }
+.rg2104 .rg-stack span { display:grid; gap:2px; padding:5px 10px; background:var(--tp-soft); text-align:center; border-radius:7px }
+.rg2104 .rg-stack small,.rg2104 .rg-grid small { color:var(--tp-muted); font-size:12px }
+.rg2104 .rg-stack .top { border:1px solid var(--tp-blue) }
+.rg2104 .rg-stack b { color:var(--tp-good); margin-left:auto }
+.rg2104 .rg-formula { background:var(--tp-soft); border-radius:9px; text-align:center; padding:12px; overflow-wrap:anywhere; font-size:16px }
+.rg2104 .rg-summary { justify-content:center }
+.rg2104 .rg-summary b { color:var(--tp-good) }
+.rg2104 .rg-summary button { padding:5px }
+.rg2104 .rg-grid { max-height:186px; padding:4px }
+.rg2104 .rg-grid > div { display:grid; gap:4px; width:max-content; margin:auto; text-align:center }
+.rg2104 .rg-grid > div > div { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; align-items:center }
+.rg2104 .rg-grid :is(small,i,button) { min-width:34px; padding:4px }
+.rg2104 .rg-grid button { width:100%; background:var(--tp-soft) }
+.rg2104 .rg-grid button[aria-pressed=true] { color:var(--tp-good); border-color:currentColor }
+.rg2104 kbd { font:600 11px monospace; color:var(--tp-active) }
+.rg2104 .rg-examples { border-top:1px solid var(--tp-border); padding-top:9px }
+.rg2104 .rg-examples button { font-size:12px; padding:6px }
+@container (max-width:440px) {
+  .rg2104 section { gap:7px; padding:7px }
+  .rg2104 nav { gap:5px }
+  .rg2104 nav button { font-size:12px; padding:7px 5px }
+  .rg2104 .rg-bar { min-width:40px; font-size:13px; padding:4px }
+  .rg2104 .rg-formula { font-size:13px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.rg2104) .viz-right { order:-1 }
+  #vizPanel:has(.rg2104) .vars-panel { position:static }
+}

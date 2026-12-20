@@ -797,16 +797,19 @@ class Solution:
 add(1679,'Max Number of K-Sum Pairs','array',[[1,2,3,4],5],2,`
 class Solution:
     def maxOperations(self, nums, k):
-        waiting,answer = {},0
-        for value in nums:
-            other = k-value
-            if waiting.get(other,0):
+        waiting = {}
+        answer = 0
+
+        for i, value in enumerate(nums):
+            other = k - value
+            if waiting.get(other, 0):
                 waiting[other] -= 1
                 answer += 1
             else:
-                waiting[value] = waiting.get(value,0)+1
+                waiting[value] = waiting.get(value, 0) + 1
+
         return answer
-`,'Mỗi số mới ghép ngay với một k-value chưa dùng nếu có. Giảm bộ đếm người ghép để không tái sử dụng một phần tử trong hai cặp.','O(n)','O(n)');
+`,'Ghép với một số đang chờ có giá trị k − value. Mỗi vị trí chỉ được dùng một lần.','O(n)','O(n)',{guide:'Pair with a waiting k − value. Use each index only once.'});
 add(1680,'Concatenation of Consecutive Binary Numbers','bits',[3],27,`
 class Solution:
     def concatenatedBinary(self, n):
@@ -997,4 +1000,5 @@ class Solution:
         return [{'person1':a,'person2':b,'call_count':count,'total_duration':duration} for (a,b),(count,duration) in sorted(groups.items())]
 `,'Chuẩn hóa cặp người thành (ID nhỏ,ID lớn) để hai chiều gọi vào cùng một nhóm. Cộng cả số cuộc gọi và tổng thời lượng.','O(rows+groups log groups)','O(groups)');
 lessons[1659]=require('./dp-physical-replays').gridLesson(lessons[1659]);
+require('./k-sum-pairs-1679').attachKSumPairs1679(lessons[1679]);
 module.exports=lessons;

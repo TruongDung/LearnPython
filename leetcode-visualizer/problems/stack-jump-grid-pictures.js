@@ -30,12 +30,20 @@ class Solution:
 class Solution:
     def subArrayRanges(self, nums: List[int]) -> int:
         n = len(nums)
+
         def contribution(is_min):
             total = 0
             stack = []
+            limit = -float("inf") if is_min else float("inf")
+
             for right in range(n + 1):
-                current = nums[right] if right < n else (-float('inf') if is_min else float('inf'))
-                while stack and (nums[stack[-1]] >= current if is_min else nums[stack[-1]] <= current):
+                current = nums[right] if right < n else limit
+                while stack:
+                    top = nums[stack[-1]]
+                    pop = top >= current if is_min else top <= current
+                    if not pop:
+                        break
+
                     mid = stack.pop()
                     left = stack[-1] if stack else -1
                     left_choices = mid - left
@@ -43,9 +51,11 @@ class Solution:
                     count = left_choices * right_choices
                     value = nums[mid] * count
                     total += value
+
                 if right < n:
                     stack.append(right)
             return total
+
         max_sum = contribution(False)
         min_sum = contribution(True)
         return max_sum - min_sum`,
@@ -175,10 +185,10 @@ function build(id,input) {
     if(id===2104){
       const nextPhase=e.scope==='contribution'?(x.is_min?'min':'max'):phase;
       if(nextPhase!==phase){phase=nextPhase;scratch={};comparison=null;current=null;}
-      if(text.startsWith('for right ')&&e.branch){current=x.right;scratch={};comparison=null;}
-      if(text.startsWith('while stack and (nums[')){
-        const top=x.stack.at(-1);comparison={top:top??null,left:top===undefined?null:model[top],right:x.current,op:x.is_min?'≥':'≤',pass:e.branch};
-      }
+      if(text.startsWith('for right ')){current=e.branch?x.right:null;scratch={};comparison=null;}
+      if(text==='while stack:'){scratch={};comparison=null;}
+      if(text.startsWith('pop = '))comparison={top:x.stack.at(-1),left:x.top,right:x.current,op:x.is_min?'≥':'≤',pass:x.pop};
+      if(text==='stack.append(right)'){comparison=null;change={kind:'push',index:x.right};}
       if(text==='mid = stack.pop()'){scratch={mid:x.mid,right:x.right};change={kind:'pop',index:x.mid};}
       for(const name of ['left','left_choices','right_choices','count','value'])if(text.startsWith(`${name} = `))scratch[name]=x[name];
       if(text==='total = 0')totals[phase]=0;
