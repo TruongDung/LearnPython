@@ -1,0 +1,72 @@
+#vizPanel:has(.es2060) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.es2060) #codePanel { overflow:auto; max-height:clamp(360px,68vh,660px) }
+#vizPanel:has(.es2060) .code-line { width:max-content; min-width:100%; white-space:pre }
+#vizPanel:has(.es2060) .code-line .txt { flex:none; white-space:pre; word-break:normal; overflow-wrap:normal }
+.tp-viz.es2060 {
+  display:grid; gap:10px; padding:6px; font-size:14px; container-type:inline-size;
+  --gold:#ffcf78; --slot:clamp(30px,6.8cqi,40px)
+}
+[data-theme="light"] .es2060 { --gold:#9a4b07 }
+.es2060 * { min-width:0 }
+.es2060 :is(header,nav,.es-tape) { display:flex; gap:6px; align-items:center }
+.es2060 header { justify-content:space-between; font:600 15px monospace }
+.es2060 nav { flex-wrap:wrap }
+.es2060 button { padding:8px; font-size:13px; line-height:1.3; box-shadow:none }
+.es2060 nav button { flex:1 0 auto }
+.es2060 small { font:600 12px monospace; color:var(--tp-muted) }
+.es2060 .side0 { --side:var(--tp-blue) }
+.es2060 .side1 { --side:var(--tp-active) }
+.es2060 :is(.side0,.side1) { color:var(--side) }
+.es2060 .ok,.es2060 .es-col.ok span { color:var(--tp-good) }
+.es2060 .bad,.es2060 .es-char.bad,.es2060 .es-col.bad b { color:var(--tp-bad) }
+.es2060 .es-actions button { font-weight:600 }
+.es2060 button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg))
+}
+.es2060 kbd { color:var(--tp-active); font:600 11px monospace }
+.es2060 .replay-examples { padding-top:9px; border-top:1px solid var(--tp-border) }
+.es2060 .replay-examples button { font-size:12px }
+.es2060 :is(section,.es-panel) {
+  display:grid; padding:10px 12px; background:var(--tp-bg); border:1px solid var(--tp-border);
+  border-radius:14px; font:600 15px monospace; gap:7px
+}
+.es2060 :is(.es-source,.es-history) { display:grid; grid-template-columns:32px minmax(0,1fr); gap:5px; align-items:center }
+.es2060 .es-source strong { margin-top:21px; font-size:17px }
+.es2060 .es-scroll { position:relative; overflow:auto; scrollbar-width:thin; padding:4px }
+.es2060 .es-tape { width:max-content; min-width:100%; gap:4px }
+.es2060 .es-char { display:grid; flex:1 0 var(--slot); max-width:58px; gap:4px; text-align:center; color:var(--tp-muted) }
+.es2060 .es-char b,.es2060 .es-col b {
+  display:grid; place-items:center; height:38px; font-size:19px; border-radius:8px;
+  border:1px solid var(--tp-border); background:var(--tp-soft)
+}
+.es2060 .es-char.used { color:var(--side) }
+.es2060 .es-char.active { color:var(--gold) }
+.es2060 .es-char.cursor small { color:inherit }
+.es2060 .es-char.cursor b { outline:2px solid currentColor; outline-offset:1px }
+.es2060 :is(.es-char.active,.es-char.bad,.es-char.used) b,.es2060 .es-col b:not(.blank) {
+  background:color-mix(in srgb,currentColor 9%,var(--tp-bg)); border-color:currentColor
+}
+.es2060 .es-panel { gap:10px; padding-top:14px }
+.es2060 .es-diff strong { padding:4px 6px; border-radius:5px; background:var(--tp-soft); color:var(--gold) }
+.es2060 .es-align .es-tape { justify-content:center }
+.es2060 .es-col,.es2060 .es-gap { display:grid; grid-template-rows:38px 26px 38px; text-align:center; align-items:center; width:var(--slot) }
+.es2060 .es-gap { width:auto; padding-inline:3px; color:var(--tp-muted) }
+.es2060 .es-col .wild { border-style:dashed; font-size:16px }
+.es2060 .es-col .blank { border-style:dashed; background:transparent }
+.es2060 .es-col span { font-size:17px }
+.es2060 .es-col:is(.pending,.trial) { color:var(--gold) }
+.es2060 .es-idle { display:grid; place-items:center; height:102px; color:var(--tp-muted) }
+.es2060 .es-formula { background:var(--tp-soft); padding:11px 5px; font:600 15px/1.45 monospace; border-radius:9px; text-align:center }
+.es2060 .es-history .es-tape { font:600 13px monospace; color:var(--tp-muted); gap:6px }
+.es2060 .es-history button { padding:6px 9px; white-space:nowrap }
+@container (max-width:420px) {
+  .es2060 :is(section,.es-panel) { padding:8px }
+  .es2060 :is(.es-formula,header) { font-size:13px }
+  .es2060 nav button { padding:7px 5px; font-size:12px }
+  .es2060 .es-source { grid-template-columns:24px minmax(0,1fr) }
+  .es2060 .es-char small { font-size:10px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.es2060) .viz-right { order:-1 }
+  #vizPanel:has(.es2060) .vars-panel { position:static }
+}

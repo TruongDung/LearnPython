@@ -26,4 +26,5 @@ require('./budget-range-2557').attachBudgetRange(lessons[2557]);
 require('./alternating-subarray-2036').attachAlternatingSubarray(lessons[2036]);
 require('./beautiful-subarrays-2588').attachBeautifulSubarrays(lessons[2588]);
 require('./count-prefixes-2255').attachCountPrefixes(lessons[2255]);
+require('./encoded-strings-2060').attachEncodedStrings(lessons[2060]);
 module.exports=lessons;
