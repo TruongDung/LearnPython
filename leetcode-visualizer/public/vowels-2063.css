@@ -1,0 +1,96 @@
+#vizPanel:has(.vw2063) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.vw2063) #codePanel { overflow:auto }
+#vizPanel:has(.vw2063) .code-line { width:max-content; min-width:100%; white-space:pre }
+#vizPanel:has(.vw2063) .code-line .txt { flex:none; white-space:pre; word-break:normal; overflow-wrap:normal }
+.tp-viz.vw2063 {
+  display:grid; gap:11px; padding:7px; font:600 15px monospace; container-type:inline-size;
+  --gold:#ffd386; --cell:clamp(28px,6cqi,39px)
+}
+[data-theme="light"] .vw2063 { --gold:#995107 }
+.vw2063 * { min-width:0 }
+.vw2063 :is(header,nav,.vw-track,.vw-groups,.vw-bars,.vw-mini,.vw-pages) {
+  display:flex; gap:7px; align-items:center
+}
+.vw2063 header { justify-content:space-between }
+.vw2063 > header { font-size:16px }
+.vw2063 > header strong { color:var(--tp-good); background:var(--tp-soft); padding:8px 10px; border-radius:9px }
+.vw2063 small { color:var(--tp-muted); font:600 12px monospace }
+.vw2063 button { box-shadow:none; line-height:1.3; font-size:13px; padding:8px }
+.vw2063 nav { flex-wrap:wrap; font:500 13px system-ui }
+.vw2063 nav button { flex:1 0 auto }
+.vw2063 .vw-actions button { font-weight:600 }
+.vw2063 .replay-examples { padding-top:9px; border-top:1px solid var(--tp-border) }
+.vw2063 .replay-examples button { font-size:12px }
+.vw2063 kbd { color:var(--tp-active); font:600 11px monospace }
+.vw2063 .vowel { color:var(--tp-blue) }
+.vw2063 .new { color:var(--tp-good) }
+.vw2063 .check { color:var(--gold) }
+.vw2063 button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--gold); border-color:currentColor; background:color-mix(in srgb,currentColor 8%,var(--tp-bg))
+}
+.vw2063 button[aria-pressed="true"] { color:var(--tp-blue) }
+.vw2063 .vw-scroll { overflow:auto; padding:4px; position:relative; scrollbar-width:thin }
+.vw2063 :is(.vw-track,.vw-groups,.vw-bars,.vw-rows) { min-width:100%; width:max-content }
+.vw2063 .vw-source { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center }
+.vw2063 :is(.vw-label,.vw-track button) {
+  display:grid; grid-template-rows:16px 36px 20px; align-items:center; text-align:center; gap:3px
+}
+.vw2063 .vw-track button { flex:1 0 auto; min-width:45px; padding:5px 7px }
+.vw2063 .vw-track button b { font:700 22px monospace }
+.vw2063 .vw-track strong { font-size:15px; color:var(--tp-text) }
+.vw2063 .vw-track [aria-current] :is(small,strong) { color:inherit }
+.vw2063 :is(section,.vw-picture) { display:grid; gap:10px }
+.vw2063 section {
+  padding:13px; background:var(--tp-bg); border-radius:14px; border:1px solid var(--tp-border)
+}
+.vw2063 .vw-groups { align-items:stretch }
+.vw2063 .vw-groups button {
+  display:flex; flex-direction:column; flex:1 0 auto; gap:6px; background:var(--tp-soft);
+  padding:6px; align-items:stretch
+}
+.vw2063 .vw-groups button:hover { border-color:var(--tp-blue) }
+.vw2063 .vw-mini {
+  background:var(--tp-bg); justify-content:center; padding:6px 8px; font:700 16px monospace;
+  border-radius:6px; min-height:34px; gap:3px
+}
+.vw2063 .vw-mini em { color:var(--tp-good); margin-left:auto; padding-left:8px; font:600 14px monospace }
+.vw2063 .vw-pages button { padding:3px 9px }
+.vw2063 .vw-rows { display:grid; gap:6px }
+.vw2063 .vw-row { display:grid; grid-template-columns:76px 1fr 86px 38px; gap:7px; align-items:center }
+.vw2063 .vw-row > div { display:flex; gap:4px; justify-content:flex-end; align-items:center; min-width:max-content }
+.vw2063 .vw-row > span { text-align:right; white-space:nowrap }
+.vw2063 .vw-row > strong,.vw2063 .vw-row > div b {
+  display:grid; place-items:center; font-size:17px; height:var(--cell); border-radius:7px; background:var(--tp-soft)
+}
+.vw2063 .vw-row > div b { width:var(--cell); font-size:20px }
+.vw2063 .vw-row > strong { color:var(--tp-active); font-size:15px; width:max-content; min-width:32px; padding:0 4px }
+.vw2063 .vw-row > div :is(.new,.check,.last) {
+  border:1px solid currentColor; background:color-mix(in srgb,currentColor 10%,var(--tp-bg))
+}
+.vw2063 .vw-row .last { color:var(--gold) }
+.vw2063 .vw-row .check { border-style:dashed }
+.vw2063 .vw-math {
+  text-align:center; font:600 16px/1.35 monospace; background:var(--tp-soft); padding:11px 5px; border-radius:9px
+}
+.vw2063 .vw-bars { align-items:flex-end; gap:4px }
+.vw2063 .vw-bars button {
+  display:flex; flex:1 0 auto; min-width:30px; flex-direction:column; align-items:center;
+  padding:5px; gap:6px; border-color:transparent
+}
+.vw2063 .vw-bars span { width:100%; min-height:2px; border-radius:4px 4px 0 0; background:currentColor }
+.vw2063 .vw-bars button:hover { border-color:currentColor }
+@container (max-width:430px) {
+  .vw2063 nav { gap:4px }
+  .vw2063 nav button { font-size:12px; padding:7px 5px }
+  .vw2063 section { padding:8px }
+  .vw2063 .vw-track { gap:4px }
+  .vw2063 .vw-track button { min-width:40px; padding-inline:4px }
+  .vw2063 .vw-row { grid-template-columns:46px 1fr 66px 32px; gap:4px; font-size:13px }
+  .vw2063 .vw-row > div b { font-size:16px }
+  .vw2063 .vw-math,.vw2063 header { font-size:13px }
+  .vw2063 small { font-size:11px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.vw2063) .viz-right { order:-1 }
+  #vizPanel:has(.vw2063) .vars-panel { position:static }
+}

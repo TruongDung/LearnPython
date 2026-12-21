@@ -2924,7 +2924,7 @@
       "Combinatorics"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def countVowels(self, word):\n        dp = [0] * (len(word) + 1)\n        for i, c in enumerate(word):\n            dp[i + 1] = dp[i]\n            if c in 'aeiou':\n                dp[i + 1] += i + 1\n        return sum(dp)",
+    "code": "class Solution:\n    def countVowels(self, word):\n        ending = 0\n        total = 0\n\n        for i, ch in enumerate(word):\n            if ch in \"aeiou\":\n                ending += i + 1\n            total += ending\n\n        return total",
     "license": "MIT",
     "kinds": [
       null
@@ -2939,13 +2939,15 @@
       "aba"
     ],
     "expected": 6,
-    "guideVi": "Mỗi ô trạng thái lưu lời giải của một bài toán con. Đọc các ô phụ thuộc đã tính, so các lựa chọn rồi cập nhật ô hiện tại; số tạm tính chưa phải đáp án cuối.",
+    "guideVi": "ending đếm số nguyên âm trong các đoạn kết thúc tại i. Nếu word[i] là nguyên âm, cả i + 1 đoạn đều nhận thêm 1.",
     "focus": [
-      "dp",
-      "i"
+      "i",
+      "ch",
+      "ending",
+      "total"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
@@ -2953,8 +2955,9 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
-    }
+      "notes": "Keep only the latest DP value and accumulate the total in the loop for line-by-line replay."
+    },
+    "guideEn": "ending counts the vowels across substrings ending at i. A new vowel adds one to each of these i + 1 substrings."
   },
   {
     "id": 2064,
