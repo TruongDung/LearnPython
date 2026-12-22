@@ -34431,7 +34431,7 @@
       "Sorting"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def minDeletion(self, s, k):\n        count = collections.Counter(s)\n        if len(count) <= k:\n            return 0\n        freqs = sorted(count.values())\n        return sum(freqs[:len(freqs) - k])",
+    "code": "class Solution:\n    def minDeletion(self, s: str, k: int) -> int:\n        freq = {}\n        for ch in s:\n            freq[ch] = freq.get(ch, 0) + 1\n\n        extra = len(freq) - k\n        if extra <= 0:\n            return 0\n\n        order = sorted(freq, key=freq.get)\n        deleted = 0\n        for ch in order[:extra]:\n            deleted += freq[ch]\n\n        return deleted",
     "license": "MIT",
     "kinds": [
       null,
@@ -34445,21 +34445,24 @@
     "returnKind": null,
     "group": "greedy",
     "sample": [
-      "abc",
+      "abracadabra",
       2
     ],
-    "expected": 1,
-    "guideVi": "So các lựa chọn hợp lệ ở bước hiện tại; theo dõi phần kết quả đã chốt.",
+    "expected": 4,
+    "guideVi": "Xóa hết các lần xuất hiện của những chữ ít gặp nhất đến khi còn tối đa k loại chữ.",
     "focus": [
-      "count",
-      "freqs"
+      "ch",
+      "freq",
+      "extra",
+      "order",
+      "deleted"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
-    "guideEn": "Compare currently valid choices; follow the committed part of the result.",
+    "guideEn": "Remove every occurrence of the least frequent letters until at most k distinct letters remain.",
     "scene": {
       "compact": true,
       "debug": true,
@@ -34476,7 +34479,7 @@
       "origin": "walkccc/LeetCode",
       "license": "MIT",
       "url": "https://github.com/walkccc/LeetCode/blob/9b85aa1/solutions/3545. Minimum Deletions for At Most K Distinct Characters/3545.py",
-      "modifications": "Type/format normalization and runnable teaching adapter."
+      "modifications": "Expanded counting and deletion into loops and retained letter identities in the stable frequency sort for replay."
     }
   },
   {
