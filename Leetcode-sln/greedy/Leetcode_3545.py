@@ -1,4 +1,4 @@
-#Bucket Sort
+#Bucket Sort 0(n)
 
 from collections import Counter
 
@@ -22,3 +22,6 @@ class Solution:
             distinct -= remove
 
         return ans
+
+sol = Solution()
+print(sol.minDeletion('abc', 2))
