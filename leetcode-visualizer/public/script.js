@@ -157,6 +157,8 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.mountainDistinctView), surface: "treeView", render: (step) => { renderMountainDistinctPictures(step); } },
     { predicate: (step) => Boolean(step.submatrix1074View), surface: "treeView", render: (step) => { renderSubmatrix1074Pictures(step); } },
     { predicate: (step) => Boolean(step.frequency192View), surface: "treeView", render: (step) => renderWordFrequency192(step) },
+    { predicate: (step) => Boolean(step.bulbSwitcher672View), surface: "treeView", render: (step) => renderBulbSwitcher672(step) },
+    { predicate: (step) => Boolean(step.chalkboardXor810View), surface: "treeView", render: (step) => renderChalkboardXor810(step) },
     { predicate: (step) => Boolean(step.catalogLessonView), surface: "treeView", render: (step) => { renderCatalogLesson(step); } },
     { predicate: (step) => Boolean(step.firstHundredView), surface: "treeView", render: (step) => { renderFirstHundredView(step); } },
     { predicate: (step) => Boolean(step.meetingRooms2402View), surface: "treeView", render: (step) => { renderMeetingRooms2402Pictures(step); } },

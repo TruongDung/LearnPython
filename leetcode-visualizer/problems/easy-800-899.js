@@ -67,6 +67,15 @@ class Solution:
             answer += valid
         return answer
 `,'So từng nhóm chữ lặp; nhóm ở s chỉ được kéo dài khác từ gốc khi có ít nhất 3 chữ.','O(|s|+Σ|word|)','O(max word length)',{focus:['target','groups','word','valid','answer']});
+add(810,'Chalkboard XOR Game','bits',[[1,1,2]],false,`
+class Solution:
+    def xorGame(self, nums):
+        total = 0
+        for i, num in enumerate(nums):
+            total ^= num
+        return total == 0 or len(nums) % 2 == 0
+`,'Gộp các số bằng XOR. XOR bằng 0 thì thắng; nếu khác 0, người đầu thắng khi độ dài mảng chẵn.','O(n)','O(1)',{focus:['nums','total','num']});
+require('./bit-game-pictures').attachChalkboardXor810(lessons[810]);
 add(811,'Subdomain Visit Count','string',[[ '9001 discuss.leetcode.com']],['9001 discuss.leetcode.com','9001 leetcode.com','9001 com'],`
 class Solution:
     def subdomainVisits(self, cpdomains):
