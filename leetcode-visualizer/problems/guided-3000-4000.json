@@ -414,7 +414,7 @@
       "Dynamic Programming"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def findMaximumNumber(self, k, x):\n\n        def getSumPrices(num):\n            \"\"\"Returns the sum of prices of all numbers from 1 to `num`.\"\"\"\n            sumPrices = 0\n            num += 1\n            for i in range(num.bit_length(), 0, -1):\n                if i % x == 0:\n                    groupSize = 1 << i\n                    halfGroupSize = 1 << i - 1\n                    sumPrices += num // groupSize * halfGroupSize\n                    sumPrices += max(0, num % groupSize - halfGroupSize)\n            return sumPrices\n        l = 1\n        r = 10 ** 15\n        return bisect_right(range(l, r + 1), k, key=getSumPrices) - 1 + l",
+    "code": "class Solution:\n\n    def findMaximumNumber(self, k, x):\n\n        def getSumPrices(num):\n            \"\"\"Returns the sum of prices of all numbers from 1 to `num`.\"\"\"\n            sumPrices = 0\n            num += 1\n            for i in range(num.bit_length(), 0, -1):\n                if i % x == 0:\n                    groupSize = 1 << i\n                    halfGroupSize = 1 << i - 1\n                    sumPrices += num // groupSize * halfGroupSize\n                    sumPrices += max(0, num % groupSize - halfGroupSize)\n            return sumPrices\n        low, high = 0, 1\n        while getSumPrices(high) <= k:\n            high *= 2\n        while low + 1 < high:\n            mid = (low + high) // 2\n            if getSumPrices(mid) <= k:\n                low = mid\n            else:\n                high = mid\n        return low",
     "license": "MIT",
     "kinds": [
       null,

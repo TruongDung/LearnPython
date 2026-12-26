@@ -6052,6 +6052,100 @@ function buildSteps3359(input, params = {}) {
   return { original: grid, answer: ans, steps };
 }
 
+const towerSource = `class Solution:
+    def maximumSumOfHeights(self, maxHeights):
+        def scan(heights):
+            stack, sums = [], []
+            total = 0
+            for height in heights:
+                count = 1
+                while stack and stack[-1][0] > height:
+                    prev, width = stack.pop()
+                    total -= prev * width
+                    count += width
+                stack.append((height, count))
+                total += height * count
+                sums.append(total)
+            return sums
+
+        left = scan(maxHeights)
+        right = scan(maxHeights[::-1])[::-1]
+        return max(a + b - h for a, b, h in zip(left, right, maxHeights))`;
+
+const stackSources = {
+  456: `class Solution:
+    def find132pattern(self, nums):
+        stack = []
+        middle = float('-inf')
+        for x in reversed(nums):
+            if x < middle:
+                return True
+            while stack and stack[-1] < x:
+                middle = stack.pop()
+            stack.append(x)
+        return False`,
+  853: `class Solution:
+    def carFleet(self, target, position, speed):
+        fleets = 0
+        slowest = 0
+        for pos, rate in sorted(zip(position, speed), reverse=True):
+            time = (target - pos) / rate
+            if time > slowest:
+                fleets += 1
+                slowest = time
+        return fleets`,
+  907: `class Solution:
+    def sumSubarrayMins(self, arr):
+        stack = []
+        total = 0
+        for i in range(len(arr) + 1):
+            while stack and (i == len(arr) or arr[stack[-1]] >= arr[i]):
+                mid = stack.pop()
+                left = stack[-1] if stack else -1
+                total += arr[mid] * (mid - left) * (i - mid)
+            stack.append(i)
+        return total % 1_000_000_007`,
+  1130: `class Solution:
+    def mctFromLeafValues(self, arr):
+        stack = [float('inf')]
+        cost = 0
+        for x in arr:
+            while stack[-1] <= x:
+                mid = stack.pop()
+                cost += mid * min(stack[-1], x)
+            stack.append(x)
+        while len(stack) > 2:
+            cost += stack.pop() * stack[-1]
+        return cost`,
+  1574: `class Solution:
+    def findLengthOfShortestSubarray(self, arr):
+        right = len(arr) - 1
+        while right > 0 and arr[right - 1] <= arr[right]:
+            right -= 1
+        best = right
+        for left, x in enumerate(arr):
+            if left and arr[left - 1] > x:
+                break
+            while right < len(arr) and x > arr[right]:
+                right += 1
+            best = min(best, max(0, right - left - 1))
+        return best`,
+  2863: `class Solution:
+    def maxSubarrayLength(self, nums):
+        stack = []
+        for i, x in enumerate(nums):
+            if not stack or nums[stack[-1]] < x:
+                stack.append(i)
+        best = 0
+        for j in reversed(range(len(nums))):
+            while stack and nums[stack[-1]] > nums[j]:
+                best = max(best, j - stack.pop() + 1)
+        return best`,
+  2865: towerSource,
+  2866: towerSource,
+};
+
+
 function simpleProblem({ id, difficulty, slug, name, viName, statement, defaultInput, inputKind = "string", inputLabel = null, tags = [arrayTag, monoTag], premium = false, solver, extraParams = [], complexity = null }) {
   return {
     id,
@@ -6072,16 +6166,19 @@ function simpleProblem({ id, difficulty, slug, name, viName, statement, defaultI
       text("Khi phần tử hiện tại phá tính đơn điệu, pop các phần tử đã tìm được biên/kết quả.", "When the current element breaks monotonicity, pop entries whose boundary/result is now known."),
     ],
     complexity: complexity || { time: "O(n)", space: "O(n)", note: text("Mỗi phần tử được push và pop nhiều nhất một lần.", "Each element is pushed and popped at most once.") },
-    code: [
-      "# Monotonic stack template used by this visualization",
-      "stack = []",
-      "for i, value in enumerate(nums):",
-      "    while stack and current_value_resolves(stack[-1], value):",
-      "        resolve(stack.pop(), value)",
-      "    stack.append(i)",
-      "return answer",
-    ],
-    builder: solver,
+    code: stackSources[id]?.split("\n") || [],
+    builder: stackSources[id] ? (input, params) => {
+      const result = solver(input, params);
+      result.steps.at(-1).codeLines = [stackSources[id].split("\n").length];
+      return result;
+    } : solver,
+    ...(stackSources[id] && {
+      liveArgs(input, params) {
+        if (id !== 853) return [parseNums(input)];
+        const cars = parsePairs(input, "cars");
+        return [params.target, cars.map(car => car[0]), cars.map(car => car[1])];
+      },
+    }),
   };
 }
 

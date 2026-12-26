@@ -16,9 +16,9 @@ const CODE = [
   "            for r in range(top, bottom + 1):",
   "                for c in range(left, right + 1):",
   "                    other = grid[r][c]",
-  "                    if other != color:",
-  "                        graph[other].add(color)  # other must print first",
-  "                        indegree[color] += 1",
+  "                    if other != color and other not in graph[color]:",
+  "                        graph[color].add(other)",
+  "                        indegree[other] += 1",
   "        queue = [c for c in boxes if indegree[c] == 0]",
   "        order = []",
   "        while queue:",
@@ -27,6 +27,10 @@ const CODE = [
   "                indegree[nxt] -= 1",
   "                if indegree[nxt] == 0: queue.append(nxt)",
   "        return len(order) == len(boxes)",
+  "",
+  "def expand(box, r, c):",
+  "    top, bottom, left, right = box",
+  "    return min(top, r), max(bottom, r), min(left, c), max(right, c)",
 ];
 
 function parseGrid(input) {
@@ -81,8 +85,8 @@ function buildSteps(input) {
         activeCell = { r, c }; emit(13, `Ô (${r}, ${c})`, `Cell (${r}, ${c})`);
         const other = grid[r][c]; emit(14, `Ô này là màu ${other}`, `Cell has color ${other}`);
         if (other !== color) {
-          emit(15, `${other} phải in trước ${color}`, `${other} must print before ${color}`);
-          if (!graph[other].includes(color)) { graph[other].push(color); indegree[color]++; edges.push({ from: other, to: color, status: "pending" }); emit(16, `Mũi tên ${other} → ${color}`, `Arrow ${other} → ${color}`); emit(17, `Bậc vào ${color}: ${indegree[color]}`, `Incoming ${color}: ${indegree[color]}`); }
+          emit(15, `${color} phải in trước ${other}`, `${color} must print before ${other}`);
+          if (!graph[color].includes(other)) { graph[color].push(other); indegree[other]++; edges.push({ from: color, to: other, status: "pending" }); emit(16, `Mũi tên ${color} → ${other}`, `Arrow ${color} → ${other}`); emit(17, `Bậc vào ${other}: ${indegree[other]}`, `Incoming ${other}: ${indegree[other]}`); }
         }
       }
     }
@@ -109,7 +113,7 @@ module.exports = { 1591: {
   title: bi("Strange Printer II", "Strange Printer II"), titleVi: bi("Máy in lạ II", "Strange Printer II"),
   statement: bi("Mỗi lượt tô một khung chữ nhật bằng một màu. Có thể tạo ra bảng màu này không?", "Each turn paints one color in a rectangle. Can the target picture be printed?"),
   defaultInput: "1,1,1,1;1,2,2,1;1,2,2,1", inputKind: "string", inputLabel: bi("bảng màu · hàng cách nhau ;", "color grid · rows separated by ;"),
-  debugMode: "line-by-line", approach: [bi("Tìm khung nhỏ nhất của mỗi màu.", "Find the smallest box for every color."), bi("Nếu khung màu A che ô màu B, thì B phải in trước A.", "If A's box covers a B cell, print B before A."), bi("Chu trình nghĩa là không có thứ tự in hợp lệ.", "A cycle means no valid print order exists.")],
+  debugMode: "line-by-line", approach: [bi("Tìm khung nhỏ nhất của mỗi màu.", "Find the smallest box for every color."), bi("Nếu khung màu A che ô màu B, thì A phải in trước B.", "If A's box covers a B cell, print A before B."), bi("Chu trình nghĩa là không có thứ tự in hợp lệ.", "A cycle means no valid print order exists.")],
   complexity: { time: "O(H × W + C²)", space: "O(C²)", note: bi("Giới hạn minh họa: 8×8, tối đa 10 màu.", "Visualization limit: 8×8, up to 10 colors.") },
   code: CODE, builder: buildSteps, liveArgs: (input) => [parseGrid(input)],
 } };

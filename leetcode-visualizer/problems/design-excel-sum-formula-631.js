@@ -32,6 +32,16 @@ const CODE = [
   "            return memo[cell]",
   "        memo[cell] = sum(n * self.evaluate(src, memo) for src, n in self.formulas[cell].items())",
   "        return memo[cell]",
+  "",
+  "from collections import Counter, defaultdict",
+  "",
+  "def expand(numbers):",
+  "    for ref in numbers:",
+  "        first, _, last = ref.partition(':')",
+  "        last = last or first",
+  "        for r in range(int(first[1:]), int(last[1:]) + 1):",
+  "            for c in range(ord(first[0]), ord(last[0]) + 1):",
+  "                yield r, chr(c)",
 ];
 
 function parseCell(text, height, width) {

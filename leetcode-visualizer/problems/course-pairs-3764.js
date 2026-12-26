@@ -78,6 +78,8 @@ function attachCoursePairs3764(lesson) {
         const [event, vi, en] = stages[line];
         const final = i === events.length - 1;
         const countRows = locals.result ?? locals.counts ?? null;
+        const previous = events[i - 1]?.locals ?? {};
+        const changed = Object.keys(locals).filter(key => JSON.stringify(locals[key]) !== JSON.stringify(previous[key]));
         return {
           arr: [], highlight: [], mark: [], codeLines: [line], final, note: bi("", ""),
           title: bi(`Dòng ${line} · ${vi}`, `Line ${line} · ${en}`),
@@ -87,6 +89,13 @@ function attachCoursePairs3764(lesson) {
             ...(locals.pairs ? [{ name: "len(pairs)", value: locals.pairs.length }] : []),
             ...(countRows ? [{ name: "len(counts)", value: countRows.length }] : []),
           ],
+          catalogLessonView: {
+            id: 3764, group: entry.group, names: ["course_completions"], args: [rows],
+            teaching: entry.teaching, line, source: code[line - 1], locals, changed,
+            oldValues: Object.fromEntries(changed.filter(key => Object.hasOwn(previous, key)).map(key => [key, previous[key]])),
+            frames: frame.frames, branch: frame.branch, returning: frame.returning, returned: frame.returned,
+            result: final ? trace.answer : null, final, trace: trace.trace,
+          },
           coursePairs3764View: {
             event, rows, stats: locals.stats ?? null, qualified: locals.qualified ?? null,
             visible: locals.ordered ?? locals.selected ?? rows,

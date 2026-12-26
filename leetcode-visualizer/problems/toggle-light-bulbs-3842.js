@@ -18,7 +18,7 @@ function attachToggleLightBulbs3842(lesson) {
         return answer`;
   const { id, title, group, sample, expected } = lesson.__catalog;
   const replay = define(id, title, group, sample, expected, source, {
-    engine: 'native', names: ['bulbs'], maxArrayLength: 100,
+    engine: 'native', names: ['bulbs'], maxArrayLength: 100, teaching: lesson.__catalog.teaching,
   });
 
   function read(input) {

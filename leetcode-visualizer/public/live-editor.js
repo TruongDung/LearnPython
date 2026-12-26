@@ -867,6 +867,16 @@ def __viz_materialize(value, context=None, namespace=None):
         context = {}
     if namespace is None:
         namespace = globals()
+    if isinstance(value, dict) and value.get("__viz_type") == "master":
+        class Master:
+            found = None
+            def guess(self, word):
+                if word not in value["words"]:
+                    return -1
+                if word == value["secret"]:
+                    self.found = word
+                return sum(a == b for a, b in zip(word, value["secret"]))
+        return Master()
     if isinstance(value, dict) and value.get("__viz_type") == "binary_tree":
         values = value.get("values", [])
         root, nodes = __viz_build_tree(values)
@@ -1084,6 +1094,12 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
     # imports (as shown in the problem's code panel) still run.
     ns2 = {
         "heapq": heapq,
+        "heapify": heapq.heapify,
+        "heappop": heapq.heappop,
+        "heappush": heapq.heappush,
+        "OrderedDict": collections.OrderedDict,
+        "lcm": math.lcm,
+        "inf": math.inf,
         "Counter": Counter,
         "defaultdict": defaultdict,
         "deque": deque,
@@ -1133,7 +1149,7 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
         else:
             raise ValueError("Unknown live oracle type.")
     if practice_id is not None:
-        ns2.update(inf=math.inf, json=json)
+        ns2.update(json=json)
         def tree_values(root):
             queue, values = deque([root]), []
             while queue:
@@ -1209,6 +1225,8 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
                     if function2 is None:
                         raise RuntimeError(f"Function '{design_config['functionName']}' was not found.")
                     materialized_args = [__viz_materialize(value, materialize_context, ns2) for value in design_config.get("args", [])]
+                    if practice_id == 3764:
+                        materialized_args[0] = ns2["_table_frame"](materialized_args[0], "course_completions")
                     result = function2(*materialized_args)
                 else:
                     class2 = ns2.get(design_config.get("className"))
@@ -1240,6 +1258,14 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
         sys.settrace(None)
 
     if practice_id is not None:
+        if practice_id == 843:
+            result = materialized_args[1].found
+        if practice_id == 3764:
+            result = result.to_dict(orient="records")
+        if practice_id == 9020 and method_name == "longestPhysicsPaths":
+            result, paths = result
+            if result != max(map(len, paths), default=0):
+                raise ValueError("The longest length does not match the paths.")
         if practice_id == 489:
             result = len(call_args[0].cleaned)
         if practice_id == 9031:

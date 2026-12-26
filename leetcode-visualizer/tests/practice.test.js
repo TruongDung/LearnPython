@@ -16,8 +16,8 @@ function example(id,input,params,answer) {
   if (problem.liveArgs) {
     call = {args:problem.liveArgs(input,params), harness:problem.__catalog?.harness, method:problem.__catalog?.method};
   } else {
-    const design = prepareDesignLiveRun(problem,input,params,1);
-    call = design ? {design,args:[]} : {args:prepareGenericLiveArgs(problem,input,params,1)};
+    const design = prepareDesignLiveRun(problem,input,params,params.approach || 1);
+    call = design ? {design,args:[]} : {args:prepareGenericLiveArgs(problem,input,params,params.approach || 1)};
   }
   return practiceSpec(problem,{input,params,trace:[{}]},call,answer);
 }
@@ -64,4 +64,42 @@ test("JavaScript uses the actual function and the catalog counter invocation", a
     const actual = await ctx.javascriptRun(SUPPORTED[2620].code.join("\n"),JSON.parse(sample.args),spec.harness);
     assert.deepEqual(plain(actual), JSON.parse(sample.expected));
   }
+});
+
+test("Practice selects the requested Python block and keeps solutions out of the starter", () => {
+  for (const [id, approach] of [[300,5],[3408,2],[900,2],[192,2]]) {
+    const problem = SUPPORTED[id];
+    const params = Object.fromEntries((problem.extraParams || []).map(p => [p.key,p.default]));
+    params.approach = approach;
+    const input = problem.defaultInput;
+    const build = problem["builder" + approach] || problem.builder;
+    const {answer} = build(input,params);
+    const spec = example(id,input,params,answer);
+    const expected = id === 192 ? problem.code : problem["code" + approach];
+    assert.equal(spec.source, expected.join("\n"));
+    assert.match(spec.starter,/pass/);
+    assert.doesNotMatch(spec.starter,/return |SortedList\(/);
+  }
+});
+
+test("Practice reconstructs Excel operations, iterator calls and Master guesses", () => {
+  const sheet = example(631, "Set(A1,3); Sum(B1,A1:A1); Get(B1)", {H:2,W:"B"},
+    [{type:"sum",cell:"B1",value:3},{type:"get",cell:"B1",value:3}]);
+  assert.deepEqual(JSON.parse(sheet.cases[0].expected),[null,3,3]);
+  assert.deepEqual(plain(practiceCall(sheet,sheet.cases[0]).design.operations), [
+    {name:"set",args:[1,"A",3]}, {name:"sum",args:[1,"B",["A1"]]}, {name:"get",args:[1,"B"]},
+  ]);
+  const rle = example(900,"2,7",{queries:"1,2"},[7,-1]);
+  assert.deepEqual(plain(practiceCall(rle,rle.cases[0]).design.operations),
+    [{name:"next",args:[1]}, {name:"next",args:[2]}]);
+  const guess = example(843,"acckzz,ccbazz",{secret:"acckzz"},"acckzz");
+  assert.deepEqual(JSON.parse(guess.cases[0].args),[["acckzz","ccbazz"],"acckzz"]);
+  assert.equal(practiceCall(guess,guess.cases[0]).args[1].__viz_type,"master");
+});
+
+test("Practice uses the named standalone function with converted arguments", () => {
+  const loyal = example(9014,"ann:A||ann:B",{},["ann"]);
+  assert.equal(loyal.starter,"def loyal(day1, day2):\n    pass");
+  assert.deepEqual(plain(practiceCall(loyal,loyal.cases[0]).design),
+    {functionName:"loyal",args:[[["ann","A"]],[["ann","B"]]]});
 });

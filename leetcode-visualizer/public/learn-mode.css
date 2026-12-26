@@ -383,6 +383,9 @@ body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,
 .practice .pr-work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(265px, 1fr); gap: 14px }
 .practice :is(.pr-code,.pr-tests) { background: var(--well); border: 1px solid var(--line); border-radius: 14px; min-width: 0; overflow: hidden }
 .practice .pr-bar { padding: 9px 14px; justify-content: space-between; flex-wrap: wrap }
+.practice .pr-sample { margin-left: auto }
+.practice .pr-approach { width: auto; font: inherit; padding: 6px 8px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 8px }
+.practice .pr-sample[aria-pressed="true"] { border-color: var(--accent); color: var(--accent) }
 .practice .pr-status { font-size: 14px; color: var(--hint); overflow-wrap: anywhere }
 .practice .pr-run { background: #7440c7; color: #fff; padding: 11px 18px }
 .practice .pr-run:hover:not(:disabled) { background: #5a2bb0; color: white }

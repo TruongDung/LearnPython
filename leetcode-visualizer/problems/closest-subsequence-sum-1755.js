@@ -11,9 +11,17 @@ const CODE = [
   "        best = float('inf')",
   "        for a in left:",
   "            i = bisect_left(right, goal - a)",
-  "            for j in (i - 1, i):",
+  "            for j in range(max(0, i - 1), min(i + 1, len(right))):",
   "                best = min(best, abs(goal - a - right[j]))",
   "        return best",
+  "",
+  "from bisect import bisect_left",
+  "",
+  "def subset_sums(nums):",
+  "    sums = [0]",
+  "    for x in nums:",
+  "        sums += [s + x for s in sums]",
+  "    return sums",
 ];
 
 function parseInput(input, params = {}) {

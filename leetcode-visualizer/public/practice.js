@@ -19,15 +19,33 @@ const practiceExamples = {
 
 function practiceSpec(problem, run, call, answer) {
   const id = problem.id, js = problem.sourceLanguage === "javascript";
-  const source = (problem["code" + run.params.approach] || problem.code || []).join("\n");
+  // #192 also has a shell pipeline for Debug. Practice runs the Python solution.
+  const selected = problem["code" + run.params.approach];
+  const source = ((id !== 192 && selected) || problem.code || []).join("\n");
   const methods = [...source.split(/class\s+Solution\b/).at(-1).matchAll(/\bdef\s+(\w+)\s*\(\s*self\b([^)]*)\)/g)];
   const signature = /class\s+Solution\b/.test(source) && (methods.find(m => m[1] === call?.method) || methods.find(m => m[1] !== "__init__"));
   let design = call?.design ? { ...call.design } : null;
+  if (id === 631 && call?.args) {
+    const [{height,width,operations}] = call.args;
+    design = {className:"Excel", constructorArgs:[height,String.fromCharCode(64+width)],
+      operations:operations.map(({type,cell,value,refs}) => {
+        const args = [Number(cell.slice(1)),cell[0]];
+        if (type === "set") args.push(value);
+        if (type === "sum") args.push(refs);
+        return {name:type,args};
+      })};
+    let next = 0;
+    answer = operations.map(op => op.type === "set" ? null : answer[next++].value);
+  }
+  if (id === 900 && call?.args) {
+    const [encoding,queries] = call.args;
+    design = {className:"RLEIterator", constructorArgs:[encoding],
+      operations:queries.map(n => ({name:"next",args:[n]}))};
+  }
   if (id === 528 && call?.args) {
     design = { className:"Solution", constructorArgs:call.args,
       operations:answer.map(() => ({ name:"pickIndex",args:[] })) };
   }
-  if (id === 210 && !call) call = {args:[run.params.n,run.input ? run.input.split(",").map(edge=>edge.split("-").map(Number)) : []]};
   let args = call?.args?.slice(), method, starter;
   if (js && call?.harness) {
     const lines = source.split("\n");
@@ -78,8 +96,10 @@ function practiceSpec(problem, run, call, answer) {
     const fields = args.map((_,i) => /^[a-zA-Z_]\w*$/.test(names[i]) &&
       !/^(class|function|in|default|new|return|var|let|const|from|for|async|await)$/.test(names[i])
       ? names[i] : `arg${i+1}`);
-    method = design?.functionName || "solve";
-    starter = js ? `async function solve(${fields.join(", ")}) {\n    \n}` : `def ${method}(${fields.join(", ")}):\n    pass`;
+    const fn = !js && source.match(/^def (\w+)\(([^)]*)\)/m);
+    method = design?.functionName || fn?.[1] || "solve";
+    const signature = fn && method === fn[1] ? fn[2] : fields.join(", ");
+    starter = js ? `async function solve(${fields.join(", ")}) {\n    \n}` : `def ${method}(${signature}):\n    pass`;
   }
   // Older visualizations accept compact text or a single object instead of a
   // positional argument list. Keep those display formats out of the editor.
@@ -101,10 +121,13 @@ function practiceSpec(problem, run, call, answer) {
     args[0] = {...args[0],values:values.filter((_,i)=>!i || values[(i-1)>>1] != null)};
   }
   if (id === 771 && Array.isArray(args[1])) args[1] = args[1].join("");
+  if (id === 843 && args[1]?.__viz_type === "master") args[1] = args[1].secret;
   if (id === 983) args[1] = run.params.costs.split(",").map(Number);
   if ([994,1254].includes(id)) args[0] = args[0].map(row => row.map(Number));
   if (id === 1598) args[0] = args[0].flat();
   if (id === 1584 && run.input.trim().startsWith("[")) args[0] = JSON.parse(run.input);
+  if (id === 3764 && args[0]?.course_completions) args = [args[0].course_completions];
+  if (id === 9015 && answer && !Array.isArray(answer)) answer = [answer.overlapPairs, answer.maxAtAnyTime];
   if (id === 2178 && Array.isArray(args[0])) args[0] = args[0][0];
   if (id === 2213 && typeof args[2] === "string") args[2] = args[2].split(",").map(Number);
   if ([2271,9134,9135].includes(id)) {
@@ -144,12 +167,13 @@ function practiceSpec(problem, run, call, answer) {
   const samples = [[visibleArgs,answer], ...(practiceExamples[id] || [])];
   const cases = samples.map(([values,expected]) => ({ args:json(values), expected:json(expected) }))
     .filter((test,i,all) => all.findIndex(other => other.args === test.args) === i);
-  return { id, js, method, starter, design, types, oracle:call?.oracle, harness:call?.harness, prelude:call?.prelude, cases, standalone: !starter.startsWith("class ") };
+  return { id, js, method, starter, source, design, types, oracle:call?.oracle, harness:call?.harness, prelude:call?.prelude, cases, standalone: !starter.startsWith("class ") };
 }
 
 function practiceCall(spec, test) {
   const args = JSON.parse(test.args);
   if (!Array.isArray(args)) throw new Error("Expected a JSON array [...]");
+  if (spec.id === 843) args[1] = {__viz_type:"master", words:args[0], secret:args[1]};
   spec.types.forEach((type,i) => {
     if (type) args[i] = { ...type, values:args[i] };
   });
@@ -222,7 +246,11 @@ function createPracticeSession(problem, run, answer) {
   const esc = escapeHtml;
   const approach = Number(run.params.approach) || 1;
   let tr, spec, current = 0, code, draftKey, hint = false, results = [];
-  let busy = false, message = "", worker, timer, serial = 0;
+  let busy = false, sample = false, message = "", worker, timer, serial = 0;
+  // Some lessons show two Python solutions together without an approach picker.
+  const paired = run.params.approach == null && problem.code2?.some(line => /^(class|def) /.test(line));
+  let sampleBlock = 1;
+  const editorSource = () => sample ? (sampleBlock === 2 ? problem.code2.join("\n") : spec.source) : code;
 
   async function prepare() {
     const response = await fetch(`/api/problem/${problem.id}/live-args`, {
@@ -262,8 +290,10 @@ function createPracticeSession(problem, run, answer) {
       : tr("Chưa chạy", "Not run"));
     const button = find(".pr-run");
     button.textContent = busy ? tr("■ Dừng", "■ Stop") : tr("▶ Chạy test", "▶ Run tests");
-    find("#practiceCode").readOnly = busy;
-    find(".pr-reset").disabled = busy;
+    find("#practiceCode").readOnly = busy || sample;
+    find(".pr-reset").disabled = busy || sample;
+    find(".pr-sample").disabled = busy;
+    if (sample && paired) find(".pr-approach").disabled = busy;
     find(".pr-tabs").innerHTML = spec.cases.map((_,i) =>
       `<button data-test="${i}" aria-pressed="${i === current}" class="${results[i] ? (results[i].ok ? "good" : "wrong") : ""}">
         ${results[i] ? (results[i].ok ? "✓ " : "✕ ") : ""}Test ${i+1}</button>`).join("") +
@@ -284,7 +314,8 @@ function createPracticeSession(problem, run, answer) {
     if (busy) { stop(); results = []; status(); return; }
     const token = ++serial;
     results = [];
-    if (code.trim() === spec.starter.trim() || !code.trim()) {
+    const program = editorSource();
+    if (program.trim() === spec.starter.trim() || !program.trim()) {
       message = tr("Viết lời giải trước khi chạy.", "Write your solution first.");
       status();
       find("#practiceCode").focus();
@@ -343,14 +374,15 @@ function createPracticeSession(problem, run, answer) {
         }
         status();
       };
-      worker.postMessage({id:spec.id, method:spec.method, javascript:spec.js, code, tests,
+      worker.postMessage({id:spec.id, method:spec.method, javascript:spec.js, code:program, tests,
         harness:spec.harness, prelude:spec.prelude, tracer:spec.js ? null : TRACER_PY});
     } catch (error) { finish(error.message); }
   }
 
   function editor() {
     const area = find("#practiceCode"), lines = find(".pr-lines"), paint = find(".pr-paint");
-    area.value = code;
+    area.value = editorSource();
+    area.setAttribute("aria-label",sample ? tr("Code mẫu", "Sample code") : tr("Code của bạn", "Your code"));
     function sync() {
       const rows = area.value.split("\n");
       lines.textContent = rows.map((_,i) => i+1).join("\n");
@@ -370,7 +402,7 @@ function createPracticeSession(problem, run, answer) {
         execute();
         return;
       }
-      if (busy || event.isComposing || event.shiftKey || !["Tab","Enter"].includes(event.key)) return;
+      if (busy || sample || event.isComposing || event.shiftKey || !["Tab","Enter"].includes(event.key)) return;
       event.preventDefault();
       const before = area.value.slice(0,area.selectionStart).split("\n").at(-1);
       const indent = before.match(/^\s*/)[0] + (/[:{]\s*$/.test(before) ? "    " : "");
@@ -390,6 +422,10 @@ function createPracticeSession(problem, run, answer) {
       <div class="pr-work">
         <div class="pr-code">
           <div class="pr-bar"><strong>${spec.js ? "JavaScript" : "Python"}</strong>
+          ${sample && paired ? `<select class="pr-approach" aria-label="${tr("Cách giải", "Approach")}">
+            ${[1,2].map(n => `<option value="${n}" ${sampleBlock === n ? "selected" : ""}>${tr("Cách", "Approach")} ${n}</option>`).join("")}
+          </select>` : ""}
+          <button class="pr-sample" aria-controls="practiceCode" aria-pressed="${sample}">${sample ? tr("← Bài của tôi", "← My code") : tr("Code mẫu", "Sample code")}</button>
           <button class="pr-reset">↺ ${tr("Làm lại", "Reset")}</button></div>
           <div class="pr-editor">
             <pre class="pr-lines" aria-hidden="true"></pre><pre class="pr-paint" aria-hidden="true"></pre>
@@ -401,6 +437,20 @@ function createPracticeSession(problem, run, answer) {
       </div>`;
     editor();
     status();
+    function switchSource(focus) {
+      message = "";
+      results = [];
+      render();
+      find(focus).focus();
+    }
+    find(".pr-sample").onclick = () => {
+      sample = !sample;
+      switchSource(".pr-sample");
+    };
+    if (sample && paired) find(".pr-approach").onchange = event => {
+      sampleBlock = Number(event.target.value);
+      switchSource(".pr-approach");
+    };
     find(".pr-hint").onclick = event => {
       hint = !hint;
       event.currentTarget.setAttribute("aria-expanded",String(hint));

@@ -203,6 +203,19 @@ function coerceParamValue(problem, paramName, value, context) {
 
 function specialLiveArgs(problem, input, params, primary, sources) {
   switch (problem.id) {
+    case 210:
+      return [params.n, String(input).split(",").map(s => s.trim()).filter(Boolean)
+        .map(edge => edge.split("-").map(Number))];
+    case 843:
+      return [primary, { __viz_type: "master", words: primary, secret: params.secret }];
+    case 1061:
+      return input.split(";").map(part => part.trim());
+    case 1386:
+      return [Number(input[0]), parsePairRows(params.reserved)];
+    case 1473:
+      return [input, parseMatrix(params.cost), input.length, params.n, params.target];
+    case 2513:
+      return input;
     case 2:
     case 21: {
       const [left = "", right = ""] = String(input).split(";");
@@ -332,6 +345,54 @@ function prepareDesignLiveRun(problem, input, params = {}, codeBlock = 1) {
   if (typeof problem.prepareLiveDesign === "function") return problem.prepareLiveDesign(input, params);
   const words = (value) => String(value).split(",").map((item) => item.trim()).filter(Boolean);
   switch (problem.id) {
+    case 308:
+      return designConfig("NumMatrix", [parseMatrix(input)], parseSpaceOperations(params.operations));
+    case 359:
+      return designConfig("Logger", [], problem.builder(input, params).original.map(({ts, message}) =>
+        ({name: "shouldPrintMessage", args: [ts, message]})));
+    case 460:
+      return designConfig("LFUCache", [params.capacity], parseFunctionOperations(input));
+    case 732:
+      return designConfig("MyCalendarThree", [], parsePairRows(input).map(args => ({name: "book", args})));
+    case 1600:
+      return designConfig("ThroneInheritance", [params.kingName], parseSpaceOperations(input).map(({name, args}) =>
+        ({name: name === "get" ? "getInheritanceOrder" : name, args})));
+    case 2080:
+      return {...designConfig("RangeFreqQuery", [input], [
+        {name: "query", args: [params.left, params.right, params.value]},
+      ]), resultMode: "last"};
+    case 2286:
+      return designConfig("BookMyShow", input, parseSpaceOperations(params.operations));
+    case 2502:
+      return designConfig("Allocator", input, parseSpaceOperations(params.operations).map(({name, args}) =>
+        ({name: name === "free" ? "freeMemory" : name, args})));
+    case 9002: {
+      const {original, answer} = problem.builder(input, params);
+      return designConfig("MusicPlayer", [original], answer.map(() => ({name: "play", args: []})));
+    }
+    case 9011: {
+      const commands = problem.builder(input, params).original.map(command => {
+        const [op, key = "", ...value] = command.split(/\s+/);
+        return [op.toUpperCase(), key, value.join(" ")];
+      });
+      return {functionName: "execute", args: [commands]};
+    }
+    case 9012:
+      return {...designConfig("VendingMachine", [parseNumberList(input)], [
+        {name: "purchase", args: [params.price, params.paid]},
+      ]), resultMode: "last"};
+    case 9013:
+      return {functionName: "arrange", args: input};
+    case 9014:
+      return {functionName: "loyal", args: problem.builder(input, params).original};
+    case 9016: {
+      const histories = Object.fromEntries(problem.builder(input, params).original.map(({user, list}) => [user, list]));
+      return {functionName: "friends", args: [histories, params.k, params.m]};
+    }
+    case 9017: {
+      const events = problem.builder(input, params).original.map(({eventId, ...event}) => ({event_id: eventId, ...event}));
+      return {functionName: "ad_metrics", args: [events]};
+    }
     case 1357: {
       const [n, discount, products, prices, bills] = typeof input === "string" ? JSON.parse(input) : input;
       return designConfig("Cashier", [n, discount, products, prices],

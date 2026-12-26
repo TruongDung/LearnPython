@@ -202,8 +202,8 @@ for _ in range(100):
         return out
 
     check(4059, [a], max(power(p) for p in itertools.permutations(a)))
-for x in list(range(600)) + [999, 9998, 10001, 99999, 100002, 987654]:
-    expected = min(abs(y - x) // 2 for y in range(0, max(20, 2 * x + 20)) if y % 2 == x % 2 and str(y) == str(y)[::-1])
+for x in list(range(1, 601)) + [999, 9998, 10001, 99999, 100002, 987654]:
+    expected = min(abs(y - x) // 2 for y in range(1, max(20, 2 * x + 20)) if y % 2 == x % 2 and str(y) == str(y)[::-1])
     check(4053, [[x]], expected)
 
 

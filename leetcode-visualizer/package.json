@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "audit:live": "node tests/build-live-audit-cases.js | python tests/audit_live_runner.py",
+    "audit:practice": "node tests/audit-practice.js",
     "setup:visualizations": "node scripts/setup-visualizations.js"
   },
   "dependencies": {
