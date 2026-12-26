@@ -1,0 +1,262 @@
+#vizPanel[data-study-mode="learn"] {
+  max-width: 850px;
+  margin-inline: auto;
+  --lesson-offset: max(16px, (100svh - 690px) / 2);
+  margin-top: max(28px, var(--lesson-offset) + 16px);
+  margin-bottom: var(--lesson-offset);
+  scroll-margin-top: var(--lesson-offset);
+  padding: clamp(14px, 3vw, 30px);
+}
+#vizPanel[data-study-mode="learn"] > .viz-head,
+#vizPanel[data-study-mode="learn"]:not([data-walk]) #vizBody,
+#vizPanel[data-study-mode="learn"] #vizBody :is(#visualizationTags, #vizComplexity, .viz-left, #varsPanel, #stepNote, #kbdHint, #answer),
+body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #catalogJumpNav, #catalogTagMarkers, #backToTopBtn),
+#vizPanel:has(.live-editing) .learn-ui {
+  display: none !important;
+}
+.learn-ui {
+  --ink: #f2f2ff;
+  --hint: #b4bad1;
+  --line: #393b58;
+  --paper: #21223c;
+  --well: #12132a;
+  --accent: #b8adff;
+  --fill: #8c7bff;
+  --tint: #342f64;
+  --success: #69e7bd;
+  --error: #ffa79d;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="light"] .learn-ui {
+  --ink: #192239;
+  --hint: #596581;
+  --line: #d6ddec;
+  --paper: white;
+  --well: #f6f7fd;
+  --accent: #5942cc;
+  --fill: #7056eb;
+  --tint: #edeaff;
+  --success: #007957;
+  --error: #bb3328;
+}
+.learn-ui :is(.ts-toolbar, .ts-meta, .ts-switch, .ts-actions, .ts-choices, .ts-equation, .ts-memory, .ts-tiles) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.learn-ui button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 13px;
+  background: transparent;
+  color: var(--hint);
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: none;
+}
+.learn-ui button:where(:not(:disabled, .primary, [aria-pressed="true"])):hover { background: var(--tint); color: var(--accent) }
+.learn-ui button:focus-visible { outline: 3px solid var(--fill); outline-offset: 2px }
+.learn-ui button:disabled { opacity: .5 }
+.learn-ui svg { width: 18px; height: 18px }
+.learn-ui .ts-toolbar > strong { font-size: 21px; margin-right: auto }
+.learn-ui .ts-toolbar > strong span { color: var(--accent); margin-right: 4px }
+.learn-ui .ts-switch { gap: 2px; background: var(--well); padding: 4px; border-radius: 13px; border: 1px solid var(--line) }
+.learn-ui .ts-switch button[aria-pressed="true"] { background: var(--tint); color: var(--accent) }
+.learn-ui button:is([data-action="theme"],[data-action="catalog"]) { padding: 8px 4px }
+.learn-ui button[data-action="theme"] path { fill: currentColor; fill-rule: evenodd }
+[data-study-mode="debug"] .ts-toolbar { margin-bottom: 14px }
+.learn-ui .ts-goal { color: var(--hint); margin: 6px 0 16px }
+.learn-ui .ts-goal b { color: var(--ink) }
+.learn-ui .ts-goal button { vertical-align: middle; padding: 6px }
+.learn-ui .ts-progress { display: flex; gap: 5px }
+.learn-ui .ts-progress i { height: 5px; border-radius: 5px; flex: 1; background: var(--line) }
+.learn-ui .ts-progress .filled { background: var(--fill) }
+.learn-ui .ts-meta { justify-content: space-between; color: var(--accent); font-size: 14px; margin: 6px 0 }
+.learn-ui .ts-board {
+  text-align: center;
+  padding: clamp(18px, 3vw, 32px) 12px 22px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--fill) 8%, transparent), transparent 72%), var(--well);
+  border: 1px solid var(--line);
+}
+.learn-ui h2 { margin: 0 0 20px; font-size: clamp(20px, 3vw, 26px); line-height: 1.3; color: var(--ink) }
+.learn-ui :is(.ts-tiles, .ts-choices, .ts-equation, .ts-memory) { justify-content: center; flex-wrap: wrap }
+.learn-ui .ts-tiles { align-items: stretch; gap: clamp(5px, 1vw, 14px) }
+.learn-ui .ts-tile { flex: 0 0 clamp(62px, 16vw, 96px); color: var(--hint); font-size: 13px; font-weight: 600 }
+.learn-ui .ts-tile small { font-size: inherit }
+.learn-ui .ts-tile b {
+  display: grid;
+  padding-inline: 4px;
+  place-items: center;
+  margin: 5px 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  height: clamp(60px, 14vw, 80px);
+  font-size: clamp(21px, 4vw, 30px);
+}
+.learn-ui .ts-tile.past b { border-style: dashed; color: var(--hint) }
+.learn-ui .ts-tile span { display: block; min-height: 1.4em }
+.learn-ui .active { color: var(--accent) }
+.learn-ui .good { color: var(--success) }
+.learn-ui .wrong { color: var(--error) }
+.learn-ui :is(.active,.good).ts-tile b, .learn-ui .ts-choices button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 10%, var(--paper));
+  border-color: currentColor;
+  color: inherit;
+}
+.learn-ui .ts-equation { margin: 18px auto; font-size: clamp(22px, 4vw, 30px); gap: 16px; color: var(--hint) }
+.learn-ui .ts-equation b { color: var(--ink) }
+.learn-ui .ts-equation .missing { color: var(--accent); border: 2px dashed var(--fill); border-radius: 10px; min-width: 48px }
+.learn-ui .ts-details { min-height: 86px; display: grid; align-content: center; gap: 10px; color: var(--hint) }
+.learn-ui .ts-choices button {
+  min-width: 76px;
+  font-size: 18px;
+  border-color: var(--line);
+  background: var(--paper);
+}
+.learn-ui .ts-choices button.good[aria-pressed="true"] { color: var(--success) }
+.learn-ui .ts-choices button.wrong[aria-pressed="true"] { color: var(--error) }
+.learn-ui .ts-choices button[aria-pressed="false"] { color: var(--ink) }
+.learn-ui .ts-choices button:hover { border-color: var(--accent) }
+.learn-ui .ts-feedback { font-size: 14px }
+.learn-ui .ts-memory b, .learn-ui .ts-result {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  background: var(--paper);
+}
+.learn-ui .ts-result { justify-self: center; font-size: 21px }
+.learn-ui .ts-actions { margin-top: 18px }
+.learn-ui .ts-actions button:first-child { margin-right: auto }
+.learn-ui .ts-actions .primary { color: white; background: #634be0; padding: 12px 20px }
+.learn-ui .ts-actions .primary:hover { background: #5037c6 }
+.learn-ui .ts-python { background: var(--well); border-radius: 12px; margin: 14px 0 0; padding: 12px 0; overflow-x: auto; text-align: left }
+.learn-ui .ts-python code { display: block; width: max-content; min-width: 100%; font: 14px/1.7 monospace; white-space: pre }
+.learn-ui .ts-python code > span { display: block; padding-right: 14px }
+.learn-ui .ts-python small { padding: 0 14px; color: var(--hint) }
+.learn-ui .ts-python .active { background: var(--tint); box-shadow: inset 3px 0 var(--fill); color: var(--ink) }
+.learn-ui .ts-tiles.compact { gap: 6px }
+.learn-ui .compact .ts-tile { flex-basis: 65px; font-size: 11px }
+.learn-ui .compact .ts-tile b { height: 36px; margin: 2px 0; font-size: 16px; border-radius: 8px }
+.learn-ui .compact .ts-tile span:empty { display: none }
+.learn-ui .ts-memory:has(b:nth-of-type(6)) { gap: 5px; font-size: 13px }
+.learn-ui .ts-memory:has(b:nth-of-type(6)) b { padding: 4px 8px }
+@media (max-width: 540px) {
+  .learn-ui { font-size: 14px }
+  .learn-ui .ts-toolbar, .learn-ui .ts-actions { gap: 4px }
+  .learn-ui .ts-toolbar > strong { font-size: 16px }
+  .learn-ui .ts-toolbar > strong span { margin: 0 }
+  .learn-ui button, .learn-ui .ts-actions .primary { padding: 10px 7px; font-size: 13px; gap: 4px }
+  .learn-ui .ts-switch svg { display: none }
+  .learn-ui .ts-board { padding-inline: 6px }
+  #vizPanel[data-study-mode="learn"] { --lesson-offset: max(12px, (100svh - 630px) / 2) }
+  .learn-ui .ts-tile { font-size: 11px; flex-basis: 22%; min-width: 48px }
+  .learn-ui .compact .ts-tile { flex-basis: 18%; min-width: 46px }
+  .learn-ui .ts-tile b { font-size: 19px; border-radius: 10px }
+  .learn-ui .ts-choices button { min-width: 60px }
+  .learn-ui .ts-actions { flex-wrap: wrap }
+  .learn-ui .ts-equation { gap: 9px }
+  .learn-ui .ts-python code { font-size: clamp(10px, 2.7vw, 12px) }
+  .learn-ui .ts-python small { padding: 0 7px }
+}
+
+#vizPanel[data-study-mode="learn"][data-walk] {
+  max-width: 1040px;
+  --lesson-offset: 12px;
+}
+#vizPanel[data-study-mode="learn"] #vizBody .viz-split {
+  display: block !important;
+  min-width: 0;
+}
+#vizPanel[data-study-mode="learn"] #vizBody .viz-right {
+  width: 100%;
+  max-width: none;
+  overflow-x: auto;
+}
+#learnHeader .ts-toolbar > strong { overflow-wrap: anywhere; line-height: 1.25 }
+#learnHeader .ts-switch { flex: none }
+#learnHeader .ts-goal { overflow-wrap: anywhere; max-height: 8em; overflow: auto }
+#learnHeader .ts-choices button { white-space: normal; overflow-wrap: anywhere }
+#learnHeader .ts-python { position: relative; max-height: 260px; margin: 12px 0; overscroll-behavior: contain }
+#learnHeader .ts-progress { margin-top: 16px }
+#learnHeader .ts-feedback { margin-top: 12px; color: var(--hint) }
+#learnHeader .ts-feedback.good { color: var(--success) }
+#learnHeader :is(.lm-items,.lm-grid,.lm-params,.lm-result,.lm-summary) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#learnHeader .lm-items span { display: grid; gap: 5px; min-width: 0 }
+#learnHeader .lm-items small { color: var(--hint); font-size: 12px }
+#learnHeader :is(.lm-items,.lm-grid) b {
+  min-width: 44px;
+  padding: 12px 8px;
+  font-size: 20px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  white-space: pre-wrap;
+}
+#learnHeader .lm-items:has(span:nth-child(10)) b { font-size: 15px; padding: 6px; min-width: 30px }
+#learnHeader .lm-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 52px));
+  gap: 4px;
+}
+#learnHeader .lm-grid b { padding: 6px 1px; min-width: 0; font-size: 15px; border-radius: 6px }
+#learnHeader .lm-params { color: var(--hint); font-size: 14px; margin: 15px 0 26px; max-height: 10em; overflow: auto }
+#learnHeader .lm-params span { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line) }
+#learnHeader .lm-params b { color: var(--ink) }
+#learnHeader .lm-data { white-space: pre-wrap; max-height: 12em; overflow: auto; padding: 8px; color: var(--accent) }
+#learnHeader :is(.lm-result,.lm-summary) {
+  margin: 4px 0 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--well);
+  text-align: center;
+  font-size: 15px;
+  max-height: 12em;
+  overflow: auto;
+}
+#learnHeader .lm-change { padding: 3px 9px; background: var(--tint); border-radius: 6px; color: var(--accent) }
+#learnHeader .lm-result { color: var(--success) }
+#learnHeader .lm-result code { color: inherit; font-size: 18px; white-space: pre-wrap }
+#learnFooter:not([hidden]) {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--well);
+  border-radius: 12px;
+}
+#learnFooter .ts-actions { padding: 5px 6px }
+@media (max-width: 540px) {
+  #learnHeader .ts-toolbar { flex-wrap: wrap }
+  #learnHeader .ts-toolbar > strong { flex: 1 0 100px }
+  #learnHeader .ts-switch { margin-left: auto }
+  #learnHeader .lm-items { gap: 4px }
+  #learnHeader .lm-items b { min-width: 32px; padding: 9px 5px; font-size: 16px }
+  #learnFooter .ts-actions button { padding: 10px 5px; font-size: 12px }
+  #learnFooter .ts-actions button:not(.primary) svg { display: none }
+}
+
+#learnHeader .lm-arguments { display: grid; gap: 12px; max-height: 45vh; overflow: auto }
+#learnHeader .lm-arguments > div > small { color: var(--hint); font: 600 14px monospace; display: block; margin-bottom: 6px }
+#learnHeader .lm-arguments pre { margin: 0; padding: 2px; font-size: 16px }
+#vizPanel[data-study-mode="learn"] .cl-viz > :is(.cl-top, .cl-teaching, .cl-source, .cl-actions, .cl-stack),
+#vizPanel[data-study-mode="learn"] .cl-guided-details:has(.cl-source) { display: none }

@@ -2115,9 +2115,9 @@ const ORDERED_RENDERER_REGISTRY = [
 let stableVisualizationLayout = null;
 
 function renderStep() {
+  if (!steps[stepIndex]) return;
+  const learning = window.learnMode.render();
   const step = steps[stepIndex];
-  if (!step) return;
-
   const panel = $("vizPanel");
   panel.classList.toggle("ci1254-tracking", Boolean(step.closedIsland1254View));
   panel.classList.toggle("ci1568-daylight", Boolean(step.disconnect1568View));
@@ -2133,11 +2133,15 @@ function renderStep() {
     stableVisualizationLayout = preserveViewport ? { steps, width: panel.clientWidth, height: 0 } : null;
   }
 
-  $("stepTitle").textContent = pick(step.title);
-  $("stepCounter").textContent = t().stepCounter(stepIndex + 1, steps.length);
-  $("stepNote").textContent = pick(step.note);
-  updateCodeHighlight(step.codeLines || [], step.codeBlock || 1);
-  renderVars(step, stepIndex > 0 ? steps[stepIndex - 1] : null);
+  if (learning && !panel.hasAttribute("data-walk")) return;
+
+  if (!learning) {
+    $("stepTitle").textContent = pick(step.title);
+    $("stepCounter").textContent = t().stepCounter(stepIndex + 1, steps.length);
+    $("stepNote").textContent = pick(step.note);
+    updateCodeHighlight(step.codeLines || [], step.codeBlock || 1);
+    renderVars(step, stepIndex > 0 ? steps[stepIndex - 1] : null);
+  }
 
   const rendererEntry = ORDERED_RENDERER_REGISTRY.find(({ predicate }) => predicate(step)) || {
     surface: "bars",
@@ -2155,6 +2159,8 @@ function renderStep() {
   } else {
     $("decisionTreeView").classList.add("hidden");
   }
+
+  if (learning) return;
 
   // navigation buttons
   $("firstBtn").disabled = stepIndex === 0;
@@ -2257,14 +2263,21 @@ function formatPythonRuntimeError(err) {
 // Initialize
 applyStaticStrings();
 setCodeSnippetBlurred(readCodeSnippetBlurPreference());
-loadCatalog();
-
-// Restore last opened problem from localStorage
+const entryParams = new URLSearchParams(location.search);
+const lessonId = Number(entryParams.get("learn"));
+const catalogReady = loadCatalog();
 const savedId = localStorage.getItem("lastProblemId");
-if (savedId) {
-  $("problemId").value = savedId;
+if (Number.isSafeInteger(lessonId) && lessonId > 0) {
+  $("problemId").value = String(lessonId);
+  if (entryParams.get("lang") === "vi") setLang("vi");
+  // Wait for the catalog above the lesson to settle before scrolling to it.
+  Promise.all([loadProblem(), catalogReady]).then(([loaded]) => {
+    if (loaded && currentProblemId === lessonId && !steps.length) runViz();
+  });
+} else {
+  if (savedId) $("problemId").value = savedId;
+  loadProblem();
 }
-loadProblem();
 
 // ---- Theme toggle (auto/dark/light) ----
 (function initTheme() {

@@ -2899,10 +2899,12 @@ async function runViz() {
       ensureSharedVisualizationAssets(data.steps || []),
     ]);
 
+    stopPlay();
     steps = shouldUseLineByLineDebug()
       ? expandStepsLineByLine(data.steps)
       : (data.steps || []);
     answerValue = data.answer;
+    window.learnMode.start(input, params);
     stepIndex = 0;
     resetBreakpoints();
     resetLiveEditorState();
@@ -2961,6 +2963,12 @@ document.addEventListener("keydown", (e) => {
   }
 
   const visualizationActive = steps.length && !$("vizPanel").classList.contains("hidden");
+  if (visualizationActive && $("vizPanel").dataset.studyMode === "learn") {
+    if (tag !== "input" && tag !== "textarea" && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      window.learnMode.handleKey(e);
+    }
+    return;
+  }
   if (e.key === "F10" && visualizationActive) {
     e.preventDefault();
     $("nextBtn").click();

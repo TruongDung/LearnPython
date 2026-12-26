@@ -579,7 +579,15 @@ class Cashier:
             total *= (100 - self.discount) / 100
 
         return total
-`,'Đếm số hóa đơn toàn cục từ 1. Mỗi hóa đơn tính tổng giá×số lượng; chỉ hóa đơn có số thứ tự chia hết n mới nhận giảm giá.','O(total purchased entries)','O(products+orders)');
+
+class Solution:
+    def run(self, n, discount, products, prices, bills):
+        cashier = Cashier(n, discount, products, prices)
+        totals = []
+        for product, amount in bills:
+            totals.append(cashier.getBill(product, amount))
+        return totals
+`,'Đếm số hóa đơn toàn cục từ 1. Mỗi hóa đơn tính tổng giá×số lượng; chỉ hóa đơn có số thứ tự chia hết n mới nhận giảm giá.','O(total purchased entries)','O(products+orders)',{method:'run',stateClasses:['Cashier']});
 add(1359,'Count All Valid Pickup and Delivery Options','math',[3],90,`
 class Solution:
     def countOrders(self, n):
