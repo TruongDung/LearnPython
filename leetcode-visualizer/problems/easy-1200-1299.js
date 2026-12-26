@@ -286,6 +286,7 @@ class Solution:
             dp.append(probability)
         return dp[n]
 `,'Người đầu chọn ghế mình thì người cuối thắng, chọn ghế cuối thì thua; chọn ghế giữa giảm về bài toán nhỏ hơn. Từ n≥2 xác suất luôn bằng 1/2.','O(n²)','O(n)');
+require('./airplane-seats-1227').attachAirplaneSeats1227(lessons[1227]);
 add(1228,'Missing Number In Arithmetic Progression','search',[[5,7,11,13]],9,`
 class Solution:
     def missingNumber(self, arr):
