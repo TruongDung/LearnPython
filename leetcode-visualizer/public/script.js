@@ -2267,16 +2267,18 @@ const entryParams = new URLSearchParams(location.search);
 const lessonId = Number(entryParams.get("learn"));
 const catalogReady = loadCatalog();
 const savedId = localStorage.getItem("lastProblemId");
-if (Number.isSafeInteger(lessonId) && lessonId > 0) {
+if (entryParams.get("lang") === "vi") setLang("vi");
+if (!location.hash && Number.isSafeInteger(lessonId) && lessonId > 0) {
+  window.roadmap.showLibrary();
   $("problemId").value = String(lessonId);
-  if (entryParams.get("lang") === "vi") setLang("vi");
   // Wait for the catalog above the lesson to settle before scrolling to it.
   Promise.all([loadProblem(), catalogReady]).then(([loaded]) => {
     if (loaded && currentProblemId === lessonId && !steps.length) runViz();
   });
 } else {
   if (savedId) $("problemId").value = savedId;
-  loadProblem();
+  renderRecentProblems();
+  window.roadmap.route();
 }
 
 // ---- Theme toggle (auto/dark/light) ----

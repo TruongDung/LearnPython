@@ -223,11 +223,17 @@ const t = () => I18N[lang];
 
 // ---- Language switching ----
 document.querySelectorAll(".lang-btn").forEach((btn) => {
-  btn.addEventListener("click", () => setLang(btn.dataset.lang));
+  btn.addEventListener("click", () => {
+    setLang(btn.dataset.lang);
+    const url = new URL(location.href);
+    url.searchParams.set("lang", lang);
+    history.replaceState(history.state, "", url);
+  });
 });
 
 function setLang(newLang) {
   lang = newLang;
+  window.roadmap?.languageChanged();
   document.documentElement.lang = newLang;
   document.querySelectorAll(".lang-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.lang === newLang);
@@ -374,6 +380,7 @@ async function loadCatalog() {
     const data = await res.json();
     if (res.ok) {
       catalogData = data.groups;
+      window.roadmap?.setCatalog(catalogData);
       renderCatalog();
       renderCategoryTagOptions();
       renderProblemSearchResults();
@@ -381,6 +388,7 @@ async function loadCatalog() {
   } catch (err) {
     // ignore error, user can still enter problem number manually
   }
+  if (!catalogData) window.roadmap?.setCatalog([]);
 }
 
 function renderCatalog() {
@@ -1921,6 +1929,7 @@ function setCatalogGroupExpanded(groupEl, expanded) {
 }
 
 function openCatalogGroupExclusively(groupKey, { scroll = false } = {}) {
+  window.roadmap?.showLibrary();
   activeCatalogGroupKey = groupKey || null;
   renderCatalog();
 
@@ -2486,7 +2495,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     const problemChanged = currentProblemId !== data.id;
     currentProblemId = data.id;
     if (problemChanged) activeCatalogJumpKey = null;
-    localStorage.setItem("lastProblemId", data.id);
+    try { localStorage.setItem("lastProblemId", data.id); } catch { /* Private browsing */ }
     problemData = data;
     const quickProblemInput = $("quickProblemId");
     if (quickProblemInput) {
@@ -2905,8 +2914,8 @@ async function runViz() {
       ? expandStepsLineByLine(data.steps)
       : (data.steps || []);
     answerValue = data.answer;
-    window.learnMode.start(input, params);
     stepIndex = 0;
+    window.learnMode.start(input, params);
     resetBreakpoints();
     resetLiveEditorState();
     show("vizPanel");

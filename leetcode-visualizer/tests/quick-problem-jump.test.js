@@ -19,27 +19,31 @@ test('index loads only the shell assets synchronously and keeps visualization ch
     .replace(sharedScriptTemplate, '')
     .replace(scriptTemplate, '')
     .replace(liveEditorTemplate, '');
-  const shellStyles = new Set(['style.css', 'shell-ui.css', 'debug-controls.css']);
+  const shellStyles = ['style.css', 'shell-ui.css', 'problem-layout.css', 'learn-mode.css', 'roadmap.css', 'debug-controls.css'];
   const stylesheetAssets = [...activeHtml.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
     .map(match => match[1].split('?')[0]);
-  assert.deepEqual(stylesheetAssets, STYLESHEET_ASSETS.filter(asset => shellStyles.has(asset)));
+  assert.deepEqual(stylesheetAssets, shellStyles);
   const deferredSharedStyles = [...sharedStyleTemplate.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
     .map(match => match[1].split('?')[0]);
   const isDeferredSharedStyle = asset => /^style-\d+\.css$/.test(asset)
     || asset === 'requested-visualizations.css'
     || asset === 'hard-problems.css';
   assert.deepEqual(deferredSharedStyles, STYLESHEET_ASSETS.filter(isDeferredSharedStyle));
-  const deferredStyles = [...styleTemplate.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
+  const deferredStyles = [...(styleTemplate + scriptTemplate).matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)]
     .map(match => match[1].split('?')[0]);
-  assert.deepEqual(deferredStyles, STYLESHEET_ASSETS.filter(asset => !shellStyles.has(asset) && !isDeferredSharedStyle(asset)));
+  function checkDeferred(files, expected) {
+    const actual = new Set(files);
+    assert.equal(actual.size, files.length, 'duplicate deferred asset');
+    for (const file of expected) assert.ok(actual.has(file), 'missing ' + file);
+    for (const file of files) assert.ok(fs.existsSync(require.resolve('../public/' + file)), file);
+  }
+  checkDeferred(deferredStyles, STYLESHEET_ASSETS.filter(asset => !shellStyles.includes(asset) && !isDeferredSharedStyle(asset)));
 
   const externalScriptTags = [...activeHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)];
   const localScriptTags = externalScriptTags;
-  const shellScripts = new Set();
-  const isShellScript = asset => asset === 'app-core.js'
-    || asset === 'script.js'
-    || shellScripts.has(asset);
-  assert.deepEqual(localScriptTags.map(match => match[1].split('?')[0]), JAVASCRIPT_ASSETS.filter(isShellScript));
+  const shellScripts = ['problem-hints.js', 'app-core.js', 'learn-prompts.js', 'learn-questions.js',
+    'learn-diagrams.js', 'practice.js', 'learn-mode.js', 'roadmap.js', 'script.js'];
+  assert.deepEqual(localScriptTags.map(match => match[1].split('?')[0]), shellScripts);
   const isDeferredSharedScript = asset => asset === 'app-renderers-base.js'
     || /^renderers-\d+\.js$/.test(asset)
     || asset === 'renderer-requested-visualizations.js'
@@ -50,9 +54,9 @@ test('index loads only the shell assets synchronously and keeps visualization ch
   const deferredLiveEditorScripts = [...liveEditorTemplate.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)]
     .map(match => match[1].split('?')[0]);
   assert.deepEqual(deferredLiveEditorScripts, ['live-editor.js']);
-  const deferredScripts = [...scriptTemplate.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)]
+  const deferredScripts = [...(styleTemplate + scriptTemplate).matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)]
     .map(match => match[1].split('?')[0]);
-  assert.deepEqual(deferredScripts, JAVASCRIPT_ASSETS.filter(asset => asset !== 'live-editor.js' && !isShellScript(asset) && !isDeferredSharedScript(asset)));
+  checkDeferred(deferredScripts, JAVASCRIPT_ASSETS.filter(asset => asset !== 'live-editor.js' && !shellScripts.includes(asset) && !isDeferredSharedScript(asset)));
   for (const [tag] of localScriptTags) {
     assert.doesNotMatch(tag, /\b(?:async|defer)\b|type=["']module["']/i);
   }

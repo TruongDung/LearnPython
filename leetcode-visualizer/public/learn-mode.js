@@ -98,13 +98,20 @@ window.learnMode = (() => {
     const twoSum = Boolean(twoSumSteps?.length);
     const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
       ? islandsLesson(steps) : null;
-    run = { id: problemData.id, trace: steps, input, params, twoSum, islands,
+    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands,
       custom: twoSum || Boolean(islands),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
       frames: twoSum ? twoSumSteps : islands?.frames.slice() ?? learnFrames(steps) };
     position = 0;
     guess = undefined;
     showCode = false;
+    const saved = window.roadmap?.restore(run.id);
+    if (saved) {
+      mode = saved.mode;
+      stepIndex = Math.min(saved.index, steps.length - 1);
+      if (run.frames[saved.position]?.index === stepIndex) position = saved.position;
+      if (mode === "debug") setCodeSnippetBlurred(false);
+    }
   }
 
   function toolbar() {
@@ -118,7 +125,7 @@ window.learnMode = (() => {
         <button data-action="practice" aria-pressed="${mode === "practice"}">${icon("code")} Practice</button>
       </div>
       <button data-action="theme" aria-label="${tr("Đổi sáng tối", "Toggle theme")}">${icon("theme")}</button>
-    </div>`;
+    </div>${window.roadmap?.lessonControls(run.id) || ""}`;
   }
 
   function question() {
@@ -254,7 +261,9 @@ window.learnMode = (() => {
     if (learning) {
       followTrace();
       lesson();
+      window.roadmap?.record(run, mode, position, stepIndex);
     } else {
+      window.roadmap?.record(run, mode, position, stepIndex);
       panel.removeAttribute("data-walk");
       header.innerHTML = toolbar();
       if (mode === "practice") {
@@ -309,7 +318,9 @@ window.learnMode = (() => {
         position = 0;
         stepIndex = run.frames[0].index;
         break;
-      case "catalog": $("backToTopBtn").click(); return;
+      case "catalog":
+        if (!window.roadmap?.backToPath()) $("backToTopBtn").click();
+        return;
       case "theme": $("themeToggle").click(); return;
       case "edit":
         $("arrInput").focus({ preventScroll: true });

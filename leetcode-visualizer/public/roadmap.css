@@ -1,0 +1,206 @@
+.app[data-page] {
+  --path-line:#303049;
+  --path-card:#17162b;
+  --path-text:#f3f3ff;
+  --path-muted:#b1b2cd;
+  --path-primary:#aba3ff;
+  --path-track:#36354f;
+  --path-active:#242042;
+  --path-art:#111024;
+}
+[data-theme="light"] .app[data-page] {
+  --path-line:#dde1ef;
+  --path-card:#fff;
+  --path-text:#1d2340;
+  --path-muted:#5b6383;
+  --path-primary:#5b4fc5;
+  --path-track:#e8e9f4;
+  --path-active:#efeeff;
+  --path-art:#f7f8ff;
+}
+.app:not([data-page="path"]) > #learningPath,
+.app:not([data-page="library"]) > :is(.search,#problemSearchResults,#recentProblems,#catalog),
+body:has(.app:not([data-page="library"])) :is(#catalogTagMarkers,#catalogJumpNav),
+body:has(.app[data-page="path"]) :is(#debugControls,#backToTopBtn) { display:none !important }
+.app[data-page] { padding-top:20px }
+.app[data-page] > header { margin-bottom:24px }
+.app[data-page] .header-top { gap:18px; flex-wrap:wrap }
+.app[data-page] .header-top h1 { font-size:21px; font-weight:760; letter-spacing:-.65px }
+.app[data-page] .header-top h1 a { color:var(--path-text); text-decoration:none; display:flex; align-items:center; gap:10px }
+.app[data-page] .header-top h1 svg { width:34px }
+.path-nav { display:flex; align-items:center; gap:clamp(16px,2.4vw,34px) }
+.path-nav a { color:var(--path-muted); font-size:14px; font-weight:600; text-decoration:none; position:relative; padding-block:8px }
+.path-nav a:hover,.path-nav a[aria-current] { color:var(--path-primary) }
+.path-nav a[aria-current]::after { content:""; position:absolute; inset:auto 0 0; height:3px; background:currentColor; border-radius:3px }
+#learningPath { color:var(--path-text); font-size:15px; line-height:1.45; font-variant-numeric:tabular-nums }
+#learningPath * { box-sizing:border-box }
+#learningPath button {
+  display:inline-flex; align-items:center; justify-content:center; gap:9px; color:inherit; border:0;
+  padding:0; border-radius:10px; background:none; box-shadow:none; font:inherit; font-weight:650;
+  cursor:pointer; text-align:left; transform:none; transition:background .16s,border-color .16s,color .16s;
+}
+#learningPath button:focus-visible,.path-nav a:focus-visible,.path-lesson :focus-visible { outline:3px solid #9286ff; outline-offset:3px }
+#learningPath[aria-busy] button { cursor:wait }
+.path-hero {
+  background:linear-gradient(108deg,#211d49 10%,#332970 56%,#5342aa 100%);
+  position:relative; isolation:isolate; overflow:hidden; border-radius:22px;
+  box-shadow:inset 0 0 0 1px #bcb3ff25;
+  color:#fff; min-height:244px; display:flex; align-items:center;
+}
+.path-hero::before {
+  content:""; position:absolute; inset:0 0 0 auto; width:56%; z-index:-1;
+  background:url("roadmap.svg") right bottom / contain no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 24%);
+}
+.path-intro { padding:30px 3.4%; width:55%; min-width:0 }
+.path-hero h2 { color:#fff; margin:0; font-weight:760; font-size:clamp(28px,3vw,40px); line-height:1.2; letter-spacing:-1.2px }
+.path-intro p { color:#d7d3ff; margin:8px 0 18px; font-size:16px }
+.path-intro p b { margin-inline:4px; color:#aaa1ed }
+.path-overall,.path-start { display:flex; align-items:center; gap:14px }
+#learningPath progress { width:100%; height:6px; display:block; border:0; border-radius:6px; background:var(--path-track); overflow:hidden; appearance:none; color:var(--path-ink) }
+#learningPath progress::-webkit-progress-bar { background:transparent }
+#learningPath progress::-webkit-progress-value { background:var(--path-ink); border-radius:8px }
+#learningPath progress::-moz-progress-bar { background:var(--path-ink); border-radius:8px }
+#learningPath .path-overall progress { width:200px; max-width:55%; --path-track:#ffffff30; --path-ink:#61e6c8 }
+.path-overall span { font-size:13px; color:#e6e2ff; white-space:nowrap }
+.path-start { margin-top:24px }
+#learningPath .path-start button { color:#2c2269; background:#fff; padding:12px 20px; flex-shrink:0; font-weight:720 }
+#learningPath .path-start button:hover { background:#e6e3ff }
+.path-start span { font-size:14px; font-weight:550; color:#edeaff; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.path-levels { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin:24px 0 20px }
+#learningPath .path-levels button {
+  padding:14px 17px; border:1px solid var(--path-line); border-radius:14px; align-items:flex-start;
+  flex-direction:column; gap:4px; background:var(--path-card); justify-content:flex-start;
+}
+#learningPath .path-levels button:hover { border-color:var(--path-primary) }
+#learningPath .path-levels button[aria-pressed=true] {
+  border-color:#907cff; box-shadow:inset 0 0 0 1px #907cff; background:var(--path-active);
+}
+.path-levels span { font-size:13px; color:var(--path-muted); display:flex; align-items:center; gap:8px; font-weight:550 }
+.path-levels i { font-size:10px; font-style:normal; display:grid; place-items:center; color:#182241; background:#3ad5a2; width:11px; height:11px; border-radius:50% }
+.path-levels .gold i { background:#ffbf4b }
+.path-levels .red i { background:#ff677a }
+.path-levels strong { font-size:16px; font-weight:680 }
+.path-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px }
+.path-cards[data-count="4"] { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.path-cards:has([aria-expanded=true]) { align-items:start }
+.path-card {
+  --path-ink:#55dfbc; background:var(--path-card); border:1px solid var(--path-line); box-shadow:0 4px 16px #0e113207;
+  border-radius:18px; min-width:0; padding:clamp(16px,1.7vw,23px); display:flex; flex-direction:column;
+}
+.path-card.tone-1 { --path-ink:#8cb9ff }
+.path-card.tone-2 { --path-ink:#baa0ff }
+.path-card.tone-3 { --path-ink:#ffaf6a }
+[data-theme="light"] .path-card.tone-0 { --path-ink:#008367 }
+[data-theme="light"] .path-card.tone-1 { --path-ink:#2365ce }
+[data-theme="light"] .path-card.tone-2 { --path-ink:#7d44cd }
+[data-theme="light"] .path-card.tone-3 { --path-ink:#b34b00 }
+.path-title,.path-actions { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.path-title { margin-bottom:12px }
+.path-title h3 { margin:0; font-size:20px; line-height:1.25; color:var(--path-text); letter-spacing:-.4px }
+.path-title span { font-size:14px; color:var(--path-muted); font-weight:600; white-space:nowrap }
+.path-art {
+  display:grid; place-items:center; margin:20px 0 18px; height:108px; border-radius:12px;
+  background-color:color-mix(in srgb,var(--path-art),var(--path-ink) 5%);
+  background-image:radial-gradient(color-mix(in srgb,var(--path-ink) 14%,transparent) 1px,transparent 1px);
+  background-size:14px 14px; color:var(--path-ink);
+}
+.path-drawing { width:min(96%,245px); height:88px; overflow:visible }
+.path-drawing :is(rect,circle) { fill:var(--path-card); stroke:currentColor; stroke-width:1.5 }
+.path-drawing text { fill:currentColor; font:600 14px ui-monospace,monospace }
+.path-drawing > text { font-size:11px }
+.path-drawing .hot :is(rect,circle) { fill:currentColor }
+.path-drawing .hot text { fill:var(--path-art) }
+.path-plan { display:grid; gap:4px; min-height:74px; align-content:start; flex:1 }
+.path-plan :is(small,span),.path-note { font-size:13px; color:var(--path-muted) }
+.path-plan strong { line-height:1.35; font-size:16px; font-weight:640; overflow-wrap:anywhere }
+.path-actions { margin-top:10px }
+#learningPath .path-actions button { font-size:14px; padding:10px 6px; color:var(--path-muted) }
+#learningPath .path-actions button:first-child { color:var(--path-primary); background:var(--path-active); padding-inline:16px }
+#learningPath .path-actions button:first-child:hover { background:#6957da; color:white }
+#learningPath .path-actions button:last-child:hover { color:var(--path-text) }
+.path-actions i { width:7px; height:7px; border:solid currentColor; border-width:0 1.7px 1.7px 0; transform:rotate(45deg); margin-top:-3px }
+.path-actions [aria-expanded=true] i { transform:rotate(225deg); margin-top:4px }
+.path-card ol { padding:0; margin:14px 0 0 }
+.path-card li { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--path-line) }
+#learningPath .path-card li button { font-size:14px; font-weight:500; padding:6px 0 }
+#learningPath .path-card li button:first-child { width:25px; height:25px; flex:none; border-radius:50%; border:1px solid var(--path-muted); color:var(--path-ink) }
+#learningPath .path-card li button[aria-pressed=true] { border-color:currentColor }
+#learningPath .path-card li button:is(:hover,[aria-current]) { color:var(--path-primary) }
+.path-note { text-align:center; padding:20px 0 }
+.learn-ui .path-lesson { display:flex; align-items:center; gap:10px; padding:8px 0; flex-wrap:wrap; font-size:13px }
+.path-lesson a { color:var(--accent); margin-right:auto; text-decoration:none; font-weight:600 }
+.learn-ui .path-lesson button { padding:6px 11px; background:var(--well); border-color:var(--line); font-size:13px }
+.learn-ui .path-lesson button[aria-pressed=true] { color:var(--success) }
+.learn-ui .path-lesson [data-study] { background:var(--tint); color:var(--accent) }
+@media(min-width:1081px) {
+  .path-cards[data-count="4"] .path-title h3 { font-size:16px; letter-spacing:-.5px }
+  .path-cards[data-count="4"] .path-card { padding:18px }
+}
+@media(max-width:1080px) {
+  .path-cards[data-count="4"] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .path-card { padding:16px }
+  #learningPath .path-levels button { padding:12px }
+  .path-levels strong { font-size:14px }
+  .path-hero::before { background-size:100% auto }
+}
+@media(max-width:880px) {
+  .path-nav { order:3; width:100%; justify-content:center; gap:6vw }
+  .app[data-page] .header-top { gap:12px }
+  .app[data-page] > header { margin-bottom:16px }
+  .path-levels { gap:6px }
+  #learningPath .path-levels button { padding:10px 8px }
+  .path-cards { gap:10px }
+  .path-hero::before { width:50% }
+  .path-intro { width:65% }
+  .path-actions { flex-wrap:wrap }
+  #learningPath .path-actions button:first-child { padding-inline:10px }
+}
+@media(max-width:720px) {
+  .app[data-page] { padding:14px 14px 50px }
+  .app[data-page] .header-top h1 { font-size:17px; letter-spacing:-.5px }
+  .app[data-page] .header-top h1 a { gap:6px }
+  .app[data-page] .header-top h1 svg { width:27px }
+  .app[data-page] .header-actions { gap:5px }
+  .app[data-page] .theme-toggle { width:32px; height:32px }
+  .path-nav { gap:12px; justify-content:space-between }
+  .path-nav a { font-size:13px }
+  .path-intro { width:100%; padding:21px 18px }
+  .path-hero { min-height:0; border-radius:16px }
+  .path-hero::before { width:55%; height:100%; background-size:contain; opacity:.88 }
+  .path-hero h2 { font-size:clamp(22px,5.8vw,29px) }
+  .path-intro p { margin:6px 0 12px; font-size:13px }
+  .path-start { margin-top:18px; flex-direction:column; align-items:start; gap:6px; max-width:56% }
+  .path-start span { max-width:100%; font-size:12px }
+  #learningPath .path-start button { padding:10px 13px; font-size:14px }
+  .path-overall { gap:9px }
+  #learningPath .path-overall progress { width:34% }
+  .path-overall span { font-size:12px }
+  .path-levels { grid-template-columns:repeat(6,1fr); margin:14px 0; gap:7px }
+  #learningPath .path-levels button { grid-column:span 2; padding:9px 6px; align-items:center; gap:2px }
+  #learningPath .path-levels button:nth-child(n+4) { grid-column:span 3 }
+  .path-levels strong { font-size:13px; text-align:center }
+  .path-levels span { font-size:12px }
+  .path-cards,.path-cards[data-count="4"] { grid-template-columns:minmax(0,1fr); gap:14px }
+  .path-title h3 { font-size:18px }
+  .path-art { margin:12px 0; height:88px }
+  .path-plan { min-height:0 }
+  .path-actions { margin-top:14px }
+}
+@media(max-width:450px) {
+  .app[data-page] .header-actions .theme-auto { padding-inline:6px; font-size:11px; min-height:34px }
+  .app[data-page] .lang-btn { padding-inline:7px }
+  .app[data-page] .header-top h1 { font-size:15px }
+  .app[data-page] .header-top { gap:8px }
+}
+@media(max-width:415px) {
+  .app[data-page] .header-top h1 a { max-width:105px; line-height:1.1 }
+  .app[data-page] .header-top h1 svg { flex-shrink:0 }
+  .path-nav a { font-size:12px }
+}
+@media(max-width:350px) {
+  .app[data-page] .header-top h1 svg { display:none }
+  .app[data-page] .header-top h1 a { max-width:80px }
+  .app[data-page] .lang-btn { min-width:32px }
+}
+
