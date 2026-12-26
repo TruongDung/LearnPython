@@ -884,7 +884,13 @@ def __viz_materialize(value, context=None, namespace=None):
             matches.append(next((node for node in nodes if node.val == target), None))
         return matches if value.get("__viz_type") == "binary_tree_refs" else matches[0]
     if isinstance(value, dict) and value.get("__viz_type") == "linked_list":
-        return __viz_build_list(value.get("values", []))
+        head = __viz_build_list(value.get("values", []))
+        if head and value.get("pos", -1) >= 0:
+            nodes = [head]
+            while nodes[-1].next:
+                nodes.append(nodes[-1].next)
+            nodes[-1].next = nodes[value["pos"]]
+        return head
     if isinstance(value, dict) and value.get("__viz_type") == "employee_list":
         employees = []
         for entry in value.get("values", []):
@@ -982,7 +988,7 @@ def __viz_materialize(value, context=None, namespace=None):
         return {key: __viz_materialize(item, context, namespace) for key, item in value.items()}
     return value
 
-def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracle_config=None):
+def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracle_config=None, practice_id=None, prelude=None):
     trace = []
     stdout_buffer = io.StringIO()
 
@@ -1126,8 +1132,74 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
             ns2["isBadVersion"] = is_bad_version
         else:
             raise ValueError("Unknown live oracle type.")
+    if practice_id is not None:
+        ns2.update(inf=math.inf, json=json)
+        def tree_values(root):
+            queue, values = deque([root]), []
+            while queue:
+                node = queue.popleft()
+                values.append(node.val if node else None)
+                if node:
+                    queue.extend([node.left, node.right])
+            while values and values[-1] is None:
+                values.pop()
+            return values
+        ns2.update(_tree=lambda values: __viz_build_tree(values)[0], _tree_values=tree_values)
+        if practice_id == 489:
+            room = call_args[0]
+            directions = [(-1,0), (0,1), (1,0), (0,-1)]
+            class Robot:
+                def __init__(self):
+                    self.pos = next((r,c) for r,row in enumerate(room) for c,v in enumerate(row) if v)
+                    self.direction = 0
+                    self.cleaned = set()
+                def turnLeft(self):
+                    self.direction = (self.direction - 1) % 4
+                def turnRight(self):
+                    self.direction = (self.direction + 1) % 4
+                def move(self):
+                    dr,dc = directions[self.direction]
+                    r,c = self.pos[0]+dr, self.pos[1]+dc
+                    if 0 <= r < len(room) and 0 <= c < len(room[r]) and room[r][c]:
+                        self.pos = (r,c)
+                        return True
+                    return False
+                def clean(self):
+                    self.cleaned.add(self.pos)
+            ns2.update(dir=directions, Robot=Robot)
+            call_args = [Robot()]
+        if practice_id in (429, 1490):
+            class NaryNode:
+                def __init__(self, val, children=None):
+                    self.val, self.children = val, children or []
+            ns2["Node"] = NaryNode
+            if practice_id == 429 and call_args[0]["values"]:
+                values = call_args[0]["values"]
+                nodes = [NaryNode(values[0])]
+                index = 2
+                for parent in nodes:
+                    while index < len(values) and values[index] is not None:
+                        child = NaryNode(values[index])
+                        nodes.append(child)
+                        parent.children.append(child)
+                        index += 1
+                    index += 1
+                call_args = [nodes[0]]
+        if practice_id == 1095:
+            class MountainArray:
+                def __init__(self, values):
+                    self.values = values
+                def length(self):
+                    return len(self.values)
+                def get(self, i):
+                    return self.values[i]
+            ns2["MountainArray"] = MountainArray
+            call_args[1] = MountainArray(call_args[1])
+        if prelude:
+            exec(prelude, ns2)
     exec(compiled, ns2)
-    sys.settrace(tracer)
+    if practice_id is None:
+        sys.settrace(tracer)
     try:
         materialize_context = {}
         with contextlib.redirect_stdout(stdout_buffer):
@@ -1167,6 +1239,63 @@ def __viz_run_trace(user_code, method_name, call_args, design_config=None, oracl
     finally:
         sys.settrace(None)
 
+    if practice_id is not None:
+        if practice_id == 489:
+            result = len(call_args[0].cleaned)
+        if practice_id == 9031:
+            result = [[a, "∞" if b == math.inf else b] for a,b in result]
+        if not design_config and result is None and practice_id in (31, 37, 48, 73, 75, 88, 99, 114, 130, 143, 189, 283, 286, 289, 344, 1089):
+            result = materialized_args[0]
+        def encode(value):
+            if isinstance(value, ListNode):
+                return value.val if practice_id in (160, 876) else list_result(value)
+            if practice_id in (510, 1650):
+                return value.val
+            if practice_id in (116, 117):
+                levels, level = [], value
+                while level:
+                    row, node, level = [], level, None
+                    while node:
+                        row.append(str(node.val))
+                        level = level or node.left or node.right
+                        node = node.next
+                    levels.append(" → ".join(row + ["null" if practice_id == 116 else "#"]))
+                return " | ".join(levels) if practice_id == 116 else levels
+            if practice_id == 133:
+                graph, queue = {}, deque([value])
+                while queue:
+                    node = queue.popleft()
+                    if node.val not in graph:
+                        graph[node.val] = sorted(x.val for x in node.neighbors)
+                        queue.extend(node.neighbors)
+                return [graph[k] for k in sorted(graph)]
+            if practice_id in (138, 430):
+                nodes = []
+                while value:
+                    nodes.append(value)
+                    value = value.next
+                if practice_id == 430:
+                    return [node.val for node in nodes]
+                return [[node.val, nodes.index(node.random) if node.random else -1] for node in nodes]
+            if practice_id == 426:
+                values, node = [], value
+                while node:
+                    values.append(str(node.val))
+                    node = node.right
+                    if node is value:
+                        break
+                return "DLL: " + " ↔ ".join(values) + " (circular)"
+            if isinstance(value, (TreeNode, ns2.get("TreeNode", TreeNode))):
+                if practice_id in (108, 109, 235, 236, 285, 700, 1123, 1382, 1644, 1676):
+                    return value.val
+                if practice_id == 450:
+                    def inorder(node):
+                        return inorder(node.left) + [node.val] + inorder(node.right) if node else []
+                    return inorder(value)
+                values = tree_values(value)
+                return [v for v in values if v is not None] if practice_id == 114 else values
+            return list(value)
+        return json.dumps(result, default=encode, allow_nan=False)
     return {"trace": trace, "result": list_result(result) if isinstance(result, ListNode) else result_repr(result), "stdout": stdout_buffer.getvalue()}
 `;
 

@@ -2505,6 +2505,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     markActiveChip();
 
     show("problemPanel");
+    window.learnMode?.close();
     hide("vizPanel");
     steps = [];
     stopPlay();
@@ -2963,6 +2964,7 @@ document.addEventListener("keydown", (e) => {
   }
 
   const visualizationActive = steps.length && !$("vizPanel").classList.contains("hidden");
+  if (visualizationActive && $("vizPanel").dataset.studyMode === "practice") return;
   if (visualizationActive && $("vizPanel").dataset.studyMode === "learn") {
     if (tag !== "input" && tag !== "textarea" && !e.altKey && !e.metaKey && !e.ctrlKey) {
       window.learnMode.handleKey(e);

@@ -92,6 +92,7 @@ window.learnMode = (() => {
   let showCode = false;
 
   function start(input, params) {
+    run?.practice?.stop();
     if (run?.id !== problemData.id) mode = "learn";
     const twoSumSteps = problemData.id === 1 && typeof twoSumFrames === "function" && twoSumFrames(steps);
     const twoSum = Boolean(twoSumSteps?.length);
@@ -111,9 +112,10 @@ window.learnMode = (() => {
     return `<div class="ts-toolbar">
       <button data-action="catalog" title="${catalog}" aria-label="${catalog}">${icon("catalog")}</button>
       <strong><span>#${problemData.id}</span> ${esc(pick(problemData.title))}</strong>
-      <div class="ts-switch">
+      <div class="ts-switch" role="group" aria-label="${tr("Chế độ học", "Study mode")}">
         <button data-action="learn" aria-pressed="${mode === "learn"}">${icon("learn")} Learn</button>
         <button data-action="debug" aria-pressed="${mode === "debug"}">${icon("debug")} Debug</button>
+        <button data-action="practice" aria-pressed="${mode === "practice"}">${icon("code")} Practice</button>
       </div>
       <button data-action="theme" aria-label="${tr("Đổi sáng tối", "Toggle theme")}">${icon("theme")}</button>
     </div>`;
@@ -255,14 +257,24 @@ window.learnMode = (() => {
     } else {
       panel.removeAttribute("data-walk");
       header.innerHTML = toolbar();
+      if (mode === "practice") {
+        run.practice ??= createPracticeSession(problemData, run, answerValue);
+        run.practice.mount(header, tr);
+        return true;
+      }
     }
     return learning;
   }
 
   function navigate(action, value, tile) {
     if (liveMode || run?.trace !== steps) return;
+    if (mode === "practice" && !["theme","learn","debug","catalog"].includes(action)) return;
     stopPlay();
+    if (mode === "practice" && action !== "theme") run.practice.stop();
     switch (action) {
+      case "practice":
+        mode = "practice";
+        break;
       case "learn":
         if (mode === "learn") return;
         mode = "learn";
@@ -326,9 +338,17 @@ window.learnMode = (() => {
     });
   }
   function handleKey(event) {
+    if (mode !== "learn") return;
     if (!["ArrowLeft", "ArrowRight", "F10"].includes(event.key)) return;
     event.preventDefault();
     navigate(event.key === "ArrowLeft" ? "prev" : "next");
   }
-  return { start, render, handleKey };
+  function close() {
+    run?.practice?.stop();
+    run = null;
+    mode = "learn";
+    header.hidden = footer.hidden = true;
+    delete panel.dataset.studyMode;
+  }
+  return { start, render, handleKey, close };
 })();

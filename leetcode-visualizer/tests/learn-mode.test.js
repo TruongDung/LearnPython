@@ -263,3 +263,32 @@ test("interactive ranges evaluate the chosen endpoints without advancing the tra
   assert.match(message.textContent, /7 × 7 = 49/);
   assert.equal(context.stepIndex, 0);
 });
+
+test("Learn opens without code and Practice preserves the Debug cursor across switches", () => {
+  const {context, panel, html, click} = lesson(5, "babad", {approach:1});
+  let created = 0, stopped = 0;
+  context.createPracticeSession = () => {
+    created++;
+    return {mount(){}, stop(){ stopped++; }};
+  };
+  assert.equal(panel.dataset.studyMode, "learn");
+  assert.doesNotMatch(html(), /<pre class="ts-python"/);
+  assert.match(html(), /data-action="practice"/);
+  click("debug");
+  context.stepIndex = 3;
+  click("practice");
+  assert.equal(panel.dataset.studyMode, "practice");
+  assert.equal(panel.footer.hidden, true);
+  context.window.learnMode.handleKey({key:"ArrowRight"});
+  click("debug");
+  assert.equal(context.stepIndex, 3);
+  click("practice");
+  assert.equal(created, 1);
+  click("learn");
+  assert.equal(stopped, 2);
+  click("practice");
+  context.problemData = catalog[3];
+  context.window.learnMode.start("abc", {});
+  context.renderStep();
+  assert.equal(panel.dataset.studyMode, "learn");
+});

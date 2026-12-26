@@ -8,6 +8,11 @@ const PORT = process.env.PORT || 3000;
 // 524 allows up to 1,000 dictionary words of 1,000 ASCII letters each.
 app.use(compression());
 app.use(express.json({ limit: "2mb" }));
+// Practice runs locally in a browser worker, using the project's pinned runtime.
+app.use("/practice-python", express.static(path.join(__dirname, "public/vendor"), { index: false }));
+app.use("/practice-python", express.static(path.join(__dirname, "node_modules/pyodide"), {
+  index: false, maxAge: "1d",
+}));
 app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "1y",
   immutable: true,
@@ -398,6 +403,10 @@ app.post("/api/problem/:id/live-args", (req, res) => {
     try {
       const args = problem.liveArgs(input, params);
       const oracle = typeof problem.liveOracle === "function" ? problem.liveOracle(input, params) : null;
+      if (req.body.practice && problem.__catalog) {
+        const { method, prelude, harness } = problem.__catalog;
+        return res.json({ args, oracle, method, prelude, harness });
+      }
       return res.json(oracle ? { args, oracle } : { args });
     } catch (err) {
       return res.status(400).json({ error: String((err && err.message) || err) });

@@ -1,0 +1,463 @@
+"use strict";
+
+// Extra examples use the function's arguments, not the catalog's text encoding.
+const practiceExamples = {
+  1: [[[[3,2,4],6],[1,2]], [[[3,3],6],[0,1]]],
+  3: [[["bbbbb"],1], [["pwwkew"],3]],
+  5: [[["cbbd"],"bb"], [["a"],"a"]],
+  11: [[[[1,1]],1], [[[4,3,2,1,4]],16]],
+  20: [[["([)]"],false], [["{[]}"],true]],
+  53: [[[[-4,-1,-6]],-1], [[[5,4,-1,7,8]],23]],
+  70: [[[2],2], [[3],3]],
+  121: [[[[7,6,4,3,1]],0], [[[2,4,1]],2]],
+  200: [[[[["1","0"],["0","1"]]],2], [[[["0","0"]]],0]],
+  217: [[[[1,2,3]],false], [[[1,1]],true]],
+  322: [[[[2],3],-1], [[[1],0],0]],
+  704: [[[[-1,0,3,5,9,12],2],-1], [[[8],8],0]],
+  2620: [[[4,2],[4,5]], [[-1,3],[-1,0,1]]],
+};
+
+function practiceSpec(problem, run, call, answer) {
+  const id = problem.id, js = problem.sourceLanguage === "javascript";
+  const source = (problem["code" + run.params.approach] || problem.code || []).join("\n");
+  const methods = [...source.split(/class\s+Solution\b/).at(-1).matchAll(/\bdef\s+(\w+)\s*\(\s*self\b([^)]*)\)/g)];
+  const signature = /class\s+Solution\b/.test(source) && (methods.find(m => m[1] === call?.method) || methods.find(m => m[1] !== "__init__"));
+  let design = call?.design ? { ...call.design } : null;
+  if (id === 528 && call?.args) {
+    design = { className:"Solution", constructorArgs:call.args,
+      operations:answer.map(() => ({ name:"pickIndex",args:[] })) };
+  }
+  if (id === 210 && !call) call = {args:[run.params.n,run.input ? run.input.split(",").map(edge=>edge.split("-").map(Number)) : []]};
+  let args = call?.args?.slice(), method, starter;
+  if (js && call?.harness) {
+    const lines = source.split("\n");
+    const declarations = lines.filter(line => /^(?:class |(?:async )?function|(?:var )?[\w.]+ = function)/.test(line) && line.includes("{"));
+    starter = declarations.map(line => {
+      const start = line.slice(0,line.indexOf("{")+1);
+      if (!line.startsWith("class ")) return start + "\n    \n}";
+      const body = source.split(line)[1].split(/^}/m)[0];
+      const methods = [...body.matchAll(/^    (\w+\([^\n)]*\))\s*\{/gm)];
+      return start + "\n" + methods.map(m => `    ${m[1]} {\n        \n    }`).join("\n") + "\n}";
+    }).join("\n\n");
+    method = "javascript";
+  } else if (design?.className) {
+    const body = source.split("class " + design.className + ":")[1]?.split(/^class /m)[0] || "";
+    const methods = [...body.matchAll(/^    def\s+(\w+)\(([^)]*)\)/gm)];
+    starter = `class ${design.className}:\n` + methods.map(([,name,params]) =>
+      `    def ${name}(${params}):\n        pass`).join("\n\n");
+    method = design.className;
+    args = [design.constructorArgs, design.operations.map(op => [op.name, ...op.args])];
+    if (id === 208) answer = [...design.operations.slice(0,-2).map(() => null), answer.search, answer.startsWith];
+    if (id === 676 && typeof answer === "string") answer = [null,...answer.split(" | ").map(item => item.endsWith("true"))];
+    if (id === 642) {
+      const [sentences,times] = design.constructorArgs;
+      const counts = new Map(sentences.map((s,i) => [s,times[i]]));
+      let prefix = "";
+      answer = design.operations.map(({args:[letter]}) => {
+        if (letter === "#") {
+          counts.set(prefix,(counts.get(prefix) || 0)+1);
+          prefix = "";
+          return [];
+        }
+        prefix += letter;
+        return [...counts.keys()].filter(s => s.startsWith(prefix))
+          .sort((a,b) => counts.get(b)-counts.get(a) || (a < b ? -1 : 1)).slice(0,3);
+      });
+    }
+    if ([155,211,295,303,304,346,355,362,622,641,933,1670,2353].includes(id)) design.resultMode = "last";
+    if ([307,745,1472,3829].includes(id) && answer.length === design.operations.length+1) answer = answer.slice(1);
+  } else if (!js && signature && Array.isArray(args) && !design) {
+    method = signature[1];
+    starter = `class Solution:\n    def ${method}(self${signature[2]}):\n        pass`;
+  } else {
+    // For callable examples without a Solution class, expose a direct function.
+    const view = run.trace[0]?.catalogLessonView;
+    const params = Object.entries(run.params).filter(([k]) => k !== "approach");
+    args = design?.args || args || view?.args || [run.input, ...params.map(([,v]) => v)];
+    const names = view?.names || ["data", ...params.map(([key]) => key)];
+    const fields = args.map((_,i) => /^[a-zA-Z_]\w*$/.test(names[i]) &&
+      !/^(class|function|in|default|new|return|var|let|const|from|for|async|await)$/.test(names[i])
+      ? names[i] : `arg${i+1}`);
+    method = design?.functionName || "solve";
+    starter = js ? `async function solve(${fields.join(", ")}) {\n    \n}` : `def ${method}(${fields.join(", ")}):\n    pass`;
+  }
+  // Older visualizations accept compact text or a single object instead of a
+  // positional argument list. Keep those display formats out of the editor.
+  if ([444,1059,1755].includes(id) && args.length === 1 && signature) {
+    args = signature[2].split(",").slice(1).map(k => args[0][k.trim().split(":")[0]]);
+  }
+  if (id === 108 && typeof args[0] === "string") args[0] = args[0].split(",").map(Number);
+  if (id === 141 && args[0]?.__viz_type) args[0].pos = Number(run.params.pos);
+  if (id === 207) args[0] = Number(run.params.numCourses);
+  if (id === 510) args[0] = {__viz_type:"parent_tree_ref", value:Number(run.params.p),
+    values:run.input.split(",").map(v => v.trim() === "null" ? null : Number(v))};
+  if (id === 221) args[0] = args[0].map(row => row.map(String));
+  if (id === 399) {
+    args[1] = run.params.values.split(",").map(Number);
+    args[2] = run.params.queries.split(",").map(query => query.split("/"));
+  }
+  if ([113,501,1382].includes(id) && args[0]?.values) {
+    const values = args[0].values;
+    args[0] = {...args[0],values:values.filter((_,i)=>!i || values[(i-1)>>1] != null)};
+  }
+  if (id === 771 && Array.isArray(args[1])) args[1] = args[1].join("");
+  if (id === 983) args[1] = run.params.costs.split(",").map(Number);
+  if ([994,1254].includes(id)) args[0] = args[0].map(row => row.map(Number));
+  if (id === 1598) args[0] = args[0].flat();
+  if (id === 1584 && run.input.trim().startsWith("[")) args[0] = JSON.parse(run.input);
+  if (id === 2178 && Array.isArray(args[0])) args[0] = args[0][0];
+  if (id === 2213 && typeof args[2] === "string") args[2] = args[2].split(",").map(Number);
+  if ([2271,9134,9135].includes(id)) {
+    args = [run.input.split(";").map(row => row.split(",").map(Number)), ...args.slice(1).map(Number)];
+  }
+  if (id === 692 && typeof answer === "string") answer = answer.slice(1,-1).split(/,\s*/);
+  if (id === 1258 && typeof answer === "string") answer = answer.split(" | ");
+  if (id === 138 && args[0]?.entries) answer = args[0].entries;
+  if (id === 430 && typeof answer === "string") answer = answer.split(",").map(Number);
+  if (typeof answer === "string" && /^\[.*\]$/.test(answer)) {
+    try { answer = JSON.parse(answer); } catch { /* Literal string */ }
+  }
+  if (id === 450 && args[0]?.values) {
+    answer = args[0].values.filter(v => v != null && v !== args[1]).sort((a,b)=>a-b);
+  }
+  if (id === 226 && args[0]?.values) {
+    const tree = args[0].values;
+    // Preserve missing children when reflecting the last, partial level.
+    const nodes = tree.map(v => v == null ? null : { v });
+    for (let i = 0, next = 1; next < nodes.length && i < nodes.length; i++) {
+      if (nodes[i]) {
+        nodes[i].children = [nodes[next+1], nodes[next]];
+        next += 2;
+      }
+    }
+    const queue = [nodes[0]];
+    answer = [];
+    for (const node of queue) {
+      answer.push(node?.v ?? null);
+      if (node) queue.push(...(node.children || [null,null]));
+    }
+    while (answer.length && answer.at(-1) == null) answer.pop();
+  }
+  const json = v => JSON.stringify(v) ?? "null";
+  const types = args.map(v => ["binary_tree","linked_list","binary_tree_next"].includes(v?.__viz_type) ? v : null);
+  const visibleArgs = args.map((v,i) => types[i] ? v.values : v);
+  const samples = [[visibleArgs,answer], ...(practiceExamples[id] || [])];
+  const cases = samples.map(([values,expected]) => ({ args:json(values), expected:json(expected) }))
+    .filter((test,i,all) => all.findIndex(other => other.args === test.args) === i);
+  return { id, js, method, starter, design, types, oracle:call?.oracle, harness:call?.harness, prelude:call?.prelude, cases, standalone: !starter.startsWith("class ") };
+}
+
+function practiceCall(spec, test) {
+  const args = JSON.parse(test.args);
+  if (!Array.isArray(args)) throw new Error("Expected a JSON array [...]");
+  spec.types.forEach((type,i) => {
+    if (type) args[i] = { ...type, values:args[i] };
+  });
+  if (spec.design?.className) {
+    const [constructorArgs, ops] = args;
+    const operations = ops.map(([name,...args]) => ({name,args}));
+    return { args:[], design:{...spec.design, constructorArgs, operations} };
+  }
+  const design = !spec.js && spec.standalone ? { functionName:spec.method, args } : null;
+  return { args, design, oracle:spec.oracle };
+}
+
+function practiceMatches(id, args, expected, actual, design) {
+  const equal = (a,b) => {
+    if (a === b) return true;
+    if (typeof a === "number" && typeof b === "number") {
+      if (Number.isInteger(a) && Number.isInteger(b)) return false;
+      return Math.abs(a-b) <= 1e-6 * Math.max(1, Math.abs(a));
+    }
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+    return Object.keys(a).length === Object.keys(b).length &&
+      Object.keys(a).every(k => Object.hasOwn(b,k) && equal(a[k],b[k]));
+  };
+  // Randomized exercises can validate membership and shape, not a specific draw.
+  if (id === 382) return args[0]?.values?.includes(actual);
+  if (id === 470) return Number.isInteger(actual) && actual >= 1 && actual <= 10;
+  if (id === 478) return Array.isArray(actual) && actual.length === 2 && actual.every(Number.isFinite) &&
+    Math.hypot(actual[0]-args[1],actual[1]-args[2]) <= args[0];
+  if (id === 519) return Array.isArray(actual) && actual.length === args[2] &&
+    new Set(actual.map(p=>JSON.stringify(p))).size === actual.length &&
+    actual.every(p=>Array.isArray(p) && p.length === 2 && p.every((v,i)=>Number.isInteger(v) && v>=0 && v<args[i]));
+  if (design && [398,497,528,710].includes(id)) {
+    const [data,excluded] = design.constructorArgs;
+    return Array.isArray(actual) && actual.length === design.operations.length && actual.every((v,i) => {
+      if (id === 497) return Array.isArray(v) && v.length === 2 && v.every(Number.isInteger) &&
+        data.some(([x,y,x2,y2])=>x<=v[0] && v[0]<=x2 && y<=v[1] && v[1]<=y2);
+      if (!Number.isInteger(v) || v < 0) return false;
+      if (id === 398) return data[v] === design.operations[i].args[0];
+      if (id === 528) return data[v] > 0;
+      return v < data && !excluded.includes(v);
+    });
+  }
+  if (id === 1 && Array.isArray(expected) && expected.length === 2 && Array.isArray(actual)) {
+    const [a,b] = actual;
+    return actual.length === 2 && a !== b && actual.every(i => Number.isInteger(i) && i >= 0 && i < args[0].length)
+      && args[0][a] + args[0][b] === args[1];
+  }
+  if (id === 5 && typeof expected === "string" && typeof actual === "string") {
+    return actual.length === expected.length && args[0].includes(actual) && [...actual].reverse().join("") === actual;
+  }
+  if (id === 450 && actual === null) return equal(expected,[]);
+  if (id === 47 && Array.isArray(actual) && typeof expected === "number") {
+    return actual.length === expected && new Set(actual.map(row => JSON.stringify(row))).size === expected &&
+      actual.every(row => Array.isArray(row) && equal([...row].sort(),[...args[0]].sort()));
+  }
+  if (id === 1236 && Array.isArray(actual) && typeof expected === "number") return new Set(actual).size === expected;
+  if (id === 297 && Array.isArray(actual)) return equal(expected,actual[0]);
+  if ([352,677].includes(id) && Array.isArray(actual)) return equal(expected,actual.filter(v => v != null));
+  if ([15,18,39,40,46,47,49,78,90].includes(id) && Array.isArray(actual) && Array.isArray(expected)) {
+    const normalize = rows => rows.map(r => JSON.stringify(Array.isArray(r) && ![46,47].includes(id) ? [...r].sort() : r)).sort();
+    return equal(normalize(expected), normalize(actual));
+  }
+  return equal(expected,actual);
+}
+
+function createPracticeSession(problem, run, answer) {
+  const root = document.createElement("section");
+  root.className = "practice";
+  const find = selector => root.querySelector(selector);
+  const esc = escapeHtml;
+  const approach = Number(run.params.approach) || 1;
+  let tr, spec, current = 0, code, draftKey, hint = false, results = [];
+  let busy = false, message = "", worker, timer, serial = 0;
+
+  async function prepare() {
+    const response = await fetch(`/api/problem/${problem.id}/live-args`, {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ input:run.input, params:run.params, codeBlock:approach, practice:true }),
+    });
+    if (!response.ok && response.status !== 400) throw new Error(String(response.status));
+    spec = practiceSpec(problem, run, response.ok ? await response.json() : null, answer);
+    draftKey = `practice:${problem.id}:${approach}:${spec.method}`;
+    code = spec.starter;
+    try { code = sessionStorage.getItem(draftKey) ?? code; } catch { /* Storage is optional. */ }
+  }
+
+  function remember() {
+    code = find("#practiceCode").value;
+    try { sessionStorage.setItem(draftKey, code); } catch { /* Keep the in-memory draft. */ }
+    results = [];
+    message = "";
+    status();
+  }
+
+  function stop() {
+    serial++;
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = null;
+    busy = false;
+    message = "";
+  }
+
+  function status() {
+    const test = spec.cases[current];
+    const result = results[current];
+    const passed = results.filter(r => r?.ok).length;
+    find(".pr-status").textContent = message || (results.length
+      ? tr(`Đạt ${passed}/${spec.cases.length} test`, `${passed}/${spec.cases.length} passed`)
+      : tr("Chưa chạy", "Not run"));
+    const button = find(".pr-run");
+    button.textContent = busy ? tr("■ Dừng", "■ Stop") : tr("▶ Chạy test", "▶ Run tests");
+    find("#practiceCode").readOnly = busy;
+    find(".pr-reset").disabled = busy;
+    find(".pr-tabs").innerHTML = spec.cases.map((_,i) =>
+      `<button data-test="${i}" aria-pressed="${i === current}" class="${results[i] ? (results[i].ok ? "good" : "wrong") : ""}">
+        ${results[i] ? (results[i].ok ? "✓ " : "✕ ") : ""}Test ${i+1}</button>`).join("") +
+      `<button data-add aria-label="${tr("Thêm test", "Add test")}" ${busy ? "disabled" : ""}>＋</button>`;
+    find(".pr-case").innerHTML = `<label>${tr("Đối số", "Arguments")} · JSON
+        <textarea rows="2" data-field="args" spellcheck="false" ${busy || !test.custom ? "readonly" : ""}>${esc(test.args)}</textarea></label>
+      <label>${tr("Mong đợi", "Expected")}
+        <textarea rows="1" data-field="expected" spellcheck="false" ${busy || !test.custom ? "readonly" : ""}>${esc(test.expected)}</textarea></label>
+      ${result ? `<div class="pr-actual ${result.ok ? "good" : "wrong"}">${result.ok ? tr("✓ Đúng", "✓ Passed") :
+        result.error ? tr("Lỗi", "Error") : tr("✕ Nhận được", "✕ Actual")}
+        <pre>${esc(result.error || result.value)}</pre></div>` : ""}
+      ${spec.harness ? `<details><summary>${tr("Cách gọi hàm", "Example call")}</summary><pre>${esc(spec.harness)}</pre></details>` : ""}
+      ${[382,398,470,478,497,519,528,710].includes(spec.id) ? tr("Đáp án là một ví dụ. Test kiểm tra giá trị hợp lệ, không kiểm tra phân phối xác suất.", "The expected value is an example. Tests check valid draws, not their distribution.") : ""}
+      ${test.custom ? `<button data-remove ${busy ? "disabled" : ""}>${tr("Xóa test", "Remove test")}</button>` : ""}`;
+  }
+
+  async function execute() {
+    if (busy) { stop(); results = []; status(); return; }
+    const token = ++serial;
+    results = [];
+    if (code.trim() === spec.starter.trim() || !code.trim()) {
+      message = tr("Viết lời giải trước khi chạy.", "Write your solution first.");
+      status();
+      find("#practiceCode").focus();
+      return;
+    }
+    const tests = [];
+    for (const [i,test] of spec.cases.entries()) {
+      try {
+        JSON.parse(test.expected);
+        tests.push(practiceCall(spec,test));
+      } catch {
+        current = i;
+        message = tr("Kiểm tra lại JSON", "Check the JSON");
+        results[i] = {error: tr("Nhập đối số dưới dạng mảng và đáp án dưới dạng JSON.", "Use an array of arguments and a JSON expected value.")};
+        status();
+        return;
+      }
+    }
+    busy = true;
+    message = tr("Đang tải…", "Loading…");
+    status();
+    const finish = error => {
+      if (token !== serial) return;
+      stop();
+      message = error || "";
+      const failed = results.findIndex(r => r && !r.ok);
+      if (failed !== -1) current = failed;
+      status();
+    };
+    const timeout = ms => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish(tr("Quá thời gian. Kiểm tra vòng lặp.", "Timed out. Check your loops.")), ms);
+    };
+    try {
+      timeout(30000);
+      if (!spec.js) await ensureLiveEditorRuntime();
+      if (serial !== token) return;
+      worker = new Worker("practice-worker.js?v=3");
+      worker.onerror = event => finish(event.message || tr("Không tải được bộ chạy.", "Runner unavailable."));
+      worker.onmessage = ({data}) => {
+        if (token !== serial) return;
+        const {index, type, value, error} = data;
+        if (type === "error") return finish(error);
+        if (type === "done") return finish();
+        if (type === "running") {
+          timeout(5000);
+          message = tr(`Đang chạy test ${index+1}…`, `Running test ${index+1}…`);
+        } else if (type === "result") {
+          try {
+            const ok = !error && value !== "undefined" && practiceMatches(spec.id, tests[index].args,
+              JSON.parse(spec.cases[index].expected), JSON.parse(value), tests[index].design);
+            results[index] = { ok, value, error };
+          } catch {
+            results[index] = {error:tr("Kiểm tra kiểu dữ liệu của test.", "Check the test data types.")};
+          }
+        }
+        status();
+      };
+      worker.postMessage({id:spec.id, method:spec.method, javascript:spec.js, code, tests,
+        harness:spec.harness, prelude:spec.prelude, tracer:spec.js ? null : TRACER_PY});
+    } catch (error) { finish(error.message); }
+  }
+
+  function editor() {
+    const area = find("#practiceCode"), lines = find(".pr-lines"), paint = find(".pr-paint");
+    area.value = code;
+    function sync() {
+      const rows = area.value.split("\n");
+      lines.textContent = rows.map((_,i) => i+1).join("\n");
+      paint.innerHTML = rows.map(spec.js ? line => esc(line).replace(/\b(async|await|new|class|function|let|const|var|yield|return|if|else|for|of|this|true|false|null)\b/g,
+        '<span class="py-kw">$1</span>') : highlightPython).join("\n") + "\n";
+      scroll();
+    }
+    function scroll() {
+      paint.scrollTop = lines.scrollTop = area.scrollTop;
+      paint.scrollLeft = area.scrollLeft;
+    }
+    area.onscroll = scroll;
+    area.oninput = () => { sync(); remember(); };
+    area.onkeydown = event => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        execute();
+        return;
+      }
+      if (busy || event.isComposing || event.shiftKey || !["Tab","Enter"].includes(event.key)) return;
+      event.preventDefault();
+      const before = area.value.slice(0,area.selectionStart).split("\n").at(-1);
+      const indent = before.match(/^\s*/)[0] + (/[:{]\s*$/.test(before) ? "    " : "");
+      area.setRangeText(event.key === "Tab" ? "    " : "\n" + indent, area.selectionStart, area.selectionEnd, "end");
+      area.oninput();
+    };
+    sync();
+  }
+
+  function render() {
+    const guide = problemGuide(problem, approach, lang);
+    const goal = String(pick(problem.statement) || pick(problem.title))
+      .split(/Nhập các tham số theo thứ tự|Enter arguments in order|JavaScript thực thi thật|Executes a SQLite adaptation/)[0];
+    root.innerHTML = `<div class="pr-goal"><span>${esc(goal)}</span>
+      <button class="pr-hint" aria-expanded="${hint}" aria-controls="practiceHint">💡 Hint</button></div>
+      <div id="practiceHint" ${hint ? "" : "hidden"}>${[guide.idea,...guide.details.slice(0,2)].map(s => `<p>${esc(s)}</p>`).join("")}</div>
+      <div class="pr-work">
+        <div class="pr-code">
+          <div class="pr-bar"><strong>${spec.js ? "JavaScript" : "Python"}</strong>
+          <button class="pr-reset">↺ ${tr("Làm lại", "Reset")}</button></div>
+          <div class="pr-editor">
+            <pre class="pr-lines" aria-hidden="true"></pre><pre class="pr-paint" aria-hidden="true"></pre>
+            <textarea id="practiceCode" aria-label="${tr("Code của bạn", "Your code")}" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+          </div>
+          <div class="pr-bar"><span class="pr-status" role="status"></span><button class="pr-run"></button></div>
+        </div>
+        <div class="pr-tests"><div class="pr-tabs"></div><div class="pr-case"></div></div>
+      </div>`;
+    editor();
+    status();
+    find(".pr-hint").onclick = event => {
+      hint = !hint;
+      event.currentTarget.setAttribute("aria-expanded",String(hint));
+      find("#practiceHint").hidden = !hint;
+    };
+    find(".pr-reset").onclick = () => {
+      if (code === spec.starter || !confirm(tr("Xóa code đã viết và trở về khung ban đầu?", "Discard your draft and restore the starter?"))) return;
+      const area = find("#practiceCode");
+      area.value = spec.starter;
+      area.oninput();
+      area.focus();
+    };
+    find(".pr-run").onclick = execute;
+    find(".pr-tests").onclick = event => {
+      const target = event.target.closest("button");
+      if (!target) return;
+      if (target.hasAttribute("data-add")) {
+        spec.cases.push({...spec.cases[current],custom:true});
+        current = spec.cases.length-1;
+      } else if (target.hasAttribute("data-remove")) {
+        spec.cases.splice(current,1);
+        results.splice(current,1);
+        current--;
+      } else current = Number(target.dataset.test);
+      status();
+      if (target.hasAttribute("data-add")) find("[data-field=args]").select();
+    };
+    find(".pr-case").oninput = ({target}) => {
+      const test = spec.cases[current];
+      if (!test.custom) return;
+      test[target.dataset.field] = target.value;
+      results[current] = null;
+      find(".pr-actual")?.remove();
+      find(`[data-test="${current}"]`).textContent = `Test ${current+1}`;
+      find(`[data-test="${current}"]`).className = "";
+      find(".pr-status").textContent = tr("Chưa chạy", "Not run");
+    };
+  }
+
+  let loading;
+  async function mount(header, translate) {
+    tr = translate;
+    header.append(root);
+    if (!spec) {
+      root.textContent = tr("Đang chuẩn bị bài tập…", "Preparing exercise…");
+      try { await (loading ??= prepare()); }
+      catch {
+        loading = null;
+        root.textContent = tr("Không tải được ví dụ. ", "Could not load the example. ");
+        const retry = document.createElement("button");
+        retry.textContent = tr("Thử lại", "Retry");
+        retry.onclick = () => mount(header,tr);
+        root.append(retry);
+        return;
+      }
+    }
+    render();
+  }
+  return { mount, stop };
+}

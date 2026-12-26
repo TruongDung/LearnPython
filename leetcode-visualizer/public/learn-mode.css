@@ -355,3 +355,84 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #c
 #learnHeader .learn-picture .lp-bits b { min-width: 0; width: 100%; padding-inline: 2px }
 #learnHeader .learn-picture .lp-map button { transition: none }
 #learnHeader .learn-picture .lp-board button[aria-pressed="true"] { font-size: 22px; line-height: 1 }
+
+/* Keep the three modes in the same place across lessons and themes. */
+.learn-ui .ts-switch [data-action="learn"] { --mode: var(--success) }
+.learn-ui .ts-switch [data-action="debug"] { --mode: #73bcff }
+.learn-ui .ts-switch [data-action="practice"] { --mode: #c19aff }
+[data-theme="light"] .learn-ui .ts-switch [data-action="debug"] { --mode: #165ebc }
+[data-theme="light"] .learn-ui .ts-switch [data-action="practice"] { --mode: #7934c5 }
+.learn-ui .ts-switch button svg { color: var(--mode) }
+.learn-ui .ts-switch button[aria-pressed="true"] {
+  color: var(--mode);
+  background: color-mix(in srgb, var(--mode) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--mode) 40%, transparent);
+}
+#vizPanel[data-study-mode="practice"] { max-width: 1080px; margin: 36px auto; padding: clamp(12px, 3vw, 26px); scroll-margin-top: 28px }
+#vizPanel[data-study-mode="practice"] > :is(.viz-head,#vizBody),
+body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,#catalogJumpNav,#catalogTagMarkers,#backToTopBtn) {
+  display: none !important;
+}
+.practice { margin-top: 16px; text-align: left; color: var(--ink); font-size: 15px }
+.practice :is(.pr-goal,.pr-bar,.pr-tabs) { display: flex; align-items: center; gap: 8px }
+.practice .pr-goal { justify-content: space-between; margin: 12px 0; line-height: 1.6; overflow-wrap: anywhere }
+.practice .pr-goal span { max-height: 7em; overflow: auto }
+.practice .pr-hint { border-color: var(--line); background: var(--well); color: var(--ink); flex-shrink: 0 }
+.practice #practiceHint { background: var(--tint); padding: 10px 16px; border-radius: 10px; margin-bottom: 14px }
+.practice #practiceHint p { margin: 4px 0; overflow-wrap: anywhere }
+.practice .pr-work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(265px, 1fr); gap: 14px }
+.practice :is(.pr-code,.pr-tests) { background: var(--well); border: 1px solid var(--line); border-radius: 14px; min-width: 0; overflow: hidden }
+.practice .pr-bar { padding: 9px 14px; justify-content: space-between; flex-wrap: wrap }
+.practice .pr-status { font-size: 14px; color: var(--hint); overflow-wrap: anywhere }
+.practice .pr-run { background: #7440c7; color: #fff; padding: 11px 18px }
+.practice .pr-run:hover:not(:disabled) { background: #5a2bb0; color: white }
+.practice .pr-editor {
+  position: relative; height: clamp(305px, 40svh, 480px);
+  background: var(--paper); border-block: 1px solid var(--line);
+}
+.practice .pr-editor:focus-within { box-shadow: inset 0 0 0 2px var(--fill) }
+.practice .pr-editor :is(textarea, pre) {
+  position: absolute; inset: 0 0 0 42px; margin: 0; width: calc(100% - 42px); height: 100%;
+  box-sizing: border-box; border: none; outline: none; resize: none; padding: 14px 8px;
+  background: transparent; border-radius: 0; color: var(--ink);
+  font: 15px/1.7 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: normal; font-variant-ligatures: none; tab-size: 4; white-space: pre;
+  overflow: hidden; overflow-wrap: normal; word-break: normal;
+}
+.practice .pr-paint span { font: inherit }
+.practice .pr-editor .pr-lines { left: 0; width: 42px; border-right: 1px solid var(--line); text-align: right; color: var(--hint) }
+.practice .pr-editor textarea { color: transparent; caret-color: var(--ink); overflow: auto; scrollbar-gutter: stable }
+.practice .pr-editor textarea::selection { color: transparent; background: color-mix(in srgb,var(--fill) 32%,transparent) }
+.practice .pr-paint { scrollbar-gutter: stable }
+.practice .pr-tabs { flex-wrap: wrap; padding: 10px; gap: 3px; border-bottom: 1px solid var(--line) }
+.practice .pr-tabs button { padding: 8px 10px }
+.practice .pr-tabs [aria-pressed="true"] { background: var(--paper); border-color: var(--line) }
+.practice .pr-case { padding: 16px; display: grid; gap: 16px; font-size: 14px; color: var(--hint); grid-template-columns: minmax(0,1fr) }
+.practice .pr-case :is(pre,textarea) {
+  font: 14px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink);
+  margin: 7px 0 0; padding: 10px; width: 100%; box-sizing: border-box; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 8px; max-height: 180px; overflow: auto; resize: vertical;
+}
+.practice .pr-case textarea:not([readonly]) { border-color: var(--accent) }
+.practice .pr-actual pre { color: inherit; resize: none }
+@media (max-width: 760px) {
+  #learnHeader .ts-toolbar { flex-wrap: wrap }
+  #learnHeader .ts-toolbar > strong { flex: 1; font-size: 17px }
+  #learnHeader .ts-switch { order: 1; flex: 1 0 100%; margin: 8px 0 0; box-sizing: border-box }
+  #learnHeader .ts-switch button { flex: 1; padding: 9px 4px }
+  #learnHeader .ts-switch svg { display: block; width: 16px; height: 16px }
+  .practice .pr-work { grid-template-columns: minmax(0,1fr) }
+  .practice .pr-editor { height: 245px }
+  .practice .pr-editor :is(textarea, pre) { font-size: 13px }
+  .practice .pr-bar { padding: 7px 10px }
+  .practice .pr-goal { font-size: 14px }
+}
+@media (forced-colors: active) {
+  .practice .pr-paint { display: none }
+  .practice .pr-editor textarea { color: CanvasText }
+}
+body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) #problemHint { display: none }
+.practice .pr-case summary { cursor: pointer; color: var(--accent) }
+.practice .pr-editor :is(.pr-lines, .pr-paint, textarea) { font-weight: 400 }
+.practice .pr-editor .pr-paint span { font-weight: inherit }
+.practice .pr-goal span { max-height: 8em }
