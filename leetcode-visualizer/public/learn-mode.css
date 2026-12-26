@@ -67,7 +67,7 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #c
 .learn-ui button:where(:not(:disabled, .primary, [aria-pressed="true"])):hover { background: var(--tint); color: var(--accent) }
 .learn-ui button:focus-visible { outline: 3px solid var(--fill); outline-offset: 2px }
 .learn-ui button:disabled { opacity: .5 }
-.learn-ui svg { width: 18px; height: 18px }
+.learn-ui button svg { width: 18px; height: 18px }
 .learn-ui .ts-toolbar > strong { font-size: 21px; margin-right: auto }
 .learn-ui .ts-toolbar > strong span { color: var(--accent); margin-right: 4px }
 .learn-ui .ts-switch { gap: 2px; background: var(--well); padding: 4px; border-radius: 13px; border: 1px solid var(--line) }
@@ -193,7 +193,7 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #c
 #learnHeader .ts-progress { margin-top: 16px }
 #learnHeader .ts-feedback { margin-top: 12px; color: var(--hint) }
 #learnHeader .ts-feedback.good { color: var(--success) }
-#learnHeader :is(.lm-items,.lm-grid,.lm-params,.lm-result,.lm-summary) {
+#learnHeader :is(.lm-result,.lm-summary) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -201,29 +201,6 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #c
   gap: 8px;
   overflow-wrap: anywhere;
 }
-#learnHeader .lm-items span { display: grid; gap: 5px; min-width: 0 }
-#learnHeader .lm-items small { color: var(--hint); font-size: 12px }
-#learnHeader :is(.lm-items,.lm-grid) b {
-  min-width: 44px;
-  padding: 12px 8px;
-  font-size: 20px;
-  color: var(--accent);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-  white-space: pre-wrap;
-}
-#learnHeader .lm-items:has(span:nth-child(10)) b { font-size: 15px; padding: 6px; min-width: 30px }
-#learnHeader .lm-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 52px));
-  gap: 4px;
-}
-#learnHeader .lm-grid b { padding: 6px 1px; min-width: 0; font-size: 15px; border-radius: 6px }
-#learnHeader .lm-params { color: var(--hint); font-size: 14px; margin: 15px 0 26px; max-height: 10em; overflow: auto }
-#learnHeader .lm-params span { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line) }
-#learnHeader .lm-params b { color: var(--ink) }
-#learnHeader .lm-data { white-space: pre-wrap; max-height: 12em; overflow: auto; padding: 8px; color: var(--accent) }
 #learnHeader :is(.lm-result,.lm-summary) {
   margin: 4px 0 14px;
   padding: 12px 16px;
@@ -249,14 +226,132 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #c
   #learnHeader .ts-toolbar { flex-wrap: wrap }
   #learnHeader .ts-toolbar > strong { flex: 1 0 100px }
   #learnHeader .ts-switch { margin-left: auto }
-  #learnHeader .lm-items { gap: 4px }
-  #learnHeader .lm-items b { min-width: 32px; padding: 9px 5px; font-size: 16px }
   #learnFooter .ts-actions button { padding: 10px 5px; font-size: 12px }
   #learnFooter .ts-actions button:not(.primary) svg { display: none }
 }
 
-#learnHeader .lm-arguments { display: grid; gap: 12px; max-height: 45vh; overflow: auto }
-#learnHeader .lm-arguments > div > small { color: var(--hint); font: 600 14px monospace; display: block; margin-bottom: 6px }
-#learnHeader .lm-arguments pre { margin: 0; padding: 2px; font-size: 16px }
 #vizPanel[data-study-mode="learn"] .cl-viz > :is(.cl-top, .cl-teaching, .cl-source, .cl-actions, .cl-stack),
 #vizPanel[data-study-mode="learn"] .cl-guided-details:has(.cl-source) { display: none }
+
+/* Prediction diagrams share the lesson palette. */
+#learnHeader .learn-picture {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  margin: 18px auto 24px;
+  max-height: 45svh;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.35;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.learn-picture :is(.lp-target,.lp-arg) { min-width: 0; overflow-x: auto; padding: 3px; overflow-wrap: anywhere }
+.learn-picture :is(.lp-label,.lp-table-name,.lp-caption) { color: var(--hint); font-size: 13px }
+.learn-picture .lp-label, .learn-picture .lp-table-name { font: 600 13px/1.6 monospace; margin-bottom: 5px }
+.learn-picture .lp-caption { margin-top: 11px }
+.learn-picture :is(.lp-strip,.lp-bars) {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 4px auto;
+}
+.learn-picture .lp-strip span, .learn-picture .lp-bars > * {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.learn-picture small { color: var(--hint); font-size: 12px }
+.learn-picture i { font-style: normal; align-self: center; color: var(--accent) }
+#learnHeader .learn-picture :is(.lp-strip b, .lp-strip button, .lp-scalar, .lp-map b, .lp-map button) {
+  display: inline-grid;
+  place-items: center;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 8px;
+  border-radius: 9px;
+  min-width: 40px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 650;
+  white-space: pre-wrap;
+}
+#learnHeader .learn-picture .lp-strip:has(span:nth-of-type(13)) b { min-width: 30px; font-size: 15px; padding: 5px }
+#learnHeader .learn-picture .lp-operations b { font: 600 13px monospace; min-height: 34px }
+#learnHeader .learn-picture :is(.lp-coins,.lp-links,.lp-bulbs) :is(b,button) { border-radius: 50%; min-width: 49px; min-height: 49px }
+#learnHeader .learn-picture .lp-coins button { box-shadow: inset 0 0 0 3px #edaa38; border: 3px double #925609; background: #ffe6a1; color: #704200; font-size: 22px }
+#learnHeader .learn-picture .lp-bulbs b { background: #ffe09a; border: 3px solid #bd832e; color: #512f00 }
+#learnHeader .learn-picture .lp-street b { font-size: 28px; color: var(--accent) }
+#learnHeader .learn-picture .lp-bars { flex-wrap: nowrap; width: max-content; min-width: 100% }
+#learnHeader .learn-picture .lp-bars > * { padding: 4px; font-size: 14px; color: var(--ink); min-width: 25px }
+.learn-picture .lp-bars i { display: block; width: 24px; border-radius: 6px 6px 0 0; background: var(--fill) }
+#learnHeader .learn-picture :is(.marked b, .lp-map b.marked, button[aria-pressed="true"], button:hover, td.marked) {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#learnHeader .learn-picture .lp-map b.marked { border-radius: 50% }
+.learn-picture .lp-bars button[aria-pressed="true"] i { background: var(--success) }
+.learn-picture .lp-map {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(29px, 1fr));
+  gap: 3px;
+  width: min(100%,calc(var(--columns) * 47px));
+  min-width: calc(var(--columns) * 32px);
+  margin-inline: auto;
+}
+#learnHeader .learn-picture .lp-map :is(b, button) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 1px;
+  border-radius: 6px;
+  aspect-ratio: 1;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--cell, var(--paper)) 17%, var(--paper));
+}
+.learn-picture .shade-0 { --cell: #8495b0 }
+.learn-picture .shade-1 { --cell: #52a9ff }
+.learn-picture .shade-2 { --cell: #56d696 }
+.learn-picture .shade-3 { --cell: #f6b534 }
+.learn-picture .shade-4 { --cell: #f37f92 }
+.learn-picture .shade-5 { --cell: #9676ff }
+#learnHeader .learn-picture .lp-map :is(.water,.land,.fresh,.rotten,.wall) { background: var(--cell); color: var(--letter) }
+.learn-picture .water { --cell: #bbddff; --letter: #174f80 }
+.learn-picture .land { --cell: #ffda89; --letter: #694415 }
+.learn-picture .fresh { --cell: #ffdda6; --letter: #ba4d05 }
+.learn-picture .rotten { --cell: #765037; --letter: white }
+.learn-picture .wall { --cell: #354361; --letter: white }
+.learn-picture .lp-nodes { display: block; margin-inline: auto; max-width: none; fill: var(--hint) }
+.learn-picture .lp-nodes line { stroke: var(--hint); stroke-width: 2 }
+.learn-picture .lp-nodes circle { fill: var(--tint); stroke: var(--accent); stroke-width: 1.7 }
+.learn-picture .lp-nodes circle.marked { stroke: var(--success); stroke-width: 3 }
+.learn-picture .lp-nodes text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; font-weight: bold }
+.learn-picture .lp-nodes text.cost { paint-order: stroke; stroke: var(--well); stroke-width: 5px; font-size: 12px }
+.learn-picture .lp-timeline { width: min(95%, 480px); margin: 0 auto }
+.learn-picture .lp-timeline div { background: var(--paper); margin-block: 7px; border-radius: 6px }
+.learn-picture .lp-timeline span { display: flex; justify-content: space-between; background: var(--tint); border-inline: 2px solid var(--fill); padding: 4px 0; color: var(--accent); font-size: 12px }
+.learn-picture table { margin-inline: auto; border-collapse: collapse; background: var(--paper); font-size: 13px }
+.learn-picture :is(td, th) { padding: 6px 10px; border: 1px solid var(--line); white-space: nowrap }
+.learn-picture th { background: var(--tint); color: var(--accent) }
+#learnHeader .ts-choices button { max-width: 100%; max-height: 10em; overflow: auto; display: block }
+@media (max-width: 540px) {
+  #learnHeader .learn-picture :is(.lp-strip b,.lp-strip button) { min-width: 30px; min-height: 38px; font-size: 16px; padding: 5px }
+  #learnHeader .learn-picture .lp-bars > * { min-width: 18px; padding: 2px }
+  .learn-picture .lp-bars i { width: 16px }
+  .learn-picture .lp-map { min-width: calc(var(--columns) * 29px); grid-template-columns: repeat(var(--columns),minmax(26px,1fr)) }
+}
+#learnHeader .learn-picture .lp-map button[aria-pressed="true"] { color: var(--paper); background: var(--success); box-shadow: inset 0 0 0 2px var(--ink) }
+#learnHeader .learn-picture [data-coin="undo"] { margin-top: 8px; padding: 6px 12px; font-size: 13px }
+.learn-picture .lp-caption:empty { margin: 0 }
+#learnHeader .learn-picture .lp-map button.conflict { background: var(--error); color: var(--paper) }
+#learnHeader .learn-picture .lp-coins button { min-width: 46px; min-height: 46px; font-size: 19px }
+.learn-picture .lp-values { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap }
+#learnHeader .learn-picture .lp-bits span { flex: 0 0 10% }
+#learnHeader .learn-picture .lp-bits b { min-width: 0; width: 100%; padding-inline: 2px }
+#learnHeader .learn-picture .lp-map button { transition: none }
+#learnHeader .learn-picture .lp-board button[aria-pressed="true"] { font-size: 22px; line-height: 1 }

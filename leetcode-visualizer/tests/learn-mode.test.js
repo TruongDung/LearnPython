@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const catalog = require("../problems").SUPPORTED;
-const scripts = ["problem-hints", "learn-mode", "learn-two-sum-1", "learn-islands-200"].map(name =>
+const scripts = ["problem-hints", "learn-prompts", "learn-questions", "learn-diagrams", "learn-mode", "learn-two-sum-1", "learn-islands-200"].map(name =>
   fs.readFileSync(require.resolve(`../public/${name}.js`), "utf8"));
 
 function lesson(id, input = catalog[id].defaultInput, params = {}, result) {
@@ -132,11 +132,11 @@ test("Cashier supplies a real trace for the sample bills", () => {
 test("questions have one correct option and support different result types", () => {
   const { context } = lesson(5, "abc", {}, { steps: [{}], answer: "a" });
   for (const value of [1, -2, 0, 2.5, false, null, [], [1,2], "[1,2]", "abc", { search: true }]) {
-    const { options, expected } = context.learnQuestion(value, (vi, en) => en);
+    const { options, expected } = context.learnChoices(value);
     assert.equal(options.length, new Set(options).size);
     assert.ok(options.length >= 2 && options.includes(expected));
   }
-  assert.equal(context.learnQuestion("😊", x => x).expected, "1");
+  assert.equal(context.learnQuestion(catalog[5], {id:5,items:[]}, "😊", x => x).expected, "1");
 });
 
 test("every catalog entry and selectable approach can open the shared lesson in either language", () => {
@@ -154,6 +154,8 @@ test("every catalog entry and selectable approach can open the shared lesson in 
         context.lang = lang;
         assert.ok(context.renderStep(), problem.id);
         assert.match(html(), /data-action="guess"/);
+        assert.match(html(), /class="learn-picture"/, String(problem.id));
+        assert.doesNotMatch(html(), /<h2[^>]*>What will the result/i, String(problem.id));
         assert.ok(html().includes(problem.sourceLanguage === "javascript" ? "JavaScript" : "Python"), String(problem.id));
       }
       click("next");
@@ -214,4 +216,50 @@ test("200 uses real trace positions for all five algorithms, including empty and
       assert.ok(html().includes("Kết quả · " + expected + " đảo"));
     }
   }
+});
+
+test("prediction pictures and answers follow the submitted example in both languages", () => {
+  const { context } = lesson(5, "abc", {}, { steps: [{}], answer: "a" });
+  const vi = v => v, en = (_, e) => e;
+  const prompts = new Set();
+  for (const [id, input, params, answer, expected, picture, subject] of [
+    [3, "abba", {}, 2, "2", "data-range", /repeated/],
+    [5, "cbbd", {}, "bb", "2", "data-range", /palindrome/],
+    [11, [1,2,4,3], {}, 4, "4", "lp-bars", /water/],
+    [52, [4], {}, 2, "2", "data-queen", /queen/],
+    [104, "3,9,20,null,null,15,7", {}, 3, "3", "lp-nodes", /root-to-leaf/],
+    [175, [[{personId:1}], []], {}, [{firstName:"A"}], "1", "<table>", /rows/],
+    [206, "1,2,3", {}, [3,2,1], "3", "lp-links", /first|head/i],
+    [207, "1-0", {numCourses:2}, true, "true", "lp-nodes", /course/i],
+    [238, [1,2,3,4], {}, [24,12,8,6], "8", "lp-mask", /product|multip/i],
+    [322, [1,2,5], {amount:11}, 3, "3", "data-coin", /11/],
+    [695, "10|01", {}, 1, "1", "data-land", /island/],
+    [733, "1,1,0", {color:2,start_row:0,start_col:0}, [[2,2,0]], "2", "marked", /color/],
+    [994, "2,1|0,1", {}, 2, "2", "rotten", /oranges/],
+    [4129, "[4,120,128]", {}, 3, "3", "lp-values", /120 to 128/],
+  ]) {
+    const problem = catalog[id];
+    const model = context.learnInputs(problem, input, params);
+    const english = context.learnQuestion(problem, model, answer, en);
+    const local = context.learnQuestion(problem, model, answer, vi);
+    assert.match(english.prompt, subject, String(id));
+    assert.notEqual(local.prompt, english.prompt);
+    assert.equal(english.expected, expected, String(id));
+    assert.deepEqual(local.options, english.options);
+    assert.ok(context.learnDiagram(model, english, en, String).includes(picture), String(id));
+    assert.ok(!prompts.has(local.prompt), String(id));
+    prompts.add(local.prompt);
+  }
+});
+
+test("interactive ranges evaluate the chosen endpoints without advancing the trace", () => {
+  const { context } = lesson(11, [1,8,6,2,5,4,8,3,7], {});
+  const message = {};
+  const box = {dataset:{}, querySelectorAll: () => [], querySelector: () => message};
+  const model = {id:11,first:[1,8,6,2,5,4,8,3,7]};
+  for (const range of [1,8]) {
+    context.tryLearnRange({dataset:{range},closest:()=>box}, model, v => v);
+  }
+  assert.match(message.textContent, /7 × 7 = 49/);
+  assert.equal(context.stepIndex, 0);
 });

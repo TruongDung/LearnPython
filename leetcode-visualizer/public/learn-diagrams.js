@@ -6,18 +6,20 @@ function learnDiagram(model, quiz, tr, esc) {
   const { id, variables: args } = model;
   const fmt = v => typeof v === "string" ? v || '""' : JSON.stringify(v) ?? "—";
   const text = v => esc(fmt(v));
-  const hint = s => `<div class="lp-caption">${esc(s)}</div>`;
+  const hint = s => `<div class="lp-caption" aria-live="polite">${esc(s)}</div>`;
   const list = v => Array.isArray(v) ? v : [v];
 
   function strip(values, mode = "array", masked = false) {
-    const join = mode === "links" || mode === "operations";
+    const join = mode === "chain" || mode === "links" || mode === "operations";
     const range = !masked && [3,5,53,76,152,560,904].includes(id);
     const tiles = values.map((value, i) => {
-      const marked = masked && i === quiz.missing || !masked && [238,1480].includes(id) && i === quiz.missing;
+      const marked = masked && i === quiz.missing || !masked && [238,1480].includes(id) && i === quiz.missing ||
+        mode === "operations" && i === quiz.operation || mode === "links" && [141,142].includes(id) && i === Number(args.pos);
       const active = !masked && id === 303 && i >= args.left && i <= args.right;
-      const tile = range ? `<button data-range="${i}" aria-pressed="false">${text(value)}</button>` : `<b>${text(value)}</b>`;
-      return `${join && i ? '<i aria-hidden="true">→</i>' : ""}<span class="${marked || active ? "marked" : ""}">
-        ${join || masked ? "" : `<small>${i}</small>`}${tile}</span>`;
+      const tile = range ? `<button data-range="${i}" aria-pressed="false">${text(value)}</button>`
+        : mode === "coins" ? `<button data-coin="${i}">${text(value)}</button>` : `<b>${text(value)}</b>`;
+      return `${join && i ? (mode === "chain" ? "<i>≠</i>" : '<i aria-hidden="true">→</i>') : ""}<span class="${marked || active ? "marked" : ""}">
+        ${join && ![141,142].includes(id) || ["numbers","coins"].includes(mode) || masked ? "" : `<small>${i}</small>`}${tile}</span>`;
     }).join("");
     return `<div class="lp-strip lp-${mode}${masked ? " lp-mask" : ""}">${tiles || "∅"}</div>` +
       (range && values.length ? hint(tr("Chọn hai đầu để thử một đoạn.", "Pick two endpoints to test a range.")) : "");
@@ -37,9 +39,11 @@ function learnDiagram(model, quiz, tr, esc) {
   function matrix(rows) {
     const width = Math.max(0, ...rows.map(row => row.length));
     if (!width) return strip(rows);
-    const islands = [463,695,1020,1162,1254,1905,2658].includes(id);
+    const islands = [463,694,695,711,1020,1162,1254,1905].includes(id);
     const legend = id === 994 ? tr("● Cam tươi   × Cam thối   · Ô trống", "● Fresh   × Rotten   · Empty")
-      : islands ? (id === 1254 ? tr("0 Đất · 1 Nước", "0 Land · 1 Water") : tr("1 Đất · 0 Nước", "1 Land · 0 Water"))
+      : islands ? (id === 1254 ? tr("0 Đất · 1 Nước", "0 Land · 1 Water") : tr("1 Đất · 0 Nước", "1 Land · 0 Water")) +
+        tr(" · Chạm đất để xem đảo.", " · Tap land to explore.")
+      : id === 2658 ? tr("0 Đất · Số dương là số cá trong ô nước.", "0 Land · Positive numbers count fish in water.")
       : id === 63 ? tr("× Vật cản · Đi → hoặc ↓", "× Obstacle · Move → or ↓")
       : id === 1091 ? tr("0 Đường đi · 1 Vật cản", "0 Open · 1 Blocked")
       : id === 733 ? tr(`Tô các ô cùng màu nối theo cạnh bằng màu ${args.color}.`, `Fill matching edge-connected cells with color ${args.color}.`) : "";
@@ -48,12 +52,19 @@ function learnDiagram(model, quiz, tr, esc) {
       if (c >= row.length) return "<span></span>";
       const value = String(row[c]);
       const focus = quiz.cell?.[0] === r && quiz.cell[1] === c ||
+        id === 304 && r >= args.row1 && r <= args.row2 && c >= args.col1 && c <= args.col2 ||
         id === 733 && r === +args.start_row && c === +args.start_col ||
         id === 529 && r === +args.sr && c === +args.sc;
       if (!colors.has(value)) colors.set(value, colors.size % 6);
       let style = `shade-${colors.get(value)}`;
       let content = text(row[c]);
-      if (islands) style = value === (id === 1254 ? "0" : "1") ? "land" : "water";
+      if (islands) {
+        if (value === (id === 1254 ? "0" : "1")) {
+          return `<button class="land" data-land="${r},${c}" aria-pressed="false" title="${r}, ${c}">${content}</button>`;
+        }
+        style = "water";
+      }
+      if (id === 2658) style = value === "0" ? "land" : "water";
       if (id === 994) {
         style = ["blank","fresh","rotten"][Number(value)];
         content = ["·","●","×"][Number(value)] || content;
@@ -65,7 +76,8 @@ function learnDiagram(model, quiz, tr, esc) {
       if (id === 1091 && value === "1") style = "wall";
       return `<b class="${style}${focus ? " marked" : ""}" title="${r}, ${c}">${content}</b>`;
     }).join("")).join("");
-    return `<div class="lp-map" style="--columns:${width}">${tiles}</div>` + (legend ? hint(legend) : "");
+    return `<div class="lp-map" style="--columns:${width}">${tiles}</div>` + (legend ? hint(legend) : "") +
+      (islands ? hint("") : "");
   }
 
   function plot(nodes, edges, width, height, directed = false) {
@@ -116,7 +128,7 @@ function learnDiagram(model, quiz, tr, esc) {
     const edges = adjacency ? value.flatMap((row,i) => row.map(j => [i,j])) :
       [207,210].includes(id) ? value.map(([a,b]) => [b,a]) : value;
     const n = adjacency ? value.length : Number(args.n || args.numCourses || 0);
-    const start = [133,684,685,743].includes(id) ? 1 : 0;
+    const start = [133,684,685,743,2493].includes(id) ? 1 : 0;
     if (n > 16 || edges.length > 24 || edges.some(e => e.length < 2 || e.length > 3 || e.some(v => typeof v === "object"))) return matrix(value);
     const ids = [...new Set([...Array.from({length:n}, (_,i)=>i+start), ...edges.flatMap(e => e.slice(0,2))])];
     if (!ids.length || ids.length>16 || ids.some(v=>fmt(v).length>4)) return matrix(value);
@@ -153,6 +165,25 @@ function learnDiagram(model, quiz, tr, esc) {
 
   function picture({kind,value}) {
     switch (kind) {
+      case "bits": {
+        const n = Number(list(value)[0]);
+        if (!Number.isSafeInteger(n)) return strip(list(value));
+        const binary = (n >>> 0).toString(2).padStart(id === 190 ? 32 : 1,"0");
+        return `<strong>${n}</strong>${strip(Array.from(binary), "bits")}`;
+      }
+      case "queens": {
+        const n = Number(list(value)[0]);
+        if (!Number.isInteger(n) || n < 1 || n > 12) return strip(list(value));
+        return `<div class="lp-map lp-board" style="--columns:${n}">${Array.from({length:n*n},(_,i) =>
+          `<button data-queen="${i}" aria-pressed="false" class="${(Math.floor(i/n)+i%n)%2 ? "shade-1" : "shade-5"}" aria-label="${Math.floor(i/n)+1}, ${i%n+1}">·</button>`).join("")}</div>` +
+          hint(tr(`Thử đặt ${n} quân hậu ♛ trên bàn cờ.`, `Try placing ${n} queens ♛ on the board.`));
+      }
+      case "stairs": {
+        const n = Number(list(value)[0]);
+        if (!Number.isInteger(n) || n < 1 || n > 20) return strip(list(value));
+        return `<div class="lp-bars">${Array.from({length:n},(_,i) =>
+          `<span><small>${i+1}</small><i style="height:${100*(i+1)/n}px"></i></span>`).join("")}</div>`;
+      }
       case "bars": return bars(value);
       case "tree": return tree(list(value));
       case "grid": return matrix(value);
@@ -173,7 +204,12 @@ function learnDiagram(model, quiz, tr, esc) {
         return strip(bulbs, "bulbs") + hint(id === 672 ? tr("Ban đầu tất cả đèn đều sáng.", "All bulbs start on.") :
           tr("Mỗi ô là một lần bật hoặc tắt đèn mang số đó.", "Each tile toggles the light with that number."));
       }
-      case "links": case "operations": case "coins": return strip(list(value), kind);
+      case "operations": return strip(list(value).map(learnOperation), kind);
+      case "links": return strip(list(value), kind) + ([141,142].includes(id) ? hint(args.pos >= 0
+        ? tr(`Nút cuối ↩ vị trí ${args.pos}`, `Last node ↩ index ${args.pos}`)
+        : tr("Nút cuối → null", "Last node → null")) : "");
+      case "coins": return strip(list(value), kind) + hint(tr("Chạm vào đồng xu để thử ghép số tiền.", "Tap coins to build the amount.")) +
+        `<button data-coin="undo" disabled>↶ ${tr("Bỏ xu cuối", "Undo last coin")}</button>`;
       case "array": return strip(value);
       case "text": return value.length <= 40 && !value.includes("://") ? strip(Array.from(value), "letters") : `<b>${text(value)}</b>`;
       default: return typeof value === "object" && value ? table(value) : `<b class="lp-scalar">${text(value)}</b>`;
@@ -182,5 +218,112 @@ function learnDiagram(model, quiz, tr, esc) {
   const items = model.items.map(item => `<div class="lp-arg">
     ${item.name ? `<div class="lp-label">${esc(item.name)}</div>` : ""}${picture(item)}</div>`).join("");
   const blank = quiz.strip ? strip(quiz.strip,"array",true) : quiz.row ? table([quiz.row]) : "";
-  return `<div class="learn-picture">${items}${blank ? `<div class="lp-target">↓${blank}</div>` : ""}</div>`;
+  const scalars = model.items.every(i => i.kind === "scalar" && typeof i.value === "number");
+  let extra = "";
+  if (id === 4129 && args.r >= args.l && args.r - args.l <= 30) {
+    extra = strip(Array.from({length:args.r-args.l+1}, (_,i) => Number(args.l)+i), "numbers");
+  } else if (id === 4126 && args.n > 0 && args.n <= 24 && args.k > 0) {
+    extra = Array.from({length:Math.min(args.k,args.n)}, (_,i) =>
+      strip(Array.from({length:Math.ceil((args.n-i)/args.k)}, (_,j) => `s[${i+j*args.k}]`),"chain")).join("");
+  }
+  return `<div class="learn-picture">${scalars ? `<div class="lp-values">${items}</div>` : items}${extra}${blank ? `<div class="lp-target">↓${blank}</div>` : ""}</div>`;
+}
+
+function tryLearnQueen(button, tr) {
+  const board = button.closest(".lp-board");
+  const n = Number(board.style.getPropertyValue("--columns"));
+  const placing = button.getAttribute("aria-pressed") === "false";
+  button.setAttribute("aria-pressed", String(placing));
+  button.textContent = placing ? "♛" : "·";
+  const queens = [...board.querySelectorAll('[aria-pressed="true"]')];
+  const attack = (a,b) => {
+    const i = Number(a.dataset.queen), j = Number(b.dataset.queen);
+    const dr = Math.abs(Math.floor(i/n) - Math.floor(j/n)), dc = Math.abs(i%n - j%n);
+    return a !== b && (!dr || !dc || dr === dc);
+  };
+  queens.forEach(a => a.classList.toggle("conflict", queens.some(b => attack(a,b))));
+  if (!placing) button.classList.remove("conflict");
+  const conflict = board.querySelector(".conflict");
+  board.nextElementSibling.textContent = `♛ ${queens.length} / ${n}` +
+    (conflict ? tr(" · Hai quân tấn công nhau", " · Queens attack each other") : queens.length === n ? " ✓" : "");
+}
+
+function tryLearnIsland(button, tr) {
+  const map = button.closest(".lp-map");
+  const tiles = new Map(Array.from(map.querySelectorAll("[data-land]"), tile => [tile.dataset.land, tile]));
+  const selected = new Set([button.dataset.land]);
+  const width = Number(map.style.getPropertyValue("--columns"));
+  const height = map.children.length / width;
+  let edge = false, perimeter = 0;
+  for (const coord of selected) {
+    const [r,c] = coord.split(",").map(Number);
+    if (!r || !c || r === height-1 || c === width-1) edge = true;
+    for (const next of [`${r-1},${c}`, `${r+1},${c}`, `${r},${c-1}`, `${r},${c+1}`]) {
+      if (tiles.has(next)) selected.add(next);
+      else perimeter++;
+    }
+  }
+  tiles.forEach((tile,key) => tile.setAttribute("aria-pressed", String(selected.has(key))));
+  map.parentElement.lastElementChild.textContent =
+    tr(`${selected.size} ô đất · ${perimeter} cạnh`, `Land tiles · ${selected.size} · Perimeter · ${perimeter}`) +
+    (edge ? tr(" · Chạm mép", " · Touches edge") : tr(" · Không chạm mép", " · Off the edge"));
+}
+
+function tryLearnCoin(button, model, tr) {
+  const box = button.closest(".lp-arg");
+  const coins = JSON.parse(box.dataset.coins || "[]");
+  if (button.dataset.coin === "undo") coins.pop();
+  else coins.push(Number(model.items[0].value[button.dataset.coin]));
+  box.dataset.coins = JSON.stringify(coins);
+  const total = coins.reduce((sum,n) => sum+n, 0);
+  box.querySelector("[data-coin=undo]").disabled = !coins.length;
+  box.querySelector(".lp-caption").textContent = coins.length
+    ? `${coins.join(" + ")} = ${total} · ${coins.length} ${tr("xu", coins.length === 1 ? "coin" : "coins")}${total === +model.variables.amount ? " ✓" : ""}`
+    : tr("Chạm vào đồng xu để thử ghép số tiền.", "Tap coins to build the amount.");
+}
+
+function tryLearnRange(button, model, tr) {
+  const container = button.closest(".lp-arg");
+  const values = model.first;
+  const index = Number(button.dataset.range);
+  const start = Number(container.dataset.start ?? index);
+  const [left, right] = [Math.min(start,index), Math.max(start,index)];
+  const firstPick = container.dataset.start == null;
+  if (firstPick) container.dataset.start = String(index);
+  else delete container.dataset.start;
+  const pair = [11,121].includes(model.id);
+  container.querySelectorAll("[data-range]").forEach(tile => {
+    const k = Number(tile.dataset.range);
+    const selected = pair ? k === left || k === right : k >= left && k <= right;
+    tile.setAttribute("aria-pressed", String(selected));
+  });
+  const a = Array.from(values).slice(left, right + 1);
+  let message;
+  if (pair && firstPick) message = tr("Chọn thêm một cột.", "Pick another bar.");
+  else if (model.id === 11) {
+    const height = Math.min(...[values[left], values[right]]);
+    message = tr("Sức chứa", "Capacity") + ` · ${right - left} × ${height} = ${(right-left)*height}`;
+  } else if (model.id === 121) {
+    message = tr("Lãi", "Profit") + ` · ${values[right]} − ${values[left]} = ${values[right] - values[left]}`;
+  } else if (model.id === 5) {
+    const word = a.join(""), reversed = a.slice().reverse().join("");
+    message = word === reversed ? `${word} = ${reversed} ✓ · ${a.length}` : `${word} ≠ ${reversed}`;
+  } else if (model.id === 3) {
+    message = new Set(a).size === a.length ? tr("Không lặp", "No repeats") + ` · ${a.length}` : tr("Có ký tự lặp", "A character repeats");
+  } else if (model.id === 76) {
+    const remaining = a.slice();
+    const fits = Array.from(String(model.variables.t)).every(letter => {
+      const i = remaining.indexOf(letter);
+      if (i < 0) return false;
+      remaining.splice(i,1);
+      return true;
+    });
+    message = (fits ? tr("Đủ chữ", "All letters found") : tr("Thiếu chữ", "Missing letters")) + ` · ${a.length}`;
+  } else if (model.id === 904) {
+    message = tr("Số loại quả", "Fruit types") + ` · ${new Set(a).size}`;
+  } else {
+    const product = model.id === 152;
+    message = a.join(product ? " × " : " + ") + " = " + a.reduce((x,y) => product ? x*y : x+y);
+  }
+  container.querySelector(".lp-caption").textContent = message;
 }

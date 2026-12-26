@@ -58,45 +58,6 @@ function learnChange(before, after) {
   return best;
 }
 
-function learnQuestion(answer, tr) {
-  let value = answer;
-  let field = "";
-  if (typeof answer === "string" && /^\s*\[/.test(answer)) {
-    try { value = JSON.parse(answer); } catch { /* Plain text. */ }
-  }
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    field = Object.keys(value).find(k => (value[k] != null && typeof value[k] !== "object") || Array.isArray(value[k]));
-    if (field) value = value[field];
-  }
-  let question = tr("Kết quả là bao nhiêu?", "What will the result be?");
-  let unit = "";
-  if (Array.isArray(value)) {
-    question = tr("Kết quả có bao nhiêu phần tử?", "How many items will the result contain?");
-    value = value.length;
-    unit = tr("phần tử", value === 1 ? "item" : "items");
-  } else if (typeof value === "string") {
-    question = tr("Kết quả dài bao nhiêu ký tự?", "How many characters will the result have?");
-    value = Array.from(value).length;
-    unit = tr("ký tự", value === 1 ? "character" : "characters");
-  }
-  const prompt = field ? `${field} · ${question}` : question;
-  if (typeof value === "boolean") {
-    return { prompt: (field ? field + " · " : "") + tr("Kết quả là gì?", "What will it return?"),
-      options: ["false", "true"], expected: String(value) };
-  }
-  if (!Number.isFinite(value)) {
-    return { prompt: tr("Kết quả có phải null không?", "Is the result null?"),
-      options: ["false", "true"], expected: String(value === null) };
-  }
-  const delta = Math.max(1, Math.abs(value) * Number.EPSILON * 2);
-  const options = [...new Set([value, value - delta, value + delta, value + 2 * delta, value - 2 * delta, 0, 1])]
-    .filter(n => Number.isFinite(n) && (!unit || n >= 0)).slice(0, 3);
-  // Vary the correct position, but keep it stable when stepping back.
-  const shift = Math.abs(Math.trunc(value)) % options.length;
-  options.push(...options.splice(0, shift));
-  return { prompt, options: options.map(String), expected: String(value), unit: field ? "" : unit };
-}
-
 window.learnMode = (() => {
   const panel = $("vizPanel");
   const header = document.createElement("div");
@@ -138,6 +99,7 @@ window.learnMode = (() => {
       ? islandsLesson(steps) : null;
     run = { id: problemData.id, trace: steps, input, params, twoSum, islands,
       custom: twoSum || Boolean(islands),
+      model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
       frames: twoSum ? twoSumSteps : islands?.frames.slice() ?? learnFrames(steps) };
     position = 0;
     guess = undefined;
@@ -157,53 +119,28 @@ window.learnMode = (() => {
     </div>`;
   }
 
-  function inputPicture(input) {
-    let items = input;
-    if (typeof input === "string") {
-      if (/^\s*[\[{]/.test(input)) {
-        try { items = JSON.parse(input); } catch { /* Some inputs only resemble JSON. */ }
-      } else if (/^-?\d+(,\s*-?\d+)+$/.test(input)) items = input.split(",");
-      else if (input && input.length <= 24 && !/\s/.test(input)) items = Array.from(input);
-    }
-    if (Array.isArray(items) && items.length === 1 && Array.isArray(items[0])) items = items[0];
-    const matrix = Array.isArray(items) && items.length > 1 && items.length <= 8 &&
-      items.every(row => Array.isArray(row) && row.length === items[0].length && row.length > 0 &&
-        row.length <= 10 && row.every(v => fmt(v).length < 6));
-    if (matrix) return `<div class="lm-grid" style="--cols:${items[0].length}">${items.flat().map(n => `<b>${esc(fmt(n))}</b>`).join("")}</div>`;
-    if (!Array.isArray(items) || !items.length || items.length > 24 || items.some(v => fmt(v).length > 15)) {
-      return `<pre class="lm-data">${esc(fmt(input) || '""')}</pre>`;
-    }
-    return `<div class="lm-items">${items.map((item, i) =>
-      `<span><small>${i}</small><b>${esc(fmt(item) || '""')}</b></span>`).join("")}</div>`;
-  }
-
-  function example() {
-    const view = steps[0].catalogLessonView;
-    if (!view?.names?.length || !Array.isArray(view.args)) return inputPicture(run.input);
-    return `<div class="lm-arguments">${view.args.map((value, index) => {
-      const name = view.names[index] || `arg${index + 1}`;
-      return `<div><small>${esc(name)}</small>${inputPicture(value)}</div>`;
-    }).join("")}</div>`;
+  function question() {
+    return learnQuestion(problemData, run.model, answerValue, tr);
   }
 
   function predict() {
-    const { prompt, options, expected } = learnQuestion(answerValue, tr);
+    const quiz = question();
+    const { prompt, options, expected } = quiz;
     const correct = guess === expected;
     let feedback = guess === undefined ? tr("Chọn một đáp án để thử.", "Pick an answer to try.")
       : correct ? tr("Đúng rồi! Cùng xem vì sao.", "Correct! Let’s see why.")
         : tr("Chưa đúng. Thử lại hoặc xem cách làm.", "Try again or see how it works.");
-    if (guess !== undefined && !correct && Number.isFinite(Number(expected))) {
+    if (guess !== undefined && !correct && quiz.numeric && Number.isFinite(Number(guess))) {
       feedback = Number(guess) < Number(expected)
         ? tr("Nhỏ quá. Thử số lớn hơn nhé.", "Too small. Try a larger number.")
         : tr("Lớn quá. Thử số nhỏ hơn nhé.", "Too large. Try a smaller number.");
     }
-    const params = Object.entries(run.params).filter(([key]) => key !== "approach");
+    const optionText = n => n === "true" ? tr("Có", "Yes") : n === "false" ? tr("Không", "No") : esc(n);
     return `<div class="ts-board">
       <h2 aria-live="polite">${esc(prompt)}</h2>
-      ${example()}
-      <div class="lm-params">${params.map(([key,v]) => `<span>${esc(key)} = <b>${esc(fmt(v))}</b></span>`).join("")}</div>
+      ${learnDiagram(run.model, quiz, tr, esc)}
       <div class="ts-choices">${options.map((n,i) => `<button data-action="guess" data-value="${i}"
-        aria-pressed="${guess === n}" class="${guess === n ? (correct ? "good" : "wrong") : ""}">${esc(n)}</button>`).join("")}</div>
+        aria-pressed="${guess === n}" class="${guess === n ? (correct ? "good" : "wrong") : ""}">${optionText(n)}</button>`).join("")}</div>
       <div role="status" class="ts-feedback ${correct ? "good" : ""}">${feedback}</div>
     </div>`;
   }
@@ -213,11 +150,11 @@ window.learnMode = (() => {
     if (run.twoSum) return twoSumBoard(frame, guess, tr);
     if (frame.kind === "predict") return predict();
     if (frame.kind === "result") {
-      const { expected, unit } = learnQuestion(answerValue, tr);
+      const { expected, unit } = question();
       return `${steps.length === 1 ? `<div class="lm-summary">${esc(guide.idea)}</div>` : ""}
         <div class="lm-result" role="status"><strong>${tr("Kết quả", "Result")}</strong>
         <code>${esc(fmt(answerValue) || '""')}</code>
-        ${unit ? `<span>· ${expected} ${unit}</span>` : ""}</div>`;
+        ${unit ? `<span>· ${esc(expected)} ${unit}</span>` : ""}</div>`;
     }
     const change = learnChange(steps[frame.index - 1], step);
     const title = String(pick(step.title) || "").replace(/^(?:L|Line |Dòng )\d+\s*[·:–-]?\s*/i, "");
@@ -263,7 +200,7 @@ window.learnMode = (() => {
     const js = problemData.sourceLanguage === "javascript";
     // Catalog statements often contain only the title and input limits.
     const statement = problemData.premium ? "" : String(pick(problemData.statement) || "")
-      .split(/Nhập các tham số theo thứ tự|Enter arguments in order|JavaScript thực thi thật|Executes a SQLite adaptation/)[0].trim();
+      .split(/(?<=\.)\s+(?:Nhập |Enter )|Nhập các tham số theo thứ tự|Enter arguments in order|JavaScript thực thi thật|Executes a SQLite adaptation/)[0].trim();
     const repeatsTitle = statement.replace(/\.$/, "") === pick(problemData.title);
     const goal = run.twoSum
       ? tr(`Tìm vị trí của hai số có tổng bằng <b>${frame.view.target}</b>.`, `Find two different indices whose values add up to <b>${frame.view.target}</b>.`)
@@ -350,7 +287,7 @@ window.learnMode = (() => {
         break;
       case "guess":
         run.islands?.select(null);
-        guess = run.custom ? Number(value) : learnQuestion(answerValue, tr).options[Number(value)];
+        guess = run.custom ? Number(value) : question().options[Number(value)];
         break;
       case "code": showCode = !showCode; break;
       case "reset":
@@ -379,6 +316,11 @@ window.learnMode = (() => {
 
   for (const element of [header, footer]) {
     element.addEventListener("click", event => {
+      const tile = event.target.closest("button");
+      if (tile?.dataset.range !== undefined) return tryLearnRange(tile, run.model, tr);
+      if (tile?.dataset.land !== undefined) return tryLearnIsland(tile, tr);
+      if (tile?.dataset.coin !== undefined) return tryLearnCoin(tile, run.model, tr);
+      if (tile?.dataset.queen !== undefined) return tryLearnQueen(tile, tr);
       const button = event.target.closest("button[data-action]");
       if (button) navigate(button.dataset.action, button.dataset.value, button.dataset.tile);
     });
