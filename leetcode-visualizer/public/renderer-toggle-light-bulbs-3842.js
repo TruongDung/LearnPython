@@ -1,0 +1,117 @@
+'use strict';
+
+const bulbTimelines3842 = new WeakMap();
+function bulbStops3842(timeline) {
+  if (bulbTimelines3842.has(timeline)) return bulbTimelines3842.get(timeline);
+  const toggles = [], byBulb = new Map(), scans = new Map(), adds = new Map();
+  timeline.forEach((frame, at) => {
+    const v = frame.bulb3842View;
+    if (!v) return;
+    if (v.phase === 'toggle') {
+      toggles[v.inputIndex] = at;
+      if (!byBulb.has(v.bulb)) byBulb.set(v.bulb, []);
+      byBulb.get(v.bulb).push(at);
+    }
+    if (v.phase === 'check') scans.set(v.bulb, at);
+    if (v.phase === 'add') adds.set(v.bulb, at);
+  });
+  const stops = { toggles, byBulb, scans, adds };
+  bulbTimelines3842.set(timeline, stops);
+  return stops;
+}
+
+function renderToggleLightBulbs3842(step) {
+  const host = $('treeView');
+  const tr = (vi, en) => lang === 'vi' ? vi : en;
+  const v = step.bulb3842View;
+  const { bulbs, st, answer } = step.catalogLessonView.locals;
+  const state = st || [];
+  const output = answer || [];
+  const { toggles, byBulb, scans, adds } = bulbStops3842(steps);
+  const scanning = ['scan','check','add','scanDone','result'].includes(v.phase);
+  const lamp = (on) => '<span class="lb3842-lamp ' + (on ? 'lit' : '') + '" aria-hidden="true"></span>';
+  const jump = (label, target, active = false) =>
+    '<button type="button" data-b3842-jump="' + (target ?? '') + '"' +
+    (target == null ? ' disabled' : '') + (active ? ' aria-current="step"' : '') + '>' + label + '</button>';
+
+  const input = bulbs.map((number, index) => {
+    const active = v.inputIndex === index;
+    const done = index < v.processed;
+    return '<button type="button" class="lb3842-input ' + (active ? 'active' : done ? 'done' : '') +
+      '" data-b3842-jump="' + toggles[index] + '" aria-label="bulbs[' + index + '] = ' + number + '">' +
+      '<small>' + index + '</small><b>' + number + '</b></button>';
+  }).join('');
+
+  const grid = Array.from({ length: 100 }, (_, index) => {
+    const number = index + 1, on = Boolean(state[number]);
+    const active = v.bulb === number;
+    const checked = scanning && (v.phase === 'scanDone' || v.phase === 'result' ||
+      (v.bulb != null && number < v.bulb) || (number === v.bulb && ['check','add'].includes(v.phase)));
+    const visits = byBulb.get(number) || [];
+    const target = scanning ? scans.get(number) : visits.filter(at => at <= stepIndex).at(-1) ?? visits[0];
+    const cls = [on ? 'on' : 'off', active ? 'active' : '', checked ? 'checked' : ''].join(' ');
+    return '<button type="button" class="lb3842-cell ' + cls + '" data-b3842-jump="' + (target ?? '') + '"' +
+      (target == null ? ' disabled' : '') + ' aria-label="' + tr('Bóng ', 'Bulb ') + number +
+      ', ' + (on ? tr('sáng','on') : tr('tắt','off')) + '">' + lamp(on) + '<b>' + number + '</b></button>';
+  }).join('');
+
+  const onCount = state.slice(1,101).filter(Boolean).length;
+  const number = v.bulb;
+  let equation = 'st = [0] × 101';
+  if (v.phase === 'read') equation = 'x = ' + number;
+  if (v.phase === 'toggle') equation = 'st[' + number + '] : ' + (1 - state[number]) + ' → ' + state[number];
+  if (v.phase === 'answer') equation = 'answer = []';
+  if (v.phase === 'scan') equation = 'i = ' + number;
+  if (v.phase === 'check') equation = 'st[' + number + '] = ' + state[number] + (state[number] ? ' ✓' : ' ×');
+  if (v.phase === 'add') equation = 'answer.append(' + number + ')';
+  if (v.phase === 'readDone') equation = '✓ ' + bulbs.length + ' / ' + bulbs.length;
+  if (v.phase === 'scanDone') equation = '✓ 100 / 100';
+  if (v.phase === 'result') equation = 'return [' + output.join(', ') + ']';
+
+  const result = output.map(n => jump(lamp(true) + '<b>' + n + '</b>', adds.get(n))).join('');
+  const nextToggle = toggles.find(at => at > stepIndex);
+  const nextLit = [...adds.values()].find(at => at > stepIndex);
+  const examples = [
+    [tr('Lặp bóng','Repeated'), [10,30,20,10]],
+    [tr('Tắt hết','All off'), [100,100]],
+    [tr('Sáng cả','All on'), [1,2,3,4]],
+    [tr('Đảo nhiều','Multiple flips'), [2,2,2,5,5,8]],
+  ];
+  host.innerHTML = '<div class="lb3842" data-phase="' + v.phase + '">' +
+    '<header class="lb3842-head"><b>💡 ' + tr('Bóng sáng','Lit bulbs') + '</b><strong>' + onCount +
+    ' / 100</strong><small>' + tr('Lượt bấm','Toggles') + ' ' + v.processed + '/' + bulbs.length + '</small></header>' +
+    '<section><header><b>bulbs</b><small>' + tr('Thứ tự bấm','Toggle order') + '</small></header>' +
+    '<div class="lb3842-inputs">' + input + '</div></section>' +
+    '<section><header><b>' + tr('Bảng đèn','Bulb board') + '</b><span class="lb3842-key"><i></i> 0 <i class="lit"></i> 1</span></header>' +
+    '<div class="lb3842-grid">' + grid + '</div></section>' +
+    '<div class="lb3842-math">' + equation + '</div>' +
+    '<section><header><b>answer</b><small>' + tr('Bóng đã chọn','Collected bulbs') + '</small></header>' +
+    '<div class="lb3842-output">' + (result || '<small>∅</small>') + '</div></section>' +
+    '<nav class="lb3842-nav">' + jump(tr('Làm lại','Restart'),0) +
+    jump(tr('Dòng tiếp','Next line') + ' →',step.final ? null : stepIndex+1) +
+    jump(tr('Bấm tiếp','Next toggle'),nextToggle) + jump(tr('Thêm tiếp','Next add'),nextLit) +
+    jump(tr('Kết quả','Result'),steps.length-1,step.final) + '</nav>' +
+    '<nav class="lb3842-nav lb3842-examples">' + examples.map(([label],i) =>
+      '<button type="button" data-b3842-example="' + i + '">' + label + '</button>').join('') + '</nav></div>';
+
+  host.querySelectorAll('[data-b3842-jump]').forEach(button => {
+    button.onclick = () => {
+      if (button.disabled || button.dataset.b3842Jump === '') return;
+      stopPlay();
+      stepIndex = Number(button.dataset.b3842Jump);
+      renderStep();
+    };
+  });
+  host.querySelectorAll('[data-b3842-example]').forEach(button => {
+    button.onclick = () => {
+      stopPlay();
+      $('arrInput').value = JSON.stringify([examples[Number(button.dataset.b3842Example)][1]]);
+      runViz();
+    };
+  });
+  host.querySelectorAll('button').forEach(button => {
+    button.onkeydown = event => {
+      if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
+    };
+  });
+}

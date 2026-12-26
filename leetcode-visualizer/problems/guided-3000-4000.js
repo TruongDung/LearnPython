@@ -60,4 +60,5 @@ require('./greedy-steps').attachSegments(lessons);
 const { attachPalindrome } = require('./palindrome-3503');
 for (const id of [3503,3504]) attachPalindrome(lessons[id]);
 require('./min-deletion-3545').attachMinDeletion3545(lessons[3545]);
+require('./toggle-light-bulbs-3842').attachToggleLightBulbs3842(lessons[3842]);
 module.exports=lessons;
