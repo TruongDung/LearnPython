@@ -1,6 +1,51 @@
 'use strict';
 
 const bulbTimelines3842 = new WeakMap();
+
+// The hint has its own bulb, so experimenting never changes the trace.
+function bulbHintDemo3842(presses, tr) {
+  const bit = presses % 2;
+  const previous = 1 - bit;
+  const equation = presses === 0 ? 'st[x] = 0' : previous + ' ^ 1 = ' + bit;
+  return '<span class="lb3842-hint-lamp ' + (bit ? 'lit' : '') + '" aria-hidden="true">' + bit + '</span>' +
+    '<div><b>' + equation + '</b><small>' + tr('Số lần bấm', 'Presses') + ' ' + presses + ' · ' +
+    (bit ? tr('Lẻ → sáng', 'Odd → on') : tr('Chẵn → tắt', 'Even → off')) + '</small></div>';
+}
+
+function bulbHintMarkup3842(tr) {
+  return '<div class="lb3842-hint">' +
+    '<button type="button" class="lb3842-hint-toggle" data-b3842-hint aria-expanded="false">💡 ' +
+    tr('Hint · Vì sao dùng XOR?', 'Hint · Why XOR?') + '</button>' +
+    '<div class="lb3842-hint-body" hidden>' +
+    '<p>' + tr('Mỗi lần bấm, bóng đổi 0 ↔ 1. XOR với 1 làm đúng việc đó.',
+      'Each press flips 0 ↔ 1. XOR with 1 does exactly that.') + '</p>' +
+    '<div class="lb3842-hint-rules"><span>0 ^ 1 = <b>1</b> 💡</span><span>1 ^ 1 = <b>0</b> ◯</span></div>' +
+    '<code>st[x] ^= 1</code>' +
+    '<div class="lb3842-hint-demo" data-b3842-demo aria-live="polite"></div>' +
+    '<div class="lb3842-hint-actions"><button type="button" data-b3842-press>' + tr('Bấm bóng thử', 'Try a press') +
+    '</button><button type="button" data-b3842-reset>' + tr('Đặt lại', 'Reset') + '</button></div>' +
+    '<p>' + tr('Hai lần bấm triệt tiêu nhau. Lẻ lần thì sáng, chẵn lần thì tắt.',
+      'Two presses cancel. Odd counts leave the bulb on, even counts leave it off.') + '</p>' +
+    '</div></div>';
+}
+
+function bindBulbHint3842(host, tr) {
+  const hint = host.querySelector('.lb3842-hint');
+  const toggle = hint.querySelector('[data-b3842-hint]');
+  const body = hint.querySelector('.lb3842-hint-body');
+  const demo = hint.querySelector('[data-b3842-demo]');
+  const state = host.bulbHint3842 || (host.bulbHint3842 = { open: false, presses: 0 });
+  const update = () => {
+    toggle.setAttribute('aria-expanded', String(state.open));
+    body.hidden = !state.open;
+    demo.innerHTML = bulbHintDemo3842(state.presses, tr);
+  };
+  toggle.onclick = () => { state.open = !state.open; update(); };
+  hint.querySelector('[data-b3842-press]').onclick = () => { state.presses++; update(); };
+  hint.querySelector('[data-b3842-reset]').onclick = () => { state.presses = 0; update(); };
+  update();
+}
+
 function bulbStops3842(timeline) {
   if (bulbTimelines3842.has(timeline)) return bulbTimelines3842.get(timeline);
   const toggles = [], byBulb = new Map(), scans = new Map(), adds = new Map();
@@ -80,6 +125,7 @@ function renderToggleLightBulbs3842(step) {
   host.innerHTML = '<div class="lb3842" data-phase="' + v.phase + '">' +
     '<header class="lb3842-head"><b>💡 ' + tr('Bóng sáng','Lit bulbs') + '</b><strong>' + onCount +
     ' / 100</strong><small>' + tr('Lượt bấm','Toggles') + ' ' + v.processed + '/' + bulbs.length + '</small></header>' +
+    bulbHintMarkup3842(tr) +
     '<section><header><b>bulbs</b><small>' + tr('Thứ tự bấm','Toggle order') + '</small></header>' +
     '<div class="lb3842-inputs">' + input + '</div></section>' +
     '<section><header><b>' + tr('Bảng đèn','Bulb board') + '</b><span class="lb3842-key"><i></i> 0 <i class="lit"></i> 1</span></header>' +
@@ -94,6 +140,7 @@ function renderToggleLightBulbs3842(step) {
     '<nav class="lb3842-nav lb3842-examples">' + examples.map(([label],i) =>
       '<button type="button" data-b3842-example="' + i + '">' + label + '</button>').join('') + '</nav></div>';
 
+  bindBulbHint3842(host, tr);
   host.querySelectorAll('[data-b3842-jump]').forEach(button => {
     button.onclick = () => {
       if (button.disabled || button.dataset.b3842Jump === '') return;
