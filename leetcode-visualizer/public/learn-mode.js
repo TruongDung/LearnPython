@@ -132,10 +132,13 @@ window.learnMode = (() => {
 
   function start(input, params) {
     if (run?.id !== problemData.id) mode = "learn";
-    const custom = problemData.id === 1 && typeof twoSumFrames === "function" && twoSumFrames(steps);
-    const twoSum = Boolean(custom?.length);
-    run = { id: problemData.id, trace: steps, input, params, twoSum,
-      frames: twoSum ? custom : learnFrames(steps) };
+    const twoSumSteps = problemData.id === 1 && typeof twoSumFrames === "function" && twoSumFrames(steps);
+    const twoSum = Boolean(twoSumSteps?.length);
+    const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
+      ? islandsLesson(steps) : null;
+    run = { id: problemData.id, trace: steps, input, params, twoSum, islands,
+      custom: twoSum || Boolean(islands),
+      frames: twoSum ? twoSumSteps : islands?.frames.slice() ?? learnFrames(steps) };
     position = 0;
     guess = undefined;
     showCode = false;
@@ -206,6 +209,7 @@ window.learnMode = (() => {
   }
 
   function content(frame, step, guide) {
+    if (run.islands) return run.islands.board(frame, guess, tr);
     if (run.twoSum) return twoSumBoard(frame, guess, tr);
     if (frame.kind === "predict") return predict();
     if (frame.kind === "result") {
@@ -245,7 +249,7 @@ window.learnMode = (() => {
   function lesson() {
     const frame = run.frames[position];
     const last = position === run.frames.length - 1;
-    const walk = !run.twoSum && position > 0;
+    const walk = !run.custom && position > 0;
     panel.toggleAttribute("data-walk", walk);
     stepIndex = frame.index;
     const step = steps[stepIndex];
@@ -263,7 +267,7 @@ window.learnMode = (() => {
     const repeatsTitle = statement.replace(/\.$/, "") === pick(problemData.title);
     const goal = run.twoSum
       ? tr(`Tìm vị trí của hai số có tổng bằng <b>${frame.view.target}</b>.`, `Find two different indices whose values add up to <b>${frame.view.target}</b>.`)
-      : esc(!statement || repeatsTitle ? guide.idea : statement);
+      : run.islands ? run.islands.goal(tr) : esc(!statement || repeatsTitle ? guide.idea : statement);
     const edit = `<button data-action="edit" aria-label="${tr("Sửa đầu vào", "Edit input")}">${icon("edit")}</button>`;
     const next = position === 0 ? tr("Xem cách làm", "Show me how") : tr("Tiếp theo", "Next");
     const phase = last ? tr("Kết quả", "Result") : position === 0 ? tr("Dự đoán", "Predict")
@@ -273,7 +277,7 @@ window.learnMode = (() => {
     header.innerHTML = toolbar() + `<div class="ts-main">
       ${walk ? "" : `<div class="ts-goal">${goal} ${edit}</div>`}
       <div class="ts-progress" aria-hidden="true">${run.frames.map((_, i) => `<i class="${i <= position ? "filled" : ""}"></i>`).join("")}</div>
-      <div class="ts-meta"><strong>${tr("Bước", "Step")} ${position + 1} / ${run.frames.length}${run.twoSum ? "" : " · " + phase}</strong>
+      <div class="ts-meta"><strong>${tr("Bước", "Step")} ${position + 1} / ${run.frames.length}${run.custom ? "" : " · " + phase}</strong>
         ${codeButton}</div>
       ${content(frame, step, guide)}
       ${showCode ? snippet(step, guide.source, js) : ""}
@@ -318,7 +322,7 @@ window.learnMode = (() => {
     return learning;
   }
 
-  function navigate(action, value) {
+  function navigate(action, value, tile) {
     if (liveMode || run?.trace !== steps) return;
     stopPlay();
     switch (action) {
@@ -341,13 +345,18 @@ window.learnMode = (() => {
         stepIndex = run.frames[position].index;
         break;
       }
+      case "island":
+        run.islands.select(Number(value));
+        break;
       case "guess":
-        guess = run.twoSum ? Number(value) : learnQuestion(answerValue, tr).options[Number(value)];
+        run.islands?.select(null);
+        guess = run.custom ? Number(value) : learnQuestion(answerValue, tr).options[Number(value)];
         break;
       case "code": showCode = !showCode; break;
       case "reset":
         guess = undefined;
-        if (!run.twoSum) run.frames = learnFrames(steps);
+        run.islands?.select(null);
+        if (!run.twoSum) run.frames = run.islands?.frames.slice() ?? learnFrames(steps);
         position = 0;
         stepIndex = run.frames[0].index;
         break;
@@ -360,16 +369,18 @@ window.learnMode = (() => {
       default: return;
     }
     renderStep();
-    const focus = action === "guess" ? `[data-value="${value}"]` : `[data-action="${action}"]:not(:disabled)`;
+    const focus = action === "island" ? `[data-tile="${tile}"]`
+      : action === "guess" ? `[data-action="guess"][data-value="${value}"]`
+        : `[data-action="${action}"]:not(:disabled)`;
     (header.querySelector(focus) || footer.querySelector(focus) || footer.querySelector(".primary"))?.focus({ preventScroll: true });
-    if (action !== "guess" && action !== "code") panel.scrollIntoView({ block: "start" });
+    if (!["guess", "island", "code"].includes(action)) panel.scrollIntoView({ block: "start" });
     if (action === "code" && showCode) header.querySelector(".ts-python")?.scrollIntoView({ block: "nearest" });
   }
 
   for (const element of [header, footer]) {
     element.addEventListener("click", event => {
       const button = event.target.closest("button[data-action]");
-      if (button) navigate(button.dataset.action, button.dataset.value);
+      if (button) navigate(button.dataset.action, button.dataset.value, button.dataset.tile);
     });
   }
   function handleKey(event) {

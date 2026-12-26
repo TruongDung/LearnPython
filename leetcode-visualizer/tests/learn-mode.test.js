@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const catalog = require("../problems").SUPPORTED;
-const scripts = ["problem-hints", "learn-mode", "learn-two-sum-1"].map(name =>
+const scripts = ["problem-hints", "learn-mode", "learn-two-sum-1", "learn-islands-200"].map(name =>
   fs.readFileSync(require.resolve(`../public/${name}.js`), "utf8"));
 
 function lesson(id, input = catalog[id].defaultInput, params = {}, result) {
@@ -160,6 +160,58 @@ test("every catalog entry and selectable approach can open the shared lesson in 
       assert.ok(html().includes("Idea"));
       click("next");
       assert.match(html(), /<code>0<\/code>/);
+    }
+  }
+});
+
+test("200 shows the input map, highlights only one island and explains common guesses", () => {
+  const { context, click, html } = lesson(200);
+  assert.match(html(), /Có bao nhiêu đảo trên bản đồ/);
+  assert.doesNotMatch(html(), /11000\|11000/);
+  assert.equal(html().match(/data-action="island"/g).length, 7);
+  assert.equal(html().match(/class="isle-water"/g).length, 13);
+  click("island", "1");
+  assert.equal(html().match(/is-selected/g).length, 4);
+  click("island", "2");
+  assert.equal(html().match(/is-selected/g).length, 1);
+  click("guess", "7");
+  assert.match(html(), /Đó là số ô đất/);
+  click("guess", "1");
+  assert.match(html(), /đường chéo/);
+  context.lang = "en";
+  click("guess", "3");
+  assert.match(html(), /How many islands are on this map/);
+  assert.match(html(), /Correct! 3 islands/);
+  click("next");
+  assert.match(html(), /Island A has 4 land tiles/);
+  click("next");
+  assert.match(html(), /Island B has 1 land tile/);
+  click("next");
+  assert.match(html(), /Island C has 2 land tiles/);
+  click("next");
+  assert.match(html(), /Result · 3 islands/);
+  click("reset");
+  assert.doesNotMatch(html(), /Correct!|is-selected/);
+});
+
+test("200 uses real trace positions for all five algorithms, including empty and diagonal maps", () => {
+  const problem = catalog[200];
+  for (let approach = 1; approach <= 5; approach++) {
+    for (const [input, expected] of [["00|00", 0], ["10|01", 2], ["1,1|1,0", 1]]) {
+      const result = problem.builder(input, { approach });
+      const { context, click, html } = lesson(200, input, { approach }, result);
+      assert.match(html(), new RegExp('data-action="guess" data-value="' + expected + '"'));
+      click("guess", String(expected));
+      assert.match(html(), /Đúng rồi/);
+      click("code");
+      let index = 0;
+      while (index < result.steps.length - 1) {
+        click("next");
+        assert.ok(context.stepIndex > index);
+        index = context.stepIndex;
+        assert.match(html(), new RegExp('class="active"><small>' + result.steps[index].codeLines[0] + '</small>'));
+      }
+      assert.ok(html().includes("Kết quả · " + expected + " đảo"));
     }
   }
 });
