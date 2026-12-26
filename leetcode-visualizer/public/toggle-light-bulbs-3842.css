@@ -17,7 +17,7 @@
 .lb3842 button { font:600 13px system-ui,sans-serif; color:var(--lb-text); background:var(--lb-bg); border:1px solid var(--lb-line); border-radius:7px; box-shadow:none; cursor:pointer }
 .lb3842 button:disabled { cursor:default; opacity:1 }
 .lb3842 button:focus-visible { outline:2px solid var(--lb-blue); outline-offset:2px }
-.lb3842-hint { display:grid; gap:7px }
+.lb3842-hint { margin-top:10px; max-width:560px; gap:7px; padding:0; border:0; background:transparent }
 .lb3842 .lb3842-hint-toggle { justify-self:start; padding:7px 11px; color:var(--lb-blue); border-color:var(--lb-blue) }
 .lb3842-hint-body { display:grid; gap:9px; padding:11px; border:1px solid var(--lb-blue); border-radius:10px; background:var(--lb-card) }
 .lb3842-hint-body[hidden] { display:none }

@@ -2563,6 +2563,7 @@ function renderProblem() {
     ? pick(problemData.inputLabel)
     : t().arrLabel;
   renderComplexity();
+  if (typeof renderBulbHint3842 === "function") renderBulbHint3842();
   renderApproach();
   renderExtraParams();
 }

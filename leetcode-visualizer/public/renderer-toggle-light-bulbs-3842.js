@@ -13,7 +13,7 @@ function bulbHintDemo3842(presses, tr) {
 }
 
 function bulbHintMarkup3842(tr) {
-  return '<div class="lb3842-hint">' +
+  return '<div class="lb3842 lb3842-hint">' +
     '<button type="button" class="lb3842-hint-toggle" data-b3842-hint aria-expanded="false">💡 ' +
     tr('Hint · Vì sao dùng XOR?', 'Hint · Why XOR?') + '</button>' +
     '<div class="lb3842-hint-body" hidden>' +
@@ -40,11 +40,26 @@ function bindBulbHint3842(host, tr) {
     body.hidden = !state.open;
     demo.innerHTML = bulbHintDemo3842(state.presses, tr);
   };
+  hint.onkeydown = event => {
+    if (event.key === ' ' || event.key === 'Enter') event.stopPropagation();
+  };
   toggle.onclick = () => { state.open = !state.open; update(); };
   hint.querySelector('[data-b3842-press]').onclick = () => { state.presses++; update(); };
   hint.querySelector('[data-b3842-reset]').onclick = () => { state.presses = 0; update(); };
   update();
 }
+
+function renderBulbHint3842() {
+  const host = $('complexity');
+  host.querySelector('.lb3842-hint')?.remove();
+  if (Number(currentProblemId) !== 3842) return;
+  const tr = (vi, en) => lang === 'vi' ? vi : en;
+  $('cxNote').insertAdjacentHTML('afterend', bulbHintMarkup3842(tr));
+  bindBulbHint3842(host, tr);
+}
+
+// On first selection the renderer loads after the problem description.
+if (typeof currentProblemId !== 'undefined') renderBulbHint3842();
 
 function bulbStops3842(timeline) {
   if (bulbTimelines3842.has(timeline)) return bulbTimelines3842.get(timeline);
@@ -125,7 +140,6 @@ function renderToggleLightBulbs3842(step) {
   host.innerHTML = '<div class="lb3842" data-phase="' + v.phase + '">' +
     '<header class="lb3842-head"><b>💡 ' + tr('Bóng sáng','Lit bulbs') + '</b><strong>' + onCount +
     ' / 100</strong><small>' + tr('Lượt bấm','Toggles') + ' ' + v.processed + '/' + bulbs.length + '</small></header>' +
-    bulbHintMarkup3842(tr) +
     '<section><header><b>bulbs</b><small>' + tr('Thứ tự bấm','Toggle order') + '</small></header>' +
     '<div class="lb3842-inputs">' + input + '</div></section>' +
     '<section><header><b>' + tr('Bảng đèn','Bulb board') + '</b><span class="lb3842-key"><i></i> 0 <i class="lit"></i> 1</span></header>' +
@@ -140,7 +154,6 @@ function renderToggleLightBulbs3842(step) {
     '<nav class="lb3842-nav lb3842-examples">' + examples.map(([label],i) =>
       '<button type="button" data-b3842-example="' + i + '">' + label + '</button>').join('') + '</nav></div>';
 
-  bindBulbHint3842(host, tr);
   host.querySelectorAll('[data-b3842-jump]').forEach(button => {
     button.onclick = () => {
       if (button.disabled || button.dataset.b3842Jump === '') return;
