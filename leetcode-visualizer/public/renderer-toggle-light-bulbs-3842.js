@@ -14,9 +14,9 @@ function bulbHintDemo3842(presses, tr) {
 
 function bulbHintMarkup3842(tr) {
   return '<div class="lb3842 lb3842-hint">' +
-    '<button type="button" class="lb3842-hint-toggle" data-b3842-hint aria-expanded="false">💡 ' +
-    tr('Hint · Vì sao dùng XOR?', 'Hint · Why XOR?') + '</button>' +
+    '<button type="button" class="lb3842-hint-toggle" data-b3842-hint aria-expanded="false">💡 Hint</button>' +
     '<div class="lb3842-hint-body" hidden>' +
+    '<strong>' + tr('Vì sao dùng XOR?', 'Why XOR?') + '</strong>' +
     '<p>' + tr('Mỗi lần bấm, bóng đổi 0 ↔ 1. XOR với 1 làm đúng việc đó.',
       'Each press flips 0 ↔ 1. XOR with 1 does exactly that.') + '</p>' +
     '<div class="lb3842-hint-rules"><span>0 ^ 1 = <b>1</b> 💡</span><span>1 ^ 1 = <b>0</b> ◯</span></div>' +
@@ -50,16 +50,16 @@ function bindBulbHint3842(host, tr) {
 }
 
 function renderBulbHint3842() {
-  const host = $('complexity');
+  const host = $('problemHint');
   host.querySelector('.lb3842-hint')?.remove();
   if (Number(currentProblemId) !== 3842) return;
   const tr = (vi, en) => lang === 'vi' ? vi : en;
-  $('cxNote').insertAdjacentHTML('afterend', bulbHintMarkup3842(tr));
+  host.insertAdjacentHTML('beforeend', bulbHintMarkup3842(tr));
   bindBulbHint3842(host, tr);
 }
 
 // On first selection the renderer loads after the problem description.
-if (typeof currentProblemId !== 'undefined') renderBulbHint3842();
+if (typeof registerProblemHint === 'function') registerProblemHint(3842, renderBulbHint3842);
 
 function bulbStops3842(timeline) {
   if (bulbTimelines3842.has(timeline)) return bulbTimelines3842.get(timeline);

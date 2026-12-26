@@ -62,3 +62,27 @@ test('5 uses dedicated lazy assets and renderer registration',()=>{
     const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8'),script=fs.readFileSync(require.resolve('../public/script.js'),'utf8');
     assert.match(html,/palindrome-5\.css[^>]*data-problem-ids="5"/);assert.match(html,/renderer-palindrome-5\.js[^>]*data-problem-ids="5"/);assert.doesNotMatch(html.replace(/<template[\s\S]*?<\/template>/g,''),/renderer-palindrome-5/);assert.match(script,/Boolean\(step.palindrome5View\)/);
 });
+
+test('5 hint illustrates both center types, DP dependencies and the mirrored radius', () => {
+    const ctx = vm.createContext({});
+    vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-palindrome-5.js'), 'utf8'), ctx);
+    for (const tr of [(vi) => vi, (_, en) => en]) {
+        for (const even of [false, true]) {
+            const demo = ctx.palindromeHintExample5(1, even, tr);
+            assert.equal(demo.frames[0].pair[1] - demo.frames[0].pair[0], Number(even));
+            for (const {pair:[l,r], match} of demo.frames) assert.equal(match, demo.word[l] === demo.word[r]);
+            assert.ok(demo.frames.at(-1).formula.endsWith(oracle(demo.word)));
+        }
+        for (const alternate of [false, true]) {
+            const demo = ctx.palindromeHintExample5(2, alternate, tr);
+            assert.equal(demo.frames[0].match, pal(demo.word.slice(1,-1)));
+            assert.equal(demo.frames[1].inside, pal(demo.word));
+        }
+        const demo = ctx.palindromeHintExample5(3, false, tr);
+        const index = label => Number(Object.keys(demo.labels).find(i => demo.labels[i] === label));
+        assert.equal(index('M'), 2 * index('C') - index('i'));
+        const [l,r] = demo.frames.at(-1).pair;
+        assert.equal(demo.word.slice(l,r+1).replaceAll('#',''), 'bab');
+        assert.equal(demo.frames[1].pair[1], index('R'));
+    }
+});

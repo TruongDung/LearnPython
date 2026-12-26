@@ -11,8 +11,16 @@ const context = vm.createContext({});
 vm.runInContext(source, context);
 const tr = (vi) => vi;
 
+test('the XOR question appears only inside the collapsed hint in both languages', () => {
+  for (const [translate, title] of [[tr, 'Vì sao dùng XOR?'], [(_, en) => en, 'Why XOR?']]) {
+    const html = context.bulbHintMarkup3842(translate);
+    const [button, body] = html.split('<div class="lb3842-hint-body" hidden>');
+    assert.ok(button.endsWith('>💡 Hint</button>'));
+    assert.ok(body.startsWith('<strong>' + title + '</strong>'));
+  }
+});
+
 test('hint demonstrates XOR and bulb parity on successive presses', () => {
-  assert.match(context.bulbHintMarkup3842(tr), /Vì sao dùng XOR/);
   assert.match(context.bulbHintMarkup3842(tr), /st\[x\] \^= 1/);
   for (let presses = 0; presses < 8; presses++) {
     const html = context.bulbHintDemo3842(presses, tr);

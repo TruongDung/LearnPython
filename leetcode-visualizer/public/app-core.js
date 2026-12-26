@@ -2549,7 +2549,10 @@ function renderProblem() {
   tagsEl.classList.toggle("hidden", !tagsHover);
   renderCatalogJumpNav();
 
-  $("problemTitleVi").textContent = pick(problemData.titleVi);
+  const subtitle = pick(problemData.titleVi) || "";
+  $("problemTitleVi").textContent = subtitle;
+  $("problemTitleVi").classList.toggle("hidden", !subtitle ||
+    subtitle.trim().toLowerCase() === titleEl.textContent.trim().toLowerCase());
   const statementEl = $("problemStatement");
   if (problemData.premium) {
     statementEl.textContent = t().premiumHidden;
@@ -2562,28 +2565,32 @@ function renderProblem() {
   $("arrLabel").textContent = problemData.inputLabel
     ? pick(problemData.inputLabel)
     : t().arrLabel;
-  renderComplexity();
-  if (typeof renderBulbHint3842 === "function") renderBulbHint3842();
-  renderApproach();
   renderExtraParams();
+  renderComplexity();
+  renderApproach();
 }
 
-// Render the key-idea (approach) summary as bullet points
 function renderApproach() {
-  const box = $("approachBox");
-  const list = $("approachList");
-  const approach = problemData.approach;
-  if (!approach || !approach.length) {
-    box.classList.add("hidden");
-    return;
-  }
-  list.innerHTML = "";
-  approach.forEach((item) => {
-    const li = document.createElement("li");
-    li.textContent = pick(item);
-    list.appendChild(li);
-  });
-  box.classList.remove("hidden");
+  const host = $("problemHint");
+  const id = Number(problemData.id);
+  const selected = Number($("param-approach")?.value || 1);
+  const guide = problemGuide(problemData, selected, lang);
+  const li = document.createElement("li");
+  li.textContent = guide.idea;
+  $("approachList").replaceChildren(li);
+  $("approachBox").classList.toggle("hidden", !guide.idea);
+
+  if (host.problem !== id) host.hintOpen = false;
+  if (host.problem !== id || host.method !== selected) host.hintIndex = 0;
+  host.problem = id;
+  host.method = selected;
+  host.replaceChildren();
+  host.onkeydown = event => {
+    if (event.key === " " || event.key === "Enter") event.stopPropagation();
+  };
+  const custom = problemHintRenderers.get(id);
+  if (custom) custom();
+  else renderGuideHint(host, guide, lang);
 }
 
 // Display time/space complexity analysis
@@ -2662,6 +2669,7 @@ function renderExtraParams() {
       inputEl.addEventListener("change", () => {
         resetLiveEditorState();
         renderComplexity();
+        renderApproach();
         if (steps.length) runViz();
       });
     }

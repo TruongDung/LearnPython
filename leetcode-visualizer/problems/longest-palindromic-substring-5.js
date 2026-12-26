@@ -54,6 +54,25 @@ function parseManacher(input, live = false) {
         throw new RangeError('#5: Cách Manacher dùng ^, #, $ làm ký tự chặn; hãy chọn chuỗi không chứa chúng / This Manacher snippet reserves ^, # and $.');
     return input;
 }
+const manacherPhases = {
+    3: bi('Chèn dấu phân cách', 'Insert separators'),
+    4: bi('Đo độ dài chuỗi mới', 'Measure the transformed string'),
+    5: bi('Tạo mảng bán kính', 'Initialize the radii'),
+    6: bi('Đặt tâm và biên phải', 'Initialize the center and right edge'),
+    7: bi('Chưa có kết quả', 'Start with an empty best'),
+    9: bi('Chọn tâm tiếp theo', 'Choose the next center'),
+    10: bi('Tâm có nằm trong biên phải?', 'Is the center inside the right edge?'),
+    11: bi('Dùng bán kính ở vị trí đối xứng', 'Reuse the mirror radius'),
+    13: bi('So sánh hai ký tự ngoài cùng', 'Compare the next two characters'),
+    14: bi('Tăng bán kính', 'Increase the radius'),
+    16: bi('Đoạn này có vượt biên phải?', 'Does the range extend past the right edge?'),
+    17: bi('Cập nhật tâm', 'Update the center'),
+    18: bi('Cập nhật biên phải', 'Update the right edge'),
+    20: bi('Đoạn này có dài hơn?', 'Is this range longer?'),
+    21: bi('Lưu độ dài mới', 'Save the new length'),
+    22: bi('Tìm điểm đầu trong chuỗi gốc', 'Locate the start in the original string'),
+    24: bi('Trả về chuỗi con dài nhất', 'Return the longest substring'),
+};
 function buildManacher(input) {
     const s = parseManacher(input), chars = [...s];
     const trace = runTrace({code: code3.join('\n'), method: 'longestPalindrome', args: [s], maxEvents: 12000, failOnTruncate: true});
@@ -84,7 +103,7 @@ function buildManacher(input) {
             line,source:statement,condition:event.branch,checking:statement.startsWith('while t['),
             final,answer:final?trace.answer:null};
         return {arr:[],highlight:[],mark:[],codeBlock:3,codeLines:[line],final,
-            title:bi('Dòng '+line+' · '+statement,'Line '+line+' · '+statement),note:bi('',''),
+            title:manacherPhases[line],note:bi('',''),
             vars:Object.entries(x).map(([name,value])=>({name,value,rawValue:value})),manacher5View:view,
             palindrome5View:{mode:'manacher',chars,best:view.best,bestText:view.bestText,bestUpdated,line,final}};
     });
@@ -169,10 +188,16 @@ module.exports = {5: {...base, code, code2, code3, builder,
     extraParams:base.extraParams.map(param=>param.key==='approach'?{...param,options:[...param.options,{value:'3',label:bi('Cách 3: Manacher · O(n)','Approach 3: Manacher · O(n)')}]}:param),
     complexity:{time:'O(n²)',space:'O(1)'},complexity2:{time:'O(n²)',space:'O(n²)'},complexity3:{time:'O(n)',space:'O(n)'}, debugMode: 'line-by-line',
     titleVi: bi('Chuỗi con đối xứng dài nhất', 'Longest palindromic substring'),
-    inputLabel: bi('Chuỗi s · tối đa 32 ký tự để xem từng bước', 'String s · at most 32 characters for step-by-step viewing'),
-    statement: bi('Tìm đoạn ký tự LIÊN TIẾP dài nhất đọc xuôi và ngược giống nhau. Ví dụ babad có hai đáp án dài 3: bab và aba. Visualization giữ đoạn gặp trước khi hai đoạn dài bằng nhau.', 'Find the longest CONTIGUOUS range that reads the same forwards and backwards. For example, babad has two answers of length 3: bab and aba. This visualization keeps the first range when lengths tie.'),
-    approach: [bi('Tâm lẻ nằm trên một ký tự; tâm chẵn nằm giữa hai ký tự. So sánh L và R rồi mở rộng sang hai phía.', 'An odd center sits on a character; an even center sits between two characters. Compare L and R, then expand outwards.'),
-        bi('Hai ký tự khác nhau hoặc vượt biên → dừng tâm đó. Chỉ cập nhật best khi đoạn đã xác nhận dài hơn.', 'A mismatch or boundary stops that expansion. Update best only when a confirmed range is longer.'),
-        bi('Với DP: hai đầu phải giống nhau; đoạn dài trên 2 còn cần dp[i+1][j−1] = True. Điền đoạn ngắn trước.', 'With DP: endpoints must match; ranges longer than 2 also need dp[i+1][j−1] = True. Fill shorter ranges first.')],
+    inputLabel: bi('Chuỗi s · tối đa 32 ký tự', 'String s · up to 32 characters'),
+    statement: bi('Tìm chuỗi con liên tiếp dài nhất đọc xuôi và ngược như nhau. Nếu có nhiều đáp án, giữ đoạn đầu tiên.',
+        'Find the longest substring that reads the same both ways. Keep the first one in a tie.'),
+    approach: [
+        bi('Từ mỗi ký tự hoặc khe giữa hai ký tự, mở rộng khi hai đầu còn khớp.',
+            'Start at each letter or gap and expand while the two ends match.'),
+        bi('Xét đoạn ngắn trước. Khi hai đầu khớp, tra bảng để kiểm tra phần giữa.',
+            'Start with short ranges. When the ends match, look up the interior in the table.'),
+        bi('Dùng bán kính ở vị trí đối xứng, rồi thử mở rộng qua biên phải.',
+            'Reuse the radius at the mirror position, then try extending past the right edge.'),
+    ],
     liveArgs: (input, params={}) => [Number(params.approach)===3?parseManacher(input,true):parse(input)],
 }};

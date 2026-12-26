@@ -1,0 +1,100 @@
+/* Shared problem header. The input controls come first in the tab order. */
+#problemPanel:not(.hidden) {
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) fit-content(39%);
+  column-gap:22px;
+  grid-template-areas:"title title" "subtitle subtitle" "statement statement"
+                      "form form" "idea cost" "hint cost";
+}
+#problemPanel > * { min-width:0; overflow-wrap:anywhere }
+#problemPanel .problem-head { grid-area:title; flex-wrap:wrap }
+#problemPanel .title-vi { grid-area:subtitle }
+#problemPanel .statement { grid-area:statement; margin:8px 0 16px }
+#problemPanel.panel .input-row {
+  grid-area:form; display:flex; flex-wrap:wrap; align-items:end; gap:12px 14px;
+  padding:0 0 18px; margin:0; border:0; border-bottom:1px solid rgb(139 155 184 / 24%);
+}
+#problemPanel .main-param, #problemPanel #extraParams .param {
+  display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:6px; flex:1 1 140px;
+}
+#problemPanel .main-param { flex:2 1 255px }
+#problemPanel #extraParams { display:contents }
+#problemPanel #extraParams .param:has(select) { flex:2 1 270px }
+#problemPanel #extraParams .param:has(input[type="text"]) { flex:1 1 200px }
+#problemPanel .input-row label { margin:0; line-height:1.4 }
+#problemPanel.panel :is(#arrInput, #extraParams .param input, #extraParams .param select, #runBtn) {
+  width:100%; min-width:0; max-width:none; height:42px; margin:0; box-sizing:border-box;
+}
+#problemPanel.panel #runBtn { flex:1 0 150px; max-width:260px }
+#problemPanel #runError { flex-basis:100%; margin:0 }
+#problemPanel #approachBox { grid-area:idea; margin:15px 0 0; padding:0; background:none; border:0 }
+#problemPanel .approach-head { margin-bottom:5px }
+#problemPanel #approachList { margin:0; padding:0; list-style:none; line-height:1.5 }
+#problemPanel #approachList li { margin:0; padding:0 }
+#problemPanel #approachList li::before { content:none }
+#problemPanel #complexity { grid-area:cost; align-self:start; padding:0; margin:15px 42px 0 0; background:none; border:0 }
+#problemPanel .cx-row { gap:5px; row-gap:7px }
+#problemPanel .cx-badge { white-space:normal; max-width:100%; box-sizing:border-box }
+#problemPanel #cxNote { margin-top:6px; font-size:12px; line-height:1.45 }
+#problemPanel #cxNote:empty, #problemHint:empty { display:none }
+#problemHint {
+  grid-area:hint; max-width:610px; align-self:start; margin-top:10px;
+  --guide-blue:#84baff; --guide-bg:#1b2537; --guide-soft:#111827; --guide-line:#465875;
+}
+[data-theme="light"] #problemHint {
+  --guide-blue:#2059c5; --guide-bg:#fff; --guide-soft:#f1f5fb; --guide-line:#ccd8eb;
+}
+#problemHint > div { margin-top:0 }
+#problemHint :is(.guide-toggle,.guide-controls button) {
+  padding:7px 11px; border:1px solid var(--guide-line); color:inherit;
+  border-radius:7px; font:600 13px system-ui,sans-serif; background:transparent; box-shadow:none;
+}
+#problemHint .guide-toggle { color:var(--guide-blue); border-color:currentColor }
+#problemHint .guide-toggle:hover, #problemHint .guide-controls button:enabled:hover { background:var(--guide-soft) }
+#problemHint .guide-controls button:disabled { opacity:.5; cursor:default }
+#guideHintBody:not([hidden]) {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin-top:8px; padding:13px;
+  font-size:14px; line-height:1.5; background:var(--guide-bg); border:1px solid var(--guide-line); border-radius:10px;
+}
+#guideHintBody p { margin:0 }
+#guideHintBody summary { color:var(--guide-blue); cursor:pointer; font-weight:600 }
+#guideHintBody details > :not(summary) { margin-top:7px }
+#guideHintBody code { display:block; white-space:pre-wrap; padding:10px; border-radius:6px; background:var(--guide-soft) }
+#guideHintBody .guide-controls:not([hidden]) { display:flex; align-items:center; justify-content:space-between; gap:6px }
+@media(max-width:800px) {
+  #problemPanel:not(.hidden) {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-areas:"title" "subtitle" "statement" "form" "cost" "idea" "hint";
+  }
+  #problemPanel #complexity { margin-right:0 }
+  #problemPanel.panel .input-row { gap:10px; padding-bottom:14px }
+  #problemPanel.panel #runBtn { max-width:none }
+}
+@media(max-width:560px) {
+  #problemPanel.panel .input-row { display:grid; grid-template-columns:minmax(0,1fr) }
+  #problemPanel.panel .input-row > *, #problemPanel #extraParams .param { grid-area:auto; width:100%; min-width:0 }
+}
+
+/* Keep the diagram and code aligned and avoid repeating the cost below the form. */
+#vizPanel #vizComplexity, #vizPanel #stepNote:empty { display:none }
+#vizPanel .viz-head { margin-bottom:6px }
+#vizPanel .viz-split { align-items:start }
+#vizPanel .viz-left { align-self:start; min-width:0 }
+#vizPanel .viz-right { min-width:0 }
+#vizPanel #varsGrid { max-height:clamp(155px,25vh,280px); overflow:auto; overscroll-behavior:contain }
+#vizPanel #codePanel { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain }
+#vizPanel #codePanel .code-line { white-space:pre; width:max-content; min-width:100% }
+#vizPanel #codePanel .code-line .txt { flex:0 0 auto; white-space:pre; overflow-wrap:normal; word-break:normal }
+@media(max-width:768px) {
+  #vizPanel .viz-split:not(.live-editing) .viz-right { order:-1 }
+}
+
+/* Keep floating shortcuts clear of the hint's bottom row on phones. */
+@media(max-width:800px) {
+  body:has(#problemHint button[aria-expanded="true"]) .catalog-jump-nav.is-visible {
+    position:static; display:flex; flex-wrap:wrap; justify-content:center;
+    max-width:100%; padding:8px 12px 90px; max-height:none; overflow:visible;
+  }
+  body:has(#problemHint button[aria-expanded="true"]) .catalog-quick-jump { position:static }
+  #problemHint :is(.guide-controls,.p5-hint-nav) { padding-right:34px }
+}

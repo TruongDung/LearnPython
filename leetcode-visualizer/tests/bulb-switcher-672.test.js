@@ -50,3 +50,26 @@ test('672 renders every frame without invalid values in both languages', () => {
     }
   }
 });
+
+test('672 hint matches direct presses and repeats the first six bulbs for all masks', () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-bulb-switcher-672.js'), 'utf8'), ctx);
+  for (let mask = 0; mask < 16; mask++) {
+    const counts = [0,1,2,3].map(b => (mask >> b) & 1);
+    const demo = ctx.bulbHintDemo672(counts);
+    const bulbs = Array(12).fill(1);
+    for (const b of [0,1,2,3]) {
+      if (!counts[b]) continue;
+      for (let i = 1; i <= 12; i++) if (affects(b, i)) bulbs[i - 1] ^= 1;
+    }
+    assert.equal(demo.mask, mask.toString(2).padStart(4, '0'));
+    assert.deepEqual([...demo.bulbs], bulbs);
+    assert.deepEqual(demo.bulbs.slice(0,6), demo.bulbs.slice(6));
+    counts[1] += 2;
+    const paired = ctx.bulbHintDemo672(counts);
+    assert.equal(paired.presses, demo.used + 2);
+    assert.equal(paired.used, demo.used);
+    assert.equal(paired.mask, demo.mask);
+    assert.deepEqual(paired.bulbs, demo.bulbs);
+  }
+});
