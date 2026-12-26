@@ -125,7 +125,8 @@ window.learnMode = (() => {
         <button data-action="practice" aria-pressed="${mode === "practice"}">${icon("code")} Practice</button>
       </div>
       <button data-action="theme" aria-label="${tr("Đổi sáng tối", "Toggle theme")}">${icon("theme")}</button>
-    </div>${window.roadmap?.lessonControls(run.id) || ""}`;
+    </div><div class="study-links">${window.studyTools?.links() || ""}
+      ${window.roadmap?.lessonControls(run.id) || ""}</div>`;
   }
 
   function question() {

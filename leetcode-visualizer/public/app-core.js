@@ -146,7 +146,7 @@ const I18N = {
     premiumHidden: "Mô tả LeetCode bị ẩn vì đây là bài Premium.",
     clearRecent: "Xóa",
     liveEditBtn: "Sửa & chạy code",
-    codeBlurBtn: "Làm mờ code",
+    codeBlurBtn: "Ẩn code",
     codeRevealBtn: "Hiện code",
     liveExitBtn: "Đóng editor",
     liveRunBtn: "Chạy code của tôi",
@@ -202,8 +202,8 @@ const I18N = {
     premiumHidden: "LeetCode description hidden because this is a Premium problem.",
     clearRecent: "Clear",
     liveEditBtn: "Edit & run code",
-    codeBlurBtn: "Blur code",
-    codeRevealBtn: "Reveal code",
+    codeBlurBtn: "Hide code",
+    codeRevealBtn: "Show code",
     liveExitBtn: "Exit editor",
     liveRunBtn: "Run my code",
     liveCopyBtn: "Copy code",
@@ -1913,7 +1913,6 @@ function renderCatalog() {
     mountGroup();
   });
   renderCatalogJumpNav();
-  updateCatalogTagMarkerPositions();
 }
 
 function setCatalogGroupExpanded(groupEl, expanded) {
@@ -2257,7 +2256,8 @@ function renderCatalogJumpNav() {
     quickProblemInput.value = currentProblemId || "";
   }
 
-  catalogGroupsForCurrentProblem().forEach((group) => {
+  const keys = new Set(problemAlgorithmTags().map(tag => tag.key));
+  catalogGroupsForCurrentProblem().filter(group => !keys.has(group.key)).forEach((group) => {
     const label = String(pick(group));
     const button = document.createElement("button");
     button.type = "button";
@@ -2277,108 +2277,12 @@ function renderCatalogJumpNav() {
     button.addEventListener("click", () => jumpToCatalogGroup(group.key));
     nav.appendChild(button);
   });
-  renderCatalogTagMarkers();
   updateBackToTopButton();
 }
-
-function catalogTagMarkerLabel(group) {
-  const parts = String(group.key || pick(group) || "").split(/[^a-z0-9]+/i).filter(Boolean);
-  if (parts.length > 1) return parts.map((part) => part[0]).join("").slice(0, 3).toUpperCase();
-  return (parts[0] || "?").slice(0, 3).toUpperCase();
-}
-
-function renderCatalogTagMarkers() {
-  const nav = $("catalogTagMarkers");
-  if (!nav) return;
-  nav.replaceChildren();
-  const groups = catalogGroupsForCurrentProblem();
-  nav.hidden = groups.length === 0;
-  if (!groups.length) return;
-
-  nav.setAttribute("aria-label", lang === "vi" ? "Đi đến tag của bài hiện tại" : "Jump to a current problem tag");
-  groups.forEach((group) => {
-    const label = String(pick(group));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `catalog-tag-marker${group.key === "dp" ? " is-dp" : ""}${activeCatalogJumpKey === group.key ? " is-active" : ""}`;
-    button.dataset.groupKey = group.key;
-    button.textContent = catalogTagMarkerLabel(group);
-    button.setAttribute("aria-label", t().jumpToTag(label, currentProblemId));
-    button.title = label;
-    button.addEventListener("click", () => group.key === "dp" ? jumpToDpCategory() : jumpToCatalogGroup(group.key));
-    nav.appendChild(button);
-  });
-  updateCatalogTagMarkerPositions();
-}
-
-function jumpToDpCategory() {
-  if (!(catalogData || []).some(group => group.key === "dp")) return;
-  if (normalizeProblemSearch(problemSearchQuery)) {
-    problemSearchQuery = "";
-    $("problemKeyword").value = "";
-    renderProblemSearchResults();
-  }
-  activeCatalogJumpKey = "dp";
-  // Open and measure in the same event: no intermediate paint or animated scroll.
-  if (activeCatalogGroupKey !== "dp") openCatalogGroupExclusively("dp");
-  else renderCatalogJumpNav();
-  const group = document.querySelector('#catalog .cat-group[data-group-key="dp"]');
-  if (!group) return;
-  window.scrollTo({ top: Math.max(0, group.getBoundingClientRect().top + window.scrollY - 12), behavior: "instant" });
-  updateCatalogTagMarkerPositions();
-  updateBackToTopButton();
-}
-
-function updateCatalogTagMarkerPositions() {
-  const nav = $("catalogTagMarkers");
-  if (!nav || nav.hidden) return;
-  const markers = [...nav.querySelectorAll(".catalog-tag-marker")];
-  const catalog = $("catalog");
-  const catalogHidden = catalog.classList.contains("hidden");
-  const height = window.innerHeight;
-  const markerSize = 38;
-  const topInset = 48;
-  const bottomInset = 48;
-  const maxTop = Math.max(topInset, height - bottomInset - markerSize);
-  const range = Math.max(1, document.documentElement.scrollHeight - height);
-  const groups = catalogGroupsForCurrentProblem();
-  const candidates = markers.map((marker, index) => {
-    const group = groups.find((item) => item.key === marker.dataset.groupKey);
-    const element = [...document.querySelectorAll("#catalog .cat-group")]
-      .find((item) => item.dataset.groupKey === marker.dataset.groupKey);
-    let desiredTop;
-    if (catalogHidden || !element || element.getBoundingClientRect().height === 0) {
-      const progress = markers.length < 2 ? 0 : index / (markers.length - 1);
-      desiredTop = topInset + progress * (maxTop - topInset);
-    } else {
-      const documentTop = element.getBoundingClientRect().top + window.scrollY - 12;
-      const progress = Math.max(0, Math.min(1, documentTop / range));
-      desiredTop = topInset + progress * (maxTop - topInset);
-    }
-    return { marker, key: group?.key || marker.dataset.groupKey, desiredTop };
-  }).sort((a, b) => a.desiredTop - b.desiredTop);
-
-  let previousTop = topInset - markerSize - 4;
-  candidates.forEach((candidate) => {
-    const top = Math.max(candidate.desiredTop, previousTop + markerSize + 4);
-    candidate.marker.style.top = `${Math.round(Math.min(top, maxTop))}px`;
-    previousTop = top;
-  });
-  const overflow = previousTop - maxTop;
-  if (overflow > 0) {
-    candidates.forEach((candidate) => {
-      candidate.marker.style.top = `${Math.max(topInset, Math.round(Number.parseFloat(candidate.marker.style.top) - overflow))}px`;
-    });
-  }
-}
-
-window.addEventListener("resize", updateCatalogTagMarkerPositions, { passive: true });
-// Opening categories, running a visualization, and text reflow change page length.
-const catalogTagMarkerObserver = new ResizeObserver(updateCatalogTagMarkerPositions);
-catalogTagMarkerObserver.observe(document.body);
 
 function jumpToCatalogGroup(groupKey) {
   if (!currentProblemId) return;
+  $("studyDrawer").close();
   if (normalizeProblemSearch(problemSearchQuery)) {
     problemSearchQuery = "";
     $("problemKeyword").value = "";
@@ -2390,10 +2294,6 @@ function jumpToCatalogGroup(groupKey) {
   $("catalogJumpNav")?.querySelectorAll(".catalog-jump-btn").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.groupKey === groupKey);
   });
-  $("catalogTagMarkers")?.querySelectorAll(".catalog-tag-marker").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.groupKey === groupKey);
-  });
-
   requestAnimationFrame(() => {
     const group = [...document.querySelectorAll("#catalog .cat-group")]
       .find((item) => item.dataset.groupKey === groupKey);
@@ -2402,7 +2302,6 @@ function jumpToCatalogGroup(groupKey) {
       .find((chip) => Number(chip.dataset.id) === Number(currentProblemId));
     const destination = target || group;
     destination.scrollIntoView({ behavior: "auto", block: "center", inline: "nearest" });
-    updateCatalogTagMarkerPositions();
     if (!target) return;
     target.classList.remove("catalog-jump-target");
     requestAnimationFrame(() => target.classList.add("catalog-jump-target"));
@@ -2430,11 +2329,14 @@ $("quickProblemForm").addEventListener("submit", async (event) => {
   try {
     const loaded = await loadProblem({ scrollToEnd: true });
     if (loaded) {
+      $("studyDrawer").close();
+      window.roadmap.showLibrary();
       input.value = currentProblemId;
       return;
     }
     input.setAttribute("aria-invalid", "true");
     const message = $("searchError").textContent || t().errLoad;
+    $("drawerError").textContent = message;
     input.setCustomValidity(message);
     input.title = message;
   } finally {
@@ -2455,10 +2357,8 @@ function jumpToPageEnd() {
 
 function updateBackToTopButton() {
   const button = $("backToTopBtn");
-  const jumpNav = $("catalogJumpNav");
   const visible = window.scrollY > 0;
   if (button) button.classList.toggle("is-visible", visible);
-  if (jumpNav) jumpNav.classList.toggle("is-visible", visible && Boolean(jumpNav.querySelector(".catalog-jump-btn")));
 }
 
 $("backToTopBtn").addEventListener("click", () => {
@@ -2497,6 +2397,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     if (problemChanged) activeCatalogJumpKey = null;
     try { localStorage.setItem("lastProblemId", data.id); } catch { /* Private browsing */ }
     problemData = data;
+    window.studyTools.reset();
     const quickProblemInput = $("quickProblemId");
     if (quickProblemInput) {
       quickProblemInput.value = data.id;
@@ -2601,6 +2502,7 @@ function renderApproach() {
   const custom = problemHintRenderers.get(id);
   if (custom) custom();
   else renderGuideHint(host, guide, lang);
+  window.studyTools.prepare(problemData, guide, selected);
 }
 
 // Display time/space complexity analysis
@@ -2615,7 +2517,6 @@ function renderComplexity() {
     : selectedApproach === 2 && problemData.complexity2 ? problemData.complexity2 : problemData.complexity;
   if (!cx) {
     hide("complexity");
-    hide("vizComplexity");
     return;
   }
   $("cxTime").textContent = cx.time;
@@ -2623,10 +2524,6 @@ function renderComplexity() {
   $("cxNote").textContent = pick(cx.note);
   show("complexity");
 
-  // Compact version in visualization area
-  $("vizCxTime").textContent = cx.time;
-  $("vizCxSpace").textContent = cx.space;
-  show("vizComplexity");
 }
 
 // Render extra parameter inputs (e.g. k for problem 1004), preserve values on language switch
@@ -2915,9 +2812,10 @@ async function runViz() {
       : (data.steps || []);
     answerValue = data.answer;
     stepIndex = 0;
-    window.learnMode.start(input, params);
+    window.studyTools.capture(problemData, input, params, data.steps || []);
     resetBreakpoints();
     resetLiveEditorState();
+    window.learnMode.start(input, params);
     show("vizPanel");
     renderCatalogJumpNav();
     renderCode();
@@ -2957,6 +2855,7 @@ $("playBtn").addEventListener("click", togglePlay);
 
 // ---- Keyboard navigation ----
 document.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("#studyDrawer, #debugSeek")) return;
   // Preserve the expected page-navigation behavior for Home and End. The
   // visualization still exposes dedicated first/last step buttons (⏮/⏭).
   const tag = (e.target.tagName || "").toLowerCase();
@@ -3657,7 +3556,7 @@ function renderVars(step, prevStep) {
     item.className = opts.watch ? "var-item watch-item" : "var-item";
     const varKey = typeof v.name === "object" && v.name ? (v.name.en || v.name.vi || JSON.stringify(v.name)) : v.name;
     if (prevStep && ((opts.watch && opts.previous?.found && formatVarValue(opts.previous.value) !== valStr)
-      || (!opts.watch && varKey in prevValues && prevValues[varKey] !== valStr))) {
+      || (!opts.watch && prevValues[varKey] !== valStr))) {
       item.classList.add("changed");
     }
 
@@ -3704,6 +3603,7 @@ function renderVars(step, prevStep) {
   vars.forEach((v) => {
     grid.appendChild(makeVarItem(v));
   });
+  if (typeof window !== "undefined") window.studyTools?.variables(grid, prevStep);
 
   panel.classList.remove("hidden");
 }

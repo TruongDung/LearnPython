@@ -2149,6 +2149,7 @@ function renderStep() {
   };
   setPrimaryVisualizationSurface(rendererEntry.surface);
   rendererEntry.render(step);
+  window.studyTools.playback(learning);
 
   // Backtracking problems keep their original board/array/grid above and show
   // the persistent decision tree in parallel underneath. Problem 77 already
@@ -2432,8 +2433,8 @@ function updateCodeBlurButton() {
   if (!button) return;
   const label = codeSnippetBlurred ? t().codeRevealBtn : t().codeBlurBtn;
   button.setAttribute("aria-label", label);
-  button.setAttribute("aria-pressed", String(codeSnippetBlurred));
-  button.dataset.tooltip = label;
+  button.setAttribute("aria-expanded", String(!codeSnippetBlurred));
+  button.textContent = label;
 }
 
 function readCodeSnippetBlurPreference() {

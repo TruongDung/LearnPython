@@ -1,60 +1,121 @@
-/* Keep the existing step buttons available throughout a visualization. */
-#debugControls {
-  position: fixed;
-  inset: auto auto max(14px, env(safe-area-inset-bottom)) 50%;
-  transform: translateX(-50%);
-  z-index: 1001;
-  display: none;
-  grid-template-columns: 44px 1fr 1.25fr 1fr 44px;
-  gap: 6px;
-  width: min(520px, calc(100vw - 160px));
-  margin: 0;
-  padding: 8px;
-  border: 1px solid #3a4059;
-  border-radius: 14px;
-  background: #111322;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .32);
+/* Shared lesson tools and playback */
+#studyDrawer, #problemTools, #vizPanel {
+  --tool-ink:#eeeefd; --tool-muted:#b3b5d0; --tool-bg:#191a2e; --tool-line:#373b56;
+  --tool-accent:#b3adff; --tool-soft:#2b284c; --tool-change:#56dbc0;
 }
-
+[data-theme="light"] :is(#studyDrawer,#problemTools,#vizPanel) {
+  --tool-ink:#1a2341; --tool-muted:#586280; --tool-bg:#fff; --tool-line:#dce1ef;
+  --tool-accent:#5145c4; --tool-soft:#f0eeff; --tool-change:#007562;
+}
+#problemTools { grid-area:hint; margin-top:10px }
+.study-links { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+#learnHeader .study-links { margin:10px 0 14px }
+#learnHeader .study-links .path-lesson { flex:1 1 auto; padding:0; margin-left:6px }
+#learnHeader .study-links .path-lesson a { font-size:12px }
+.study-links [data-drawer], #learnHeader .study-links [data-drawer], #varFilter, #studyDrawer button {
+  display:inline-flex; align-items:center; justify-content:center; padding:7px 10px; margin:0; gap:6px;
+  min-height:32px; color:var(--tool-muted); background:var(--tool-bg); border:1px solid var(--tool-line);
+  line-height:1.3; font-family:inherit; font-size:13px; font-weight:600;
+  border-radius:9px; box-shadow:none; cursor:pointer; transform:none;
+}
+#learnHeader .study-links [data-drawer]:is(:hover,[aria-expanded=true]), #problemTools button:hover,
+#studyDrawer button:hover, #varFilter:hover { color:var(--tool-accent); background:var(--tool-soft) }
+.study-links [data-drawer] b { font-size:16px; line-height:1; color:var(--tool-accent) }
+#studyDrawer [hidden], #varFilter[hidden], #vizBody .shared-playback,
+#vizBody :is(nav,div):has(> .shared-playback):not(:has(> :not(.shared-playback))) { display:none !important }
+#vizPanel #debugControls {
+  display:grid; position:sticky; top:6px; z-index:40; margin:12px 0; padding:7px;
+  grid-template-columns:38px repeat(3,minmax(66px,94px)) 38px 1fr auto auto;
+  background:var(--tool-bg); color:var(--tool-ink); border:1px solid var(--tool-line); border-radius:14px;
+  align-items:center; gap:6px; box-shadow:0 4px 14px #10152b0a;
+}
+#vizPanel:is([data-study-mode="learn"],[data-study-mode="practice"]) #debugControls,
+#vizPanel:has(#vizBody.hidden) #debugControls { display:none }
 #debugControls button {
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding: 8px 6px;
-  font-size: 13px;
-  white-space: nowrap;
-  touch-action: manipulation;
+  padding:7px 6px; min-height:38px; min-width:0; border:0; border-radius:9px; background:transparent;
+  color:inherit; font:600 13px/1.3 system-ui; cursor:pointer; white-space:nowrap; margin:0; box-shadow:none;
 }
-
-#debugControls button:focus-visible {
-  outline: 3px solid #93c5fd;
-  outline-offset: 2px;
+#debugControls button:hover:not(:disabled),#debugControls #codeBlurBtn { background:var(--tool-soft); color:var(--tool-accent) }
+#debugControls #playBtn { background:#5b50cf; color:#fff }
+#debugControls #codeBlurBtn { padding-inline:13px }
+#debugControls button:disabled { opacity:.4; cursor:default }
+#debugSeek { width:100%; min-width:0; height:26px; margin:0; padding:0; accent-color:#8073f5; cursor:pointer }
+#debugControls output { color:var(--tool-muted); font-size:13px; font-weight:600; margin:0 9px; white-space:nowrap; font-variant-numeric:tabular-nums }
+#vizPanel #vizBody .viz-split:not(.live-editing):has(#codePanel:is(.is-blurred,.hidden)) { display:block !important }
+#vizPanel #vizBody .viz-split:not(.live-editing):has(#codePanel:is(.is-blurred,.hidden)) .viz-left { display:none !important }
+#vizPanel #vizBody .viz-split:not(.live-editing):has(#codePanel:is(.is-blurred,.hidden)) .viz-right {
+  width:100% !important; max-width:none !important; overflow-x:auto;
 }
-
-body:has(#vizPanel:not(.hidden) #vizBody:not(.hidden)) #debugControls { display: grid; }
-
-#vizPanel { padding-bottom: 100px; }
-
-[data-theme="light"] #debugControls {
-  border-color: #cbd5e1;
-  background: #ffffff;
-  box-shadow: 0 6px 24px rgba(15, 23, 42, .18);
+#vizPanel .viz-head { margin:10px 0; min-height:0; padding:0 }
+#vizPanel #stepTitle { margin:0; padding:0; line-height:1.4 }
+#varsPanel #varsGrid .var-item .var-name { color:var(--tool-ink) }
+#pairSize { width:100%; accent-color:#8574ed; margin:8px 0 12px }
+#vizPanel #varsPanel:not(.hidden) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; padding:0;
+  background:none; border:0; position:static; max-height:155px; overflow:auto;
 }
-
-@media (max-width: 640px) {
-  #debugControls {
-    width: calc(100vw - 24px);
-    gap: 5px;
-  }
-
-  #debugControls button { font-size: 12px; }
-
-  body:has(#vizPanel:not(.hidden) #vizBody:not(.hidden)) .back-to-top {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px);
-  }
-
-  body:has(#vizPanel:not(.hidden) #vizBody:not(.hidden)) .catalog-jump-nav {
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 128px);
-    max-height: calc(100dvh - 156px);
-  }
+#varsPanel .vars-head { display:flex; align-items:center; gap:10px; margin:0; color:var(--tool-muted); font-size:12px; letter-spacing:0; text-transform:none }
+#varsPanel #varFilter { padding:4px 8px; min-height:28px; font-size:12px }
+#varsPanel #varsGrid { display:flex; gap:6px; flex-wrap:wrap; min-width:0 }
+#varsPanel #varsGrid.only-changes .var-item:not(.changed) { display:none }
+#varsPanel #varsGrid .var-item { padding:6px 9px; min-width:0; max-width:100%; color:var(--tool-muted); overflow:auto }
+#varsPanel #varsGrid .var-item.changed { border:1px solid var(--tool-change); background:color-mix(in srgb,var(--tool-change) 9%,transparent) }
+#varsPanel #varsGrid .var-item.changed .var-value { color:var(--tool-change) }
+#studyDrawer {
+  position:fixed; inset:0 0 0 auto; height:100dvh; width:min(368px,96vw); max-height:none; max-width:none;
+  box-sizing:border-box; margin:0; border:0; border-left:1px solid var(--tool-line); padding:0 20px 32px;
+  background:var(--tool-bg); color:var(--tool-ink); font-size:14px; line-height:1.5;
+  overflow:auto; overflow-wrap:anywhere; overscroll-behavior:contain; z-index:1100;
+  box-shadow:-6px 0 25px #0c0c2012;
+}
+#studyDrawer::backdrop { background:#0c0c2088 }
+#studyDrawer .drawer-top { display:flex; align-items:center; justify-content:space-between; padding:20px 0; position:sticky; top:0; z-index:2; background:var(--tool-bg) }
+#studyDrawer h2 { margin:0; font-size:19px; color:inherit }
+#studyDrawer #closeDrawer { width:34px; height:34px; font-size:22px }
+#studyDrawer :is(#moreHint,#compareRun) { background:#594ecd; color:white; padding:11px 15px; width:100% }
+#studyDrawer button:disabled { opacity:.55; cursor:wait }
+#studyDrawer :is(#hintLevels article,.cost-row,.cost-bounds span) {
+  background:color-mix(in srgb,var(--tool-soft) 62%,var(--tool-bg)); padding:14px; margin:0 0 12px; border-radius:12px;
+}
+#hintLevels small { font-size:12px; color:var(--tool-accent); font-weight:700 }
+#hintLevels p { margin:6px 0 0 }
+#studyDrawer #problemHint { overflow-x:auto; margin:0 }
+#studyDrawer #problemHint :is(.guide-toggle,.p5-hint-toggle,.lb3842-hint-toggle,.bs672-hint-toggle) { display:none }
+#studyDrawer #catalogJumpNav { display:grid; gap:10px; padding:0; min-width:0 }
+#studyDrawer #quickProblemForm { position:static; display:grid; grid-template-columns:1fr auto; gap:6px; width:100% }
+#studyDrawer #quickProblemForm input { width:100%; height:38px; box-sizing:border-box }
+#studyDrawer #visualizationTags { display:grid; gap:10px; margin:0; padding:0 }
+#studyDrawer #catalogJumpNav :is(.visualization-tag,.catalog-jump-btn) {
+  width:100%; max-width:none; justify-content:flex-start; min-height:42px; text-align:left;
+}
+#studyDrawer .visualization-tag::before { content:"#"; color:var(--tool-accent) }
+#drawerError { color:#eb6767; margin:0 }
+#studyCost h3 { margin:21px 0 10px; font-size:16px; color:var(--tool-ink) }
+#studyCost p { margin:7px 0; font-size:13px; color:var(--tool-muted) }
+#studyCost code { display:block; margin-bottom:12px; white-space:pre-wrap; overflow-wrap:anywhere }
+.cost-bounds { display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:13px }
+.cost-bounds b { display:block; font-size:18px; color:var(--tool-accent) }
+.cost-row div { margin-top:5px; color:var(--tool-muted) }
+.cost-row b { color:var(--tool-ink); font-size:18px }
+.cost-row meter { display:block; width:100%; height:17px; --fill:#9083f4 }
+.cost-row + .cost-row meter { --fill:#14b893 }
+.cost-row meter::-webkit-meter-bar { border:0; background:var(--tool-line) }
+.cost-row meter::-webkit-meter-optimum-value { background:var(--fill) }
+.cost-row meter::-moz-meter-bar { background:var(--fill) }
+#studyCost select { width:100%; margin:10px 0; padding:10px; font-size:14px; color:inherit; background:inherit; border:1px solid var(--tool-line); border-radius:8px }
+#compareResult { margin-top:12px }
+body:has(#studyDrawer[open]:not(:modal)) { padding-right:min(368px,96vw) }
+body:has(#studyDrawer[open]) #backToTopBtn { display:none }
+@media(max-width:800px) {
+  #vizPanel #debugControls { grid-template-columns:30px repeat(3,1fr) 30px; gap:3px; top:2px }
+  #debugControls button { font-size:12px; padding:5px 2px }
+  #debugControls #codeBlurBtn { grid-column:4 / 6; padding-inline:4px; min-height:32px }
+  #debugSeek { grid-column:1 / 3 }
+  #debugControls output { margin-inline:0; text-align:center; font-size:11px }
+  #learnHeader .study-links .path-lesson { flex-basis:100%; margin:4px 0 }
+  #learnHeader .study-links [data-drawer] { font-size:12px; padding:7px }
+}
+@media(max-width:420px) {
+  #learnHeader .study-links [data-drawer] { gap:4px; padding:6px }
+  #debugControls button { font-size:11px }
 }

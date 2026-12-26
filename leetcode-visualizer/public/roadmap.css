@@ -20,7 +20,6 @@
 }
 .app:not([data-page="path"]) > #learningPath,
 .app:not([data-page="library"]) > :is(.search,#problemSearchResults,#recentProblems,#catalog),
-body:has(.app:not([data-page="library"])) :is(#catalogTagMarkers,#catalogJumpNav),
 body:has(.app[data-page="path"]) :is(#debugControls,#backToTopBtn) { display:none !important }
 .app[data-page] { padding-top:20px }
 .app[data-page] > header { margin-bottom:24px }

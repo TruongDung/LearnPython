@@ -83,7 +83,7 @@ function problemGuide(problem, selected, language) {
   const details = [...main, ...more].filter(line => line && line !== idea);
   const source = selected > 1 ? problem["code" + selected] :
     (language === "vi" ? problem.codeVi : problem.codeEn) || problem.code;
-  return { idea, details, source: source || [], mixed: Boolean(choice && more.length) };
+  return { idea, details, question: methodQuestion || question, source: source || [], mixed: Boolean(choice && more.length) };
 }
 
 // Keep examples tied to the selected implementation. Never run user code in a hint.

@@ -492,32 +492,6 @@
   transition: none;
 }
 
-.catalog-jump-nav {
-  position: fixed;
-  right: max(14px, env(safe-area-inset-right));
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 68px);
-  z-index: 1000;
-  display: none;
-  max-width: min(200px, calc(100vw - 28px));
-  max-height: calc(100vh - 110px);
-  padding: 3px;
-  overflow-y: auto;
-  justify-items: end;
-  gap: 6px;
-  scrollbar-width: thin;
-}
-
-.catalog-jump-nav.is-visible {
-  display: grid;
-}
-
-.catalog-quick-jump {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  width: 112px;
-}
-
 .catalog-quick-jump input {
   min-width: 0;
   width: 100%;
@@ -538,7 +512,7 @@
 .catalog-quick-jump input:disabled { cursor: wait; opacity: .72; }
 
 .catalog-quick-jump button {
-  display: none;
+  display: grid;
   min-width: 48px;
   height: 40px;
   padding: 0 9px;
@@ -557,28 +531,6 @@
 .catalog-quick-jump button:active { background: #3730a3; }
 .catalog-quick-jump button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
 .catalog-quick-jump button:disabled { cursor: wait; opacity: .65; }
-
-@media (hover: none) and (pointer: coarse), (max-width: 640px) {
-  .catalog-quick-jump {
-    display: grid;
-    grid-template-columns: 68px 44px;
-    width: 112px;
-  }
-
-  .catalog-quick-jump input {
-    height: 38px;
-    padding-inline: 8px;
-    font-variant-numeric: tabular-nums;
-    border-radius: 7px 0 0 7px;
-  }
-
-  .catalog-quick-jump button {
-    display: grid;
-    min-width: 44px;
-    height: 38px;
-    padding: 0 7px;
-  }
-}
 
 .catalog-jump-btn {
   width: max-content;
@@ -716,21 +668,12 @@
     height: 28px;
   }
 
-  .catalog-jump-nav {
-    right: max(10px, env(safe-area-inset-right));
-    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 58px);
-    max-width: min(176px, calc(100vw - 20px));
-    max-height: calc(100vh - 86px);
-    gap: 5px;
-  }
-
   .catalog-jump-btn {
     max-width: 170px;
     min-height: 33px;
     padding: 5px 8px 5px 6px;
   }
 
-  .catalog-quick-jump { width: 112px; }
 
   .catalog-jump-label { font-size: 10px; }
 }

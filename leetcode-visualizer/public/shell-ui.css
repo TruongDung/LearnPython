@@ -3757,65 +3757,12 @@ select option {
   .watch-row button { flex: none; }
 }
 @media (max-width: 640px) {
-  /* Put tag shortcuts in the page flow instead of covering the simulation. */
-  body:has(#vizPanel:not(.hidden) #vizBody:not(.hidden)) #catalogJumpNav.is-visible {
-    position: static;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: calc(100% - 24px);
-    max-height: none;
-    margin: 12px auto calc(90px + env(safe-area-inset-bottom));
-    padding: 8px;
-    overflow: visible;
-  }
-  body:has(#vizPanel:not(.hidden) #vizBody:not(.hidden)) #catalogJumpNav .catalog-quick-jump {
-    position: static;
-  }
   body:has(#vizPanel:not(.hidden) #vizBody:not(.hidden)) .back-to-top {
     position: static;
     margin: 12px auto calc(80px + env(safe-area-inset-bottom));
     transform: none;
   }
 }
-
-.catalog-tag-markers {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  pointer-events: none;
-}
-.catalog-tag-markers[hidden] { display: none; }
-.catalog-tag-marker {
-  position: fixed;
-  right: max(6px, env(safe-area-inset-right));
-  display: grid;
-  place-items: center;
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  min-height: 38px;
-  margin: 0;
-  padding: 0;
-  border: 2px solid #c7d2fe;
-  border-radius: 50%;
-  background: #4f46e5;
-  color: #fff;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  box-shadow: 0 2px 8px rgb(30 41 59 / 25%);
-  cursor: pointer;
-  transition: none;
-  transform: none;
-  pointer-events: auto;
-}
-.catalog-tag-marker.is-dp { border-color: #fca5a5; background: #dc2626; }
-.catalog-tag-marker:hover { background: #4338ca; transform: none; }
-.catalog-tag-marker.is-dp:hover { background: #b91c1c; }
-.catalog-tag-marker.is-active { box-shadow: 0 0 0 3px rgb(99 102 241 / 30%), 0 2px 8px rgb(30 41 59 / 25%); }
-.catalog-tag-marker:focus-visible { outline: 3px solid #818cf8; outline-offset: 3px; }
 
 .interview-resources { display:flex; flex:1 0 100%; align-items:center; gap:14px; min-width:0; padding:16px; border:1px solid #475569; border-radius:12px; background:#17243a; color:#e2e8f0; }
 .interview-resource-icon { display:grid; place-items:center; flex:0 0 48px; height:58px; border:1px solid #fda4af; border-radius:8px; background:#4c2030; color:#fda4af; font:800 13px ui-monospace,monospace; }

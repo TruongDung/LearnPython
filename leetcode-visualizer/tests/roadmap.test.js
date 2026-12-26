@@ -19,7 +19,7 @@ function home(storage = new Map()) {
     pathNav: link("pathNav"), libraryNav: link("libraryNav"), arrInput: {} };
   const context = {
     window: { addEventListener() {} }, lang: "vi", liveMode: false,
-    location: { hash: "#path" },
+    renderApproach() {}, renderComplexity() {}, location: { hash: "#path" },
     $: id => elements[id], pick: obj => obj.vi, escapeHtml: str => str,
     localStorage: {getItem: key => storage.get(key), setItem: (k,v) => storage.set(k,v)},
   };

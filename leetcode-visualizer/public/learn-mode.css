@@ -9,8 +9,8 @@
 }
 #vizPanel[data-study-mode="learn"] > .viz-head,
 #vizPanel[data-study-mode="learn"]:not([data-walk]) #vizBody,
-#vizPanel[data-study-mode="learn"] #vizBody :is(#visualizationTags, #vizComplexity, .viz-left, #varsPanel, #stepNote, #kbdHint, #answer),
-body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #catalogJumpNav, #catalogTagMarkers, #backToTopBtn),
+#vizPanel[data-study-mode="learn"] #vizBody :is(.viz-left, #varsPanel, #stepNote, #kbdHint, #answer),
+body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #backToTopBtn),
 #vizPanel:has(.live-editing) .learn-ui {
   display: none !important;
 }
@@ -370,7 +370,7 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #c
 }
 #vizPanel[data-study-mode="practice"] { max-width: 1080px; margin: 36px auto; padding: clamp(12px, 3vw, 26px); scroll-margin-top: 28px }
 #vizPanel[data-study-mode="practice"] > :is(.viz-head,#vizBody),
-body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,#catalogJumpNav,#catalogTagMarkers,#backToTopBtn) {
+body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,#backToTopBtn) {
   display: none !important;
 }
 .practice { margin-top: 16px; text-align: left; color: var(--ink); font-size: 15px }
@@ -378,8 +378,6 @@ body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,
 .practice .pr-goal { justify-content: space-between; margin: 12px 0; line-height: 1.6; overflow-wrap: anywhere }
 .practice .pr-goal span { max-height: 7em; overflow: auto }
 .practice .pr-hint { border-color: var(--line); background: var(--well); color: var(--ink); flex-shrink: 0 }
-.practice #practiceHint { background: var(--tint); padding: 10px 16px; border-radius: 10px; margin-bottom: 14px }
-.practice #practiceHint p { margin: 4px 0; overflow-wrap: anywhere }
 .practice .pr-work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(265px, 1fr); gap: 14px }
 .practice :is(.pr-code,.pr-tests) { background: var(--well); border: 1px solid var(--line); border-radius: 14px; min-width: 0; overflow: hidden }
 .practice .pr-bar { padding: 9px 14px; justify-content: space-between; flex-wrap: wrap }
@@ -434,7 +432,6 @@ body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,
   .practice .pr-paint { display: none }
   .practice .pr-editor textarea { color: CanvasText }
 }
-body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) #problemHint { display: none }
 .practice .pr-case summary { cursor: pointer; color: var(--accent) }
 .practice .pr-editor :is(.pr-lines, .pr-paint, textarea) { font-weight: 400 }
 .practice .pr-editor .pr-paint span { font-weight: inherit }

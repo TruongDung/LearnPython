@@ -191,7 +191,6 @@ window.roadmap = (() => {
   function showLibrary() {
     if (app.dataset.page === "lesson") history.replaceState(null,"","#library");
     page("library");
-    updateCatalogTagMarkerPositions();
   }
 
   function record(run,mode,position,index) {
@@ -258,6 +257,8 @@ window.roadmap = (() => {
           const value = saved.params?.[field.dataset.param];
           if (value != null) field.value = value;
         }
+        renderComplexity();
+        renderApproach();
         pending = {...saved,id};
       }
       await runViz();
@@ -271,6 +272,7 @@ window.roadmap = (() => {
   }
 
   function route() {
+    $("studyDrawer")?.close();
     const match = location.hash.match(/^#study-(\d+)$/);
     if (match && topicOf(+match[1])) return study(+match[1]);
     stopPlay();

@@ -245,7 +245,7 @@ function createPracticeSession(problem, run, answer) {
   const find = selector => root.querySelector(selector);
   const esc = escapeHtml;
   const approach = Number(run.params.approach) || 1;
-  let tr, spec, current = 0, code, draftKey, hint = false, results = [];
+  let tr, spec, current = 0, code, draftKey, results = [];
   let busy = false, sample = false, message = "", worker, timer, serial = 0;
   // Some lessons show two Python solutions together without an approach picker.
   const paired = run.params.approach == null && problem.code2?.some(line => /^(class|def) /.test(line));
@@ -413,12 +413,9 @@ function createPracticeSession(problem, run, answer) {
   }
 
   function render() {
-    const guide = problemGuide(problem, approach, lang);
     const goal = String(pick(problem.statement) || pick(problem.title))
       .split(/Nhập các tham số theo thứ tự|Enter arguments in order|JavaScript thực thi thật|Executes a SQLite adaptation/)[0];
-    root.innerHTML = `<div class="pr-goal"><span>${esc(goal)}</span>
-      <button class="pr-hint" aria-expanded="${hint}" aria-controls="practiceHint">💡 Hint</button></div>
-      <div id="practiceHint" ${hint ? "" : "hidden"}>${[guide.idea,...guide.details.slice(0,2)].map(s => `<p>${esc(s)}</p>`).join("")}</div>
+    root.innerHTML = `<div class="pr-goal"><span>${esc(goal)}</span></div>
       <div class="pr-work">
         <div class="pr-code">
           <div class="pr-bar"><strong>${spec.js ? "JavaScript" : "Python"}</strong>
@@ -450,11 +447,6 @@ function createPracticeSession(problem, run, answer) {
     if (sample && paired) find(".pr-approach").onchange = event => {
       sampleBlock = Number(event.target.value);
       switchSource(".pr-approach");
-    };
-    find(".pr-hint").onclick = event => {
-      hint = !hint;
-      event.currentTarget.setAttribute("aria-expanded",String(hint));
-      find("#practiceHint").hidden = !hint;
     };
     find(".pr-reset").onclick = () => {
       if (code === spec.starter || !confirm(tr("Xóa code đã viết và trở về khung ban đầu?", "Discard your draft and restore the starter?"))) return;

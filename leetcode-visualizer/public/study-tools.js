@@ -1,0 +1,396 @@
+"use strict";
+
+// These are counts of specific operations, not estimates of elapsed time.
+// Compare the same input, including early exits, with two reference strategies.
+function studyComparison(id, input, params, tr) {
+  const compare = (a,b,method,unitA,unitB=unitA) => [
+    {label:"Brute Force", value:a, unit:unitA},
+    {label:"Optimized · " + method, value:b, unit:unitB},
+  ];
+  if (id === 5 || id === 3) {
+    const s = Array.from(input);
+    if (s.length > 250) return null;
+    let brute = 0, fast = 0;
+    if (id === 3) {
+      for (let i=0; i<s.length; i++) {
+        const seen = new Set();
+        for (let j=i; j<s.length; j++) {
+          brute++;
+          if (seen.has(s[j])) break;
+          seen.add(s[j]);
+        }
+      }
+      return compare(brute,s.length,"Sliding Window",tr("ký tự đã đọc","character visits"));
+    }
+    for (let i=0; i<s.length; i++) {
+      for (let j=i+1; j<s.length; j++) {
+        for (let l=i,r=j; l<r; l++,r--) {
+          brute++;
+          if (s[l] !== s[r]) break;
+        }
+      }
+      for (const start of [i,i+1]) {
+        for (let l=i,r=start; l>=0 && r<s.length; l--,r++) {
+          if (l !== r) fast++;
+          if (s[l] !== s[r]) break;
+        }
+      }
+    }
+    return compare(brute,fast,tr("Mở rộng tâm","Expand centers"),tr("cặp vị trí so sánh","distinct-position comparisons"));
+  }
+  if (id === 1697 || id === 3108) {
+    let data;
+    try { data = JSON.parse(input); } catch { return null; }
+    const edges = data?.edgeList || data?.edges, queries = data?.queries;
+    if (!Array.isArray(edges) || !Array.isArray(queries) || edges.length * queries.length > 500000) return null;
+    const graph = new Map();
+    for (const [a,b,w] of edges) {
+      if (!graph.has(a)) graph.set(a,[]);
+      if (!graph.has(b)) graph.set(b,[]);
+      graph.get(a).push([b,w]);
+      graph.get(b).push([a,w]);
+    }
+    let visits = 0, maxLimit = -Infinity;
+    for (const [u,v,limit=Infinity] of queries) {
+      maxLimit = Math.max(maxLimit,limit);
+      const stack = [u], seen = new Set(stack);
+      while (stack.length) {
+        const node = stack.pop();
+        if (id === 1697 && node === v) break;
+        for (const [neighbor,w] of graph.get(node) || []) {
+          visits++;
+          if (w < limit && !seen.has(neighbor)) {
+            seen.add(neighbor);
+            stack.push(neighbor);
+          }
+        }
+      }
+    }
+    const unions = id === 3108 ? edges.length : edges.filter(e=>e[2]<maxLimit).length;
+    return compare(visits,unions,"Union Find",tr("lượt duyệt cạnh DFS","DFS edge visits"),tr("cạnh đưa vào DSU","edges processed by DSU"));
+  }
+  if (id === 1570) {
+    const [a,b] = String(input).split("|").map(row=>row.split(",").map(Number));
+    if (!b || a.length !== b.length || [...a,...b].some(Number.isNaN)) return null;
+    return compare(a.length,a.filter((x,i)=>x && b[i]).length,"Hash Map",tr("phép nhân","multiplications"));
+  }
+  if (![1,11,121,167,217,300,704,1524,2873,3171,3181].includes(id)) return null;
+  const a = Array.isArray(input) ? input : String(input).replace(/[\[\]]/g,"").split(/[,\s]+/).filter(Boolean).map(Number);
+  if (a.some(x => !Number.isFinite(x))) return null;
+  const n = a.length, pairs = n*(n-1)/2;
+  const pairUnit = tr("cặp đã xét","pairs checked");
+  if (id === 3171) {
+    let suffixes = new Set(), checks = 0;
+    for (const x of a) {
+      suffixes = new Set([x,...Array.from(suffixes,v=>v|x)]);
+      checks += suffixes.size;
+    }
+    return compare(pairs+n,checks,"Suffix OR",tr("lượt tính |OR − k|","evaluations of |OR − k|"));
+  }
+  if (id === 3181) {
+    // Count calls by multiplicity instead of expanding the exponential DFS tree.
+    const rewards = [...new Set(a)].sort((x,y)=>x-y);
+    let calls = 0;
+    const states = new Map([[0,1]]);
+    for (const x of rewards) {
+      if (states.size > 50000) return null;
+      for (const [total,count] of [...states]) {
+        calls += count;
+        if (!Number.isSafeInteger(calls)) return null;
+        if (total < x) states.set(total+x,(states.get(total+x)||0)+count);
+      }
+    }
+    return compare(calls,rewards.length,"Bitset",tr("lượt xét thưởng DFS","DFS decisions"),tr("lần dịch bitset","bitset shifts"));
+  }
+  if (id === 11) return compare(pairs,Math.max(n-1,0),"Two Pointers",pairUnit);
+  if (id === 121) return compare(pairs,n,"Greedy",pairUnit,tr("giá đã đọc","prices read"));
+  if (id === 1524) return compare(pairs+n,n,"Prefix Sum",tr("đoạn con","subarrays"),tr("phần tử","elements"));
+  if (id === 2873) return compare(n*(n-1)*(n-2)/6,n,"Greedy",tr("bộ ba","triples"),tr("phần tử","elements"));
+  let fast = 0;
+  if (id === 300) {
+    if (Number(params.approach) > 3) return null; // Variants with different objectives.
+    const tails = [];
+    for (const x of a) {
+      let lo = 0, hi = tails.length;
+      while (lo < hi) {
+        const mid = (lo+hi) >> 1;
+        fast++;
+        if (tails[mid] < x) lo = mid+1;
+        else hi = mid;
+      }
+      tails[lo] = x;
+    }
+    return [{label:"DP · O(n²)",value:pairs,unit:tr("so sánh","comparisons")},
+      {label:"Optimized · Binary Search",value:fast,unit:tr("so sánh","comparisons")}];
+  }
+  if (id === 704) {
+    const index = a.indexOf(params.target);
+    let l=0, r=n-1;
+    while (l<=r) {
+      const mid = (l+r) >> 1;
+      fast++;
+      if (a[mid] === params.target) break;
+      if (a[mid] < params.target) l=mid+1;
+      else r=mid-1;
+    }
+    return compare(index<0?n:index+1,fast,"Binary Search",tr("vị trí đã xét","positions checked"));
+  }
+  if (n > 3000) return null;
+  let brute = 0;
+  outer: for (let i=0; i<n; i++) {
+    for (let j=i+1; j<n; j++) {
+      brute++;
+      if (id === 217 ? a[i] === a[j] : a[i]+a[j] === params.target) break outer;
+    }
+  }
+  if (id === 167) {
+    for (let l=0,r=n-1; l<r;) {
+      fast++;
+      const sum = a[l]+a[r];
+      if (sum === params.target) break;
+      if (sum < params.target) l++;
+      else r--;
+    }
+    return compare(brute,fast,"Two Pointers",pairUnit);
+  }
+  const seen = new Set();
+  for (const x of a) {
+    fast++;
+    if (seen.has(id === 217 ? x : params.target-x)) break;
+    seen.add(x);
+  }
+  return compare(brute,fast,id === 217 ? "Hash Set" : "Hash Map",pairUnit,tr("lượt tra cứu","lookups"));
+}
+
+function studyStats(trace) {
+  let lines = 0, changes = 0, previous = new Map();
+  for (const step of trace) {
+    lines += step.codeLines?.length || 0;
+    const current = new Map();
+    for (const v of step.vars || []) {
+      const key = debugVariableName(v), value = JSON.stringify(v.value);
+      if (previous.has(key) && previous.get(key) !== value) changes++;
+      current.set(key,value);
+    }
+    previous = current;
+  }
+  return {lines, changes, steps:trace.length};
+}
+
+window.studyTools = (() => {
+  const tr = (vi,en) => lang === "vi" ? vi : en;
+  const esc = text => escapeHtml(String(text));
+  const drawer = $("studyDrawer");
+  const seek = $("debugSeek");
+  let lesson, run, level = 1, showAll = false;
+  const titles = () => ({
+    hintSteps:tr("Gợi ý","Hint"),
+    studyCost:tr("Chi phí & so sánh","Cost & comparison"),
+    catalogJumpNav:tr("Chủ đề liên quan","Related tags"),
+  });
+
+  function links() {
+    const costs = run ? tr("Phép tính","Operations") : tr("Độ phức tạp","Complexity");
+    return [["hintSteps","✧",tr("Gợi ý","Hint")],["studyCost","▥",costs],["catalogJumpNav","#","Tags"]]
+      .map(([id,icon,text])=>`<button type="button" data-drawer="${id}" aria-controls="studyDrawer"
+        aria-expanded="${drawer.open && drawer.dataset.view===id}"><b aria-hidden="true">${icon}</b> ${text}</button>`).join("");
+  }
+
+  function renderHints() {
+    const {guide,problem} = lesson;
+    const prompts = problemHintSteps(guide.source,lang);
+    const questions = {
+      1: tr("Đã biết một số và tổng cần tìm. Số còn thiếu bằng bao nhiêu?", "Given one number and the target sum, which number is missing?"),
+      5: tr("Tâm của một chuỗi đối xứng dài chẵn nằm ở đâu?", "Where is the center of an even-length palindrome?"),
+      200: tr("Từ một ô đất, những ô nào thuộc cùng hòn đảo?", "Which cells can you reach from one land cell without crossing water?"),
+      672: tr("Bấm cùng một nút hai lần thì bóng thay đổi thế nào?", "What happens if you press the same button twice?"),
+      3842: tr("Một bóng bị bấm 2 lần, rồi 3 lần. Khi nào bóng sáng?", "Try two presses and then three. When is the bulb on?"),
+    };
+    const first = questions[problem.id] || (guide.question !== guide.idea && guide.question) ||
+      prompts.find(p => p.prompt !== guide.idea)?.prompt || tr("Thử giải bằng tay với ví dụ nhỏ nhất.", "Solve the smallest example by hand.");
+    const texts = [first,guide.idea,tr("Thử từng bước","Walk through it")];
+    $("hintLevels").innerHTML = texts.slice(0,level).map((s,i)=>`<article>
+      <small>${tr("Gợi ý","Hint")} ${i+1} / 3</small><p>${esc(s)}</p></article>`).join("");
+    const host = $("problemHint");
+    host.hidden = level < 3;
+    if (level === 3) {
+      const toggle = host.querySelector("button");
+      if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
+    }
+    $("moreHint").hidden = level === 3;
+    $("moreHint").textContent = tr("Mở gợi ý","Reveal hint") + " " + (level+1) + " →";
+  }
+
+  function bars(rows) {
+    const max = Math.max(1,...rows.map(r=>r.value));
+    return rows.map(({label,value,unit})=>`<div class="cost-row">
+      <strong>${esc(label)}</strong><div><b>${value.toLocaleString()}</b> ${esc(unit)}</div>
+      <meter min="0" max="${max}" value="${value}" aria-label="${esc(label)}"></meter>
+    </div>`).join("");
+  }
+
+  function renderCost() {
+    const {problem,method} = lesson;
+    const cx = problem["complexity"+method] || problem.complexity;
+    const host = $("studyCost");
+    host.innerHTML = cx ? `<div class="cost-bounds"><span>${tr("Thời gian","Time")}<b>${esc(cx.time)}</b></span>
+      <span>${tr("Bộ nhớ","Space")}<b>${esc(cx.space)}</b></span></div><p>${esc(pick(cx.note) || "")}</p>` : "";
+    if (!run || run.method !== method) {
+      host.innerHTML += `<p>${tr("Chạy minh họa để đếm trên đầu vào của bạn.","Run the visualization to see counts for your input.")}</p>`;
+      return;
+    }
+    const {input,params,stats} = run;
+    const rows = studyComparison(problem.id,input,params,tr);
+    const options = problem.extraParams?.find(p=>p.key==="approach")?.options || [];
+    const inputText = (typeof input === "string" ? input : JSON.stringify(input)) +
+      Object.entries(params).filter(([k])=>k!=="approach").map(([k,v])=>` · ${k} = ${v}`).join("");
+    host.innerHTML += `<h3>${tr("Lần chạy gần nhất","Last run")}</h3><code>${esc(inputText.slice(0,150))}${inputText.length>150?"…":""}</code>
+      <div class="cost-bounds"><span>${tr("Bước minh họa","Trace steps")}<b>${stats.steps}</b></span>
+      <span>${tr("Lượt đổi giá trị","Value changes")}<b>${stats.changes}</b></span></div>
+      <p>${tr("Đếm biến đổi giá trị giữa hai bước liên tiếp. Một bước có thể gộp nhiều phép tính.","Counts changed variable values between consecutive steps. A step can group several operations.")}</p>`;
+    if (rows) host.innerHTML += `<h3>${tr("Hai cách trên cùng đầu vào","Two strategies, same input")}</h3>${bars(rows)}
+      <p>${tr("Đếm thao tác chính của hai cách tham khảo. Độ dài thanh biểu thị số lượt, không đo thời gian.","Counts key operations of two reference strategies. Bar lengths show counts, not timings.")}</p>`;
+    if (problem.id === 1) {
+      host.innerHTML += `<h3>${tr("Nếu cặp đúng nằm cuối?","What if the match comes last?")}</h3>
+        <label for="pairSize">n = <output id="pairCount"></output></label>
+        <input id="pairSize" type="range" min="3" max="100" value="10">
+        <div id="pairExample"></div>`;
+    }
+    if (options.length > 1) {
+      host.innerHTML += `<h3>${tr("So sánh cách giải","Compare approaches")}</h3>
+        <label>${esc(pick(options.find(o=>Number(o.value)===method)?.label))}</label>
+        <select id="compareMethod" aria-label="${tr("So sánh với","Compare with")}">${options.filter(o=>Number(o.value)!==method).map(o=>
+          `<option value="${Number(o.value)}">${esc(pick(o.label))}</option>`).join("")}</select>
+        <button type="button" id="compareRun">${tr("Chạy so sánh","Run comparison")}</button>
+        <div id="compareResult" aria-live="polite"></div>`;
+      $("compareRun").onclick = compare;
+      $("compareMethod").onchange = () => { $("compareResult").replaceChildren(); };
+    }
+    if ($("pairSize")) {
+      const slider = $("pairSize");
+      slider.oninput = () => {
+        const n = Number(slider.value);
+        $("pairCount").textContent = n;
+        $("pairExample").innerHTML = bars(studyComparison(1,Array.from({length:n},(_,i)=>i+1),{target:2*n-1},tr));
+      };
+      slider.oninput();
+    }
+  }
+
+  async function compare() {
+    const target = $("compareResult"), button = $("compareRun"), select = $("compareMethod");
+    const method = Number(select.value), {problem} = lesson;
+    const current = run;
+    button.disabled = select.disabled = true;
+    target.textContent = tr("Đang chạy…","Running…");
+    try {
+      const res = await fetch(`/api/problem/${problem.id}/solve`, {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({input:current.input,params:{...current.params,approach:method}}),
+      });
+      const result = await res.json();
+      if (!res.ok) throw Error(result.error);
+      const other = studyStats(result.steps);
+      const rows = [[current.method,current.stats],[method,other]].map(([id,counts])=>({
+        label:tr("Cách ","Approach ")+id, value:counts.lines, unit:tr("lượt tô dòng","line highlights"),
+      }));
+      target.innerHTML = bars(rows) + `<p>${tr("So sánh số dòng được tô trong minh họa. Số dòng phụ thuộc độ chi tiết của mỗi cách.","Compares highlighted lines in each trace. Counts depend on the detail of each illustration.")}</p>`;
+    } catch (error) {
+      target.textContent = error.message || tr("Không thể so sánh.","Comparison unavailable.");
+    } finally { button.disabled = select.disabled = false; }
+  }
+
+
+  function sync() {
+    document.querySelectorAll("[data-drawer]").forEach(button =>
+      button.setAttribute("aria-expanded",String(drawer.open && button.dataset.drawer === drawer.dataset.view)));
+  }
+  function open(view) {
+    stopPlay();
+    drawer.dataset.view = view;
+    const labels = titles();
+    $("drawerTitle").textContent = labels[view];
+    $("closeDrawer").setAttribute("aria-label",tr("Đóng","Close"));
+    $("drawerError").textContent = "";
+    for (const id of Object.keys(labels)) $(id).hidden = id !== view;
+    if (view === "hintSteps") renderHints();
+    if (view === "studyCost") renderCost();
+    if (!drawer.open) {
+      if (matchMedia("(max-width: 1050px)").matches) drawer.showModal();
+      else drawer.show();
+    }
+    drawer.scrollTop = 0;
+    sync();
+  }
+  document.addEventListener("click",event=>{
+    const button = event.target.closest("[data-drawer]");
+    if (!button) return;
+    if (drawer.open && drawer.dataset.view === button.dataset.drawer) drawer.close();
+    else open(button.dataset.drawer);
+  });
+  document.addEventListener("keydown",event=>{
+    if (event.key === "Escape" && drawer.open) drawer.close();
+  });
+  $("closeDrawer").onclick = () => drawer.close();
+  drawer.addEventListener("close",sync);
+  $("moreHint").onclick = () => {
+    level = Math.min(3,level+1);
+    renderHints();
+    if (level === 3) $("problemHint").querySelector("button:not(:first-child),summary")?.focus({preventScroll:true});
+  };
+  function prepare(problem,guide,method) {
+    if (lesson?.problem.id !== problem.id || lesson.method !== method) level = 1;
+    lesson = {problem,guide,method};
+    $("problemTools").innerHTML = links();
+    if (drawer.open) open(drawer.dataset.view);
+  }
+  function capture(problem,input,params,trace) {
+    run = {input,params,method:Number(params.approach)||1,stats:studyStats(trace)};
+    $("problemTools").innerHTML = links();
+    if (drawer.open && drawer.dataset.view === "studyCost") renderCost();
+  }
+  function reset() {
+    drawer.close();
+    level = 1;
+    run = lesson = null;
+    showAll = false;
+  }
+
+  function variables(grid,previous) {
+    const count = grid.children.length;
+    const changed = grid.querySelectorAll(".changed").length;
+    const filter = $("varFilter");
+    grid.classList.toggle("only-changes",!showAll);
+    filter.hidden = count === changed;
+    filter.textContent = showAll ? tr("Thu gọn","Collapse") : tr("Tất cả","All") + " (" + count + ")";
+    filter.setAttribute("aria-expanded",String(showAll));
+    $("varStatus").textContent = changed ? tr("Vừa đổi","Changed") : previous
+      ? tr("Không có biến thay đổi","No changes") : tr("Biến ban đầu","Initial variables");
+    filter.onclick = () => { showAll = !showAll; variables(grid,previous); };
+  }
+
+  seek.oninput = () => {
+    stopPlay();
+    stepIndex = Number(seek.value);
+    renderStep();
+  };
+  function playback(learning) {
+    if (!learning) {
+      seek.max = steps.length-1;
+      seek.value = stepIndex;
+      seek.setAttribute("aria-label",tr("Chọn bước","Choose step"));
+      $("firstBtn").setAttribute("aria-label",tr("Bước đầu","First step"));
+      $("lastBtn").setAttribute("aria-label",tr("Bước cuối","Last step"));
+    }
+    // Keep examples and algorithm-specific jumps. The shared bar owns line navigation.
+    const duplicate = /^(?:làm lại|bắt đầu lại|từ đầu|reset|restart|first|dòng tiếp(?: theo)?|next line|dòng trước|prev(?:ious)? line|kết quả|đáp án|answer|result|last|finish|play|pause|chạy|tạm dừng)$/i;
+    for (const button of document.querySelectorAll("#vizBody .viz-right button")) {
+      if (button.closest(".replay-examples, [data-replay-example]")) continue;
+      const label = button.textContent.replace(/F10|[→←↻↺⏮⏭▶⏸]/g,"").trim();
+      if (duplicate.test(label) && button.closest("nav, [class*='actions'], [class*='controls'], [data-replay-step]")) {
+        button.classList.add("shared-playback");
+      }
+    }
+  }
+  return {links, prepare, capture, reset, playback, variables};
+})();
