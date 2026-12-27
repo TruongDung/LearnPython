@@ -298,7 +298,7 @@ function tryLearnRange(button, model, tr) {
     tile.setAttribute("aria-pressed", String(selected));
   });
   const a = Array.from(values).slice(left, right + 1);
-  let message;
+  let message, valid;
   if (pair && firstPick) message = tr("Chọn thêm một cột.", "Pick another bar.");
   else if (model.id === 11) {
     const height = Math.min(...[values[left], values[right]]);
@@ -307,9 +307,11 @@ function tryLearnRange(button, model, tr) {
     message = tr("Lãi", "Profit") + ` · ${values[right]} − ${values[left]} = ${values[right] - values[left]}`;
   } else if (model.id === 5) {
     const word = a.join(""), reversed = a.slice().reverse().join("");
-    message = word === reversed ? `${word} = ${reversed} ✓ · ${a.length}` : `${word} ≠ ${reversed}`;
+    valid = word === reversed;
+    message = valid ? `${word} = ${reversed} ✓ · ${a.length}` : `${word} ≠ ${reversed}`;
   } else if (model.id === 3) {
-    message = new Set(a).size === a.length ? tr("Không lặp", "No repeats") + ` · ${a.length}` : tr("Có ký tự lặp", "A character repeats");
+    valid = new Set(a).size === a.length;
+    message = valid ? tr("Không lặp", "No repeats") + ` · ${a.length}` : tr("Có ký tự lặp", "A character repeats");
   } else if (model.id === 76) {
     const remaining = a.slice();
     const fits = Array.from(String(model.variables.t)).every(letter => {
@@ -318,12 +320,21 @@ function tryLearnRange(button, model, tr) {
       remaining.splice(i,1);
       return true;
     });
+    valid = fits;
     message = (fits ? tr("Đủ chữ", "All letters found") : tr("Thiếu chữ", "Missing letters")) + ` · ${a.length}`;
   } else if (model.id === 904) {
+    valid = new Set(a).size <= 2;
     message = tr("Số loại quả", "Fruit types") + ` · ${new Set(a).size}`;
   } else {
     const product = model.id === 152;
     message = a.join(product ? " × " : " + ") + " = " + a.reduce((x,y) => product ? x*y : x+y);
   }
-  container.querySelector(".lp-caption").textContent = message;
+  const state = firstPick || valid === undefined ? "current" : valid ? "correct" : "invalid";
+  for (const tile of container.querySelectorAll("[data-range]")) {
+    if (tile.getAttribute("aria-pressed") === "true") tile.dataset.studyState = state;
+    else delete tile.dataset.studyState;
+  }
+  const caption = container.querySelector(".lp-caption");
+  caption.dataset.studyState = state;
+  caption.textContent = message;
 }

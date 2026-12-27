@@ -1,0 +1,159 @@
+/* Ink and tint are paired so a state stays legible on either canvas. */
+#vizPanel {
+  --current-ink:#ffdc68; --current-bg:#3c3219; --current-line:#f3c53d;
+  --correct-ink:#71e6a8; --correct-bg:#12392c; --correct-line:#3ac883;
+  --invalid-ink:#ff9d9d; --invalid-bg:#44202a; --invalid-line:#ff7479;
+  --visited-ink:#9acbff; --visited-bg:#182f50; --visited-line:#61a9ff;
+  --best-ink:#d3b4ff; --best-bg:#352456; --best-line:#b58afc;
+}
+[data-theme="light"] #vizPanel, #vizPanel[data-theme="light"] {
+  --current-ink:#764800; --current-bg:#fff2b9; --current-line:#ce9500;
+  --correct-ink:#08613a; --correct-bg:#daf9e8; --correct-line:#14945a;
+  --invalid-ink:#a0142e; --invalid-bg:#ffe5e6; --invalid-line:#dc4154;
+  --visited-ink:#134eaa; --visited-bg:#dfedff; --visited-line:#347ada;
+  --best-ink:#6527ae; --best-bg:#f0e4ff; --best-line:#9054df;
+}
+
+#vizPanel [data-study-state="current"] {
+  --state-ink:var(--current-ink); --state-bg:var(--current-bg); --state-line:var(--current-line);
+}
+#vizPanel [data-study-state="correct"] {
+  --state-ink:var(--correct-ink); --state-bg:var(--correct-bg); --state-line:var(--correct-line);
+}
+#vizPanel [data-study-state="invalid"] {
+  --state-ink:var(--invalid-ink); --state-bg:var(--invalid-bg); --state-line:var(--invalid-line);
+}
+#vizPanel [data-study-state="visited"] {
+  --state-ink:var(--visited-ink); --state-bg:var(--visited-bg); --state-line:var(--visited-line);
+}
+#vizPanel [data-study-state="best"] {
+  --state-ink:var(--best-ink); --state-bg:var(--best-bg); --state-line:var(--best-line);
+}
+
+#learnHeader .state-key {
+  display:flex; flex-wrap:wrap; align-items:center; column-gap:18px; row-gap:7px;
+  font-size:12px; font-weight:550; margin:12px 0 16px; color:var(--hint);
+}
+#learnHeader .state-key span { display:inline-flex; align-items:center; gap:6px }
+#learnHeader .state-key svg {
+  width:13px; height:13px; padding:3px; box-sizing:content-box;
+  color:var(--state-ink); background:var(--state-bg); border-radius:6px;
+  border:1px solid color-mix(in srgb,var(--state-line) 62%,transparent);
+}
+@media (max-width:600px) {
+  #learnHeader .state-key { font-size:11px; column-gap:10px; row-gap:5px; margin:9px 0 12px }
+  #learnHeader .state-key span { gap:4px }
+  #learnHeader .state-key svg { width:11px; height:11px; padding:2px }
+}
+
+/* Learn, including predictions which are updated without moving the debugger. */
+#learnHeader .ts-board, #learnHeader .practice {
+  --success:var(--correct-ink);
+  --error:var(--invalid-ink);
+}
+#learnHeader .ts-tile.active, #learnHeader .ts-equation .active { color:var(--current-ink) }
+#learnHeader .ts-tile.active b, #learnHeader .ts-equation .missing,
+#vizPanel #learnHeader .learn-picture :is(.marked b, .lp-map b.marked, td.marked, [data-queen][aria-pressed="true"]) {
+  background:var(--current-bg); color:var(--current-ink); border-color:var(--current-line);
+  box-shadow:inset 0 0 0 1px var(--current-line);
+}
+#vizPanel #learnHeader .learn-picture [data-study-state], #learnHeader .lm-change {
+  color:var(--state-ink); background:var(--state-bg); border-color:var(--state-line);
+  box-shadow:inset 0 0 0 1px var(--state-line);
+}
+#learnHeader .learn-picture .lp-caption[data-study-state] { padding:7px; border-radius:8px }
+#learnHeader .learn-picture .lp-bars [data-study-state] i { background:var(--state-line) }
+#learnHeader .learn-picture .lp-nodes circle.marked { fill:var(--current-bg); stroke:var(--current-line) }
+#learnHeader .learn-picture .lp-nodes circle.marked + text { fill:var(--current-ink) }
+#learnHeader .ts-tile.past, #learnHeader .ts-memory .past { color:var(--visited-ink) }
+#learnHeader .ts-tile.past b, #learnHeader .ts-memory .past,
+#vizPanel #learnHeader .learn-picture [data-land][aria-pressed="true"],
+#learnHeader .isle-map .isle-land[class*="island-"] {
+  color:var(--visited-ink); background:var(--visited-bg); border-color:var(--visited-line);
+  box-shadow:inset 0 0 0 1px var(--visited-line);
+}
+#vizPanel #learnHeader .isle-map .isle-land.is-selected {
+  color:var(--current-ink); background:var(--current-bg); box-shadow:inset 0 0 0 2px var(--current-line);
+}
+#learnHeader .ts-choices button.good, #learnHeader .ts-tile.good b, #learnHeader .ts-memory b.good,
+#learnHeader .ts-result.good, #learnHeader .practice [data-test].good, #learnHeader .lm-result {
+  color:var(--correct-ink); background:var(--correct-bg); border-color:var(--correct-line);
+}
+#learnHeader .ts-choices button.wrong, #learnHeader .practice [data-test].wrong,
+#vizPanel #learnHeader .learn-picture .lp-map button.conflict {
+  color:var(--invalid-ink); background:var(--invalid-bg); border-color:var(--invalid-line);
+  box-shadow:inset 0 0 0 1px var(--invalid-line);
+}
+#learnHeader .practice [data-test][aria-pressed="true"] { outline:2px solid currentColor; outline-offset:-3px }
+
+/* Highlight the running line without replacing syntax or breakpoint colors. */
+#vizPanel #codePanel .code-line.active, #learnHeader .ts-python .active {
+  background:color-mix(in srgb,#ffcc33 14%,transparent) !important;
+  box-shadow:inset 3px 0 var(--current-line) !important;
+}
+#vizPanel #varsPanel #varsGrid .var-item.changed {
+  background:var(--visited-bg); border-color:var(--visited-line);
+}
+#vizPanel #varsPanel #varsGrid .var-item.changed .var-value { color:var(--visited-ink) }
+
+/* The renderer owns each element's layout. Only state colors are shared. */
+#vizPanel #vizBody .viz-right [data-study-state]:not(svg,svg *, .bar, .p5-cell, .lp-num) {
+  color:var(--state-ink) !important;
+  background-color:var(--state-bg) !important;
+  border-color:var(--state-line) !important;
+  outline-color:var(--state-line) !important;
+}
+#vizPanel #vizBody [data-study-state] > :is(.cell-value,.bfs-cell-value,b,strong,small,code,em):not([data-study-state]) {
+  color:var(--state-ink) !important;
+}
+#vizPanel #vizBody :is(.lp-num,.p5-cell,.iv-cell,.cl-cell,.lp-letter)[data-study-state] > b {
+  background:var(--state-bg) !important; border-color:var(--state-line) !important;
+  box-shadow:inset 0 0 0 1px var(--state-line) !important;
+}
+#vizPanel #vizBody .bar[data-study-state] .col { background:var(--state-line) !important }
+#vizPanel #vizBody .bar[data-study-state] .val { color:var(--state-ink) !important }
+#vizPanel #vizBody svg :is(rect,circle,ellipse,polygon)[data-study-state],
+#vizPanel #vizBody svg g[data-study-state]:not(.ffp-cell.pixel) > :is(rect,circle,ellipse,polygon):not([data-study-state],.tree-ring) {
+  fill:var(--state-bg) !important; stroke:var(--state-line) !important;
+}
+#vizPanel #vizBody svg :is(line,polyline,path)[data-study-state],
+#vizPanel #vizBody svg g[data-study-state] > :is(path,line,polyline):not([data-study-state]) { stroke:var(--state-line) !important }
+#vizPanel #vizBody svg text[data-study-state],
+#vizPanel #vizBody svg g[data-study-state]:not(.ffp-cell.pixel) > text { fill:var(--state-ink) !important }
+#vizPanel #vizBody .ffp-cell.island[data-study-state] .land { fill:var(--state-bg) !important }
+#vizPanel #vizBody .ffp-cell.pixel[data-study-state] rect.tile { stroke:var(--state-line) !important; stroke-width:3px }
+#vizPanel #vizBody .cl-viz { --cl-current:var(--current-ink); --cl-change:var(--visited-ink); --cl-visited:var(--visited-ink) }
+#vizPanel #vizBody .iv-dot.green { background:var(--visited-line) }
+#vizPanel #vizBody .iv-dot.gold { background:var(--current-line) }
+#vizPanel #vizBody .cl-legend { display:none }
+
+#vizPanel #vizBody :is(.p5-cell,.lp-num)[data-study-state] {
+  color:var(--state-ink) !important; border-color:var(--state-line) !important;
+  box-shadow:none !important;
+}
+#vizPanel #vizBody .lp-num[data-study-state] { background:var(--state-bg) !important }
+#vizPanel #vizBody .lp-num[data-study-state] > span { color:var(--state-ink) }
+#vizPanel #vizBody .trace-values {
+  width:100%; display:flex; gap:12px; align-items:stretch; flex-wrap:wrap;
+}
+#vizPanel #vizBody .trace-values > div {
+  border:1px solid; border-radius:12px; padding:14px; flex:1 1 130px; min-width:0;
+}
+.trace-values code { display:block; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:inherit }
+#vizPanel #learnHeader .isle-board {
+  --sand:var(--paper); --sea:var(--well); --wave:var(--hint); --coast:var(--line);
+}
+#vizPanel #learnHeader .isle-legend span:first-child::before,
+#vizPanel #learnHeader .isle-map .isle-land:not([class*="island-"],.is-selected) {
+  color:var(--ink); background:var(--paper); box-shadow:inset 0 0 0 1px var(--line);
+}
+#vizPanel .viz-right .decision-tree-legend .dt-current { background:var(--current-line) }
+#vizPanel .viz-right .decision-tree-legend .dt-pruned { background:var(--invalid-line) }
+#vizPanel .viz-right .decision-tree-legend .dt-answer { background:var(--correct-line) }
+#vizPanel #answer[data-study-state], #learnHeader .lm-result[data-study-state] {
+  background:var(--state-bg); color:var(--state-ink); border:1px solid var(--state-line);
+}
+#vizPanel #varsGrid .var-item.changed[data-study-state="best"] {
+  background:var(--best-bg); border-color:var(--best-line);
+}
+#vizPanel #varsGrid .var-item.changed[data-study-state="best"] .var-value { color:var(--best-ink) }

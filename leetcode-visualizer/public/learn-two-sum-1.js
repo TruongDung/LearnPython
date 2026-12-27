@@ -28,17 +28,17 @@ function twoSumBoard(frame, guess, tr) {
     }
     return `<div class="ts-choices">${options.map(n => `<button data-action="guess" data-value="${n}"
       aria-pressed="${guess === n}" class="${guess === n ? (correct ? "good" : "wrong") : ""}">${n}</button>`).join("")}</div>
-      <div role="status" class="ts-feedback ${correct ? "good" : ""}">${feedback}</div>`;
+      <div role="status" class="ts-feedback ${correct ? "good" : guess === undefined ? "" : "wrong"}">${feedback}</div>`;
   }
 
-  function memory({ seen, read, matchedIndex, complement, current, write }, kind) {
+  function memory({ seen, read, matchedIndex, complement, current }, kind) {
     const match = kind === "match";
     const description = match
       ? tr(`Đã gặp ${complement} ở vị trí ${matchedIndex}.`, `We saw ${complement} at index ${matchedIndex}.`)
       : tr(`Chưa có ${complement} ở bên trái. Nhớ ${current} ở vị trí ${read}.`, `No ${complement} to the left. Save ${current} at index ${read}.`);
     return `<div>${description}</div>
       <div class="ts-memory"><small>${tr("Đã nhớ", "Seen")} · ${tr("số → vị trí", "value → index")}</small>
-      ${seen.map(({value, index}) => `<b class="${index === matchedIndex ? "good" : index === write?.index ? "active" : ""}">${value} → ${index}</b>`).join("")}</div>`;
+      ${seen.map(({value, index}) => `<b class="${index === matchedIndex ? "good" : "past"}">${value} → ${index}</b>`).join("")}</div>`;
   }
 
   const { kind, view } = frame;

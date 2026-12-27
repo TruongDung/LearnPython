@@ -254,13 +254,14 @@ test("prediction pictures and answers follow the submitted example in both langu
 
 test("interactive ranges evaluate the chosen endpoints without advancing the trace", () => {
   const { context } = lesson(11, [1,8,6,2,5,4,8,3,7], {});
-  const message = {};
+  const message = {dataset:{}};
   const box = {dataset:{}, querySelectorAll: () => [], querySelector: () => message};
   const model = {id:11,first:[1,8,6,2,5,4,8,3,7]};
   for (const range of [1,8]) {
     context.tryLearnRange({dataset:{range},closest:()=>box}, model, v => v);
   }
   assert.match(message.textContent, /7 × 7 = 49/);
+  assert.equal(message.dataset.studyState, "current");
   assert.equal(context.stepIndex, 0);
 });
 

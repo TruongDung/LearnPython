@@ -100,7 +100,7 @@ function islandsLesson(trace) {
       <h2 aria-live="polite">${heading}</h2>
       <div class="isle-legend"><span>${tr("Đất", "Land")}</span><span>${tr("Nước", "Water")}</span></div>
       <div class="isle-scroll"><div class="isle-map" style="--cols:${cols}">${cells}</div></div>
-      <div class="ts-feedback ${predict && correct ? "good" : ""}" role="status">${hint}</div>
+      <div class="ts-feedback ${predict && correct ? "good" : predict && guess !== undefined ? "wrong" : ""}" role="status">${hint}</div>
       ${predict ? `<div class="ts-choices">${choices.map(n => `<button data-action="guess" data-value="${n}"
         aria-pressed="${guess === n}" class="${guess === n ? (correct ? "good" : "wrong") : ""}">${total(n, tr)}</button>`).join("")}</div>` : ""}
     </div>`;

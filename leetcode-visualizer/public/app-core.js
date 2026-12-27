@@ -3555,6 +3555,7 @@ function renderVars(step, prevStep) {
     const item = document.createElement("div");
     item.className = opts.watch ? "var-item watch-item" : "var-item";
     const varKey = typeof v.name === "object" && v.name ? (v.name.en || v.name.vi || JSON.stringify(v.name)) : v.name;
+    if (/^best(?:$|_|[A-Z])/.test(varKey)) item.dataset.studyState = "best";
     if (prevStep && ((opts.watch && opts.previous?.found && formatVarValue(opts.previous.value) !== valStr)
       || (!opts.watch && prevValues[varKey] !== valStr))) {
       item.classList.add("changed");

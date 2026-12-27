@@ -126,7 +126,8 @@ window.learnMode = (() => {
       </div>
       <button data-action="theme" aria-label="${tr("Đổi sáng tối", "Toggle theme")}">${icon("theme")}</button>
     </div><div class="study-links">${window.studyTools?.links() || ""}
-      ${window.roadmap?.lessonControls(run.id) || ""}</div>`;
+      ${window.roadmap?.lessonControls(run.id) || ""}</div>
+      ${window.studyColors?.legend(lang === "vi") || ""}`;
   }
 
   function question() {
@@ -151,7 +152,7 @@ window.learnMode = (() => {
       ${learnDiagram(run.model, quiz, tr, esc)}
       <div class="ts-choices">${options.map((n,i) => `<button data-action="guess" data-value="${i}"
         aria-pressed="${guess === n}" class="${guess === n ? (correct ? "good" : "wrong") : ""}">${optionText(n)}</button>`).join("")}</div>
-      <div role="status" class="ts-feedback ${correct ? "good" : ""}">${feedback}</div>
+      <div role="status" class="ts-feedback ${correct ? "good" : guess === undefined ? "" : "wrong"}">${feedback}</div>
     </div>`;
   }
 
@@ -162,7 +163,7 @@ window.learnMode = (() => {
     if (frame.kind === "result") {
       const { expected, unit } = question();
       return `${steps.length === 1 ? `<div class="lm-summary">${esc(guide.idea)}</div>` : ""}
-        <div class="lm-result" role="status"><strong>${tr("Kết quả", "Result")}</strong>
+        <div class="lm-result" role="status" data-study-state="${window.studyColors?.answerState(problemData,step,answerValue) || "correct"}"><strong>${tr("Kết quả", "Result")}</strong>
         <code>${esc(fmt(answerValue) || '""')}</code>
         ${unit ? `<span>· ${esc(expected)} ${unit}</span>` : ""}</div>`;
     }
@@ -182,7 +183,7 @@ window.learnMode = (() => {
           : tr("Quan sát các ô được đánh dấu.", "Look at the highlighted values.");
       }
     }
-    const delta = !change ? "" : `<span class="lm-change"><b>${esc(change.key)}</b>
+    const delta = !change ? "" : `<span class="lm-change" data-study-state="${/^best/i.test(change.key) ? "best" : "visited"}"><b>${esc(change.key)}</b>
       ${esc(JSON.stringify(change.a))} → <strong>${esc(JSON.stringify(change.b))}</strong></span>`;
     return `<div class="lm-summary" aria-live="polite"><span>${esc(explanation || "")}</span>${delta}</div>`;
   }

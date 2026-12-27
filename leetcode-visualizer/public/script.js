@@ -2149,6 +2149,7 @@ function renderStep() {
   };
   setPrimaryVisualizationSurface(rendererEntry.surface);
   rendererEntry.render(step);
+  window.studyColors.apply($(rendererEntry.surface));
   window.studyTools.playback(learning);
 
   // Backtracking problems keep their original board/array/grid above and show
@@ -2157,6 +2158,7 @@ function renderStep() {
   if (step.decisionTree && !step.__live) {
     $("decisionTreeView").classList.remove("hidden");
     renderDecisionTree(step);
+    window.studyColors.apply($("decisionTreeView"));
   } else {
     $("decisionTreeView").classList.add("hidden");
   }
@@ -2173,6 +2175,7 @@ function renderStep() {
   if (step.final) {
     const displayedAnswer = answerValue !== null && typeof answerValue === "object" ? JSON.stringify(answerValue) : answerValue;
     $("answer").textContent = t().answer(displayedAnswer);
+    $("answer").dataset.studyState = window.studyColors.answerState(problemData,step,answerValue);
     show("answer");
   } else {
     hide("answer");

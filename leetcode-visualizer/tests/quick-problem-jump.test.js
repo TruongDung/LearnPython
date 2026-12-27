@@ -19,7 +19,7 @@ test('index loads only the shell assets synchronously and keeps visualization ch
     .replace(sharedScriptTemplate, '')
     .replace(scriptTemplate, '')
     .replace(liveEditorTemplate, '');
-  const shellStyles = ['style.css', 'shell-ui.css', 'problem-layout.css', 'learn-mode.css', 'roadmap.css', 'debug-controls.css'];
+  const shellStyles = ['style.css', 'shell-ui.css', 'problem-layout.css', 'learn-mode.css', 'roadmap.css', 'study-colors.css', 'debug-controls.css'];
   const stylesheetAssets = [...activeHtml.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
     .map(match => match[1].split('?')[0]);
   assert.deepEqual(stylesheetAssets, shellStyles);
@@ -42,7 +42,7 @@ test('index loads only the shell assets synchronously and keeps visualization ch
   const externalScriptTags = [...activeHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)];
   const localScriptTags = externalScriptTags;
   const shellScripts = ['problem-hints.js', 'app-core.js', 'learn-prompts.js', 'learn-questions.js',
-    'learn-diagrams.js', 'practice.js', 'study-tools.js', 'learn-mode.js', 'roadmap.js', 'script.js'];
+    'learn-diagrams.js', 'practice.js', 'study-colors.js', 'study-tools.js', 'learn-mode.js', 'roadmap.js', 'script.js'];
   assert.deepEqual(localScriptTags.map(match => match[1].split('?')[0]), shellScripts);
   const isDeferredSharedScript = asset => asset === 'app-renderers-base.js'
     || /^renderers-\d+\.js$/.test(asset)
