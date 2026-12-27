@@ -10,6 +10,7 @@ for(const entry of require('./guided-4000-5000.json')){
  const lesson=defineEasy(entry.id,entry.title,entry.group,entry.sample,entry.expected,entry.code,entry.guideVi,'Xem các vòng lặp và kích thước trạng thái trong code','Không tính lịch sử mô phỏng',options);
  lesson.liveEditorDisabled=true;
  lesson.sourceLanguage='python';
+ if(entry.id===4041) require("./subset-sum-4041")(lesson);
  if(entry.id===4069 || entry.id===4110) require("./trading-subsequence-lessons")(lesson);
  if(entry.id===4053)attachPalindromicReplay(lesson);
  if(entry.id===4123){

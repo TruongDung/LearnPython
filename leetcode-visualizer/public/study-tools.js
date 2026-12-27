@@ -329,7 +329,7 @@ window.studyTools = (() => {
       });
       const result = await res.json();
       if (!res.ok) throw Error(result.error);
-      const other = studyStats(result.steps);
+      const other = result.visitAllReplay ? { lines:result.visitAllReplay } : studyStats(result.steps);
       const rows = [[current.method,current.stats],[method,other]].map(([id,counts])=>({
         label:tr("Cách ","Approach ")+id, value:counts.lines, unit:tr("lượt tô dòng","line highlights"),
       }));

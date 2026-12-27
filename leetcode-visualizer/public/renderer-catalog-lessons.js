@@ -67,6 +67,11 @@ function renderSmallestStringSwaps1202(v, vi, esc) {
 function renderCatalogLesson(step) {
   const v = step.catalogLessonView;
   const vi = typeof lang !== "undefined" && lang === "vi";
+  if (v.id === 4041 && globalThis.subsetSum4041) {
+    $("treeView").innerHTML = subsetSum4041.debug(v,vi ? "vi" : "en");
+    subsetSum4041.center($("treeView"));
+    return;
+  }
   if ((v.id === 4069 || v.id === 4110) && globalThis.tradingSubsequence) {
     $("treeView").innerHTML = tradingSubsequence.debug(v,vi ? "vi" : "en");
     tradingSubsequence.center($("treeView"));

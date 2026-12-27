@@ -18,13 +18,13 @@
 .va847 line {stroke:var(--va-line); stroke-width:3}
 .va847 line.va-used {stroke:var(--visited-line); stroke-width:4}
 .va847 line.va-last {stroke:var(--current-line); stroke-width:5}
-#learnHeader .va847 .va-node {
+#vizPanel .va847 .va-node {
   display:grid; place-items:center; position:absolute; margin:0; padding:0;
   transform:translate(-50%,-50%); border-radius:50%; width:min(var(--size),13.5%,60px);
   aspect-ratio:1; background:var(--state-bg,var(--va-bg)); border:2px solid var(--state-line,var(--va-line));
   font:700 clamp(15px,4cqi,22px) ui-monospace,monospace; color:var(--state-ink,var(--va-ink));
 }
-#learnHeader .va847 .va-node span {
+#vizPanel .va847 .va-node span {
   display:grid; place-items:center; width:1.35em; height:1.35em; background:var(--va-bg); border-radius:50%;
   position:absolute; right:-22%; top:-15%; color:var(--correct-ink); font:700 clamp(14px,4cqi,19px)/1 system-ui;
 }
@@ -36,7 +36,7 @@
   flex:none; padding:5px 9px; font:700 15px ui-monospace,monospace;
   color:var(--state-ink); background:var(--state-bg); border:1px solid var(--state-line); border-radius:8px;
 }
-.va847 .va-actions {min-height:36px}
+.va847 .va-actions {min-height:50px}
 #learnHeader .va-actions button {
   background:var(--va-bg); border:1px solid var(--line); border-radius:9px; padding:7px 12px;
   color:inherit; font:600 13px system-ui;
@@ -47,3 +47,26 @@
   #learnHeader:has(.va847) .ts-progress {margin-top:6px}
   .va847 .va-path {height:36px}
 }
+
+.va847 .va-arrow {
+  position:absolute; pointer-events:none;
+  border-left:13px solid var(--current-line); border-block:8px solid transparent;
+}
+.va847.va-debug .va-board {width:min(100%,350px,42svh)}
+.va847 .va-mask,.va847 .va-queue {
+  display:flex; align-items:center; justify-content:safe center; gap:5px;
+  overflow-x:auto; scrollbar-width:thin; padding:4px 0; font:600 13px ui-monospace,monospace;
+}
+.va847 .va-mask {white-space:nowrap}
+.va847 .va-mask span,.va847 .va-queue code,.va847 .va-table td {
+  color:var(--state-ink,var(--va-ink)); border:1px solid var(--state-line,var(--va-line));
+  background:var(--state-bg,var(--va-bg)); border-radius:6px;
+}
+.va847 .va-mask span {display:grid; min-width:2.15em; padding:2px}
+.va847 .va-mask small {font-size:11px; font-weight:400}
+.va847 .va-mask b {font-size:16px}
+.va847 .va-queue {flex-wrap:wrap; margin-top:5px}
+.va847 .va-queue code {padding:5px; white-space:nowrap}
+.va847 .va-table {overflow:auto; margin-top:6px}
+.va847 .va-table table {margin:auto; font:600 14px ui-monospace,monospace; border-spacing:3px}
+.va847 .va-table :is(th,td) {min-width:29px; height:26px; text-align:center; padding:2px}

@@ -104,6 +104,7 @@ window.learnMode = (() => {
       847: steps[0]?.visitAll847View && window.visitAllLesson,
       994: steps[0]?.rottingOrangesView && window.orangesLesson,
       2056: window.chess2056?.lesson,
+      4041: window.subsetSum4041?.lesson,
       4069: window.tradingSubsequence?.lesson,
       4110: window.tradingSubsequence?.lesson,
       9012: window.vending9012?.lesson,
