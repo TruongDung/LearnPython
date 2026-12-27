@@ -99,11 +99,12 @@ window.learnMode = (() => {
     const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
-    const chess = problemData.id === 2056 ? window.chess2056?.lesson(steps) : null;
-    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, chess,
-      custom: twoSum || Boolean(islands || signal || chess),
+    const picture = problemData.id === 2056 ? window.chess2056?.lesson(steps)
+      : problemData.id === 810 ? window.xorGame810?.lesson(steps) : null;
+    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, picture,
+      custom: twoSum || Boolean(islands || signal || picture),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
-      frames: twoSum ? twoSumSteps : (islands || chess)?.frames.slice() ?? learnFrames(steps) };
+      frames: twoSum ? twoSumSteps : (islands || picture)?.frames.slice() ?? learnFrames(steps) };
     position = 0;
     guess = undefined;
     showCode = false;
@@ -159,7 +160,7 @@ window.learnMode = (() => {
   }
 
   function content(frame, step, guide) {
-    if (run.chess) return run.chess.board(frame,guess,lang);
+    if (run.picture) return run.picture.board(frame,guess,lang);
     if (run.signal) return run.signal.board(step.catalogLessonView, lang, frame.kind, guess, answerValue);
     if (run.islands) return run.islands.board(frame, guess, tr);
     if (run.twoSum) return twoSumBoard(frame, guess, tr);
@@ -320,7 +321,8 @@ window.learnMode = (() => {
       case "reset":
         guess = undefined;
         run.islands?.select(null);
-        if (!run.twoSum) run.frames = (run.islands || run.chess)?.frames.slice() ?? learnFrames(steps);
+        run.picture?.reset?.();
+        if (!run.twoSum) run.frames = (run.islands || run.picture)?.frames.slice() ?? learnFrames(steps);
         position = 0;
         stepIndex = run.frames[0].index;
         break;
@@ -346,6 +348,11 @@ window.learnMode = (() => {
   for (const element of [header, footer]) {
     element.addEventListener("click", event => {
       const tile = event.target.closest("button");
+      if (tile?.dataset.xorMove !== undefined && run?.picture?.move) {
+        run.picture.move(tile.dataset.xorMove);
+        renderStep();
+        return;
+      }
       if (tile?.dataset.range !== undefined) return tryLearnRange(tile, run.model, tr);
       if (tile?.dataset.land !== undefined) return tryLearnIsland(tile, tr);
       if (tile?.dataset.coin !== undefined) return tryLearnCoin(tile, run.model, tr);
