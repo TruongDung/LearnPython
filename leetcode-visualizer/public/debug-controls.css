@@ -50,6 +50,10 @@
 #vizPanel #stepTitle { margin:0; padding:0; line-height:1.4 }
 #varsPanel #varsGrid .var-item .var-name { color:var(--tool-ink) }
 #pairSize { width:100%; accent-color:#8574ed; margin:8px 0 12px }
+.hot-lines summary { cursor:pointer; color:var(--tool-accent); font-weight:600 }
+.hot-line { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:6px; margin-top:10px }
+.hot-line meter { width:100% }
+.hot-line code { grid-column:1 / -1; font-size:12px; color:var(--tool-muted) }
 #vizPanel #varsPanel:not(.hidden) {
   display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; padding:0;
   background:none; border:0; position:static; max-height:155px; overflow:auto;

@@ -2812,7 +2812,7 @@ async function runViz() {
       : (data.steps || []);
     answerValue = data.answer;
     stepIndex = 0;
-    window.studyTools.capture(problemData, input, params, data.steps || []);
+    window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
     resetLiveEditorState();
     window.learnMode.start(input, params);
@@ -2855,7 +2855,7 @@ $("playBtn").addEventListener("click", togglePlay);
 
 // ---- Keyboard navigation ----
 document.addEventListener("keydown", (e) => {
-  if (e.target.closest?.("#studyDrawer, #debugSeek")) return;
+  if (e.target.closest?.("#studyDrawer, #debugSeek") || (e.key === " " && e.target.closest?.("button"))) return;
   // Preserve the expected page-navigation behavior for Home and End. The
   // visualization still exposes dedicated first/last step buttons (⏮/⏭).
   const tag = (e.target.tagName || "").toLowerCase();

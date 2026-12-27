@@ -69,6 +69,22 @@ function studyComparison(id, input, params, tr) {
     const unions = id === 3108 ? edges.length : edges.filter(e=>e[2]<maxLimit).length;
     return compare(visits,unions,"Union Find",tr("lượt duyệt cạnh DFS","DFS edge visits"),tr("cạnh đưa vào DSU","edges processed by DSU"));
   }
+  if (id === 436) {
+    const intervals = String(input).split(";").map(row=>row.split(",").map(Number));
+    if (intervals.some(row=>row.length !== 2 || !row.every(Number.isFinite))) return null;
+    const starts = intervals.map(row=>row[0]).sort((a,b)=>a-b);
+    let checks = 0;
+    for (const [,end] of intervals) {
+      let lo = 0, hi = starts.length;
+      while (lo < hi) {
+        const mid = (lo+hi) >> 1;
+        checks++;
+        if (starts[mid] < end) lo = mid+1;
+        else hi = mid;
+      }
+    }
+    return compare(starts.length**2,checks,"Binary Search",tr("lượt so sánh đầu với cuối","start-to-end comparisons"));
+  }
   if (id === 1570) {
     const [a,b] = String(input).split("|").map(row=>row.split(",").map(Number));
     if (!b || a.length !== b.length || [...a,...b].some(Number.isNaN)) return null;
@@ -164,8 +180,14 @@ function studyComparison(id, input, params, tr) {
 
 function studyStats(trace) {
   let lines = 0, changes = 0, previous = new Map();
+  const frequency = new Map();
   for (const step of trace) {
-    lines += step.codeLines?.length || 0;
+    for (const line of step.codeLines || []) {
+      if (!Number.isInteger(line) || line < 1) continue;
+      lines++;
+      const key = [step.codeBlock || 1,line].join("/");
+      frequency.set(key,(frequency.get(key) || 0)+1);
+    }
     const current = new Map();
     for (const v of step.vars || []) {
       const key = debugVariableName(v), value = JSON.stringify(v.value);
@@ -174,7 +196,8 @@ function studyStats(trace) {
     }
     previous = current;
   }
-  return {lines, changes, steps:trace.length};
+  const hot = [...frequency].sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return {lines, changes, steps:trace.length, hot, truncated:!!trace[0]?.catalogLessonView?.trace?.truncated};
 }
 
 window.studyTools = (() => {
@@ -229,6 +252,19 @@ window.studyTools = (() => {
     </div>`).join("");
   }
 
+  function hotLines(stats,problem) {
+    if (!stats.hot.length) return "";
+    const items = stats.hot.map(([key,hits])=>{
+      const [block,line] = key.split("/").map(Number);
+      const source = block > 1 ? problem["code"+block] : problem.code;
+      const name = tr("Dòng ","Line ") + line;
+      return `<div class="hot-line"><span>${name}</span><meter min="0" max="${stats.hot[0][1]}" value="${hits}" aria-label="${name}"></meter>
+        <b>× ${hits}</b><code>${esc(source?.[line-1]?.trim() || "")}</code></div>`;
+    });
+    return `<details class="hot-lines"><summary>${tr("Dòng được tô nhiều nhất","Most highlighted lines")}</summary>
+      ${items.join("")}</details>`;
+  }
+
   function renderCost() {
     const {problem,method} = lesson;
     const cx = problem["complexity"+method] || problem.complexity;
@@ -239,7 +275,8 @@ window.studyTools = (() => {
       host.innerHTML += `<p>${tr("Chạy minh họa để đếm trên đầu vào của bạn.","Run the visualization to see counts for your input.")}</p>`;
       return;
     }
-    const {input,params,stats} = run;
+    const {input,params} = run;
+    const stats = run.stats ??= studyStats(run.trace);
     const rows = studyComparison(problem.id,input,params,tr);
     const options = problem.extraParams?.find(p=>p.key==="approach")?.options || [];
     const inputText = (typeof input === "string" ? input : JSON.stringify(input)) +
@@ -247,7 +284,9 @@ window.studyTools = (() => {
     host.innerHTML += `<h3>${tr("Lần chạy gần nhất","Last run")}</h3><code>${esc(inputText.slice(0,150))}${inputText.length>150?"…":""}</code>
       <div class="cost-bounds"><span>${tr("Bước minh họa","Trace steps")}<b>${stats.steps}</b></span>
       <span>${tr("Lượt đổi giá trị","Value changes")}<b>${stats.changes}</b></span></div>
-      <p>${tr("Đếm biến đổi giá trị giữa hai bước liên tiếp. Một bước có thể gộp nhiều phép tính.","Counts changed variable values between consecutive steps. A step can group several operations.")}</p>`;
+      <p>${tr("Đếm số biến đổi giá trị giữa hai bước liên tiếp. Một bước có thể gộp nhiều phép tính.","Counts changed variable values between consecutive steps. A step can group several operations.")}</p>
+      ${stats.truncated ? tr("Chỉ tính phần đã ghi lại.","Only the recorded portion is counted.") : ""}
+      ${hotLines(stats,problem)}`;
     if (rows) host.innerHTML += `<h3>${tr("Hai cách trên cùng đầu vào","Two strategies, same input")}</h3>${bars(rows)}
       <p>${tr("Đếm thao tác chính của hai cách tham khảo. Độ dài thanh biểu thị số lượt, không đo thời gian.","Counts key operations of two reference strategies. Bar lengths show counts, not timings.")}</p>`;
     if (problem.id === 1) {
@@ -344,10 +383,10 @@ window.studyTools = (() => {
     $("problemTools").innerHTML = links();
     if (drawer.open) open(drawer.dataset.view);
   }
-  function capture(problem,input,params,trace) {
-    run = {input,params,method:Number(params.approach)||1,stats:studyStats(trace)};
+  function capture(input,params,trace) {
+    run = {input,params,method:Number(params.approach)||1,trace};
     $("problemTools").innerHTML = links();
-    if (drawer.open && drawer.dataset.view === "studyCost") renderCost();
+    if (drawer.open) drawer.close();
   }
   function reset() {
     drawer.close();
@@ -387,9 +426,8 @@ window.studyTools = (() => {
     for (const button of document.querySelectorAll("#vizBody .viz-right button")) {
       if (button.closest(".replay-examples, [data-replay-example]")) continue;
       const label = button.textContent.replace(/F10|[→←↻↺⏮⏭▶⏸]/g,"").trim();
-      if (duplicate.test(label) && button.closest("nav, [class*='actions'], [class*='controls'], [data-replay-step]")) {
-        button.classList.add("shared-playback");
-      }
+      const replay = button.closest("nav, [class*='actions'], [class*='controls'], [data-replay-step]");
+      button.classList.toggle("shared-playback",Boolean(replay && duplicate.test(label)));
     }
   }
   return {links, prepare, capture, reset, playback, variables};
