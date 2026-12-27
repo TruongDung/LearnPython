@@ -67,37 +67,15 @@
 .s3331-debug > div { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; margin-top:7px; }
 .s3331-debug code { font:13px monospace; overflow-wrap:anywhere; }
 .s3331-actions,.s3331-presets { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
-.s3331-viz button,.s3331-code-theme button { border:1px solid var(--s3331-border,#718096); border-radius:7px; padding:8px 10px; background:var(--s3331-bg,transparent); color:inherit; font:inherit; font-size:14px; cursor:pointer; }
+.s3331-viz button { border:1px solid var(--s3331-border,#718096); border-radius:7px; padding:8px 10px; background:var(--s3331-bg,transparent); color:inherit; font:inherit; font-size:14px; cursor:pointer; }
 .s3331-viz button:disabled { opacity:.4; cursor:default; }
 .s3331-viz button:hover:enabled { border-color:var(--s3331-active); background:var(--s3331-soft); }
-.s3331-viz button:focus-visible,.s3331-code-theme button:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
+.s3331-viz button:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
 .s3331-actions kbd { font:11px monospace; color:var(--s3331-muted); }
 .s3331-presets { padding-top:10px; border-top:1px solid var(--s3331-border); font-size:14px; color:var(--s3331-muted); }
 .s3331-presets button { padding:5px 8px; font-family:monospace; }
-.s3331-code-theme { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-left:auto; font-size:14px; }
-.s3331-code-theme > span { margin-right:5px; }
-.s3331-code-theme button { padding:6px 9px; }
-.s3331-code-theme button[aria-pressed="true"] { border-color:#818cf8; background:#6366f122; }
 .problem-3331-layout #codePanel { font-size:14px; max-height:550px; }
 #vizPanel:has(.s3331-viz) #stepNote { display:none; }
 #treeView:has(> .s3331-viz) { padding:0; border:0; background:transparent; }
-.problem-3331-layout.live-editing .s3331-code-theme { display:none; }
 @media(min-width:769px) { .problem-3331-layout .viz-left { position:sticky; top:20px; } }
 @media(max-width:600px) { .s3331-viz { padding:10px; gap:10px; } .s3331-header h2 { font-size:21px; } .s3331-trees { gap:10px; grid-template-columns:1fr; } .s3331-card h4 { font-size:14px; margin-inline:8px; } .s3331-focus { gap:7px; } .s3331-focus strong { font-size:14px; } .s3331-state { grid-template-columns:1fr; } }
-.problem-3331-layout #codePanel[data-s3331-theme="light"] { --code-bg:#f8fafc; --code-text:#1e293b; --code-muted:#64748b; --code-border:#cbd5e1; --code-kw:#7c3aed; --code-builtin:#0e7490; --code-fn:#2563eb; --code-cls:#92400e; --code-str:#15803d; --code-num:#c2410c; --code-active:#b45309; --code-highlight:#ffedd5; color-scheme:light; }
-.problem-3331-layout #codePanel[data-s3331-theme="dark"] { --code-bg:#101827; --code-text:#e2e8f0; --code-muted:#94a3b8; --code-border:#334155; --code-kw:#c4b5fd; --code-builtin:#67e8f9; --code-fn:#93c5fd; --code-cls:#fcd34d; --code-str:#86efac; --code-num:#fdba74; --code-active:#fdba74; --code-highlight:#713f123d; color-scheme:dark; }
-.problem-3331-layout #codePanel[data-s3331-theme] { background:var(--code-bg); border-color:var(--code-border); color:var(--code-text); }
-.problem-3331-layout #codePanel[data-s3331-theme] .code-line { color:var(--code-text); }
-.problem-3331-layout #codePanel[data-s3331-theme] .ln { color:var(--code-muted); }
-.problem-3331-layout #codePanel[data-s3331-theme] .py-kw { color:var(--code-kw); }
-.problem-3331-layout #codePanel[data-s3331-theme] .py-builtin { color:var(--code-builtin); }
-.problem-3331-layout #codePanel[data-s3331-theme] .py-fn { color:var(--code-fn); }
-.problem-3331-layout #codePanel[data-s3331-theme] .py-cls { color:var(--code-cls); }
-.problem-3331-layout #codePanel[data-s3331-theme] .py-str { color:var(--code-str); }
-.problem-3331-layout #codePanel[data-s3331-theme] .py-num { color:var(--code-num); }
-.problem-3331-layout #codePanel[data-s3331-theme] .indent-guide { border-color:var(--code-border); }
-.problem-3331-layout #codePanel[data-s3331-theme] .code-line.active { background:var(--code-highlight); box-shadow:inset 3px 0 0 var(--code-active); }
-.problem-3331-layout #codePanel[data-s3331-theme] .code-line.active .ln,.problem-3331-layout #codePanel[data-s3331-theme] .code-line.active::before { color:var(--code-active); }
-
-/* Compact icon-only code theme choices. */
-.s3331-code-theme button { min-width:34px; min-height:32px; padding:5px 8px; font-size:18px; line-height:1; display:inline-grid; place-items:center; }

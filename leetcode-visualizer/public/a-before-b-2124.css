@@ -59,38 +59,16 @@
 .ab2124-condition code { font-size:14px; overflow-wrap:anywhere; }
 .ab2124-condition strong { font:700 16px monospace; white-space:nowrap; }
 .ab2124-actions,.ab2124-presets { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; }
-.ab2124-viz button,.ab2124-code-theme button { padding:9px 11px; border:1px solid var(--ab-border,#718096); border-radius:7px; background:var(--ab-bg,transparent); color:inherit; font:inherit; font-size:14px; cursor:pointer; }
+.ab2124-viz button { padding:9px 11px; border:1px solid var(--ab-border,#718096); border-radius:7px; background:var(--ab-bg,transparent); color:inherit; font:inherit; font-size:14px; cursor:pointer; }
 .ab2124-viz button:disabled { opacity:.4; cursor:default; }
 .ab2124-viz button:hover:enabled { background:var(--ab-soft); border-color:var(--ab-b); }
-.ab2124-viz button:focus-visible,.ab2124-code-theme button:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
+.ab2124-viz button:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
 .ab2124-actions kbd { margin-left:5px; font:11px monospace; color:var(--ab-muted); }
 .ab2124-presets { padding-top:12px; border-top:1px solid var(--ab-border); color:var(--ab-muted); font-size:14px; }
 .ab2124-presets button { padding:5px 8px; font-family:monospace; }
 .ab2124-presets button[aria-pressed="true"] { color:var(--ab-text); border-color:var(--ab-a); }
-.ab2124-code-theme { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-left:auto; font-size:14px; color:inherit; }
-.ab2124-code-theme > span { margin-right:5px; }
-.ab2124-code-theme button { padding:6px 9px; }
-.ab2124-code-theme button[aria-pressed="true"] { border-color:#818cf8; background:#6366f122; }
 .problem-2124-layout #codePanel { font-size:14px; }
 #vizPanel:has(.ab2124-viz) #stepNote { display:none; }
 #treeView:has(> .ab2124-viz) { padding:0; background:transparent; border:0; }
 @media (min-width:769px) { .problem-2124-layout .viz-left { position:sticky; top:20px; } }
-.problem-2124-layout.live-editing .ab2124-code-theme { display:none; }
-.problem-2124-layout #codePanel[data-ab2124-theme="light"] { --code-bg:#f8fafc; --code-text:#1e293b; --code-muted:#64748b; --code-border:#cbd5e1; --code-kw:#7c3aed; --code-builtin:#0e7490; --code-fn:#2563eb; --code-cls:#92400e; --code-str:#15803d; --code-num:#c2410c; --code-active:#b45309; --code-highlight:#ffedd5; color-scheme:light; }
-.problem-2124-layout #codePanel[data-ab2124-theme="dark"] { --code-bg:#101827; --code-text:#e2e8f0; --code-muted:#94a3b8; --code-border:#334155; --code-kw:#c4b5fd; --code-builtin:#67e8f9; --code-fn:#93c5fd; --code-cls:#fcd34d; --code-str:#86efac; --code-num:#fdba74; --code-active:#fdba74; --code-highlight:#713f123d; color-scheme:dark; }
-.problem-2124-layout #codePanel[data-ab2124-theme] { background:var(--code-bg); border-color:var(--code-border); color:var(--code-text); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .code-line { color:var(--code-text); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .ln { color:var(--code-muted); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .py-kw { color:var(--code-kw); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .py-builtin { color:var(--code-builtin); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .py-fn { color:var(--code-fn); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .py-cls { color:var(--code-cls); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .py-str { color:var(--code-str); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .py-num { color:var(--code-num); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .indent-guide { border-color:var(--code-border); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .code-line.active { background:var(--code-highlight); box-shadow:inset 3px 0 0 var(--code-active); }
-.problem-2124-layout #codePanel[data-ab2124-theme] .code-line.active .ln,.problem-2124-layout #codePanel[data-ab2124-theme] .code-line.active::before { color:var(--code-active); }
 @media (max-width:600px) { .ab2124-viz { padding:12px; } .ab2124-machine { padding:14px 10px; gap:7px; grid-template-columns:1fr 35px 1fr; } .ab2124-state small { font-size:11px; } .ab2124-answer { font-size:18px; } .ab2124-outcome { padding:10px; gap:8px; flex-wrap:wrap; } .ab2124-head h2 { font-size:23px; } }
-
-/* Compact icon-only code theme choices. */
-.ab2124-code-theme button { min-width:34px; min-height:32px; padding:5px 8px; font-size:18px; line-height:1; display:inline-grid; place-items:center; }

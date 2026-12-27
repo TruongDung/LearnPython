@@ -206,7 +206,7 @@ window.learnMode = (() => {
   function snippet(step, source, js) {
     const lines = new Set(step.codeLines || []);
     return `<pre class="ts-python"><code>${source.map((line, i) =>
-      `<span class="${lines.has(i + 1) ? "active" : ""}"><small>${i + 1}</small>${js ? esc(line) : highlightPython(line)}</span>`).join("")}</code></pre>`;
+      `<span${window.snippetGroupStart?.(source,i) ? " data-group-start" : ""} class="${lines.has(i + 1) ? "active" : ""}"><small>${i + 1}</small>${window.renderCodeLineHtml?.(line,js ? "javascript" : "python") ?? highlightPython(line)}</span>`).join("")}</code></pre>`;
   }
 
   function lesson() {

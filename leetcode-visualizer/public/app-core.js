@@ -32,7 +32,7 @@ function problemVisualizationAssetNodes(problemId) {
   const suffix = new RegExp(`-${id}\\.(?:css|js)(?:[?#]|$)`);
   return [...document.querySelectorAll("template[data-problem-assets]")]
     .flatMap((template) => [...template.content.querySelectorAll("link[href], script[src]")])
-    .filter((asset) => suffix.test(asset.getAttribute("href") || asset.getAttribute("src") || "")
+    .filter((asset) => asset.hasAttribute("data-code-snippet") || suffix.test(asset.getAttribute("href") || asset.getAttribute("src") || "")
       || (asset.getAttribute("data-problem-ids") || "").split(/\s+/).includes(String(id)));
 }
 
@@ -2990,7 +2990,7 @@ function stopPlay() {
 }
 
 // ---- Python code syntax highlighting ----
-function highlightPython(line) {
+function highlightPython(line, language = "python") {
   // Tokenize the line to avoid breaking HTML inside tokens
   const tokens = [];
   let remaining = line;
@@ -3013,6 +3013,12 @@ function highlightPython(line) {
     { type: "op", re: /^[^\w\s'"]+/ },
   ];
 
+  if (language === "javascript" || language === "csharp") {
+    patterns.unshift(
+      { type: "comment", re: /^\/\/.*$/ },
+      { type: "kw", re: /^(?:async|await|function|let|const|var|new|this|true|false|null|public|private|static|void|using|typeof|switch|case|default|of|throw|catch)\b/ }
+    );
+  }
   while (remaining.length > 0) {
     let matched = false;
     for (const p of patterns) {
@@ -3058,7 +3064,7 @@ function highlightPython(line) {
 // Render a code line with indent guides (subtle vertical dashed lines at every
 // 4-column indent level). Leading whitespace is emitted as fixed-width spans
 // carrying the guide border; the rest of the line is fed through highlightPython.
-function renderCodeLineHtml(line) {
+function renderCodeLineHtml(line, language) {
   const m = /^([ \t]*)(.*)$/.exec(line);
   const leading = m ? m[1] : "";
   const rest = m ? m[2] : line;
@@ -3071,8 +3077,18 @@ function renderCodeLineHtml(line) {
     html += '<span class="indent-guide">    </span>';
   }
   if (remainder > 0) html += " ".repeat(remainder);
-  html += highlightPython(rest);
+  html += highlightPython(rest, language);
   return html;
+}
+
+function snippetGroupStart(lines, index) {
+  const previous = lines[index-1]?.trim();
+  if (!previous || previous.startsWith("#") || /[:([{,]$/.test(previous)) return false;
+  const line = lines[index].trimStart();
+  const indent = lines[index].length - line.length;
+  const priorIndent = lines[index-1].length - lines[index-1].trimStart().length;
+  return /^(?:class |(?:async )?def |for |while )/.test(line) && !previous.startsWith("@")
+    || (line.startsWith("return ") && priorIndent > indent);
 }
 
 function renderCode() {
@@ -3095,21 +3111,13 @@ function renderCode() {
     split.classList.toggle("problem-3331-layout", problemId === 3331);
     split.classList.toggle("problem-trie-pictures-layout", [402, 4041, 847, 4069, 4110, 9012, 1227, 3842, 672, 810, 3545, 2063, 2060, 2255, 1679, 3504, 2104, 3503, 322, 2588, 3500, 532, 533, 3695, 275, 278, 285, 352, 448, 542, 1162, 1489, 1765, 1920, 2036, 2295, 2557, 3732, 3734, 3745, 3752, 3763, 3764, 3767, 3776, 3780, 3781, 3785, 3789, 3796, 3800, 3810, 3816, 3854, 3868, 55, 134, 179, 224, 321, 381, 548, 992, 995, 999, 848, 1844, 3897, 3914, 3919, 3927, 3947, 3974, 3993, 3994, 4000, 4025, 4026, 9003, 9004, 3982, 3983, 3984, 3985, 4016, 4009, 1989, 2021, 2086, 2097, 3561, 2569, 2646, 2681, 2684, 2707, 2712, 2713, 2719, 2741, 2742, 2745, 2746, 2750, 2770, 2771, 2786, 2787, 2801, 2809, 2811, 4125, 4126, 4127, 4128, 4129, 3884, 5, 261, 685, 721, 803, 839, 924, 928, 947, 323, 3015, 3017, 3018, 3112, 3123, 3141, 3235, 3243, 3244, 2503, 2508, 2556, 2596, 2608, 2612, 2662, 2714, 2737, 2814, 2852, 2924, 2959, 2976, 2977, 2998, 673, 691, 712, 714, 718, 727, 730, 750, 764, 2493, 2497, 279, 91, 1639, 1937, 1143, 583, 1682, 72, 638, 639, 651, 656, 1, 11, 15, 16, 18, 26, 80, 205, 208, 217, 219, 383, 588, 917, 1203, 1224, 1268, 1352, 1504, 1526, 1804, 1947, 2354, 2832, 3020, 3045, 3212, 3411, 3799, 4060, 2110, 2143, 2147, 2100, 1494, 1478, 1510, 4053, 2402, 2420, 2403, 2400, 2246, 3812, 9018, 9019].includes(problemId));
   }
-  if (typeof setupABeforeB2124CodeTheme === "function") setupABeforeB2124CodeTheme();
-  if (typeof setupBalancedString1653CodeTheme === "function") setupBalancedString1653CodeTheme();
-  if (typeof setupSubtree3331CodeTheme === "function") setupSubtree3331CodeTheme();
   if (typeof setupTriePictureCodeTheme === "function") setupTriePictureCodeTheme(problemId);
   const localizedCode = problemData && (lang === "vi" ? problemData.codeVi : problemData.codeEn);
   const code = localizedCode || (problemData && problemData.code) || [];
-  const code2 = (problemData && problemData.code2) || null;
-  const code3 = (problemData && problemData.code3) || null;
-  const code4 = (problemData && problemData.code4) || null;
-  const code5 = (problemData && problemData.code5) || null;
-  const code6 = (problemData && problemData.code6) || null;
-  const code7 = (problemData && problemData.code7) || null;
-  const codeCsharp = (problemData && problemData.codeCsharp) || null;
+  const sources = [code, ...Array.from({length:6}, (_,i) => problemData?.["code" + (i+2)])];
+  const codeCsharp = problemData?.codeCsharp;
   panel.innerHTML = "";
-  if (code.length === 0 && !code2 && !code3 && !code4 && !code5 && !code6 && !code7 && !codeCsharp) {
+  if (!sources.some(lines => lines?.length) && !codeCsharp?.length) {
     panel.classList.add("hidden");
     $("codeBlurBtn").classList.add("hidden");
     return;
@@ -3160,7 +3168,7 @@ function renderCode() {
   // Render primary code
   const pyBlock = document.createElement("div");
   pyBlock.className = "code-lang-block";
-  pyBlock.dataset.codeLang = "python";
+  pyBlock.dataset.codeLang = problemData.sourceLanguage || "python";
   function attachBreakpoint(row, block, line) {
     const marker = document.createElement("span");
     marker.className = "breakpoint-dot";
@@ -3178,233 +3186,51 @@ function renderCode() {
     row.querySelector(".ln").addEventListener("click", toggle);
   }
 
-  if (code.length > 0) {
+  // Use the same rows, copy source and one-based breakpoint coordinates
+  // for every approach. Extra spacing never inserts executable lines.
+  function appendSection(parent, lines, block, label) {
     const section = document.createElement("div");
     section.className = "code-section";
-    section.dataset.block = "1";
-
-    if (code2 || code3 || code4 || code5 || code6 || code7) {
-      const label = document.createElement("div");
-      label.className = "code-section-label";
-      const customLabel = problemData && problemData.codeLabel;
-      label.textContent = customLabel ? pick(customLabel) : (lang === "vi" ? "Cách 1" : "Approach 1");
-      section.appendChild(label);
+    section.dataset.block = block;
+    if (label) {
+      const heading = document.createElement("div");
+      heading.className = "code-section-label";
+      heading.textContent = label;
+      section.appendChild(heading);
     }
-
-    section.appendChild(createCopyBtn(code));
-
-    code.forEach((line, idx) => {
+    section.appendChild(createCopyBtn(lines));
+    lines.forEach((line, idx) => {
       const row = document.createElement("div");
-      row.className = "code-line";
-      row.dataset.line = idx + 1;
-
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-
-      row.appendChild(ln);
-      row.appendChild(txt);
-      attachBreakpoint(row, 1, idx + 1);
-      section.appendChild(row);
-    });
-
-    pyBlock.appendChild(section);
-  }
-
-  // Render secondary code (code2) if available
-  if (code2) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "2";
-
-    const sep = document.createElement("div");
-    sep.className = "code-section-label";
-    const custom2Label = problemData && problemData.code2Label;
-    sep.textContent = custom2Label ? pick(custom2Label) : (lang === "vi" ? "Cách 2" : "Approach 2");
-    section.appendChild(sep);
-
-    section.appendChild(createCopyBtn(code2));
-
-    code2.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code2-line";
-      row.dataset.line2 = idx + 1;
-
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-
-      row.appendChild(ln);
-      row.appendChild(txt);
-      attachBreakpoint(row, 2, idx + 1);
-      section.appendChild(row);
-    });
-
-    pyBlock.appendChild(section);
-  }
-
-  // Render tertiary code (code3) if available
-  if (code3) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "3";
-
-    const sep = document.createElement("div");
-    sep.className = "code-section-label";
-    const custom3Label = problemData && problemData.code3Label;
-    sep.textContent = custom3Label ? pick(custom3Label) : (lang === "vi" ? "Cách 3" : "Approach 3");
-    section.appendChild(sep);
-
-    section.appendChild(createCopyBtn(code3));
-
-    code3.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code3-line";
-      row.dataset.line3 = idx + 1;
-
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-
-      row.appendChild(ln);
-      row.appendChild(txt);
-      attachBreakpoint(row, 3, idx + 1);
-      section.appendChild(row);
-    });
-
-    pyBlock.appendChild(section);
-  }
-  if (code4) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "4";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code4Label ? pick(problemData.code4Label) : (lang === "vi" ? "Cách 4" : "Approach 4");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code4));
-    code4.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code4-line";
-      row.dataset.line4 = idx + 1;
+      row.className = block === 1 ? "code-line" : `code-line code${block}-line`;
+      row.dataset[block === 1 ? "line" : "line" + block] = idx + 1;
+      if (snippetGroupStart(lines, idx)) row.dataset.groupStart = "";
       const ln = document.createElement("span");
       ln.className = "ln";
       ln.textContent = idx + 1;
       const txt = document.createElement("span");
       txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
+      txt.innerHTML = renderCodeLineHtml(line, parent.dataset.codeLang);
       row.append(ln, txt);
-      attachBreakpoint(row, 4, idx + 1);
+      attachBreakpoint(row, block, idx + 1);
       section.appendChild(row);
     });
-    pyBlock.appendChild(section);
+    parent.appendChild(section);
   }
-  if (code5) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "5";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code5Label ? pick(problemData.code5Label) : (lang === "vi" ? "Cách 5" : "Approach 5");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code5));
-    code5.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code5-line";
-      row.dataset.line5 = idx + 1;
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-      row.append(ln, txt);
-      attachBreakpoint(row, 5, idx + 1);
-      section.appendChild(row);
-    });
-    pyBlock.appendChild(section);
-  }
-  if (code6) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "6";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code6Label ? pick(problemData.code6Label) : (lang === "vi" ? "Cách 6" : "Approach 6");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code6));
-    code6.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code6-line";
-      row.dataset.line6 = idx + 1;
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-      row.append(ln, txt);
-      attachBreakpoint(row, 6, idx + 1);
-      section.appendChild(row);
-    });
-    pyBlock.appendChild(section);
-  }
-  if (code7) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "7";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code7Label ? pick(problemData.code7Label) : (lang === "vi" ? "Cách 7" : "Approach 7");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code7));
-    code7.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code7-line";
-      row.dataset.line7 = idx + 1;
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-      row.append(ln, txt);
-      attachBreakpoint(row, 7, idx + 1);
-      section.appendChild(row);
-    });
-    pyBlock.appendChild(section);
-  }
+
+  const multiple = sources.some((lines, i) => i > 0 && lines?.length);
+  sources.forEach((lines,i) => {
+    if (!lines?.length) return;
+    const block = i + 1;
+    const custom = problemData[i ? "code" + block + "Label" : "codeLabel"];
+    const label = custom ? pick(custom) : (lang === "vi" ? "Cách " : "Approach ") + block;
+    appendSection(pyBlock, lines, block, multiple ? label : "");
+  });
   panel.appendChild(pyBlock);
-
-  // ── C# block ──
-  if (codeCsharp) {
+  if (codeCsharp?.length) {
     const csBlock = document.createElement("div");
     csBlock.className = "code-lang-block hidden";
     csBlock.dataset.codeLang = "csharp";
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.appendChild(createCopyBtn(codeCsharp));
-    codeCsharp.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line";
-      row.dataset.line = idx + 1;
-      const ln = document.createElement("span"); ln.className = "ln"; ln.textContent = idx + 1;
-      const txt = document.createElement("span"); txt.className = "txt"; txt.innerHTML = renderCodeLineHtml(line);
-      row.appendChild(ln); row.appendChild(txt); attachBreakpoint(row, 1, idx + 1); section.appendChild(row);
-    });
-    csBlock.appendChild(section);
+    appendSection(csBlock, codeCsharp, 1);
     panel.appendChild(csBlock);
   }
 }
@@ -3412,7 +3238,7 @@ function renderCode() {
 function updateCodeHighlight(activeLines, codeBlock) {
   const set = new Set(activeLines);
   const block = String(codeBlock || 1);
-  const targetAttr = codeBlock === 7 ? "line7" : codeBlock === 6 ? "line6" : codeBlock === 5 ? "line5" : codeBlock === 4 ? "line4" : codeBlock === 3 ? "line3" : codeBlock === 2 ? "line2" : "line";
+  const targetAttr = block === "1" ? "line" : "line" + block;
 
   // Only operate on the currently visible language block (or the whole panel if no lang blocks).
   const panel = $("codePanel");

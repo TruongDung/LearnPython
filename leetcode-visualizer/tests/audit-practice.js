@@ -7,6 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { loadPyodide } = require("pyodide");
 const { SUPPORTED } = require("../problems");
+const { snippetLines } = require("../problems/snippet-format");
 const { prepareDesignLiveRun, prepareGenericLiveArgs } = require("../live-args");
 
 const read = name => fs.readFileSync(path.join(__dirname, "../public", name), "utf8");
@@ -32,7 +33,9 @@ function example(problem, approach) {
     if (design) call = { design, args:[] };
     else call = { args:prepareGenericLiveArgs(problem,input,params,block) };
   }
-  return context.practiceSpec(problem, { input, params, trace:steps }, call, answer);
+  const displayed = { ...problem, code: snippetLines(problem, "code") };
+  if (block > 1) displayed["code" + block] = snippetLines(problem, "code" + block);
+  return context.practiceSpec(displayed, { input, params, trace:steps }, call, answer);
 }
 
 async function main() {

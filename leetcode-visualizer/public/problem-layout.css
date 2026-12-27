@@ -82,9 +82,49 @@
 #vizPanel .viz-left { align-self:start; min-width:0 }
 #vizPanel .viz-right { min-width:0 }
 #vizPanel #varsGrid { max-height:clamp(155px,25vh,280px); overflow:auto; overscroll-behavior:contain }
-#vizPanel #codePanel { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain }
-#vizPanel #codePanel .code-line { white-space:pre; width:max-content; min-width:100% }
-#vizPanel #codePanel .code-line .txt { flex:0 0 auto; white-space:pre; overflow-wrap:normal; word-break:normal }
+
+/* Keep one physical row per source line, even when a lesson's own layout
+   requests wrapping or a hanging indent. The panel owns both scrollbars. */
+#vizPanel #vizBody #codePanel {
+  box-sizing:border-box; width:100%; min-width:0; max-width:100%;
+  height:auto; min-height:0; max-height:560px; padding:14px 0;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:auto;
+  font:14px/1.55 "SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  font-variant-ligatures:none; tab-size:4; white-space:pre;
+}
+#vizPanel #vizBody #codePanel::-webkit-scrollbar { display:block; width:9px; height:9px }
+#vizPanel #vizBody #codePanel .code-line {
+  display:flex; width:max-content; min-width:100%; max-width:none;
+  white-space:pre; font:inherit; padding:0 14px;
+}
+#vizPanel #vizBody #codePanel .code-line .txt {
+  flex:0 0 auto; width:auto; min-width:0; max-width:none; white-space:pre;
+  overflow-wrap:normal; word-break:normal; text-indent:0; padding:0;
+}
+#vizPanel #vizBody #codePanel .code-line .ln {
+  width:28px; margin-right:12px; font-size:inherit; flex-shrink:0;
+}
+#vizPanel #vizBody #codePanel .code-line .indent-guide,
+#learnHeader .ts-python code .indent-guide {
+  display:inline-block; box-sizing:border-box; width:4ch; text-indent:0;
+  border-left:1px dashed var(--code-border); white-space:pre; vertical-align:top;
+}
+#vizPanel #vizBody #codePanel [data-group-start],
+#learnHeader .ts-python [data-group-start] { margin-top:.55em }
+#learnHeader .ts-python code {
+  font:14px/1.55 "SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  font-variant-ligatures:none; tab-size:4;
+}
+#learnHeader .ts-python code > span > small {
+  display:inline-block; box-sizing:content-box; width:28px; padding:0 12px 0 14px;
+  text-align:right; font:inherit; user-select:none;
+}
+@media(max-width:600px) {
+  #vizPanel #vizBody #codePanel, #learnHeader .ts-python code { font-size:13px }
+  #vizPanel #vizBody #codePanel .code-line { padding-inline:9px }
+  #vizPanel #vizBody #codePanel .code-line .ln { width:24px; margin-right:8px }
+  #learnHeader .ts-python code > span > small { width:24px; padding-inline:9px 8px }
+}
 @media(max-width:768px) {
   #vizPanel .viz-split:not(.live-editing) .viz-right { order:-1 }
 }

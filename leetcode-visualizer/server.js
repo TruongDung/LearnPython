@@ -2,6 +2,8 @@ const express = require("express");
 const compression = require("compression");
 const path = require("path");
 
+const { snippetLines } = require("./problems/snippet-format");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -361,16 +363,16 @@ app.get("/api/problem/:id", (req, res) => {
     complexity5: problem.complexity5 || null,
     complexity6: problem.complexity6 || null,
     complexity7: problem.complexity7 || null,
-    code: problem.code || [],
-    codeVi: problem.codeVi || null,
-    codeEn: problem.codeEn || null,
-    code2: problem.code2 || null,
-    code3: problem.code3 || null,
-    code4: problem.code4 || null,
-    code5: problem.code5 || null,
-    code6: problem.code6 || null,
-    code7: problem.code7 || null,
-    codeCsharp: problem.codeCsharp || null,
+    code: snippetLines(problem, "code") || [],
+    codeVi: snippetLines(problem, "codeVi") || null,
+    codeEn: snippetLines(problem, "codeEn") || null,
+    code2: snippetLines(problem, "code2") || null,
+    code3: snippetLines(problem, "code3") || null,
+    code4: snippetLines(problem, "code4") || null,
+    code5: snippetLines(problem, "code5") || null,
+    code6: snippetLines(problem, "code6") || null,
+    code7: snippetLines(problem, "code7") || null,
+    codeCsharp: snippetLines(problem, "codeCsharp") || null,
     codeLabel: problem.codeLabel || null,
     code2Label: problem.code2Label || null,
     code3Label: problem.code3Label || null,

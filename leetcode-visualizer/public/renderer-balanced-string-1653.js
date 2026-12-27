@@ -56,29 +56,3 @@ function renderBalancedString1653View(step) {
     stopPlay(); $('arrInput').value = button.dataset.bs1653Preset; runViz();
   }));
 }
-
-function setupBalancedString1653CodeTheme() {
-  const oldToolbar = document.getElementById('bs1653CodeTheme');
-  const panel = $('codePanel');
-  if (Number(problemData?.id) !== 1653) {
-    oldToolbar?.remove(); delete panel.dataset.bs1653Theme; return;
-  }
-  const text = (vi, en) => lang === 'vi' ? vi : en;
-  let saved = null;
-  try { saved = localStorage.getItem('bs1653CodeTheme'); } catch (_) { /* Optional preference. */ }
-  const selected = ['light', 'dark'].includes(saved) ? saved : document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  const toolbar = oldToolbar || document.createElement('div');
-  toolbar.id = 'bs1653CodeTheme'; toolbar.className = 'bs1653-code-theme';
-  toolbar.setAttribute('role', 'group'); toolbar.setAttribute('aria-label', text('Theme code', 'Code theme'));
-  toolbar.innerHTML = `<button type="button" data-bs1653-theme="light" title="${text('Nền code sáng', 'Light code theme')}" aria-label="${text('Nền code sáng', 'Light code theme')}"><span aria-hidden="true">☀</span></button><button type="button" data-bs1653-theme="dark" title="${text('Nền code tối', 'Dark code theme')}" aria-label="${text('Nền code tối', 'Dark code theme')}"><span aria-hidden="true">☾</span></button>`;
-  panel.parentElement.querySelector('.code-mode-bar').appendChild(toolbar);
-  const apply = theme => {
-    panel.dataset.bs1653Theme = theme;
-    toolbar.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.bs1653Theme === theme)));
-  };
-  toolbar.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
-    apply(button.dataset.bs1653Theme);
-    try { localStorage.setItem('bs1653CodeTheme', button.dataset.bs1653Theme); } catch (_) { /* Optional preference. */ }
-  }));
-  apply(selected);
-}

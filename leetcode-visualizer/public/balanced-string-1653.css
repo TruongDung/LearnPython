@@ -60,10 +60,10 @@
 .bs1653-debug code { font:13px monospace; overflow-wrap:anywhere; }
 .bs1653-debug > div > b { font:700 14px monospace; }
 .bs1653-actions,.bs1653-presets { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:12px; }
-.bs1653-viz button,.bs1653-code-theme button { padding:8px 10px; border:1px solid var(--bs-border,#718096); border-radius:7px; background:var(--bs-bg,transparent); color:inherit; font:inherit; font-size:14px; cursor:pointer; }
+.bs1653-viz button { padding:8px 10px; border:1px solid var(--bs-border,#718096); border-radius:7px; background:var(--bs-bg,transparent); color:inherit; font:inherit; font-size:14px; cursor:pointer; }
 .bs1653-viz button:hover:enabled { background:var(--bs-soft); border-color:var(--bs-b); }
 .bs1653-viz button:disabled { opacity:.4; cursor:default; }
-.bs1653-viz button:focus-visible,.bs1653-code-theme button:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
+.bs1653-viz button:focus-visible { outline:3px solid #38bdf8; outline-offset:3px; }
 .bs1653-actions kbd { color:var(--bs-muted); font:11px monospace; }
 .bs1653-history { margin-top:12px; color:var(--bs-muted); font-size:13px; }
 .bs1653-history summary { cursor:pointer; }
@@ -75,30 +75,8 @@
 .bs1653-presets { padding-top:12px; border-top:1px solid var(--bs-border); color:var(--bs-muted); font-size:14px; }
 .bs1653-presets button { padding:5px 7px; font-family:monospace; }
 .bs1653-presets button[aria-pressed="true"] { color:var(--bs-text); border-color:var(--bs-a); }
-.bs1653-code-theme { display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-left:auto; font-size:14px; }
-.bs1653-code-theme > span { margin-right:5px; }
-.bs1653-code-theme button { padding:6px 9px; }
-.bs1653-code-theme button[aria-pressed="true"] { border-color:#818cf8; background:#6366f122; }
 .problem-1653-layout #codePanel { font-size:14px; max-height:none; }
 #vizPanel:has(.bs1653-viz) #stepNote { display:none; }
 #treeView:has(> .bs1653-viz) { padding:0; border:0; background:transparent; }
-.problem-1653-layout.live-editing .bs1653-code-theme { display:none; }
 @media (min-width:769px) { .problem-1653-layout .viz-left { position:sticky; top:20px; } }
-.problem-1653-layout #codePanel[data-bs1653-theme="light"] { --code-bg:#f8fafc; --code-text:#1e293b; --code-muted:#64748b; --code-border:#cbd5e1; --code-kw:#7c3aed; --code-builtin:#0e7490; --code-fn:#2563eb; --code-cls:#92400e; --code-str:#15803d; --code-num:#c2410c; --code-active:#b45309; --code-highlight:#ffedd5; color-scheme:light; }
-.problem-1653-layout #codePanel[data-bs1653-theme="dark"] { --code-bg:#101827; --code-text:#e2e8f0; --code-muted:#94a3b8; --code-border:#334155; --code-kw:#c4b5fd; --code-builtin:#67e8f9; --code-fn:#93c5fd; --code-cls:#fcd34d; --code-str:#86efac; --code-num:#fdba74; --code-active:#fdba74; --code-highlight:#713f123d; color-scheme:dark; }
-.problem-1653-layout #codePanel[data-bs1653-theme] { background:var(--code-bg); border-color:var(--code-border); color:var(--code-text); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .code-line { color:var(--code-text); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .ln { color:var(--code-muted); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .py-kw { color:var(--code-kw); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .py-builtin { color:var(--code-builtin); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .py-fn { color:var(--code-fn); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .py-cls { color:var(--code-cls); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .py-str { color:var(--code-str); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .py-num { color:var(--code-num); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .indent-guide { border-color:var(--code-border); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .code-line.active { background:var(--code-highlight); box-shadow:inset 3px 0 0 var(--code-active); }
-.problem-1653-layout #codePanel[data-bs1653-theme] .code-line.active .ln,.problem-1653-layout #codePanel[data-bs1653-theme] .code-line.active::before { color:var(--code-active); }
 @media (max-width:600px) { .bs1653-viz { padding:12px; } .bs1653-head h2 { font-size:22px; } .bs1653-choices { gap:16px; } .bs1653-branch { padding:8px; } .bs1653-branch.selected { padding:7px; } .bs1653-branch header { gap:4px; } .bs1653-branch header b { font-size:13px; } .bs1653-kept header { flex-wrap:wrap; } }
-
-/* Compact icon-only code theme choices. */
-.bs1653-code-theme button { min-width:34px; min-height:32px; padding:5px 8px; font-size:18px; line-height:1; display:inline-grid; place-items:center; }
