@@ -392,7 +392,7 @@ function renderFileSystemView(step) {
     <section class="fs588-action ${actionClass} ${view.valid === false ? "failure" : ""}"><span>${escapeHtml(actionLabels[view.action] || "FILE SYSTEM")}</span><strong>${escapeHtml(pick(view.decision) || "—")}</strong><code>${escapeHtml(view.rawOperation || "FileSystem()")}</code></section>
     <section class="fs588-path"><header><strong>PATH = "${escapeHtml(view.path || "/")}"</strong><span>${vi ? "đọc từ trái sang phải" : "walk left to right"}</span></header><div>${pathHtml}</div></section>
     <div class="fs588-layout">
-      <section class="fs588-tree-card"><header><strong>${vi ? "CẤU TRÚC FILE SYSTEM" : "FILE SYSTEM STRUCTURE"}</strong><span>${vi ? "folder = xanh dương · file = vòng xanh lá · cam = đang xét" : "folder = blue · file = green ring · amber = current"}</span></header><div id="fs588Tree" class="fs588-tree"></div><footer><span>📁 ${view.directories} folder</span><span>📄 ${view.files} file</span></footer></section>
+      <section class="fs588-tree-card"><header><strong>${vi ? "CẤU TRÚC FILE SYSTEM" : "FILE SYSTEM STRUCTURE"}</strong><span>${vi ? "folder = xanh dương · file = vòng xanh lá · vàng = đang xét" : "folder = blue · file = green ring · amber = current"}</span></header><div id="fs588Tree" class="fs588-tree"></div><footer><span>📁 ${view.directories} folder</span><span>📄 ${view.files} file</span></footer></section>
       <aside class="fs588-side">
         <section class="fs588-current"><header><strong>${vi ? "CHỈ XEM NODE ĐANG XÉT" : "CURRENT NODE ONLY"}</strong><span>${escapeHtml(node ? node.type : "missing")}</span></header>${detailHtml}</section>
         ${isWriting ? `<section class="fs588-append"><span>APPEND, NOT OVERWRITE</span><div><code>"${escapeHtml(view.contentBefore ?? "")}"</code><b>+</b><code>"${escapeHtml(view.appendedContent || "")}"</code><b>=</b><code class="after">"${escapeHtml(view.contentAfter ?? "")}"</code></div></section>` : ""}
@@ -3555,7 +3555,7 @@ function renderParen32View(step) {
     <section class="p32-stages">${stages}</section>
     <section class="p32-action"><small>${escapeHtml(view.event || "INIT").toUpperCase()}</small><strong>${escapeHtml(action)}</strong></section>
     <section class="p32-main">
-      <section class="p32-panel"><header><strong>s</strong><span>${vi ? "xanh = best, vàng = đoạn đang đo" : "green = best, yellow = span being measured"}</span></header><div class="p32-chars" style="--p32-count:${Math.max(chars.length, 1)}">${charsHtml}</div></section>
+      <section class="p32-panel"><header><strong>s</strong><span>${vi ? "tím = best, vàng = đoạn đang đo" : "purple = best, yellow = span being measured"}</span></header><div class="p32-chars" style="--p32-count:${Math.max(chars.length, 1)}">${charsHtml}</div></section>
       <section class="p32-stack"><header><strong>INDEX STACK</strong><span>${vi ? "đỉnh ở trên" : "top at top"}</span></header><div>${stackHtml}</div></section>
     </section>
     <section class="p32-result"><span><small>best</small><strong>${view.best ?? "-"}</strong></span><span><small>${vi ? "đoạn tốt nhất" : "best span"}</small><strong>${escapeHtml(bestText)}</strong></span><span><small>rule</small><strong>length = i - stack[-1]</strong></span></section>

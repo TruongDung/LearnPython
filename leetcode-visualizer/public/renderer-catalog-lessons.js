@@ -67,6 +67,10 @@ function renderSmallestStringSwaps1202(v, vi, esc) {
 function renderCatalogLesson(step) {
   const v = step.catalogLessonView;
   const vi = typeof lang !== "undefined" && lang === "vi";
+  if (v.id === 3894 && globalThis.traffic3894) {
+    $("treeView").innerHTML = traffic3894.board(v, vi ? "vi" : "en", "debug");
+    return;
+  }
   const t = (a,b) => vi ? a : b;
   const esc = value => String(value ?? "∅").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const format = value => typeof value === "object" ? JSON.stringify(value) : value === true ? "True" : value === false ? "False" : value === null ? "None" : String(value);

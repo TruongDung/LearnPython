@@ -24,7 +24,7 @@ function renderAnagram242View(step) {
   $("treeView").innerHTML = `<section class="ana242-viz" aria-label="${text("Mô phỏng Valid Anagram 242", "242 Valid Anagram visualization")}">
     <header><div><small>242 · ${phases[v.phase]}</small><h3>${text("Đổi thứ tự, giữ tần suất", "Different order, same frequencies")}</h3></div><strong class="ana242-verdict${v.answer === true ? " yes" : v.answer === false ? " no" : ""}">${verdict}</strong></header>
     <div class="ana242-words">${row("s", v.s, v.processedS)}${row("t", v.t, v.processedT)}</div>
-    <div class="ana242-legend"><span>${text("Tím: chữ đang xét", "Purple: current letter")}</span><span>${text("Xanh dương: đã đếm", "Blue: counted")}</span><span>${text("Xanh lá: tần suất đã khớp", "Green: verified frequency")}</span></div>
+    <div class="ana242-legend"><span>${text("Vàng: chữ đang xét", "Yellow: current letter")}</span><span>${text("Xanh dương: đã đếm", "Blue: counted")}</span><span>${text("Xanh lá: tần suất đã khớp", "Green: verified frequency")}</span></div>
     <div class="ana242-table-label"><strong>${text("Bảng tần suất", "Frequency counters")}</strong><small>${text("Chữ không xuất hiện = 0", "Absent letter = 0")}</small></div>
     <div class="ana242-frequencies">${counts}</div>
     <div class="ana242-focus${v.answer === false ? " no" : ""}"><strong>${escapeHtml(focus)}</strong><p>${escapeHtml(pick(step.note))}</p></div>

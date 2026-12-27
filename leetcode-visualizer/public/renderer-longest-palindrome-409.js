@@ -22,7 +22,7 @@ function renderPalindrome409View(step) {
     <header><div><small>409 · ${phases[v.phase]}</small><h3>${text("Lấy các cặp, thêm một tâm", "Take pairs, add one center")}</h3></div><div class="pal409-metric"><strong>${v.answer === null ? built : v.answer}</strong><small>${text("độ dài ghép", "assembled length")}</small></div></header>
     <div class="pal409-input-label"><strong>s</strong><small>${v.processed}/${v.s.length} ${text("đã đếm", "counted")} · A ≠ a</small></div>
     <div class="pal409-characters">${input}</div>
-    <div class="pal409-legend"><span>${text("Tím: chữ đang xét", "Purple: current letter")}</span><span>${text("Xanh: các cặp", "Green: paired letters")}</span><span>${text("Cam: một tâm", "Orange: one center")}</span></div>
+    <div class="pal409-legend"><span>${text("Vàng: chữ đang xét", "Yellow: current letter")}</span><span>${text("Xanh: các cặp", "Green: paired letters")}</span><span>${text("Cam: một tâm", "Orange: one center")}</span></div>
     <div class="pal409-frequencies">${cards}</div>
     <div class="pal409-example"><div><strong>${text("Một cách ghép", "One arrangement")}</strong><small>${built} ${text("ký tự", "letters")}</small></div><div class="pal409-palindrome">${arrangement}</div><p>${text("Hai bên là ảnh gương. Đề chỉ yêu cầu độ dài.", "Both sides mirror each other. The requested answer is the length.")}</p>${v.phase === "done" ? `<p>${text("Chữ không dùng", "Unused letters")}: <code>${unused.length ? unused.join(' ') : text("không có", "none")}</code></p>` : ''}</div>
     <div class="pal409-focus"><strong>${escapeHtml(focus)}</strong><p>${escapeHtml(pick(step.note))}</p></div>

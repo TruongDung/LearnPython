@@ -10,7 +10,7 @@ function renderTriplets1876View(step) {
   const current = v.window === null ? `<span>${text("Chưa lấy cửa sổ", "No window selected")}</span>` : `<strong>${v.window}</strong><span>set = {${[...new Set(v.window)].join(', ')}}</span><b>${v.distinct === null ? text("Chưa so sánh", "Not checked yet") : `${v.distinct} ${text("chữ khác nhau", "distinct letters")} ${v.good ? '✓' : '✕'}`}</b>`;
   $("treeView").innerHTML = `<section class="trip1876-viz" aria-label="${text("Mô phỏng cửa sổ 3 ký tự 1876", "1876 three-character sliding window visualization")}">
     <header><div><small>1876 · ${phases[v.phase]}</small><h3>${text("3 ký tự liền nhau, không lặp", "Three adjacent letters, no repeats")}</h3></div><div class="trip1876-answer"><small>answer</small><strong>${v.answer}</strong></div></header>
-    <p class="trip1876-rule">${text("Tím: cửa sổ đang xét · Xanh: đủ 3 chữ khác nhau · Đỏ: có chữ lặp", "Purple: current window · Green: three distinct letters · Red: repeated letters")}</p>
+    <p class="trip1876-rule">${text("Vàng: cửa sổ đang xét · Xanh: đủ 3 chữ khác nhau · Đỏ: có chữ lặp", "Yellow: current window · Green: three distinct letters · Red: repeated letters")}</p>
     <div class="trip1876-input">${cells}</div>
     ${v.phase === 'done' ? '' : `<div class="trip1876-current${v.good === true ? ' yes' : v.good === false ? ' no' : ''}">${current}</div>`}
     <div class="trip1876-label"><strong>${text("Các cửa sổ đã kiểm tra", "Checked windows")}</strong><small>${v.history.length}/${Math.max(0,v.s.length-2)}</small></div>

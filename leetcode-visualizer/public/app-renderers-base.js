@@ -1,3 +1,20 @@
+function renderTraceValues(host, step) {
+  const row = document.createElement("div");
+  row.className = "trace-values";
+  const entries = step.vars.length > 1 ? [step.vars[0],step.vars.at(-1)] : step.vars;
+  entries.forEach((entry,i) => {
+    const tile = document.createElement("div");
+    tile.dataset.studyState = step.final ? "correct" : i ? "visited" : "current";
+    const label = document.createElement("small");
+    label.textContent = pick(entry.name);
+    const value = document.createElement("code");
+    value.textContent = formatVarValue(entry.value);
+    tile.append(label,value);
+    row.append(tile);
+  });
+  host.replaceChildren(row);
+}
+
 // ---- Bar chart renderer (array visualization) ----
 function renderBars(step) {
   const maxVal = Math.max(...steps.flatMap((s) => (s.arr || []).map((v) => Math.abs(v))), 1);
@@ -7,29 +24,24 @@ function renderBars(step) {
   // Text-only traces (e.g. prefixes and anagram groups) have no numeric bars.
   // Show one active value and its accumulated state instead of a blank chart.
   if (!step.arr.length && step.vars?.length) {
-    const row = document.createElement("div");
-    row.className = "trace-values";
-    const entries = step.vars.length > 1 ? [step.vars[0],step.vars.at(-1)] : step.vars;
-    entries.forEach((entry,i) => {
-      const tile = document.createElement("div");
-      tile.dataset.studyState = step.final ? "correct" : i ? "visited" : "current";
-      const label = document.createElement("small");
-      label.textContent = pick(entry.name);
-      const value = document.createElement("code");
-      value.textContent = formatVarValue(entry.value);
-      tile.append(label,value);
-      row.append(tile);
-    });
-    barsEl.appendChild(row);
+    renderTraceValues(barsEl, step);
     return;
   }
 
+  const windows = step.subarray689View;
+  const candidate = windows?.candidate;
+  const starts = candidate ? [candidate.first, candidate.middle, candidate.third] : [windows?.active];
   step.arr.forEach((val, i) => {
     const marked = (step.mark || []).includes(i);
     const highlighted = (step.highlight || []).includes(i);
 
     const bar = document.createElement("div");
     bar.className = "bar" + (marked ? " final" : highlighted ? " highlight" : "");
+    if (windows) {
+      const includes = start => start >= 0 && start <= i && i < start + windows.k;
+      if (starts.some(includes)) bar.dataset.studyState = "current";
+      else if (windows.answer?.some(includes)) bar.dataset.studyState = "best";
+    }
 
     const col = document.createElement("div");
     col.className = "col";
@@ -2484,6 +2496,10 @@ function renderTree(step, targetId = "treeView") {
     return;
   }
   const nodes = step.tree.nodes;
+  if (targetId === "treeView" && !nodes.length && step.vars?.length) {
+    renderTraceValues($(targetId), step);
+    return;
+  }
   const arrowId = `tree-arrow-${String(targetId).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
   const treeAnnotations = step.tree.annotations || {}; // { nodeId: "label" | { label, kind } }
   const annotationItems = (annotation) => {
@@ -3581,7 +3597,7 @@ function renderLongestZigzag1372View(step) {
     <section class="zz1372-rule"><span><small>${vi ? "ĐI TRÁI TRƯỚC" : "START LEFT"}</small><strong>go_left = 1 + left_child.go_right</strong></span><b>⇄</b><span><small>${vi ? "ĐI PHẢI TRƯỚC" : "START RIGHT"}</small><strong>go_right = 1 + right_child.go_left</strong></span></section>
     <section class="zz1372-action ${tone}"><span><small>${escapeHtml(String(view.event || "dfs").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>BEST: ${escapeHtml(view.best || 0)} ${vi ? "cạnh" : "edges"}</em></section>
     <div class="zz1372-layout">
-      <section class="zz1372-tree-card"><header><strong>${vi ? "CÂY · POSTORDER TỪ DƯỚI LÊN" : "TREE · BOTTOM-UP POSTORDER"}</strong><span>${step.final ? (vi ? "xanh lá = best path" : "purple = best path") : (vi ? "vàng = current · xanh dương = call path" : "yellow = current · blue = call path")}</span></header><div id="zz1372Tree" class="zz1372-tree"></div></section>
+      <section class="zz1372-tree-card"><header><strong>${vi ? "CÂY · POSTORDER TỪ DƯỚI LÊN" : "TREE · BOTTOM-UP POSTORDER"}</strong><span>${step.final ? (vi ? "tím = best path" : "purple = best path") : (vi ? "vàng = current · xanh dương = call path" : "yellow = current · blue = call path")}</span></header><div id="zz1372Tree" class="zz1372-tree"></div></section>
       <aside class="zz1372-side">
         <section class="zz1372-stats"><div><small>NODE</small><strong>${escapeHtml(view.current?.value ?? "—")}</strong></div><div><small>GO LEFT</small><strong>${escapeHtml(view.goLeft ?? "—")}</strong></div><div><small>GO RIGHT</small><strong>${escapeHtml(view.goRight ?? "—")}</strong></div><div><small>BEST</small><strong>${escapeHtml(view.best || 0)}</strong></div></section>
         <section class="zz1372-stack"><header><strong>CALL STACK</strong><span>${vi ? "frame cuối đang chạy" : "last frame is active"}</span></header><ol>${stackHtml}</ol></section>

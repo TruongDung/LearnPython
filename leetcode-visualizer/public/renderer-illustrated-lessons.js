@@ -55,7 +55,7 @@ function renderIllustratedLesson(v, language) {
     const path = new Set([x.path,x.shared,x.visited].filter(Array.isArray).flat().filter(p => Array.isArray(p) && p.length===2).map(p => p.join(',')));
     return `<div class="iv-scroll"><div class="iv-matrix" style="--iv-columns:${Math.min(columns,32)}" aria-label="${esc(name)}">${normalized.slice(0,32).flatMap((row,r) => row.slice(0,32).map((item,c) => {
       const wall = item === '#', changed = Array.isArray(old) && old[r] && !same(old[r][c],item);
-      return `<div class="iv-square ${wall?'wall':''} ${r===rr&&c===cc?'current':''} ${changed?'changed':''} ${path.has(r+','+c)?'selected':''}"><b>${esc(wall?'▧':item==='.'?'·':brief(item))}</b><small>${r},${c}</small></div>`;
+      return `<div class="iv-square ${wall?'wall':''} ${r===rr&&c===cc?'current':''} ${changed?'changed':''} ${path.has(r+','+c)?'visited':''}"><b>${esc(wall?'▧':item==='.'?'·':brief(item))}</b><small>${r},${c}</small></div>`;
     })).join('')}</div></div>${rows.length>32||columns>32?`<small>${t('Góc 32×32 của bảng','Showing the first 32×32 cells')}</small>`:''}`;
   }
   function table(rows) {

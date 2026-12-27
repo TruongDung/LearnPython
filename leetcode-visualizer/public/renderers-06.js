@@ -76,7 +76,7 @@ function renderMaximumSubarrayView(step) {
 
   el.innerHTML = `<section class="msa53-viz" role="img" aria-label="${escapeHtml(summary)}">
     <div class="msa53-phases">${phases}</div>
-    <section class="msa53-array"><header><strong>nums</strong><span>${vi ? "xanh = subarray hiện tại · vàng = best · dưới = " + (isDP ? "dp[i]" : "cur tại i") : "blue = current subarray · gold = best · below = " + (isDP ? "dp[i]" : "cur at i")}</span></header><div class="msa53-scroll"><div class="msa53-cells">${cells}</div></div></section>
+    <section class="msa53-array"><header><strong>nums</strong><span>${vi ? "vàng = subarray hiện tại · tím = best · dưới = " + (isDP ? "dp[i]" : "cur tại i") : "yellow = current subarray · purple = best · below = " + (isDP ? "dp[i]" : "cur at i")}</span></header><div class="msa53-scroll"><div class="msa53-cells">${cells}</div></div></section>
     <div class="msa53-dashboard">
       <div class="msa53-formula"><small>${vi ? "CÔNG THỨC" : "FORMULA"}</small><code>${escapeHtml(formulaText)}</code></div>
       <div class="msa53-decision ${decisionClass}"><small>${vi ? "QUYẾT ĐỊNH" : "DECISION"}</small><strong>${escapeHtml(decisionLabel)}</strong></div>
@@ -2570,7 +2570,7 @@ function renderClosestBst272View(step) {
     <div class="cb272-phases">${phases}</div>
     <section class="cb272-rule"><strong>${vi ? "Ý TƯỞNG CHÍNH" : "CORE IDEA"}</strong><span>BST <b>inorder</b> → ${vi ? "dãy tăng dần" : "sorted values"}</span><span>${vi ? "mỗi vòng loại đầu xa target hơn" : "each loop discards the farther endpoint"}</span></section>
     <div class="cb272-layout">
-      <section class="cb272-tree-card"><header><strong>${vi ? "1 · DUYỆT INORDER" : "1 · INORDER TRAVERSAL"}</strong><span>${vi ? "xanh = đã thêm · cam = node hiện tại" : "green = appended · amber = current"}</span></header><div id="cb272Tree" class="cb272-tree"></div><footer><small>CALL STACK</small><div>${stackHtml}</div><span>current = <b>${escapeHtml(currentText)}</b></span></footer></section>
+      <section class="cb272-tree-card"><header><strong>${vi ? "1 · DUYỆT INORDER" : "1 · INORDER TRAVERSAL"}</strong><span>${vi ? "xanh = đã thêm · vàng = node hiện tại" : "green = appended · amber = current"}</span></header><div id="cb272Tree" class="cb272-tree"></div><footer><small>CALL STACK</small><div>${stackHtml}</div><span>current = <b>${escapeHtml(currentText)}</b></span></footer></section>
       <aside class="cb272-side">
         <section class="cb272-target"><small>TARGET</small><strong>${escapeHtml(numberText(target))}</strong><span>k = <b>${k}</b></span></section>
         <section class="cb272-compare ${view.removeSide ? `remove-${view.removeSide}` : "idle"}"><header><strong>${vi ? "2 · SO HAI ĐẦU" : "2 · COMPARE ENDPOINTS"}</strong><span>${escapeHtml(decisionText)}</span></header><div><article><small>L · ${escapeHtml(numberText(view.leftValue))}</small><b>${escapeHtml(numberText(view.leftDistance))}</b><em>|L − target|</em></article><i>${comparisonSymbol}</i><article><small>R · ${escapeHtml(numberText(view.rightValue))}</small><b>${escapeHtml(numberText(view.rightDistance))}</b><em>|R − target|</em></article></div></section>
@@ -3013,7 +3013,7 @@ function renderDirections2096View(step) {
     <section class="dir2096-rule"><span><b>1</b><code>${escapeHtml(vi ? "tiền tố chung = đường xuống LCA" : "shared prefix = walk down to the LCA")}</code></span><i>${vi ? "NÊN" : "SO"}</i><span><b>2</b><code>"U" × (len(start_path) − common) + dest_path[common:]</code></span></section>
     <section class="dir2096-action ${tone}"><span><small>${escapeHtml(String(view.event || "walk").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>${searching ? `${vi ? "đang tìm" : "looking for"} ${searching} = ${escapeHtml(String(view.target))}` : `ANSWER: ${escapeHtml(view.answer === null || view.answer === undefined ? "—" : `"${view.answer}"`)}`}</em></section>
     <div class="dir2096-layout">
-      <section class="dir2096-tree-card"><header><strong>${vi ? "CÂY · CHỮ DƯỚI NODE LÀ BƯỚC TỪ CHA" : "TREE · THE LETTER UNDER A NODE IS THE STEP FROM ITS PARENT"}</strong><span>${vi ? "cam = node hiện tại · xanh = trên path" : "amber = current node · green = on a path"}</span></header><div id="dir2096Tree" class="dir2096-tree"></div></section>
+      <section class="dir2096-tree-card"><header><strong>${vi ? "CÂY · CHỮ DƯỚI NODE LÀ BƯỚC TỪ CHA" : "TREE · THE LETTER UNDER A NODE IS THE STEP FROM ITS PARENT"}</strong><span>${vi ? "vàng = node hiện tại · xanh = trên path" : "amber = current node · green = on a path"}</span></header><div id="dir2096Tree" class="dir2096-tree"></div></section>
       <aside class="dir2096-side">
         <section class="dir2096-stats"><div><small>${vi ? "ĐANG TÌM" : "LOOKING FOR"}</small><strong>${escapeHtml(view.target === null || view.target === undefined ? "—" : view.target)}</strong></div><div><small>NODE</small><strong>${escapeHtml(view.current ? view.current.value : "—")}</strong></div><div><small>TRAIL</small><strong>${escapeHtml(trail || '""')}</strong></div><div><small>LCA</small><strong>${escapeHtml(view.lca ? view.lca.value : "—")}</strong></div></section>
         <section class="dir2096-stack"><header><strong>CALL STACK</strong><span>${vi ? "frame cuối đang chạy" : "last frame is active"}</span></header><ol>${stackHtml}</ol></section>
@@ -3288,7 +3288,7 @@ function renderMinWindow76View(step) {
     <header><div><small>SLIDING WINDOW · NEED COUNTER · #76</small><strong>MINIMUM WINDOW SUBSTRING · t = "${escapeHtml(String(view.t ?? ""))}"</strong></div><span>${escapeHtml(text(step.title))}</span></header>
     <div class="mw76-phases">${phases}</div>
     <section class="mw76-rule"><span><b>1</b><code>missing == 0 ⟺ ${escapeHtml(vi ? "window phủ đủ t" : "the window covers t")}</code></span><i>${vi ? "VÀ" : "AND"}</i><span><b>2</b><code>need[c] &lt; 0 ⟹ ${escapeHtml(vi ? "thừa c, bỏ được" : "surplus c, droppable")}</code></span></section>
-    <section class="mw76-strip"><header><strong>${vi ? "s · WINDOW VÀ BEST" : "s · WINDOW AND BEST"}</strong><span>${escapeHtml(vi ? "viền = window · nền xanh = best · L/R = con trỏ · chữ đậm = ký tự thuộc t" : "outline = window · green fill = best · L/R = cursors · bold letter = character of t")}</span></header><div>${strip}</div></section>
+    <section class="mw76-strip"><header><strong>${vi ? "s · WINDOW VÀ BEST" : "s · WINDOW AND BEST"}</strong><span>${escapeHtml(vi ? "viền = window · nền tím = best · L/R = con trỏ · chữ đậm = ký tự thuộc t" : "outline = window · purple fill = best · L/R = cursors · bold letter = character of t")}</span></header><div>${strip}</div></section>
     <div class="mw76-state">
       <section class="mw76-need-card"><header><strong>${vi ? "need · CÒN NỢ BAO NHIÊU" : "need · HOW MANY ARE STILL OWED"}</strong><span>${escapeHtml(vi ? "âm = thừa" : "negative = surplus")}</span></header><div>${needHtml}</div></section>
       <div class="mw76-gauges">${gauge}${windowHtml}${bestHtml}</div>

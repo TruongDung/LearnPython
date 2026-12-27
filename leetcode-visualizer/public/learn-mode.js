@@ -98,8 +98,9 @@ window.learnMode = (() => {
     const twoSum = Boolean(twoSumSteps?.length);
     const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
       ? islandsLesson(steps) : null;
-    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands,
-      custom: twoSum || Boolean(islands),
+    const signal = problemData.id === 3894 && window.traffic3894;
+    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal,
+      custom: twoSum || Boolean(islands) || Boolean(signal),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
       frames: twoSum ? twoSumSteps : islands?.frames.slice() ?? learnFrames(steps) };
     position = 0;
@@ -157,6 +158,7 @@ window.learnMode = (() => {
   }
 
   function content(frame, step, guide) {
+    if (run.signal) return run.signal.board(step.catalogLessonView, lang, frame.kind, guess, answerValue);
     if (run.islands) return run.islands.board(frame, guess, tr);
     if (run.twoSum) return twoSumBoard(frame, guess, tr);
     if (frame.kind === "predict") return predict();

@@ -83,3 +83,48 @@ test("Range colors follow selection, rejection, confirmation and deselection",()
   assert.equal(caption.dataset.studyState,"correct");
   assert.equal(tiles[2].dataset.studyState,"correct");
 });
+
+test("Diagram states win over ranges, stale phase flags and stored values", () => {
+  for (const [names, expected] of [
+    ["phase-compare-valid", undefined],
+    ["is-source-focus placed", "current"],
+    ["eof-slot eof-filled eof-cursor", "current"],
+    ["is-explored", "visited"],
+    ["best-subtree current", "best"],
+    ["pair picked", "correct"],
+    ["picked eliminated", "invalid"],
+    ["in-window", "current"],
+    ["gold", undefined],
+    ["color-B", undefined],
+  ]) assert.equal(colors.classify(names.split(" ")), expected, names);
+});
+
+test("Guided captions show the operation even when the details are collapsed", () => {
+  const env = {studyColors:colors, problemData:{title:{en:"Maximum score"}}};
+  vm.runInNewContext(source("renderer-guided-scenes.js"), env);
+  const view = {id:1, args:[], names:[], branch:null, locals:{count:2}, teaching:{vi:"Ví dụ",en:"Example"}};
+  for (const [changes, state] of [
+    [{}, "current"], [{changed:["count"]}, "visited"], [{branch:true}, "correct"],
+    [{branch:false}, "invalid"], [{final:true,result:2}, "best"], [{final:true,result:false}, "correct"],
+  ]) {
+    const html = env.renderGuidedScene({...view,...changes},"vi");
+    assert.match(html, new RegExp(`class="gs-caption" data-study-state="${state}"`));
+  }
+});
+
+test("1926 shows BFS distance snapshots and only marks a shortest path if an exit exists", () => {
+  const {builder} = require("../problems").SUPPORTED[1926];
+  const entrance = {entranceRow:1,entranceCol:1};
+  const {steps,answer} = builder("+++|...|+++",entrance);
+  assert.equal(answer,1);
+  const cells = i => steps.at(i).bfsGrid.cells.flat();
+  assert.deepEqual(cells(0).slice(3,6).map(c=>c.cls),["empty","current","empty"]);
+  assert.equal(cells(0)[4].label,"0");
+  assert.deepEqual(cells(1).slice(3,6).map(c=>c.cls),["visited","current","visited"]);
+  assert.equal(cells(-1).filter(c=>c.cls==="best").length,answer+1);
+  assert.equal(cells(-1)[0].cls,"wall");
+  const trapped = builder("+++|+.+|+++",entrance);
+  assert.equal(trapped.answer,-1);
+  assert.ok(trapped.steps.at(-1).bfsGrid.cells.flat().every(c=>c.cls!=="best"));
+  assert.equal(builder("+++|+++|+++",entrance).steps[0].bfsGrid.cells[0][0].cls,"invalid");
+});

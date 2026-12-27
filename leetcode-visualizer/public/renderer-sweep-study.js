@@ -131,21 +131,21 @@ function sweepStudyHTML(step, language = 'en') {
       if(!Array.isArray(list)||!list.length||!list.every(validPoint)) return;
       parts.push(`<${closed?'polygon':'polyline'} points="${list.map(p=>`${x(p[0])},${y(p[1])}`).join(' ')}" fill="${closed?color:'none'}" fill-opacity=".12" stroke="${color}" stroke-width="3"/>`);
     };
-    if(Array.isArray(s.rectangle)) polygon(s.rectangle,'#fbbf24');
-    if(Array.isArray(s.best_box)) polygon(s.best_box,'#34d399');
-    if(c.hull) { polygon(s.lower,'#34d399',false);polygon(s.upper,'#a78bfa',false); }
+    if(Array.isArray(s.rectangle)) polygon(s.rectangle,'var(--current-line)');
+    if(Array.isArray(s.best_box)) polygon(s.best_box,'var(--best-line)');
+    if(c.hull) { polygon(s.lower,'var(--correct-line)',false);polygon(s.upper,'var(--correct-line)',false); }
     const cornerPoints=Array.isArray(s.corners)?s.corners:[];
     const visible=[...points,...cornerPoints];
     visible.forEach(p=>{
       if(!validPoint(p)) return;
       const current=Array.isArray(s.point)&&s.point[0]===p[0]&&s.point[1]===p[1];
       const hull=Array.isArray(s.result)&&s.result.some(r=>validPoint(r)&&r[0]===p[0]&&r[1]===p[1]);
-      parts.push(`<circle data-point="${esc(p.join(','))}" cx="${x(p[0])}" cy="${y(p[1])}" r="${current?7:4.5}" fill="${current?'#fbbf24':hull?'#34d399':'#e2e8f0'}" stroke="#334155"/><text class="swp-tick" x="${x(p[0])+9}" y="${y(p[1])-8}">(${fmt(p[0])},${fmt(p[1])})</text>`);
+      parts.push(`<circle data-point="${esc(p.join(','))}" cx="${x(p[0])}" cy="${y(p[1])}" r="${current?7:4.5}" fill="${current?'var(--current-line)':hull?'var(--correct-line)':'#e2e8f0'}" stroke="#334155"/><text class="swp-tick" x="${x(p[0])+9}" y="${y(p[1])-8}">(${fmt(p[0])},${fmt(p[1])})</text>`);
     });
     const horizontal=Number.isFinite(s.cut)?s.cut:c.squares&&Number.isFinite(s.y)?s.y:null;
     if(horizontal!==null) parts.push(`<line class="swp-cursor" x1="${x(minX)-8}" x2="${x(maxX)+15}" y1="${y(horizontal)}" y2="${y(horizontal)}"/><text class="swp-value" x="${x(minX)}" y="${y(horizontal)-9}">y = ${fmt(horizontal)}</text>`);
     if(!c.squares&&Number.isFinite(s.x)) parts.push(`<line class="swp-cursor" x1="${x(s.x)}" x2="${x(s.x)}" y1="${y(minY)+5}" y2="${y(maxY)-5}"/>`);
-    let out=`<div class="swp-chart">${heading(text('Mặt phẳng tọa độ','Coordinate plane'))}<svg viewBox="0 0 740 430" role="img" aria-label="geometry visualization">${parts.join('')}</svg><p class="swp-legend">${c.squares?text(c.union?'Diện tích hợp: phần giao chỉ tính một lần.':'Tổng diện tích: phần giao được tính theo từng hình.',c.union?'Union area: overlaps count once.':'Total area: overlaps count once per square.'):text('Vàng: ứng viên / điểm đang xét · Xanh: kết quả tốt nhất / biên','Gold: candidate / current point · Green: best rectangle / boundary')}</p></div>`;
+    let out=`<div class="swp-chart">${heading(text('Mặt phẳng tọa độ','Coordinate plane'))}<svg viewBox="0 0 740 430" role="img" aria-label="geometry visualization">${parts.join('')}</svg><p class="swp-legend">${c.squares?text(c.union?'Diện tích hợp: phần giao chỉ tính một lần.':'Tổng diện tích: phần giao được tính theo từng hình.',c.union?'Union area: overlaps count once.':'Total area: overlaps count once per square.'):text('Vàng: ứng viên / điểm đang xét · Tím: hình chữ nhật tốt nhất · Xanh lá: biên','Gold: candidate / current point · Purple: best rectangle · Green: boundary')}</p></div>`;
     if(Array.isArray(s.slabs)) out+=`<div class="swp-data">${heading(text('Các dải y · diện tích = chiều cao × bề rộng','Y slabs · area = height × width'))}<div class="swp-cells">${s.slabs.map(([a,b,w])=>`<div class="swp-slab"><small>[${fmt(a)}, ${fmt(b)}]</small><strong>${fmt(w)} × ${fmt(b-a)} = ${fmt(w*(b-a))}</strong></div>`).join('')}</div></div>`;
     if(c.union&&Array.isArray(s.xs)&&Array.isArray(s.count)) out+=segmentTree();
     return out;

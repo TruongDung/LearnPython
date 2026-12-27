@@ -48,6 +48,8 @@ async function ensureSharedVisualizationAssets(nextSteps) {
     const rendererEntry = ORDERED_RENDERER_REGISTRY.find(({ predicate }) => predicate(step));
     const rendererName = rendererFunctionName(rendererEntry);
     if (rendererName) rendererNames.add(rendererName);
+    // The tree and queue share the same frame in distance-K traversals.
+    if (rendererName === "renderTree" && step.queueView) rendererNames.add("renderQueueView");
   }
 
   const scripts = new Set();
@@ -1493,6 +1495,9 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.serverAllocator9018View), surface: "treeView", render: (step) => {
       renderServerAllocator9018View(step);
     } },
+    { predicate: (step) => Boolean(step.evenOddFillView), surface: "treeView", render: (step) => {
+      renderEvenOddFillView(step);
+    } },
     { predicate: (step) => Boolean(step.tree), surface: "treeView", render: (step) => {
       renderTree(step);
     } },
@@ -1945,9 +1950,6 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => step.prefix1DView?.kind === "range-sum-immutable", surface: "treeView", render: (step) => {
       renderRangeSum303View(step);
     } },
-    { predicate: (step) => Boolean(step.evenOddFillView), surface: "treeView", render: (step) => {
-      renderEvenOddFillView(step);
-    } },
     { predicate: (step) => Boolean(step.digitPodiumView), surface: "treeView", render: (step) => {
       renderDigitPodiumView(step);
     } },
@@ -2149,7 +2151,7 @@ function renderStep() {
   };
   setPrimaryVisualizationSurface(rendererEntry.surface);
   rendererEntry.render(step);
-  window.studyColors.apply($(rendererEntry.surface));
+  window.studyColors.apply($(rendererEntry.surface),problemData,step,answerValue);
   window.studyTools.playback(learning);
 
   // Backtracking problems keep their original board/array/grid above and show

@@ -100,18 +100,24 @@
 #vizPanel #vizBody .viz-right [data-study-state]:not(svg,svg *, .bar, .p5-cell, .lp-num) {
   color:var(--state-ink) !important;
   background-color:var(--state-bg) !important;
+  background-image:none !important;
   border-color:var(--state-line) !important;
   outline-color:var(--state-line) !important;
 }
 #vizPanel #vizBody [data-study-state] > :is(.cell-value,.bfs-cell-value,b,strong,small,code,em):not([data-study-state]) {
   color:var(--state-ink) !important;
 }
-#vizPanel #vizBody :is(.lp-num,.p5-cell,.iv-cell,.cl-cell,.lp-letter)[data-study-state] > b {
+#vizPanel #vizBody :is(.lp-num,.p5-cell,.iv-cell,.cl-cell,.gs-cell,.lp-letter)[data-study-state] > b {
   background:var(--state-bg) !important; border-color:var(--state-line) !important;
   box-shadow:inset 0 0 0 1px var(--state-line) !important;
 }
 #vizPanel #vizBody .bar[data-study-state] .col { background:var(--state-line) !important }
 #vizPanel #vizBody .bar[data-study-state] .val { color:var(--state-ink) !important }
+#vizPanel #vizBody svg[data-study-state] {
+  background:var(--state-bg) !important;
+  outline:2px solid var(--state-line); outline-offset:1px;
+}
+#vizPanel #vizBody svg use[data-study-state] { color:var(--state-ink) !important; fill:var(--state-bg) !important }
 #vizPanel #vizBody svg :is(rect,circle,ellipse,polygon)[data-study-state],
 #vizPanel #vizBody svg g[data-study-state]:not(.ffp-cell.pixel) > :is(rect,circle,ellipse,polygon):not([data-study-state],.tree-ring) {
   fill:var(--state-bg) !important; stroke:var(--state-line) !important;
@@ -126,6 +132,21 @@
 #vizPanel #vizBody .iv-dot.green { background:var(--visited-line) }
 #vizPanel #vizBody .iv-dot.gold { background:var(--current-line) }
 #vizPanel #vizBody .cl-legend { display:none }
+#vizPanel #vizBody .viz-right .fh2078-scan-viz .fh2078-road[data-study-state] { background-color:var(--state-line) !important }
+#vizPanel #vizBody .va2097-edge[data-study-state] marker path { fill:var(--state-line) !important }
+#vizPanel #vizBody :is(.tp-debug,.tr-source,.cl-source)[data-study-state] :is(code,header) {
+  color:var(--state-ink); background:transparent;
+}
+#vizPanel #vizBody :is(.gs-caption,.cl-result,.mp-final,.swp-result,.rf-result)[data-study-state] {
+  box-shadow:inset 3px 0 var(--state-line);
+}
+#vizPanel #vizBody :is(.cl-result,.mp-final,.swp-result,.rf-result)[data-study-state] > :is(header,strong,.cl-number),
+#vizPanel #vizBody .cl-result[data-study-state] .cl-cell:not([data-study-state]) > b {
+  color:var(--state-ink) !important; background:var(--state-bg) !important;
+}
+#vizPanel #vizBody .pb-block-chain[data-study-state] > span {
+  background:var(--state-bg); color:var(--state-ink); border-color:var(--state-line);
+}
 
 #vizPanel #vizBody :is(.p5-cell,.lp-num)[data-study-state] {
   color:var(--state-ink) !important; border-color:var(--state-line) !important;

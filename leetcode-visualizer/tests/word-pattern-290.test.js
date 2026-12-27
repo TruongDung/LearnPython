@@ -125,5 +125,5 @@ test('290 is registered with browser assets and its own renderer', () => {
   assert.equal(context.rendered,step);
   const html = fs.readFileSync(require.resolve('../public/index.html'),'utf8');
   for (const asset of ['word-pattern-290.css','renderer-word-pattern-290.js']) assert.equal(html.split(asset+'?').length-1,1);
-  assert.ok(html.includes('&bb=word-pattern-290-v1'));
+  assert.match(html, /src="renderer-word-pattern-290\.js\?(?:[^"]*&)?v=word-pattern-290-v1(?:&|")/);
 });

@@ -94,3 +94,22 @@ test("every registry renderer housed in a shared bundle is present in the lazy m
     }
   }
 });
+
+test("a fresh tree lesson also loads the queue renderer if the frame includes a queue", async () => {
+  const vm = require("node:vm");
+  const prefix = script.slice(0,script.indexOf("let stableVisualizationLayout"));
+  const files = new Set();
+  const env = vm.createContext({
+    loadProblemVisualizationAsset: () => {},
+    capture(names) {
+      names.forEach(file => files.add(file));
+      return [];
+    },
+  });
+  vm.runInContext(prefix + "\nsharedVisualizationAssetNodes = capture;",env);
+  await env.ensureSharedVisualizationAssets([{tree:{nodes:[]}, queueView:{items:[]}}]);
+  assert.ok(files.has("renderers-02.js"));
+  files.clear();
+  await env.ensureSharedVisualizationAssets([{tree:{nodes:[]}}]);
+  assert.equal(files.has("renderers-02.js"),false);
+});

@@ -115,7 +115,7 @@ test('389 is registered with assets, dedicated renderer, and opt-in empty-string
   assert.equal(context.rendered, step);
   const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
   for (const asset of ['find-the-difference-389.css', 'renderer-find-the-difference-389.js']) assert.equal(html.split(asset + '?').length - 1, 1);
-  assert.ok(html.includes('&az=find-the-difference-389-v1'));
+  assert.match(html, /src="app-core\.js\?[^"]*\bfeature=find-the-difference-389-v1(?:&|")/);
   // Exercise the real input-collection code: 389 may submit an empty string,
   // while existing problems such as 242 must still reject it.
   const core = fs.readFileSync(require.resolve('../public/app-core.js'), 'utf8');

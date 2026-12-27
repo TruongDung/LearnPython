@@ -15,6 +15,33 @@ for(const entry of require('./guided-3000-4000.json')){
  if(/import pandas|pd\.DataFrame/.test(entry.code))lesson.codeLabel={vi:'Python · Pandas · từng bước trên bảng',en:'Python · Pandas · table operations'};
  lesson.liveEditorDisabled=true;
  lesson.sourceLanguage=entry.engine==='javascript'?'javascript':'python';
+ if(entry.id===3894){
+  lesson.statement={
+   vi:'Dựa vào số giây còn lại, hãy xác định màu đèn giao thông.',
+   en:'Use the seconds remaining to identify the traffic signal.'
+  };
+  lesson.inputLabel={vi:'Số giây [timer] · 0–1000',en:'Seconds [timer] · 0–1000'};
+  lesson.complexity={time:'O(1)',space:'O(1)',note:{
+   vi:'Tối đa 3 điều kiện, dừng ngay khi khớp.',
+   en:'At most 3 conditions. Stop at the first match.'
+  }};
+  const build=lesson.builder;
+  lesson.builder=input=>{
+   const [timer]=parseArguments(input,lesson.__catalog);
+   if(!Number.isInteger(timer)||timer<0||timer>1000){
+    throw new Error('Nhập số giây nguyên từ 0 đến 1000 / Enter whole seconds from 0 to 1000. [60]');
+   }
+   const run=build(input);
+   const checks=[];
+   for(const step of run.steps){
+    const view=step.catalogLessonView;
+    if(typeof view.branch==='boolean') checks.push(view.branch);
+    view.signalChecks=checks.slice();
+    step.vars=step.vars.filter(item=>item.name!=='self');
+   }
+   return run;
+  };
+ }
  if(entry.id===3998){
   const build=lesson.builder;
   lesson.builder=input=>{

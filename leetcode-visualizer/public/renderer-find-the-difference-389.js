@@ -18,7 +18,7 @@ function renderDifference389View(step) {
   $("treeView").innerHTML = `<section class="diff389-viz" aria-label="${text("Mô phỏng Find the Difference 389", "389 Find the Difference visualization")}">
     <header><div><small>389 · ${phases[v.phase]}</small><h3>${text("Chữ nào không còn lượt ghép?", "Which letter has no match left?")}</h3></div><strong class="diff389-answer${v.answer !== null ? " found" : ""}">${v.answer === null ? "—" : escapeHtml(v.answer)}</strong></header>
     <div class="diff389-words">${row("s", v.s, v.processedS)}${row("t", v.t, v.consumedT)}</div>
-    <div class="diff389-legend"><span>${text("Tím: chữ đang xét", "Purple: current letter")}</span><span>${text("Xanh: đã ghép", "Green: matched")}</span><span>${text("Cam: chữ thêm", "Orange: added letter")}</span></div>
+    <div class="diff389-legend"><span>${text("Vàng: chữ đang xét", "Yellow: current letter")}</span><span>${text("Xanh: đã ghép", "Green: matched")}</span><span>${text("Cam: chữ thêm", "Orange: added letter")}</span></div>
     <div class="diff389-table-label"><strong>${text("Bảng đếm và lượt còn lại", "Counts and remaining matches")}</strong><small>${text("Chữ vắng mặt = 0", "Absent letter = 0")}</small></div>
     <div class="diff389-frequencies">${cards}</div>
     <div class="diff389-focus${v.available === false ? " found" : ""}"><strong>${escapeHtml(focus)}</strong><p>${escapeHtml(pick(step.note))}</p></div>

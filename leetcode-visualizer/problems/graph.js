@@ -6344,7 +6344,7 @@ function buildSteps1926(input, params) {
   if (invalidMaze) {
     steps.push({
       title: { vi: "Đầu vào không hợp lệ", en: "Invalid input" },
-      bfsGrid: { rows: 1, cols: 1, cells: [[{ label: "!", cls: "current" }]] },
+      bfsGrid: { rows: 1, cols: 1, cells: [[{ label: "!", cls: "invalid" }]] },
       highlight: [],
       mark: [],
       final: true,
@@ -6369,14 +6369,22 @@ function buildSteps1926(input, params) {
   const isBorder = (r, c) => r === 0 || c === 0 || r === rows - 1 || c === cols - 1;
   const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
 
+  // This is a BFS board, not a DP table. Capture the distances at this step.
+  function board(row, col, path = null) {
+    const cells = maze.map((line, r) => line.map((value, c) => {
+      if (value === "+") return { label: "+", cls: "wall" };
+      const d = dist[r][c];
+      const cls = path?.has(`${r},${c}`) ? "best"
+        : r === row && c === col ? "current"
+        : d !== "." ? "visited" : "empty";
+      return { label: String(d), cls };
+    }));
+    return { rows, cols, cells };
+  }
+
   steps.push({
     title: { vi: "Khởi tạo BFS", en: "Initialize BFS" },
-    grid: {
-      maze: maze.map((row) => [...row]),
-      dist: dist.map((row) => [...row]),
-      hlCell: [entranceRow, entranceCol],
-      pathCells: [],
-    },
+    bfsGrid: board(entranceRow, entranceCol),
     highlight: [entranceRow * cols + entranceCol],
     mark: [entranceRow * cols + entranceCol],
     codeLines: [3, 4, 5],
@@ -6418,12 +6426,7 @@ function buildSteps1926(input, params) {
 
     steps.push({
       title: { vi: `BFS bước ${d}`, en: `BFS step ${d}` },
-      grid: {
-        maze: maze.map((row) => [...row]),
-        dist: dist.map((row) => [...row]),
-        hlCell: [r, c],
-        pathCells: expanded,
-      },
+      bfsGrid: board(r, c),
       highlight: expanded.map(([rr, cc]) => rr * cols + cc),
       mark: [r * cols + c],
       codeLines: [7, 8, 9, 10, 11, 12],
@@ -6444,23 +6447,17 @@ function buildSteps1926(input, params) {
   }
 
   if (answer >= 0) {
-    const pathCells = [];
+    const path = new Set();
     let cur = exitCell;
     while (cur) {
-      pathCells.push(cur);
       const key = `${cur[0]},${cur[1]}`;
+      path.add(key);
       cur = prev.get(key) || null;
     }
-    pathCells.reverse();
 
     steps.push({
       title: { vi: `Kết quả: ${answer}`, en: `Result: ${answer}` },
-      grid: {
-        maze: maze.map((row) => [...row]),
-        dist: dist.map((row) => [...row]),
-        hlCell: exitCell,
-        pathCells,
-      },
+      bfsGrid: board(null, null, path),
       highlight: exitCell ? [exitCell[0] * cols + exitCell[1]] : [],
       mark: exitCell ? [exitCell[0] * cols + exitCell[1]] : [],
       final: true,
@@ -6477,12 +6474,7 @@ function buildSteps1926(input, params) {
   } else {
     steps.push({
       title: { vi: "Không có lối thoát", en: "No exit found" },
-      grid: {
-        maze: maze.map((row) => [...row]),
-        dist: dist.map((row) => [...row]),
-        hlCell: [entranceRow, entranceCol],
-        pathCells: [],
-      },
+      bfsGrid: board(null, null),
       highlight: [],
       mark: [entranceRow * cols + entranceCol],
       final: true,

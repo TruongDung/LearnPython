@@ -68,7 +68,8 @@ function renderLinkedList(step) {
     if (hlSet.has(i)) { fill = boxHlFill; stroke = boxHlStroke; }
     else if (markSet.has(i)) { fill = boxMarkFill; stroke = boxMarkStroke; }
 
-    svg += `<rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />`;
+    const state = hlSet.has(i) ? "current" : markSet.has(i) ? "visited" : null;
+    svg += `<g${state ? ` data-study-state="${state}"` : ""}><rect x="${x}" y="${y}" width="${boxW}" height="${boxH}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5" />`;
     // Divider line
     svg += `<line x1="${x}" y1="${y + boxH/2}" x2="${x + boxW}" y2="${y + boxH/2}" stroke="${stroke}" stroke-width="0.5" opacity="0.5" />`;
     // Value (top half — centered, large)
@@ -84,6 +85,7 @@ function renderLinkedList(step) {
     if (!hasCustomLabels) {
       svg += `<circle cx="${x + boxW/2}" cy="${y + boxH}" r="3" fill="${randomColor}" opacity="0.6" />`;
     }
+    svg += "</g>";
   }
 
   $("treeView").innerHTML = `<svg viewBox="0 0 ${totalW + 50} ${totalH}" width="${totalW + 50}" height="${totalH}" class="tree-svg">${svg}</svg>`;
@@ -4098,7 +4100,7 @@ function renderMaxNonDecreasingView(step) {
   $("treeView").innerHTML = `<section class="ndp-viz" role="img" aria-label="${escapeHtml(summary)}">
     <div class="ndp-phases">${phaseHtml}</div>
     <div class="ndp-rule"><strong>need[j] = prefix[j] + last[j]</strong><span>${vi ? "Có thể nối j → i khi prefix[i] ≥ need[j]." : "Cut j can extend to i when prefix[i] ≥ need[j]."}</span></div>
-    <section class="ndp-prefix"><header><strong>PREFIX STATE TABLE</strong><span>${vi ? "ô tím: i hiện tại · viền xanh: candidate trong deque" : "purple: current i · green border: deque candidate"}</span></header><div>${prefixHtml}</div></section>
+    <section class="ndp-prefix"><header><strong>PREFIX STATE TABLE</strong><span>${vi ? "ô vàng: i hiện tại · viền xanh: candidate trong deque" : "yellow: current i · green border: deque candidate"}</span></header><div>${prefixHtml}</div></section>
     <section class="ndp-equation">${equationHtml}</section>
     <section class="ndp-deque"><header><strong>MONOTONIC DEQUE</strong><span>${vi ? "need tăng dần từ FRONT tới REAR" : "need increases from FRONT to REAR"}</span></header><div>${dequeHtml}</div></section>
     ${partitionHtml}
@@ -4320,7 +4322,7 @@ function renderSortedSubmatrixView(step) {
     <div class="sortmat-phases">${phases}</div>
     <div class="sortmat-rule"><strong>width[r][c] = ${vi ? "suffix không tăng dài nhất kết thúc tại c" : "longest non-increasing suffix ending at c"}</strong><span>${vi ? "Cố định góc phải-dưới: mỗi cách chọn hàng trên cùng đóng góp min(width) từ hàng đó xuống hàng dưới." : "Fix the bottom-right corner: each top row contributes the minimum width among the rectangle's rows."}</span></div>
     <div class="sortmat-main">
-      <section class="sortmat-matrix"><header><strong>GRID / ROW WIDTH / +RECT</strong><span>k = ${view.k} · ${vi ? "viền tím: ô hiện tại" : "purple: current cell"}</span></header><div style="--sortmat-cols:${cols}">${matrixHtml}</div></section>
+      <section class="sortmat-matrix"><header><strong>GRID / ROW WIDTH / +RECT</strong><span>k = ${view.k} · ${vi ? "viền vàng: ô hiện tại" : "yellow: current cell"}</span></header><div style="--sortmat-cols:${cols}">${matrixHtml}</div></section>
       <section class="sortmat-state"><header><strong>${vi ? "TRẠNG THÁI HIỆN TẠI" : "CURRENT STATE"}</strong><span>${currentLabel}</span></header><div class="sortmat-equation">${equationHtml}</div><div class="sortmat-legend"><span><i class="segment"></i>${vi ? "row suffix" : "row suffix"}</span><span><i class="column"></i>${vi ? "cột đang xét" : "active column"}</span><span><i class="blocked"></i>${vi ? "giá trị > k" : "value > k"}</span></div></section>
     </div>
     <section class="sortmat-stack"><header><strong>${vi ? `STACK TĂNG CỦA CỘT ${view.activeColumn >= 0 ? view.activeColumn : "—"}` : `INCREASING STACK FOR COLUMN ${view.activeColumn >= 0 ? view.activeColumn : "—"}`}</strong><span>${vi ? "đáy → top · acc = số rectangle kết thúc trong cột" : "bottom → top · acc = rectangles ending in this column"}</span></header><div>${stackHtml}</div>${poppedHtml}</section>

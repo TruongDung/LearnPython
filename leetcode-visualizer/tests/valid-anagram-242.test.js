@@ -107,5 +107,5 @@ test('242 appears in the String catalog and selects its dedicated renderer', () 
   assert.equal(context.rendered, step);
   const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
   for (const asset of ['valid-anagram-242.css', 'renderer-valid-anagram-242.js']) assert.equal(html.split(asset + '?').length - 1, 1);
-  assert.ok(html.includes('&ay=valid-anagram-242-v1'));
+  assert.match(html, /src="renderer-valid-anagram-242\.js\?(?:[^"]*&)?v=valid-anagram-242-v1(?:&|")/);
 });
