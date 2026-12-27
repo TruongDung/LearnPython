@@ -2862,7 +2862,10 @@ async function runViz() {
     stepIndex = 0;
     window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
-    const keepCodeOpen = (data.steps[0]?.visitAll847View || data.steps[0]?.removeKDigits402View || [465, 488].includes(data.steps[0]?.catalogLessonView?.id)) &&
+    const first = data.steps[0];
+    const keepCodeOpen = (first?.visitAll847View || first?.removeKDigits402View ||
+      [228, 1109, 1943].includes(first?.sweepStudyView?.id) || first?.lfuCacheView || first?.covered1288View ||
+      [465, 488].includes(first?.catalogLessonView?.id)) &&
       $("vizPanel").dataset.studyMode === "debug" && !codeSnippetBlurred;
     resetLiveEditorState();
     if (keepCodeOpen) setCodeSnippetBlurred(false);

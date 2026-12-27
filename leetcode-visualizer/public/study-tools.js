@@ -226,9 +226,17 @@ window.studyTools = (() => {
       1: tr("Đã biết một số và tổng cần tìm. Số còn thiếu bằng bao nhiêu?", "Given one number and the target sum, which number is missing?"),
       5: tr("Tâm của một chuỗi đối xứng dài chẵn nằm ở đâu?", "Where is the center of an even-length palindrome?"),
       200: tr("Từ một ô đất, những ô nào thuộc cùng hòn đảo?", "Which cells can you reach from one land cell without crossing water?"),
+      460: tr("Hai khóa được dùng cùng số lần. Khóa nào đã lâu hơn chưa được dùng?",
+        "Two keys have the same count. Which was used less recently?"),
       465: tr("P0 gửi 10 rồi nhận 5. Để cân bằng, P0 cần trả thêm hay nhận lại bao nhiêu?", "P0 sent 10 and received 5. How much should P0 pay or receive to break even?"),
       488: tr("Nếu chèn G vào giữa RRGGRR, nhóm nào biến mất trước? Nhóm nào nối lại?", "Insert G in the middle of RRGGRR. Which run disappears first? Which balls meet next?"),
       672: tr("Bấm cùng một nút hai lần thì bóng thay đổi thế nào?", "What happens if you press the same button twice?"),
+      228: tr("Từ 2 đến 4 còn thiếu số nào? Có thể gộp chúng vào một khoảng không?", "Which number is missing between 2 and 4? Can they share a range?"),
+      1109: tr("Đặt 10 ghế từ chuyến 1 đến hết chuyến 2. Từ chuyến nào cần trừ 10 ghế?", "A booking adds 10 seats on flights 1 and 2. At which flight should you subtract 10?"),
+      1288: tr("Hai đoạn cùng điểm đầu. Xét đoạn nào trước để dễ nhận ra đoạn bị bao phủ?",
+        "If two intervals start together, which should come first to make coverage easy to spot?"),
+      1943: tr("Hai đoạn đều có tổng 12. Nếu màu 5 và 7 đổi thành 1 và 11, có được gộp không?",
+        "Two intervals both total 12. If colors 5 and 7 become 1 and 11, can you merge them?"),
       3842: tr("Một bóng bị bấm 2 lần, rồi 3 lần. Khi nào bóng sáng?", "Try two presses and then three. When is the bulb on?"),
     };
     const first = questions[problem.id] || (guide.question !== guide.idea && guide.question) ||

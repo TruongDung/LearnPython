@@ -56,7 +56,7 @@ function lesson(spec) {
   const math = ['inf', 'hypot'].filter(name => new RegExp(`\\b${name}\\b`).test(spec.source));
   if (math.length) imports.push(`from math import ${math.join(', ')}`);
   const code = [...imports, ...(imports.length ? [''] : []), 'class Solution:',
-    ...spec.source.trim().split('\n').map(line => `    ${line}`)];
+    ...spec.source.trim().split('\n').map(line => line ? `    ${line}` : '')];
   const method = spec.source.match(/def (\w+)\(/)[1];
   function parse(input) {
     let value = input;
@@ -91,7 +91,7 @@ function lesson(spec) {
         title: bi(`Dòng ${record.line} · ${method}`, `Line ${record.line} · ${method}`),
         note: record.branch === null ? bi('Theo dõi trạng thái trong hình.', 'Follow the state in the picture.')
           : bi(`Điều kiện: ${record.branch ? 'đúng' : 'sai'}.`, `Condition: ${record.branch ? 'true' : 'false'}.`),
-        vars: Object.entries(state).map(([name, value]) => ({ name, value: typeof value === 'object' ? JSON.stringify(value) : value })),
+        vars: Object.entries(state).map(([name, value]) => ({ name, value: typeof value === 'object' && !value?.__pairs__ ? JSON.stringify(value) : value })),
         sweepStudyView: { id: spec.id, kind: spec.kind, original, state, source, line: record.line,
           branch: record.branch, scope: record.scope, final, answer: final ? trace.answer : null,
           title: bi(spec.title, spec.title), hint: bi(...spec.hint), config: spec.picture || {}, check: check || null },

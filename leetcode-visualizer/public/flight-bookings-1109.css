@@ -1,0 +1,114 @@
+#vizPanel[data-study-mode="learn"]:has(.fb1109) {
+  --lesson-offset:12px;
+  margin-bottom:max(14px,100svh - 780px);
+}
+#treeView:has(> .fb1109) {padding:0;background:none;border:0}
+.fb1109 {
+  --fb-ink:#eef2ff; --fb-muted:#b0bddc; --fb-line:#38405d; --fb-bg:#12162c; --fb-panel:#212844;
+  color:var(--fb-ink); font:500 15px/1.4 system-ui,sans-serif; text-align:center;
+  font-variant-numeric:tabular-nums; container-type:inline-size;
+  margin:12px auto; width:100%; max-width:730px; min-width:0;
+}
+[data-theme="light"] .fb1109 {
+  --fb-ink:#14213b; --fb-muted:#506182; --fb-line:#d6deee; --fb-bg:#f6f9ff; --fb-panel:white;
+}
+.fb1109 * {box-sizing:border-box}
+.fb1109 :is(header,.fb-message,.fb-stats) {
+  display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:12px;
+}
+.fb1109 header {margin-bottom:12px;font-size:17px}
+.fb1109 :is(select,button) {
+  cursor:pointer; color:inherit; background:none; border:0; font:inherit;
+  padding:0; width:auto; height:auto; box-shadow:none; border-radius:9px;
+}
+.fb1109 select,.fb1109 .fb-message button,.fb1109 .fb-badge {
+  font-weight:650; padding:8px 14px; min-height:38px; border-radius:10px;
+  border:1px solid var(--state-line,var(--fb-line));
+  color:var(--state-ink,var(--fb-ink)); background-color:var(--state-bg,var(--fb-panel));
+}
+.fb1109 .fb-example {position:relative}
+.fb1109 select {padding-right:32px; font-size:14px; appearance:none; background-image:none}
+.fb1109 .fb-example::after {
+  content:"";position:absolute;right:13px;top:38%;width:6px;height:6px;
+  border:solid var(--fb-muted);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none;
+}
+.fb1109 .fb-stats {font:500 14px/1.4 monospace;color:var(--fb-muted);margin-bottom:10px}
+.fb1109 .fb-stats b {color:var(--fb-ink)}
+.fb1109 .fb-scroll {
+  position:relative; overflow-x:auto; overscroll-behavior-x:contain;
+  background:var(--fb-bg); border:1px solid var(--fb-line); border-radius:16px; padding:12px 8px;
+}
+.fb1109 .fb-grid {
+  --key:64px; --slot:max(58px,calc((var(--digits) + 2)*.68em));
+  min-width:calc(var(--key) + (var(--n) + 1)*var(--slot));
+  font-size:clamp(14px,2.6cqw,18px);
+}
+.fb1109 .fb-row {
+  display:grid; align-items:stretch; grid-template-columns:var(--key) repeat(var(--n),1fr) 1fr;
+}
+.fb1109 :is(.fb-head,.fb-key,.fb-span,.fb-diff,.fb-gap,.fb-head button) {
+  display:flex; align-items:center; justify-content:center; gap:5px; min-width:0;
+}
+.fb1109 .fb-key,.fb1109 .fb-tail {
+  font-size:13px; font-weight:650; color:var(--fb-muted); background:var(--fb-bg);
+}
+.fb1109 .fb-key {position:sticky;left:0;z-index:1}
+.fb1109 .fb-tail {border-left:1px dashed var(--fb-line)}
+.fb1109 .fb-top {margin-bottom:8px}
+.fb1109 .fb-head {border-radius:10px; font-weight:700; flex-wrap:wrap; min-height:38px; gap:3px}
+.fb1109 .fb-head svg {width:18px; height:18px;transform:rotate(35deg)}
+.fb1109 .fb-head small {width:100%; color:var(--fb-muted);font:12px/1.2 monospace}
+.fb1109 .fb-head button {min-height:32px;width:100%}
+.fb1109 .fb-head[data-focus] {color:var(--current-ink);background:var(--current-bg)}
+.fb1109 .fb-head[data-focus] small {color:inherit}
+.fb1109 .fb-lanes {position:relative; max-height:218px; overflow-y:auto;scrollbar-width:thin}
+.fb1109 .fb-lane {min-height:37px;margin:5px 0}
+.fb1109 .fb-lane .fb-key {font-size:15px}
+.fb1109 .fb-lane[data-lane] .fb-key {color:var(--current-ink)}
+.fb1109 .fb-key button {min-width:36px;height:100%;border:1px solid var(--fb-line)}
+.fb1109 .fb-span {
+  background:var(--state-bg,var(--fb-panel)); color:var(--state-ink,var(--fb-muted));
+  border-block:1px solid var(--state-line,var(--fb-line)); font-weight:700;
+}
+.fb1109 .fb-span[data-first] {border-left:1px solid var(--state-line,var(--fb-line));border-radius:10px 0 0 10px}
+.fb1109 .fb-span[data-last] {border-right:1px solid var(--state-line,var(--fb-line));border-radius:0 10px 10px 0}
+.fb1109 .fb-span[data-first][data-last] {border-radius:10px}
+.fb1109 .fb-gap::before {content:"";height:4px;width:4px;background:var(--fb-line);border-radius:50%}
+.fb1109 .fb-gap[data-column]::before {background:var(--current-line)}
+.fb1109 .fb-changes {border-top:1px solid var(--fb-line);margin-top:6px;padding-block:10px 3px}
+.fb1109 .fb-diff span {
+  color:var(--state-ink,var(--fb-muted));background:var(--state-bg);
+  border:1px solid var(--state-line,transparent);border-radius:9px; padding:5px 2px;
+  font-weight:650;width:90%;font-size:.92em;
+}
+.fb1109 .fb-tail.fb-diff {font-size:inherit}
+.fb1109 .fb-bars {margin-top:10px}
+.fb1109 .fb-total {display:flex;height:88px;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;
+  color:var(--state-ink,var(--fb-muted));border-bottom:1px solid var(--fb-line)}
+.fb1109 .fb-total[data-study-state="current"] b {background:var(--current-bg);border-radius:7px;min-width:27px}
+.fb1109 .fb-meter {
+  width:58%; max-width:62px; height:calc(100% - 1.6em);
+  display:flex; align-items:flex-end;
+}
+.fb1109 .fb-meter i {
+  display:block; width:100%; background:var(--state-line); border-radius:6px 6px 0 0;opacity:.85;
+}
+#vizPanel #vizBody .viz-right .fb1109 .fb-total[data-study-state] {background-color:transparent !important}
+.fb1109 .fb-message {margin-top:12px;min-height:44px;overflow-wrap:anywhere}
+.fb1109 .fb-message button {min-width:62px;font-size:16px}
+.fb1109 :is(button,select):focus-visible {outline:2px solid var(--visited-line);outline-offset:-2px}
+@media (hover:hover) {
+  .fb1109 button:hover {outline:1px solid var(--visited-line);outline-offset:-1px}
+}
+@container (max-width:480px) {
+  .fb1109 header {font-size:15px;gap:7px}
+  .fb1109 select {font-size:13px;padding-left:9px;padding-right:25px}
+  .fb1109 .fb-scroll {padding:10px 4px}
+  .fb1109 .fb-grid {--key:49px;--slot:max(40px,calc((var(--digits) + 2)*.68em))}
+  .fb1109 .fb-key,.fb1109 .fb-head.fb-tail {font-size:11px}
+  .fb1109 .fb-head svg {width:14px;height:14px}
+  .fb1109 .fb-head button {gap:2px}
+  .fb1109 .fb-total {height:68px}
+  .fb1109 .fb-lane {min-height:32px}
+  .fb1109 .fb-message {font-size:14px;gap:6px}
+}

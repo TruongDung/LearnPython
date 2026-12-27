@@ -102,12 +102,17 @@ window.learnMode = (() => {
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
     const lessons = {
+      228: steps[0]?.sweepStudyView && window.summaryRanges228?.lesson,
+      460: steps[0]?.lfuCacheView && window.lfu460?.lesson,
       465: window.searchPictures?.accounts,
       488: window.searchPictures?.zuma,
       402: steps[0]?.removeKDigits402View && window.removeKDigitsLesson,
       810: window.xorGame810?.lesson,
       847: steps[0]?.visitAll847View && window.visitAllLesson,
+      1109: steps[0]?.sweepStudyView && window.flightBookings1109?.lesson,
+      1288: steps[0]?.covered1288View && window.coveredIntervals1288?.lesson,
       994: steps[0]?.rottingOrangesView && window.orangesLesson,
+      1943: steps[0]?.sweepStudyView && window.painting1943?.lesson,
       2056: window.chess2056?.lesson,
       4041: window.subsetSum4041?.lesson,
       4069: window.tradingSubsequence?.lesson,

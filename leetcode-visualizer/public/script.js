@@ -205,8 +205,12 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.minPathCost2304View), surface: "treeView", render: (step) => { renderMinimumPathCost2304(step); } },
     { predicate: (step) => Boolean(step.windowDecisionView || step.sameTreeView || step.equalSubarrays3505View || step.vowelSubstrings3306View || step.occurrenceLookupView || step.randomPickView), surface: "treeView", render: (step) => { renderWindowDecisionPictures(step); } },
     { predicate: (step) => Boolean(step.linkedStoryView) || [707, 2296].includes(step.linkedDesignView?.id) || step.dllRoadmapView?.id === 1823, surface: "treeView", render: (step) => { renderLinkedStoryPictures(step); } },
+    { predicate: step => step.sweepStudyView?.id === 228, surface: "treeView", render: step => window.summaryRanges228.debug(step) },
+    { predicate: step => step.sweepStudyView?.id === 1109, surface: "treeView", render: step => window.flightBookings1109.debug(step) },
+    { predicate: step => step.sweepStudyView?.id === 1943, surface: "treeView", render: step => window.painting1943.debug(step) },
     { predicate: (step) => Boolean(step.sweepStudyView), surface: "treeView", render: (step) => { renderSweepStudy(step); } },
     { predicate: (step) => Boolean(step.advancedStackView), surface: "treeView", render: (step) => { renderAdvancedStackPictures(step); } },
+    { predicate: (step) => Boolean(step.covered1288View), surface: "treeView", render: step => window.coveredIntervals1288.debug(step) },
     { predicate: (step) => Boolean(step.removeKDigits402View), surface: "treeView", render: (step) => { renderRemoveKDigits402(step); } },
     { predicate: (step) => Boolean(step.circularNext503View), surface: "treeView", render: (step) => { renderCircularNext503(step); } },
     { predicate: (step) => Boolean(step.chunkPartitionsView), surface: "treeView", render: (step) => { renderChunkPartitions(step); } },
@@ -1025,7 +1029,7 @@ const ORDERED_RENDERER_REGISTRY = [
       renderLruCache146Pictures(step);
     } },
     { predicate: (step) => Boolean(step.lfuCacheView), surface: "treeView", render: (step) => {
-      renderLfuCacheView(step);
+      window.lfu460.debug(step);
     } },
     { predicate: (step) => Boolean(step.musicPlayerView), surface: "treeView", render: (step) => {
       renderMusicPlayerView(step);

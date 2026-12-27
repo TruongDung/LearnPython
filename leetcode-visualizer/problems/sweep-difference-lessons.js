@@ -5,40 +5,57 @@ const specs = [
     id: 1109, title: 'Corporate Flight Bookings', slug: 'corporate-flight-bookings', category: 'prefix-sum', tags: ['array'],
     fields: ['bookings','n'], example: { bookings: [[1,2,10],[2,3,20],[2,5,25]], n: 5 },
     kind: 'difference', picture: { lanes: ['bookings'], arrays: ['diff','result'], closed: true, indexBase: 1 },
-    validate(bookings,n) { integer(n,1,24); rows(bookings,3,{ lo:1,hi:100 }); if(bookings.some(b=>b[1]>n)) throw Error('Flight endpoints must be ≤ n.'); },
-    statement: ['Mỗi booking [first,last,seats] đặt ghế cho mọi chuyến từ first đến last, tính cả hai đầu.', 'Each [first,last,seats] booking reserves seats on every flight in the inclusive range. Return seats per flight.'],
-    hint: ['Đánh dấu +seats ở first−1, −seats ở last rồi cộng dồn.', 'Mark +seats at first−1 and −seats at last, then take prefix sums.'], time: 'O(n + m)', space: 'O(n)',
+    validate(bookings,n) {
+      integer(n,1,24);
+      rows(bookings,3,{lo:1,hi:10000});
+      if (bookings.some(b=>b[1]>n)) throw Error('Flight endpoints must be ≤ n.');
+    },
+    statement: ['Tính số ghế đã đặt trên từng chuyến bay. Mỗi lượt đặt áp dụng từ chuyến đầu đến hết chuyến cuối.', 'Count reserved seats on each flight. A booking includes both the first and last flights.'],
+    hint: ['Cộng ghế ở chuyến đầu, trừ ở chuyến ngay sau chuyến cuối. Cộng dồn để tính số ghế từng chuyến.', 'Add seats at the first flight and subtract them just after the last. A running sum gives the seats on each flight.'], time: 'O(n + m)', space: 'O(n)',
     source: `def corpFlightBookings(self, bookings, n):
     diff = [0] * (n + 1)
+
     for start, end, seats in bookings:
         diff[start - 1] += seats
         diff[end] -= seats
+
     result = []
     active = 0
+
     for i in range(n):
         active += diff[i]
         result.append(active)
+
     return result`,
   },
   {
     id: 1943, title: 'Describe the Painting', slug: 'describe-the-painting', category: 'sweep-line', tags: ['interval','prefix-sum'],
     fields: ['segments'], example: [[1,4,5],[4,7,7],[1,7,9]], kind: 'difference', picture: { lanes: ['segments','result'], maps: ['delta'] },
-    validate(segments) { rows(segments,3,{lo:1,hi:10000}); if(segments.some(r=>r[0]===r[1]) || new Set(segments.map(r=>r[2])).size !== segments.length) throw Error('Use start < end and distinct positive colors.'); },
-    statement: ['Trộn màu trên các đoạn [start,end). Trả về các đoạn liên tiếp có tập màu cố định, nhãn là tổng các màu.', 'Mix colors on [start,end) segments. Return consecutive constant-color-set segments labeled by the sum of colors.'],
-    hint: ['Gom sự kiện theo tọa độ; tổng màu giữ nguyên giữa hai đầu mút.', 'Group endpoint events; the color sum stays constant between consecutive endpoints.'], time: 'O(n log n)', space: 'O(n)',
+    validate(segments) {
+      rows(segments,3,{lo:1,hi:1000000000});
+      if (segments.some(([a,b])=>a===b || b>100000)) throw Error('Use 1 ≤ start < end ≤ 100000.');
+      if (new Set(segments.map(r=>r[2])).size !== segments.length) throw Error('Use distinct colors.');
+    },
+    statement: ['Chia tranh thành các đoạn có cùng tập màu. Ghi tổng mã màu trên mỗi đoạn và bỏ qua chỗ trống.', 'Split the painting wherever the set of colors changes. Label each painted interval with the sum of its colors.'],
+    hint: ['Cộng màu ở đầu, trừ ở cuối. Giữ cả mốc có tổng thay đổi bằng 0 vì tập màu vẫn có thể đổi.', 'Add a color at its start and subtract it at its end. Keep zero-change boundaries because the colors can still change.'], time: 'O(n log n)', space: 'O(n)',
     source: `def splitPainting(self, segments):
     delta = defaultdict(int)
+
     for start, end, color in segments:
         delta[start] += color
         delta[end] -= color
+
     active = 0
     prev = None
     result = []
+
     for x in sorted(delta):
         if prev is not None and active > 0:
             result.append([prev, x, active])
+
         active += delta[x]
         prev = x
+
     return result`,
   },
   {
