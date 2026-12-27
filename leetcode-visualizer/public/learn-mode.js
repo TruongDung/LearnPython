@@ -100,6 +100,7 @@ window.learnMode = (() => {
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
     const lessons = {
+      402: steps[0]?.removeKDigits402View && window.removeKDigitsLesson,
       810: window.xorGame810?.lesson,
       847: steps[0]?.visitAll847View && window.visitAllLesson,
       994: steps[0]?.rottingOrangesView && window.orangesLesson,
