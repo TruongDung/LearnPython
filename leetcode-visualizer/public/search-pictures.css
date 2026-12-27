@@ -1,0 +1,115 @@
+#vizPanel[data-study-mode="learn"]:has(.sp-viz) {
+  --lesson-offset:12px;
+  margin-bottom:max(14px,100svh - 710px);
+}
+#treeView:has(> .sp-viz) {padding:0; border:0; background:none}
+#vizPanel:has(.sp-viz) #stepNote:empty {display:none}
+.sp-viz {
+  --sp-ink:#f0f3ff; --sp-hint:#b3bdd6; --sp-line:#3b4562; --sp-well:#11162b;
+  --sp-paper:#20263d;
+  container-type:inline-size;
+  color:var(--sp-ink); text-align:center; font:500 15px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; width:100%; max-width:680px; min-width:0;
+  margin:8px auto; display:flex; flex-direction:column; gap:13px;
+  align-items:center;
+}
+[data-theme="light"] .sp-viz {
+  --sp-ink:#162640; --sp-hint:#52617b; --sp-line:#ccd6e9; --sp-well:#f2f6fd; --sp-paper:#fff;
+}
+#learnHeader .sp-viz {min-height:354px; margin-top:18px}
+.sp-viz > * {max-width:100%; box-sizing:border-box}
+.sp-viz :is(.sp-head,.sp-choices,.sp-key,.sp-account,.sp-transfer,.sp-flows,.sp-lane,.sp-rule,.sp-plan,.sp-stats,.sp-jumps,.sp-gaps,:where(.sp-front>div,.sp-plan span)) {
+  display:flex; align-items:center; gap:10px; justify-content:safe center; min-width:0;
+}
+.sp-viz :is(.sp-choices,.sp-jumps,.sp-flows,.sp-plan,.sp-stats) {flex-wrap:wrap}
+.sp-viz .sp-head {width:100%; justify-content:space-between; padding-bottom:10px;border-bottom:1px solid var(--sp-line);text-align:left}
+.sp-head strong,.sp-question {font-weight:700;font-size:17px}
+.sp-viz select,.sp-viz .sp-jumps button,.sp-viz .sp-choices button {
+  cursor:pointer; font:600 14px system-ui; border-radius:9px; min-height:36px;
+  padding:5px 11px; background:var(--sp-paper); border:1px solid var(--sp-line); color:var(--sp-ink)
+}
+.sp-viz select {
+  appearance:none; padding-right:32px; background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
+  background-size:5px 5px; background-repeat:no-repeat; background-position:right 15px center,right 10px center;
+}
+.sp-viz .sp-choices button {min-width:44px; min-height:44px; font-size:18px}
+.sp-viz .sp-jumps button:disabled {opacity:.46;cursor:default}
+.sp-viz :is(select,button):focus-visible {outline:3px solid var(--visited-line);outline-offset:2px}
+.sp-viz button:enabled:hover,.sp-viz select:hover {border-color:var(--visited-line)}
+.sp-viz .sp-choices button[aria-pressed="true"],.sp-viz .sp-tag {
+  color:var(--state-ink); background:var(--state-bg); border:1px solid var(--state-line);
+}
+.sp-tag {display:inline-block; padding:5px 11px; border-radius:9px; overflow-wrap:anywhere}
+.sp-label,.sp-key,.sp-front {font-size:13px;color:var(--sp-hint);font-weight:600}
+.sp-viz .sp-stats {font:13px/1.35 ui-monospace,monospace;gap:5px}
+.sp-viz .sp-jumps {width:100%;border-top:1px solid var(--sp-line);padding-top:12px;gap:6px}
+.sp-viz .sp-flows {width:100%; min-height:78px; max-height:196px; overflow:auto; padding:6px 0}
+.sp-viz .sp-transfer {padding:12px 15px; border:1px solid var(--sp-line); border-radius:16px; background:var(--sp-well); gap:12px; max-width:100%;box-sizing:border-box}
+.sp-viz .sp-person {
+  display:inline-grid; place-items:center; padding:0 5px; min-width:38px; height:38px; box-sizing:border-box;
+  background:var(--state-bg); border:1px solid var(--state-line); color:var(--state-ink);border-radius:22px;
+  font-size:16px;font-weight:750
+}
+.sp-arrow {min-width:60px; padding-bottom:8px; color:var(--state-ink);font-size:17px}
+.sp-arrow i {display:block;height:2px;background:var(--state-line);position:relative;margin-top:3px}
+.sp-arrow i::after {content:""; position:absolute;right:0;top:-4px;width:8px;height:8px;border-top:2px solid var(--state-line);border-right:2px solid var(--state-line);transform:rotate(45deg)}
+.sp-viz .sp-key {gap:32px}
+.sp-key span:first-child {color:var(--visited-ink)}
+.sp-key span:last-child {color:var(--best-ink)}
+.sp-ledger {width:min(100%,510px);max-height:290px;overflow:auto;padding:2px 0}
+.sp-account {padding:5px 9px;border-radius:12px}
+.sp-account[data-study-state="current"] {background:color-mix(in srgb,var(--current-bg) 60%,transparent)}
+.sp-account small {min-width:67px;color:var(--sp-hint);overflow-wrap:anywhere;font:500 13px/1.4 ui-monospace,monospace}
+.sp-account strong {text-align:right;min-width:52px;overflow-wrap:anywhere;font-size:17px}
+.sp-account .sp-track {flex:1;position:relative;background:var(--sp-well);height:15px;border-radius:7px}
+.sp-track::before {content:"";position:absolute;left:50%;top:-5px;bottom:-5px;border-inline-start:1px solid var(--sp-hint)}
+.sp-track i {position:absolute;top:0;height:100%}
+.sp-neg {right:50%;background:var(--visited-line);border-radius:7px 0 0 7px}
+.sp-pos {left:50%;background:var(--best-line);border-radius:0 7px 7px 0}
+.sp-viz .sp-lane,.sp-viz .sp-gaps {--size:clamp(32px,9cqi,54px);gap:4px;padding:8px 5px;min-height:var(--size)}
+.sp-viz .sp-lane {width:max-content;max-width:100%;box-sizing:border-box;overflow-x:auto;scrollbar-width:thin;margin:auto}
+.sp-viz .sp-ball {
+  display:inline-grid; flex:none; place-items:center; box-sizing:border-box;
+  width:var(--size,38px); height:var(--size,38px);border-radius:50%;
+  font:bold calc(var(--size,38px)*.41)/1 system-ui;
+  background:radial-gradient(circle at 30% 18%,#fff9,transparent 30%),var(--ball);
+  box-shadow:inset 0 -4px 4px #15254925,inset 0 0 0 1px #121b3938,0 2px 3px #05081824;
+  color:#102037
+}
+.sp-R {--ball:#ff8082}.sp-B {--ball:#70baff}.sp-Y {--ball:#ffd450}.sp-G {--ball:#59daa4}.sp-W {--ball:#f5f7ff}
+.sp-viz .sp-ball.sp-at {outline:3px solid var(--current-line);outline-offset:2px}
+.sp-viz .sp-ball.sp-pop {outline:2px dashed var(--correct-line);outline-offset:1px;transform:translateY(-4px)}
+.sp-viz .sp-lane button,.sp-viz .sp-gaps button {
+  flex:none; padding:0; border:0; min-width:0; min-height:0; border-radius:50%; background:transparent;
+  display:grid; place-items:center; cursor:pointer;
+}
+.sp-viz .sp-lane button:hover .sp-ball {transform:translateY(-3px)}
+.sp-viz .sp-board {background:var(--sp-well);border:1px solid var(--sp-line); border-radius:18px;padding:5px 0;overflow:auto; scrollbar-width:thin}
+.sp-viz .sp-board .sp-lane {max-width:none;padding:9px calc(var(--size)/2 + 7px)}
+.sp-viz .sp-gaps {min-width:max-content;padding:0 5px 5px;min-height:0}
+.sp-viz .sp-gaps button {width:var(--size);height:34px;font:700 20px/1 system-ui;color:var(--visited-ink);background:var(--visited-bg);border-radius:10px}
+.sp-viz .sp-gaps button:hover,.sp-viz .sp-gaps button[aria-pressed="true"] {background:var(--current-bg);color:var(--current-ink);box-shadow:inset 0 0 0 2px var(--current-line)}
+.sp-rule {--size:26px;margin:9px auto}
+.sp-viz .sp-rule {gap:4px;font-size:20px}
+.sp-empty {font-weight:650;color:var(--sp-hint)}
+.sp-down {color:var(--sp-hint);font-size:18px}
+.sp-front,.sp-reaction {width:100%}
+.sp-viz .sp-front .sp-lane {--size:24px;margin:0}
+.sp-viz .sp-front>div {gap:6px}
+@container (max-width:450px) {
+  .sp-viz .sp-head strong,.sp-viz .sp-question {font-size:15px}
+  .sp-viz .sp-lane,.sp-viz .sp-gaps {--size:clamp(27px,8.8cqi,37px);gap:3px}
+  .sp-viz .sp-transfer {padding:9px;gap:7px}
+  .sp-viz .sp-jumps button {font-size:12px;padding:4px 8px}
+  .sp-viz .sp-gaps,.sp-viz .sp-board .sp-lane {--size:clamp(26px,9.6cqi,37px)}
+  .sp-viz .sp-gaps button {height:32px}
+  .sp-viz .sp-choices {gap:6px}
+}
+
+@media(max-width:560px) {
+  #learnHeader .sp-viz {gap:9px; min-height:322px; margin-top:10px}
+  .sp-viz .sp-choices button {min-width:40px}
+  .sp-flows .sp-transfer {gap:5px; padding:8px}
+  .sp-flows .sp-person {min-width:34px;height:34px;font-size:14px}
+  .sp-flows .sp-arrow {min-width:49px;font-size:16px}
+}

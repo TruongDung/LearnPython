@@ -15,7 +15,14 @@ function home(storage = new Map()) {
     setAttribute() {}, removeAttribute() {},
   };
   const link = id => ({id, setAttribute() {}, removeAttribute() {}});
-  const elements = { learningPath: root, learnHeader: {addEventListener() {}},
+  const choices = ["beginner","advanced"].map(value=>({value,name:"study-profile"}));
+  const fields = {".profile-choices":link("choices"),"#profileCaption":{}, "#advancedEntry":{},
+    ".profile-learn":{}, ".profile-status":{}};
+  const studyProfile = {
+    querySelector: selector => fields[selector], querySelectorAll: () => choices,
+    addEventListener(type, handler) { this[type] = handler; },
+  };
+  const elements = { studyProfile, learningPath: root, learnHeader: {addEventListener() {}},
     pathNav: link("pathNav"), libraryNav: link("libraryNav"), arrInput: {} };
   const context = {
     window: { addEventListener() {} }, lang: "vi", liveMode: false,
@@ -88,4 +95,43 @@ test("Marking and unmarking updates recommendations, including topic and path bo
   assert.match(root.innerHTML, /85\/85 hoàn thành/);
   assert.match(root.innerHTML, /Ôn lại/);
   assert.doesNotMatch(api.lessonControls(743), /data-study/);
+});
+
+test("profile remembers the advanced entry mode separately from lesson progress", () => {
+  const storage = new Map();
+  const {api, elements, click} = home(storage);
+  const profile = elements.studyProfile;
+  const [beginner,advanced] = profile.querySelectorAll("input");
+  const select = profile.querySelector("#advancedEntry");
+  assert.equal(api.defaultMode, "learn");
+  assert.ok(beginner.checked && select.hidden);
+  click({complete:"1"});
+  profile.change({target:advanced});
+  assert.equal(api.defaultMode, "debug");
+  assert.ok(advanced.checked && !select.hidden);
+  select.value = "practice";
+  profile.change({target:select});
+  assert.equal(home(storage).api.defaultMode, "practice");
+  profile.change({target:beginner});
+  const next = home(storage);
+  assert.equal(next.api.defaultMode, "learn");
+  assert.match(next.root.innerHTML, /1\/85 hoàn thành/);
+  next.elements.studyProfile.change({target:advanced});
+  assert.equal(next.api.defaultMode, "practice");
+  next.context.lang = "en";
+  next.api.languageChanged();
+  assert.equal(next.elements.studyProfile.querySelector("#profileCaption").textContent, "Open lessons in");
+});
+
+test("invalid preferences fall back to Learn and storage errors keep selection usable", () => {
+  for (const bad of ["{", "null", '{"profile":"unknown","entry":"practice"}']) {
+    const storage = new Map([["lc.studyProfile.v1",bad]]);
+    const {api,elements} = home(storage);
+    assert.equal(api.defaultMode,"learn");
+    storage.set = () => { throw new Error("Storage disabled"); };
+    const profile = elements.studyProfile;
+    profile.change({target:profile.querySelectorAll("input")[1]});
+    assert.equal(api.defaultMode,"debug");
+    assert.match(profile.querySelector(".profile-status").textContent,/phiên này/);
+  }
 });

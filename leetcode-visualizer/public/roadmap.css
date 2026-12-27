@@ -203,3 +203,68 @@ body:has(.app[data-page="path"]) :is(#debugControls,#backToTopBtn) { display:non
   .app[data-page] .lang-btn { min-width:32px }
 }
 
+
+/* Learning preferences are independent of the five topic levels. */
+.study-profile {
+  --profile-green:#6ee5c3;
+  --profile-purple:#c7b5ff;
+  display:flex; align-items:center; flex-wrap:wrap; gap:14px;
+  margin-top:16px; padding-top:15px; border-top:1px solid var(--path-line);
+  color:var(--path-muted); font-size:14px; font-weight:500; line-height:1.35;
+}
+[data-theme="light"] .study-profile { --profile-green:#096851; --profile-purple:#6339bf }
+.profile-choices,.profile-entry,.profile-choices span {
+  display:inline-flex; align-items:center; gap:8px;
+}
+.profile-choices {
+  gap:3px; padding:3px; border:1px solid var(--path-line); border-radius:13px;
+  background:var(--path-card);
+}
+.profile-choices label { position:relative; margin:0; padding:0; cursor:pointer }
+.profile-choices input {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;
+}
+.profile-choices span {
+  padding:8px 14px; border-radius:9px; font-size:14px; line-height:20px; font-weight:650;
+  color:var(--path-muted); transition:background .14s;
+}
+.profile-choices svg {
+  width:17px; height:17px; stroke:currentColor; fill:none;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+.profile-choices label:hover span { background:var(--path-active); color:var(--path-text) }
+.profile-choices input:checked + span {
+  color:var(--profile-green); background:color-mix(in srgb,#28ca9c 14%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 34%,transparent);
+}
+.profile-choices input[value="advanced"]:checked + span {
+  color:var(--profile-purple); background:color-mix(in srgb,#9571fc 18%,transparent);
+}
+.profile-choices input:focus-visible + span,.profile-entry select:focus-visible {
+  outline:3px solid var(--path-primary); outline-offset:2px;
+}
+.profile-entry { font-size:14px; color:var(--path-muted) }
+.profile-entry strong { color:var(--profile-green) }
+.profile-entry [hidden] { display:none }
+.profile-entry select {
+  width:auto; min-height:36px; padding:6px 30px 6px 11px; border:1px solid var(--path-line);
+  border-radius:9px; background-color:var(--path-card); color:var(--path-text);
+  font:inherit; font-weight:650; cursor:pointer;
+}
+.profile-arrow,.profile-status:empty { display:none }
+.profile-status {font-size:13px}
+@media(max-width:560px) {
+  .study-profile { margin-top:10px; padding-top:10px; gap:8px }
+  .profile-choices span { gap:5px; padding:8px 9px; font-size:13px }
+  .profile-choices svg { width:15px;height:15px }
+  .profile-entry { gap:6px; font-size:13px }
+  .profile-arrow { display:inline }
+  .profile-caption { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+}
+@media(max-width:380px) {
+  .profile-choices svg { display:none }
+  .profile-choices span { padding-inline:7px }
+  .study-profile { gap:5px }
+  .profile-entry select { padding-inline:7px 25px; background-position:right 7px center }
+}
+

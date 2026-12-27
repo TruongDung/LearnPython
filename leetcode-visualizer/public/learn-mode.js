@@ -93,13 +93,17 @@ window.learnMode = (() => {
 
   function start(input, params) {
     run?.practice?.stop();
-    if (run?.id !== problemData.id) mode = "learn";
+    const defaultMode = window.roadmap?.defaultMode ?? "learn";
+    const fresh = run?.id !== problemData.id || run.defaultMode !== defaultMode;
+    if (fresh) mode = defaultMode;
     const twoSumSteps = problemData.id === 1 && typeof twoSumFrames === "function" && twoSumFrames(steps);
     const twoSum = Boolean(twoSumSteps?.length);
     const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
     const lessons = {
+      465: window.searchPictures?.accounts,
+      488: window.searchPictures?.zuma,
       402: steps[0]?.removeKDigits402View && window.removeKDigitsLesson,
       810: window.xorGame810?.lesson,
       847: steps[0]?.visitAll847View && window.visitAllLesson,
@@ -111,7 +115,7 @@ window.learnMode = (() => {
       9012: window.vending9012?.lesson,
     };
     const picture = lessons[problemData.id]?.(steps);
-    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, picture,
+    run = { id: problemData.id, defaultMode, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, picture,
       custom: twoSum || Boolean(islands || signal || picture),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
       frames: twoSum ? twoSumSteps : (islands || picture)?.frames.slice() ?? learnFrames(steps) };
@@ -120,11 +124,13 @@ window.learnMode = (() => {
     showCode = false;
     const saved = window.roadmap?.restore(run.id);
     if (saved) {
-      mode = saved.mode;
+      // Keep the last tab on resume unless the learner changed their profile.
+      // Older progress records predate profiles and used Learn as the default.
+      if ((saved.defaultMode ?? "learn") === defaultMode) mode = saved.mode;
       stepIndex = Math.min(saved.index, steps.length - 1);
       if (run.frames[saved.position]?.index === stepIndex) position = saved.position;
-      if (mode === "debug") setCodeSnippetBlurred(false);
     }
+    if (mode === "debug" && (fresh || saved || defaultMode === "debug")) setCodeSnippetBlurred(false);
   }
 
   function toolbar() {

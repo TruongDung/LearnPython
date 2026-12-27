@@ -11,8 +11,8 @@
     <link rel="stylesheet" href="style.css?tools=v1&dup1044=v2&hiddenTagTips=v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=phase6-shell-hidden-v1&rp493=reverse-pairs-493-v3&rs327=count-range-sum-327-v1&p2472=theme-v2" />
     <link rel="stylesheet" href="shell-ui.css?tools=v1&visualizationTags=v1&interviewPdf=v1&watch=paths-v1&v=phone-shell-responsive-v4&tag-markers-v2" />
     <link rel="stylesheet" href="problem-layout.css?snippet=1&v=1" />
-    <link rel="stylesheet" href="learn-mode.css?tools=v1&v=8" />
-    <link rel="stylesheet" href="roadmap.css?tools=v1&v=1" />
+    <link rel="stylesheet" href="learn-mode.css?tools=v1&v=9" />
+    <link rel="stylesheet" href="roadmap.css?tools=v1&v=3" />
     <template id="sharedVisualizationStyles" data-shared-visualization-assets="styles">
     <link rel="stylesheet" href="style-01.css?v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=median-4-v2" />
     <link rel="stylesheet" href="style-02.css?v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&rs307=range-sum-307-v2&rs308=range-sum-2d-308-v1&cs315=count-smaller-315-v2&tr42=trap-water-42-v6" />
@@ -87,6 +87,7 @@
     <link rel="stylesheet" href="stack-sequences-pictures.css?v=native-v2" data-problem-ids="2355 2454 2487" />
     <link rel="stylesheet" href="stack-boundaries-paths.css?v=native-v1" data-problem-ids="2334 2297" />
     <link rel="stylesheet" href="advanced-stack-pictures.css?v=native-v1" data-problem-ids="3430 3359 2945 1856 975" />
+    <link rel="stylesheet" href="search-pictures.css?v=2" data-problem-ids="465 488" />
     <link rel="stylesheet" href="remove-k-digits-402.css?v=4" data-problem-ids="402" />
     <link rel="stylesheet" href="circular-chunks.css?v=native-v1" data-problem-ids="503 768 769" />
     <link rel="stylesheet" href="shortest-unsorted-581.css?v=native-v1" data-problem-ids="581" />
@@ -532,6 +533,28 @@
             </div>
           </div>
         </div>
+        <div id="studyProfile" class="study-profile">
+          <div class="profile-choices" role="group" aria-label="Learning profile">
+            <label>
+              <input type="radio" name="study-profile" value="beginner" checked />
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5c4-2 7-1 10 1 3-2 6-3 10-1v14c-4-2-7-1-10 1-3-2-6-3-10-1zM12 6v14"/></svg>Beginner</span>
+            </label>
+            <label>
+              <input type="radio" name="study-profile" value="advanced" />
+              <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7m9-1h7"/></svg>Advanced</span>
+            </label>
+          </div>
+          <div class="profile-entry">
+            <span class="profile-caption" id="profileCaption">Open lessons in</span>
+            <span class="profile-arrow" aria-hidden="true">→</span>
+            <strong class="profile-learn">Learn</strong>
+            <select aria-labelledby="profileCaption" id="advancedEntry" hidden>
+              <option value="debug">Debug</option>
+              <option value="practice">Practice</option>
+            </select>
+          </div>
+          <span class="profile-status" role="status"></span>
+        </div>
       </header>
 
       <main id="learningPath"></main>
@@ -737,7 +760,7 @@
     </button>
 
     <script src="problem-hints.js?tools=v1&v=1"></script>
-    <script src="app-core.js?snippet=1&digits402=1&subset4041=1&graph847=2&lessonRequest=2&dp4069=2&chess=1&colors=v1&tools=v1&path=v1&learn=v4&layout=all-v1&hint5=v1&hint672=v1&hint3842=v1&delete3545=v1&vowels2063=v1&encoded2060=v1&prefix2255=v1&range2104=v1&coin322=v1&pal3503=v1&xor2588=v1&partition3500=v1&pixel533=v1&pairs532=v1&swaps3695=v1&stream352=v1&product3732=v2&pictureGreedy=v8&calculator224=v1&arrayTraces=v3&successor285=v1&firstBad278=v1&hIndex275=v1&land1162=v3&matrix542=v2&peak1765=v2&contest398x=v1&subsequence3983=v1&alternating2036=v1&signedBudget=v1&lookupMst=v1&disjointSquares4016=v1&refueling4009=v1&peopleLights=pictures-v1&hamster2086=pictures-v1&arrangement2097=pictures-v1&adjacent3561=pictures-v1&visualizationTags=v1&dpTreeBatch=v2&recent412x=v1&firstMatching3884=v1&manacher5=v1&unionPictures=v1&components323=v1&routesBits=v1&gridGraphs=v1&sequencePictures=v1&dpRefresh=v1&descentBalanceCorridor=pictures-v1&bank2100=pictures-v1&courseMailStones=1494-1478-1510-v1&palindromic4053=pictures-v2&meetingRooms2402=pictures-v1&goodIndices2420=pictures-v1&monsters2403=pictures-v1&ways2400=pictures-v1&treePictures=2246-3812-v1&sortItems1203=pictures-v2&interviewPdf=v1&guided=837-v4&equalProducts3411=pictures-v1&hashPictures=205-217-219-383-3020-9018-9019-v1&twoSum1=pictures-v1&newPictures=twelve-lessons-v1&product1352=pictures-v1&range2832=pictures-v1&equalFreq1224=pictures-v1&xy3212=layers1526-v1&allOnes1504=pictures-v1&excellent2354=pictures-v1&fs588=pictures-v1&triePictures=208-3045-v1&subtree3331=recursive-last-v2&balanced1653=pictures-v1&ab2124=line-pictures-v1&keywordSearch=unique-v1&pythonTuples=v1&watch=paths-v1&feature=find-the-difference-389-v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=string-study-roadmap-v3&g=increasing-paths-2328-v3&h=lazy-problem-assets-v1&i=lazy-shared-assets-v1&j=split-base-renderers-v2&tag-markers-v2&minimax-map=v1&five-approaches=v2&six-lis-approaches=v1&code7=v1&bulbs3842=v1&airplane1227=v1&bulbReplay672=v2"></script>
+    <script src="app-core.js?searchPictures=1&snippet=1&digits402=1&subset4041=1&graph847=2&lessonRequest=2&dp4069=2&chess=1&colors=v1&tools=v1&path=v1&learn=v4&layout=all-v1&hint5=v1&hint672=v1&hint3842=v1&delete3545=v1&vowels2063=v1&encoded2060=v1&prefix2255=v1&range2104=v1&coin322=v1&pal3503=v1&xor2588=v1&partition3500=v1&pixel533=v1&pairs532=v1&swaps3695=v1&stream352=v1&product3732=v2&pictureGreedy=v8&calculator224=v1&arrayTraces=v3&successor285=v1&firstBad278=v1&hIndex275=v1&land1162=v3&matrix542=v2&peak1765=v2&contest398x=v1&subsequence3983=v1&alternating2036=v1&signedBudget=v1&lookupMst=v1&disjointSquares4016=v1&refueling4009=v1&peopleLights=pictures-v1&hamster2086=pictures-v1&arrangement2097=pictures-v1&adjacent3561=pictures-v1&visualizationTags=v1&dpTreeBatch=v2&recent412x=v1&firstMatching3884=v1&manacher5=v1&unionPictures=v1&components323=v1&routesBits=v1&gridGraphs=v1&sequencePictures=v1&dpRefresh=v1&descentBalanceCorridor=pictures-v1&bank2100=pictures-v1&courseMailStones=1494-1478-1510-v1&palindromic4053=pictures-v2&meetingRooms2402=pictures-v1&goodIndices2420=pictures-v1&monsters2403=pictures-v1&ways2400=pictures-v1&treePictures=2246-3812-v1&sortItems1203=pictures-v2&interviewPdf=v1&guided=837-v4&equalProducts3411=pictures-v1&hashPictures=205-217-219-383-3020-9018-9019-v1&twoSum1=pictures-v1&newPictures=twelve-lessons-v1&product1352=pictures-v1&range2832=pictures-v1&equalFreq1224=pictures-v1&xy3212=layers1526-v1&allOnes1504=pictures-v1&excellent2354=pictures-v1&fs588=pictures-v1&triePictures=208-3045-v1&subtree3331=recursive-last-v2&balanced1653=pictures-v1&ab2124=line-pictures-v1&keywordSearch=unique-v1&pythonTuples=v1&watch=paths-v1&feature=find-the-difference-389-v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=string-study-roadmap-v3&g=increasing-paths-2328-v3&h=lazy-problem-assets-v1&i=lazy-shared-assets-v1&j=split-base-renderers-v2&tag-markers-v2&minimax-map=v1&five-approaches=v2&six-lis-approaches=v1&code7=v1&bulbs3842=v1&airplane1227=v1&bulbReplay672=v2"></script>
     <template id="sharedVisualizationScripts" data-shared-visualization-assets="scripts">
     <script src="app-renderers-base.js?colors=v2&v=base-renderers-v7-rot994&successor285=v1&ci1254=picture-v3&ci1568=picture-v1"></script>
     <script src="renderers-01.js?colors=v2&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=total-strength-2281-v2&g=strength2281-picture-v3&restricted1786=picture-v1&count1976=picture-v3&bip785=colours-v3&palindrome3734=v2"></script>
@@ -847,6 +870,7 @@
     <script src="renderer-stack-sequences-pictures.js?v=native-v2" data-problem-ids="2355 2454 2487"></script>
     <script src="renderer-stack-boundaries-paths.js?v=native-v1" data-problem-ids="2334 2297"></script>
     <script src="renderer-advanced-stack-pictures.js?v=native-v1" data-problem-ids="3430 3359 2945 1856 975"></script>
+    <script src="renderer-search-pictures.js?v=2" data-problem-ids="465 488"></script>
     <script src="renderer-remove-k-digits-402.js?v=4" data-problem-ids="402"></script>
     <script src="renderer-circular-next-503.js?v=native-v1" data-problem-ids="503"></script>
     <script src="renderer-chunk-partitions.js?v=native-v1" data-problem-ids="768 769"></script>
@@ -1275,12 +1299,12 @@
     <script src="learn-prompts.js?v=2"></script>
     <script src="learn-questions.js?v=3"></script>
     <script src="learn-diagrams.js?colors=v1&v=3"></script>
-    <script src="practice.js?tools=v1&v=5"></script>
+    <script src="practice.js?tools=v1&v=6"></script>
     <script src="study-colors.js?v=2"></script>
-    <script src="study-tools.js?v=2"></script>
-    <script src="learn-mode.js?snippet=1&digits402=1&subset4041=1&visit847=1&dp4069=2&xor=1&chess=1&signal=1&colors=v1&tools=v1&v=7"></script>
-    <script src="roadmap.js?tools=v1&v=1"></script>
-    <script src="script.js?colors=v2&tools=v1&path=v1&learn=v2&delete3545=v1&vowels2063=v1&encoded2060=v1&prefix2255=v1&range2104=v1&prefix1961=v1&pal3503=v1&xor2588=v1&partition3500=v1&pixel533=v1&pairs532=v1&swaps3695=v1&pixel531=v1&arithmetic3872=v1&freq192=v1&run3738=v1&digits=4&rangeBatch=25-native-v2&calculator224=v1&arrayTraces=v3&digitSum4000=v2&greedy=6&bulbs3842=v1&airplane1227=v1&bulbReplay672=v2"></script>
+    <script src="study-tools.js?v=3"></script>
+    <script src="learn-mode.js?profile=1&searchPictures=1&snippet=1&digits402=1&subset4041=1&visit847=1&dp4069=2&xor=1&chess=1&signal=1&colors=v1&tools=v1&v=7"></script>
+    <script src="roadmap.js?tools=v1&v=2"></script>
+    <script src="script.js?searchPictures=1&colors=v2&tools=v1&path=v1&learn=v2&delete3545=v1&vowels2063=v1&encoded2060=v1&prefix2255=v1&range2104=v1&prefix1961=v1&pal3503=v1&xor2588=v1&partition3500=v1&pixel533=v1&pairs532=v1&swaps3695=v1&pixel531=v1&arithmetic3872=v1&freq192=v1&run3738=v1&digits=4&rangeBatch=25-native-v2&calculator224=v1&arrayTraces=v3&digitSum4000=v2&greedy=6&bulbs3842=v1&airplane1227=v1&bulbReplay672=v2"></script>
     <script>
       (() => {
         const removeDuplicatePrefixSumViews = () => {

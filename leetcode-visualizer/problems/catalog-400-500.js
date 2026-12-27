@@ -526,31 +526,66 @@ add(465,"Optimal Account Balancing","backtracking",[[[0,1,10],[2,0,5]]],2,`
 class Solution:
     def minTransfers(self, transactions):
         from collections import defaultdict
+
         balance = defaultdict(int)
         for sender, receiver, amount in transactions:
             assert amount >= 0
             balance[sender] -= amount
             balance[receiver] += amount
+
         debts = [v for v in balance.values() if v]
         assert len(debts) <= 10
+
         def settle(start):
             while start < len(debts) and debts[start] == 0:
                 start += 1
             if start == len(debts):
                 return 0
+
             best, tried = len(debts), set()
             for j in range(start + 1, len(debts)):
                 if debts[start] * debts[j] < 0 and debts[j] not in tried:
                     tried.add(debts[j])
+
                     old = debts[j]
                     debts[j] += debts[start]
-                    best = min(best, 1 + settle(start + 1))
+                    candidate = 1 + settle(start + 1)
+                    best = min(best, candidate)
+
                     debts[j] = old
                     if old + debts[start] == 0:
                         break
             return best
+
         return settle(0)
-`,{time:"O(k!) upper bound",space:"O(k)",difficulty:"hard",description:"Net out transaction balances, then settle one nonzero account with opposite-sign accounts. Backtrack with duplicate and exact-match pruning. Visual ≤10 nonzero accounts."});
+`,{time:"O(n + k!)",space:"O(n + k²)",difficulty:"hard",description:"Net out transaction balances, then settle one nonzero account with opposite-sign accounts. Backtrack with duplicate and exact-match pruning. Visual ≤10 nonzero accounts."});
+lessons[465].statement = {
+  vi: "Mỗi giao dịch là [người gửi, người nhận, số tiền]. Cần ít nhất bao nhiêu lần chuyển lại để tất cả số dư về 0?",
+  en: "Each transaction is [sender, recipient, amount]. What is the fewest new transfers that bring all balances to zero?",
+};
+lessons[465].approach = [{
+  vi: "Cộng trừ các giao dịch. Ghép hai số dư trái dấu, thử trả hết cho một người rồi hoàn tác để so sánh các cách ghép.",
+  en: "Net the transactions. Pair opposite signs, settle one person, then undo and compare the alternatives.",
+}];
+lessons[465].complexity.note = {
+  vi: "n giao dịch, k số dư khác 0 (tối đa 10).",
+  en: "n transactions, k nonzero balances (up to 10).",
+};
+const parseTransfers = lessons[465].liveArgs;
+lessons[465].liveArgs = input => {
+  const [transactions] = parseTransfers(input);
+  if (!Array.isArray(transactions) || transactions.some(row => !Array.isArray(row) ||
+      row.length !== 3 || row.some(n => !Number.isSafeInteger(n) || n < 0)) ||
+      !Number.isSafeInteger(transactions.reduce((sum, row) => sum + row[2], 0))) {
+    throw new Error("Dùng số nguyên không âm / Use nonnegative integers, e.g. [[[0,1,10],[2,0,5]]]");
+  }
+  return [transactions];
+};
+const traceTransfers = lessons[465].builder;
+lessons[465].builder = input => {
+  lessons[465].liveArgs(input);
+  return traceTransfers(input);
+};
 add(466,"Count The Repetitions","string",["acb",4,"ab",2],2,`
 class Solution:
     def getMaxRepetitions(self, s1, n1, s2, n2):
@@ -754,43 +789,7 @@ class Solution:
             answer[start:i + 1] = reversed(answer[start:i + 1])
         return answer
 `,{time:"O(n)",space:"O(n)",description:"Start with ascending 1..n+1 and reverse each maximal D run plus its following endpoint to obtain the lexicographically smallest valid permutation."});
-add(488,"Zuma Game","backtracking",["WW","W"],1,`
-class Solution:
-    def findMinStep(self, board, hand):
-        from collections import Counter, deque
-        import re
-        assert len(board) <= 16 and len(hand) <= 5 and set(board + hand) <= set('RYBGW')
-        colors = 'RYBGW'
-        counts = Counter(hand)
-        def clean(text):
-            while True:
-                following = re.sub(r'R{3,}|Y{3,}|B{3,}|G{3,}|W{3,}', '', text)
-                if following == text:
-                    return text
-                text = following
-        initial = tuple(counts[c] for c in colors)
-        queue, seen = deque([(clean(board), initial, 0)]), {(clean(board), initial)}
-        while queue:
-            text, available, steps = queue.popleft()
-            if not text:
-                return steps
-            totals = Counter(text)
-            if any(totals[c] and totals[c] + available[j] < 3 for j,c in enumerate(colors)):
-                continue
-            for index, color in enumerate(colors):
-                if not available[index]:
-                    continue
-                remaining = list(available)
-                remaining[index] -= 1
-                positions = [i for i in range(len(text) + 1) if (i == 0 or text[i - 1] != color) and ((i < len(text) and text[i] == color) or (0 < i < len(text) and text[i - 1] == text[i] != color))]
-                for i in positions:
-                    following = clean(text[:i] + color + text[i:])
-                    state = (following, tuple(remaining))
-                    if state not in seen:
-                        seen.add(state)
-                        queue.append((following, state[1], steps + 1))
-        return -1
-`,{time:"O(exponential state search)",space:"O(visited states)",difficulty:"hard",traceOptions:{maxEvents:20000,summarizeLocals:{queue:8,seen:8}},description:"BFS board and hand-count states, inserting either next to a matching color or inside an equal-color pair. Splitting a pair is essential for some solutions; resolve every chain reaction after insertion. Large queues and visited sets show counts plus their first eight entries."});
+lessons[488] = require("./zuma-488");
 add(490,"The Maze","graph",[[[0,0,1,0,0],[0,0,0,0,0],[0,0,0,1,0],[1,1,0,1,1],[0,0,0,0,0]],[0,4],[4,4]],true,`
 class Solution:
     def hasPath(self, maze, start, destination):

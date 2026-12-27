@@ -226,6 +226,8 @@ window.studyTools = (() => {
       1: tr("Đã biết một số và tổng cần tìm. Số còn thiếu bằng bao nhiêu?", "Given one number and the target sum, which number is missing?"),
       5: tr("Tâm của một chuỗi đối xứng dài chẵn nằm ở đâu?", "Where is the center of an even-length palindrome?"),
       200: tr("Từ một ô đất, những ô nào thuộc cùng hòn đảo?", "Which cells can you reach from one land cell without crossing water?"),
+      465: tr("P0 gửi 10 rồi nhận 5. Để cân bằng, P0 cần trả thêm hay nhận lại bao nhiêu?", "P0 sent 10 and received 5. How much should P0 pay or receive to break even?"),
+      488: tr("Nếu chèn G vào giữa RRGGRR, nhóm nào biến mất trước? Nhóm nào nối lại?", "Insert G in the middle of RRGGRR. Which run disappears first? Which balls meet next?"),
       672: tr("Bấm cùng một nút hai lần thì bóng thay đổi thế nào?", "What happens if you press the same button twice?"),
       3842: tr("Một bóng bị bấm 2 lần, rồi 3 lần. Khi nào bóng sáng?", "Try two presses and then three. When is the bulb on?"),
     };

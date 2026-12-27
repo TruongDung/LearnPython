@@ -86,10 +86,47 @@ function topicDrawing(name) {
   return `<svg class="path-drawing" aria-hidden="true" viewBox="0 0 220 78">${art}</svg>`;
 }
 
+// The preferred entry mode is independent of progress and of one-off
+// Learn / Debug / Practice switches inside an open exercise.
+function createStudyProfile(root, tr) {
+  const key = "lc.studyProfile.v1";
+  let advanced = false, entry = "debug", saved = true;
+  try {
+    const preferences = JSON.parse(localStorage.getItem(key) || "{}");
+    advanced = preferences?.profile === "advanced";
+    if ((advanced || preferences?.profile === "beginner") && preferences.entry === "practice") entry = "practice";
+  } catch { /* Use the beginner default if storage is unavailable. */ }
+
+  const select = root.querySelector("#advancedEntry");
+  const radios = root.querySelectorAll('input[name="study-profile"]');
+  function render() {
+    root.querySelector(".profile-choices").setAttribute("aria-label",tr("Hồ sơ học tập","Learning profile"));
+    for (const radio of radios) radio.checked = radio.value === (advanced ? "advanced" : "beginner");
+    root.querySelector("#profileCaption").textContent = tr("Mở bài bằng","Open lessons in");
+    root.querySelector(".profile-learn").hidden = advanced;
+    select.hidden = !advanced;
+    select.value = entry;
+    root.querySelector(".profile-status").textContent = saved ? "" :
+      tr("Chỉ lưu trong phiên này.", "Applies only to this session.");
+  }
+  root.addEventListener("change", ({target}) => {
+    if (target === select) entry = select.value === "practice" ? "practice" : "debug";
+    else if (target.name === "study-profile") advanced = target.value === "advanced";
+    else return;
+    try {
+      localStorage.setItem(key, JSON.stringify({profile:advanced ? "advanced" : "beginner", entry}));
+      saved = true;
+    } catch { saved = false; }
+    render();
+  });
+  return { render, get mode() { return advanced ? entry : "learn"; } };
+}
+
 window.roadmap = (() => {
   const root = $("learningPath");
   const app = root.parentElement;
   const tr = (vi,en) => lang === "vi" ? vi : en;
+  const profile = createStudyProfile($("studyProfile"), tr);
   const topics = learningLevels.flatMap((level,i)=>level.topics.map(([name,ids])=>({name,ids,level:i})));
   const ids = topics.flatMap(topic=>topic.ids);
   const topicOf = id => topics.find(t=>t.ids.includes(id));
@@ -175,6 +212,7 @@ window.roadmap = (() => {
 
 
   function languageChanged() {
+    profile.render();
     $("pathNav").textContent = tr("Lộ trình học","Learning path");
     $("libraryNav").textContent = tr("Kho bài tập","Problem library");
     draw();
@@ -197,7 +235,7 @@ window.roadmap = (() => {
     if (!topicOf(run.id) || liveMode || app.dataset.page === "path") return;
     const old = records[run.id];
     if (old?.done) return;
-    records[run.id] = {mode,position,index,params:run.params,input:run.inputText,time:Date.now()};
+    records[run.id] = {mode,defaultMode:run.defaultMode,position,index,params:run.params,input:run.inputText,time:Date.now()};
     save();
   }
 
@@ -309,6 +347,7 @@ window.roadmap = (() => {
   languageChanged();
   return {
     route, languageChanged, showLibrary, lessonControls, record, restore,
+    get defaultMode() { return profile.mode; },
     setCatalog(groups) {
       catalog = new Map();
       for (const group of groups) for (const p of group.problems) if (p.id) catalog.set(p.id,p);

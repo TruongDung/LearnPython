@@ -293,3 +293,32 @@ test("Learn opens without code and Practice preserves the Debug cursor across sw
   context.renderStep();
   assert.equal(panel.dataset.studyMode, "learn");
 });
+
+test("profile defaults open the requested mode and keep the resume cursor", () => {
+  const {context,panel,click} = lesson(5,"babad",{approach:1});
+  const api = context.window.learnMode;
+  let saved, revealed = false;
+  context.window.roadmap = {defaultMode:"debug", restore:()=>saved, record(){}, lessonControls(){return "";}};
+  context.createPracticeSession = () => ({mount(){},stop(){}});
+  context.setCodeSnippetBlurred = on => { revealed = !on; };
+  function open() {
+    api.close();
+    context.stepIndex = 0;
+    api.start("babad",{approach:1});
+    context.renderStep();
+    return panel.dataset.studyMode;
+  }
+  assert.equal(open(),"debug");
+  assert.ok(revealed);
+  click("learn");
+  assert.equal(context.window.roadmap.defaultMode,"debug");
+  saved = {index:3, position:1, mode:"practice", defaultMode:"debug"};
+  assert.equal(open(),"practice");
+  assert.equal(context.stepIndex,3);
+  context.window.roadmap.defaultMode = "learn";
+  assert.equal(open(),"learn");
+  assert.equal(context.stepIndex,3);
+  saved = undefined;
+  context.window.roadmap.defaultMode = "practice";
+  assert.equal(open(),"practice");
+});

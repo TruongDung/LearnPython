@@ -368,7 +368,10 @@ body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #b
   background: color-mix(in srgb, var(--mode) 12%, var(--paper));
   border-color: color-mix(in srgb, var(--mode) 40%, transparent);
 }
-#vizPanel[data-study-mode="practice"] { max-width: 1080px; margin: 36px auto; padding: clamp(12px, 3vw, 26px); scroll-margin-top: 28px }
+#vizPanel[data-study-mode="practice"] { max-width: 1080px; margin: 36px auto max(36px, 100svh - 715px); padding: clamp(12px, 3vw, 26px); scroll-margin-top: 28px }
+/* Mode navigation scrolls to the lesson while Practice is still fetching
+   the test cases. Reserve the viewport until the editor takes its place. */
+#vizPanel[data-study-mode="practice"]:not(:has(.pr-work)) { min-height: calc(100svh - 56px) }
 #vizPanel[data-study-mode="practice"] > :is(.viz-head,#vizBody),
 body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,#backToTopBtn) {
   display: none !important;
