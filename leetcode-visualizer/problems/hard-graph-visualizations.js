@@ -2,7 +2,7 @@
 
 const CAT_MOUSE_913_MAX_NODES = 10;
 const CAT_MOUSE_913_MAX_EDGES = 24;
-const CAT_MOUSE_913_TRACE_LIMIT = 480;
+const CAT_MOUSE_913_TRACE_LIMIT = 14000;
 const CAT_MOUSE_913_QUEUE_LIMIT = 16;
 
 const MIN_COST_1928_MAX_NODES = 12;
@@ -342,488 +342,91 @@ function parseMinCost1928Input(input, params = {}) {
 function buildSteps913(input) {
   const graph = parseCatMouse913Input(input);
   const n = graph.length;
-  const DRAW = 0;
-  const MOUSE = 1;
-  const CAT = 2;
-  const MOUSE_TURN = 0;
-  const CAT_TURN = 1;
-  const phases = [
-    localized("Dựng không gian trạng thái", "Build product-state space"),
-    localized("Gieo trạng thái kết thúc", "Seed terminal states"),
-    localized("BFS hồi quy", "Retrograde BFS"),
-    localized("Phân loại hòa", "Classify draws"),
-    localized("Kết quả", "Result"),
-  ];
-  const edges = [];
-  for (let u = 0; u < n; u += 1) {
-    for (const v of graph[u]) if (u < v) edges.push({ u, v });
-  }
-
-  const color = Array.from({ length: n }, () => (
-    Array.from({ length: n }, () => [DRAW, DRAW])
-  ));
-  const degree = Array.from({ length: n }, () => (
-    Array.from({ length: n }, () => [0, 0])
-  ));
-  const queue = [];
-  const steps = [];
-  let queueHead = 0;
-  let traceDropped = 0;
-  let activeChild = null;
-  let activeParent = null;
-  let activeEdge = null;
-
-  const counters = {
-    legalStates: n * (n - 1) * 2,
-    seeded: 0,
-    resolved: 0,
-    queuePops: 0,
-    parentsExamined: 0,
-    immediateWins: 0,
-    degreeReductions: 0,
-    forcedLosses: 0,
-    skippedResolved: 0,
-  };
-
-  const stateKey = (state) => state ? `${state.mouse}:${state.cat}:${state.turn}` : null;
-  const playerIcon = (turn) => turn === MOUSE_TURN ? "🐭" : "🐱";
-  const outcomeCode = (outcome) => (
-    outcome === MOUSE ? "MOUSE" : outcome === CAT ? "CAT" : "DRAW"
-  );
-  const outcomeState = (outcome) => (
-    outcome === MOUSE ? "success" : outcome === CAT ? "danger" : "muted"
-  );
-  const stateText = (state) => state
-    ? `🐭${state.mouse} · 🐱${state.cat} · ${state.turn === MOUSE_TURN ? "🐭" : "🐱"}→`
-    : "—";
-
-  function countOutcomes() {
-    const result = { draw: 0, mouse: 0, cat: 0 };
-    for (let mouse = 0; mouse < n; mouse += 1) {
-      for (let cat = 1; cat < n; cat += 1) {
-        for (let turn = 0; turn < 2; turn += 1) {
-          const outcome = color[mouse][cat][turn];
-          if (outcome === MOUSE) result.mouse += 1;
-          else if (outcome === CAT) result.cat += 1;
-          else result.draw += 1;
-        }
-      }
-    }
-    return result;
-  }
-
-  function queueView() {
-    const remaining = queue.length - queueHead;
-    const visibleCount = Math.min(remaining, CAT_MOUSE_913_QUEUE_LIMIT);
-    const visible = [];
-    const directLimit = remaining > CAT_MOUSE_913_QUEUE_LIMIT
-      ? CAT_MOUSE_913_QUEUE_LIMIT - 1
-      : visibleCount;
-    for (let index = 0; index < directLimit; index += 1) {
-      const entry = queue[queueHead + index];
-      visible.push({
-        label: stateText(entry),
-        sub: entry.winner === MOUSE ? "🐭" : "🐱",
-        state: index === 0 ? "active" : outcomeState(entry.winner),
-      });
-    }
-    if (remaining > CAT_MOUSE_913_QUEUE_LIMIT) {
-      visible.push({
-        label: `… +${remaining - directLimit}`,
-        sub: "…",
-        state: "muted",
-      });
-    }
-    return visible;
-  }
-
-  function graphView() {
-    const mouseNode = activeChild ? activeChild.mouse : null;
-    const catNode = activeChild ? activeChild.cat : null;
-    return {
-      layout: "circle",
-      nodes: Array.from({ length: n }, (_, id) => {
-        const roles = [];
-        if (id === 0) roles.push("🕳");
-        if (id === mouseNode) roles.push("🐭");
-        if (id === catNode) roles.push("🐱");
-        let state = "default";
-        if (id === mouseNode && id === catNode) state = "warning";
-        else if (id === mouseNode) state = "success";
-        else if (id === catNode) state = "danger";
-        else if (id === 0) state = "info";
-        return { id, label: String(id), sub: roles.join(" · "), state };
-      }),
-      edges: edges.map(({ u, v }) => ({
-        u,
-        v,
-        directed: false,
-        state: activeEdge && (
-          (activeEdge.u === u && activeEdge.v === v)
-          || (activeEdge.u === v && activeEdge.v === u)
-        ) ? "active" : "default",
-      })),
-    };
-  }
-
-  function tableView() {
-    return {
-      title: localized("🐭 hàng · 🐱 cột · số = bậc còn lại", "🐭 rows · 🐱 columns · number = remaining degree"),
-      columns: Array.from({ length: n - 1 }, (_, index) => {
-        const cat = index + 1;
-        return [
-          localized(`🐱${cat} · 🐭`, `🐱${cat} · 🐭`),
-          localized(`🐱${cat} · 🐱`, `🐱${cat} · 🐱`),
-        ];
-      }).flat(),
-      rows: Array.from({ length: n }, (_, mouse) => ({
-        label: `🐭 ${mouse}`,
-        state: "default",
-        cells: Array.from({ length: n - 1 }, (_, index) => {
-          const cat = index + 1;
-          return [MOUSE_TURN, CAT_TURN].map((turn) => {
-            const outcome = color[mouse][cat][turn];
-            const state = { mouse, cat, turn };
-            const cellState = stateKey(state) === stateKey(activeParent)
-              ? "active"
-              : stateKey(state) === stateKey(activeChild)
-                ? "info"
-                : outcomeState(outcome);
-            const result = outcome === MOUSE ? "🐭" : outcome === CAT ? "🐱" : "○";
-            return {
-              value: `${result} ${degree[mouse][cat][turn]}`,
-              state: cellState,
-            };
-          });
-        }).flat(),
-      })),
-    };
-  }
-
-  function makeHardView({ phaseIndex, action, formula, answerValue, event }) {
-    const totals = countOutcomes();
-    const decorateState = (state) => state ? {
-      ...state,
-      winner: color[state.mouse][state.cat][state.turn],
-      degree: degree[state.mouse][state.cat][state.turn],
-    } : null;
-    const displayChild = activeChild || { mouse: 1, cat: 2, turn: MOUSE_TURN };
-    return jsonSnapshot({
-      problemId: 913,
-      phaseIndex,
-      phases,
-      phase: ["setup", "seed", "retrograde", "draws", "done"][phaseIndex],
-      action,
-      formula,
-      metrics: [
-        { label: localized("State", "States"), value: counters.legalStates, state: "info" },
-        { label: localized("🐭 thắng", "🐭 wins"), value: totals.mouse, state: "success" },
-        { label: localized("🐱 thắng", "🐱 wins"), value: totals.cat, state: "danger" },
-        { label: localized("○ chưa rõ", "○ unresolved"), value: totals.draw, state: "muted" },
-        { label: localized("Queue", "Queue"), value: queue.length - queueHead, state: "active" },
-      ],
-      graph: graphView(),
-      table: tableView(),
-      queue: queueView(),
-      legend: [
-        { label: localized("🐭 thắng", "🐭 wins"), state: "success" },
-        { label: localized("🐱 thắng", "🐱 wins"), state: "danger" },
-        { label: localized("○ chưa giải", "○ unresolved"), state: "muted" },
-        { label: localized("Cha đang xét", "Parent"), state: "active" },
-      ],
-      answer: answerValue,
-      traceTruncated: traceDropped > 0,
-      catMouse913: {
-        event,
-        nodeCount: n,
-        edges,
-        activeChild: decorateState(displayChild),
-        activeParent: decorateState(activeParent),
-        activeEdge,
-        queue: queue.slice(queueHead, queueHead + 10).map((entry) => ({ ...entry })),
-        queueRemaining: queue.length - queueHead,
-        totals,
-      },
-    });
-  }
-
-  function emit({
-    title,
-    note,
-    codeLines,
-    phaseIndex,
-    action,
-    formula,
-    event = "step",
-    final = false,
-    answerValue = null,
-  }) {
-    assertSemanticLines(codeLines, CAT_MOUSE_913_SOURCE, 913);
-    const codeLine = codeLines[codeLines.length - 1];
-    if (!final && steps.length >= CAT_MOUSE_913_TRACE_LIMIT - 1) {
-      traceDropped += 1;
-      return;
-    }
-    const highlighted = activeChild
-      ? [...new Set([activeChild.mouse, activeChild.cat])]
-      : [];
-    const marked = activeParent
-      ? [...new Set([activeParent.mouse, activeParent.cat])]
-      : [];
-    steps.push({
-      title: localized(`Dòng ${codeLine}: ${title.vi}`, `Line ${codeLine}: ${title.en}`),
-      note,
-      codeLines: [codeLine],
-      vars: [
-        { name: "child", value: stateText(activeChild) },
-        { name: "parent", value: stateText(activeParent) },
-        { name: "queue", value: queue.length - queueHead },
-        { name: "resolved", value: counters.resolved },
-        ...(answerValue === null ? [] : [{ name: "answer", value: answerValue }]),
-      ],
-      arr: [],
-      sub: [],
-      highlight: highlighted,
-      mark: marked,
-      final: Boolean(final),
-      hardProblemView: makeHardView({ phaseIndex, action, formula, answerValue, event }),
-    });
-  }
-
-  for (let mouse = 0; mouse < n; mouse += 1) {
-    for (let cat = 1; cat < n; cat += 1) {
-      degree[mouse][cat][MOUSE_TURN] = graph[mouse].length;
-      degree[mouse][cat][CAT_TURN] = graph[cat].filter((next) => next !== 0).length;
-    }
-  }
-  emit({
-    title: localized("Dựng bậc cho mọi trạng thái (mouse, cat, turn)", "Build degrees for every (mouse, cat, turn) state"),
-    note: localized(
-      "Bậc là số nước đi hợp lệ. Ở lượt mèo, mọi cạnh đi vào lỗ 0 bị loại khỏi bậc.",
-      "A degree counts legal moves. On the cat turn, every edge entering hole 0 is excluded.",
-    ),
-    codeLines: [7, 8, 9, 10, 12, 13, 14, 15],
-    phaseIndex: 0,
-    event: "setup",
-    action: localized("Khởi tạo màu, bậc và queue", "Initialize colors, degrees, and queue"),
-    formula: localized("degree(m,c,M)=|graph[m]|; degree(m,c,C)=|graph[c] \\ {0}|", "degree(m,c,M)=|graph[m]|; degree(m,c,C)=|graph[c] \\ {0}|"),
+  const edges = graph.flatMap((list,u)=>list.filter(v=>u<v).map(v=>({u,v})));
+  const {events,answer} = require("./wasm-picture-trace").runTrace({
+    code:CAT_MOUSE_913_SOURCE.join("\n"),method:"catMouseGame",args:[graph],
+    summarizeLocals:{color:0,degree:0,graph:0,queue:10},captureFrames:false,
+    maxEvents:CAT_MOUSE_913_TRACE_LIMIT,failOnTruncate:true,
   });
-
-  function resolveState(mouse, cat, turn, winner) {
-    if (color[mouse][cat][turn] !== DRAW) return false;
-    color[mouse][cat][turn] = winner;
-    const entry = { mouse, cat, turn, winner };
-    queue.push(entry);
-    counters.resolved += 1;
-    return true;
-  }
-
-  for (let cat = 1; cat < n; cat += 1) {
-    for (const turn of [MOUSE_TURN, CAT_TURN]) {
-      if (!resolveState(0, cat, turn, MOUSE)) continue;
-      counters.seeded += 1;
-      activeChild = { mouse: 0, cat, turn };
-      activeParent = null;
-      activeEdge = null;
-      emit({
-        title: localized(`Chuột ở lỗ: ${stateText(activeChild)} → MOUSE`, `Mouse is in the hole: ${stateText(activeChild)} → MOUSE`),
-        note: localized("Chuột đã tới node 0 nên trạng thái kết thúc là chuột thắng, bất kể lượt kế tiếp.", "The mouse has reached node 0, so this terminal state is a mouse win regardless of the next turn."),
-        codeLines: [17, 18, 19, 20, turn === MOUSE_TURN ? 23 : 24],
-        phaseIndex: 1,
-        event: "mouse-hole",
-        action: localized("Gieo trạng thái chuột tới lỗ", "Seed a mouse-at-hole terminal"),
-        formula: localized("mouse = 0 ⇒ MOUSE", "mouse = 0 ⇒ MOUSE"),
-      });
-    }
-  }
-
-  for (let node = 1; node < n; node += 1) {
-    for (const turn of [MOUSE_TURN, CAT_TURN]) {
-      if (!resolveState(node, node, turn, CAT)) continue;
-      counters.seeded += 1;
-      activeChild = { mouse: node, cat: node, turn };
-      activeParent = null;
-      activeEdge = null;
-      emit({
-        title: localized(`Mèo bắt chuột tại node ${node}`, `Cat catches mouse at node ${node}`),
-        note: localized("Khi mouse == cat ở ngoài lỗ, mèo đã bắt được chuột nên mèo thắng.", "When mouse == cat away from the hole, the cat has caught the mouse and wins."),
-        codeLines: [17, 18, 19, 20, turn === MOUSE_TURN ? 26 : 27],
-        phaseIndex: 1,
-        event: "cat-catch",
-        action: localized("Gieo trạng thái mèo bắt chuột", "Seed a cat-catches-mouse terminal"),
-        formula: localized("mouse = cat ≠ 0 ⇒ CAT", "mouse = cat ≠ 0 ⇒ CAT"),
-      });
-    }
-  }
-
-  for (let mouse = 0; mouse < n; mouse += 1) {
-    for (let cat = 1; cat < n; cat += 1) {
-      const zeroDegreeSeeds = [
-        { turn: MOUSE_TURN, winner: CAT, line: 31 },
-        { turn: CAT_TURN, winner: MOUSE, line: 33 },
-      ];
-      for (const seed of zeroDegreeSeeds) {
-        if (degree[mouse][cat][seed.turn] !== 0) continue;
-        if (!resolveState(mouse, cat, seed.turn, seed.winner)) continue;
-        counters.seeded += 1;
-        activeChild = { mouse, cat, turn: seed.turn };
-        activeParent = null;
-        activeEdge = null;
-        emit({
-          title: localized(`Không có nước đi hợp lệ: ${stateText(activeChild)}`, `No legal move: ${stateText(activeChild)}`),
-          note: localized("Người đang tới lượt không thể đi, vì vậy đối thủ thắng trạng thái này.", "The player to move has no legal move, so the opponent wins this state."),
-          codeLines: seed.turn === MOUSE_TURN ? [28, 29, 30, 31] : [28, 29, 32, 33],
-          phaseIndex: 1,
-          event: "stuck",
-          action: localized("Gieo trạng thái bậc 0", "Seed a zero-degree state"),
-          formula: localized("degree = 0 ⇒ đối thủ thắng", "degree = 0 ⇒ opponent wins"),
-        });
+  // One digit per player outcome and remaining degree (at most nine neighbors).
+  const key = (mouse,cat,turn)=>(mouse*(n-1)+cat-1)*2+turn;
+  const colors = Array(2*n*(n-1)).fill(0);
+  const degrees = Array(colors.length).fill(0);
+  const piece = (mouse,cat,turn)=>{
+    const k = key(mouse,cat,turn);
+    return {mouse,cat,turn,winner:colors[k],degree:degrees[k]};
+  };
+  const totals = {mouse:0,cat:0,draw:colors.length};
+  let child = [1,2,0], parent = null, phaseIndex = 0, queue = [], remaining = 0;
+  const steps = events.map(({line,scope,locals:l,branch},index)=>{
+    const final = index===events.length-1;
+    const helper = scope==="resolve";
+    let event = "step";
+    if (!helper) {
+      queue = (l["list(queue)[:10]"] || []).map(([mouse,cat,turn,winner])=>({mouse,cat,turn,winner}));
+      remaining = l["len(queue)"] || 0;
+      phaseIndex = final ? 4 : line===35 && !branch ? 3 : line>=35 ? 2 : line>=22 ? 1 : 0;
+      if (line<17) event="setup";
+      if (line===14) degrees[key(l.mouse,l.cat,0)] = graph[l.mouse].length;
+      if (line===15) degrees[key(l.mouse,l.cat,1)] = graph[l.cat].filter(x=>x!==0).length;
+      if (line===35 || line===36 || line===41 && !branch) parent=null;
+      if (line===36) {
+        child=[l.mouse,l.cat,l.turn];
+        event="dequeue";
       }
-    }
-  }
-
-  while (queueHead < queue.length) {
-    const childEntry = queue[queueHead];
-    queueHead += 1;
-    counters.queuePops += 1;
-    activeChild = { mouse: childEntry.mouse, cat: childEntry.cat, turn: childEntry.turn };
-    activeParent = null;
-    activeEdge = null;
-    emit({
-      title: localized(`Lấy ${stateText(activeChild)} = ${outcomeCode(childEntry.winner)}`, `Pop ${stateText(activeChild)} = ${outcomeCode(childEntry.winner)}`),
-      note: localized("Đi ngược một nước từ trạng thái đã biết kết quả để chứng minh các trạng thái cha.", "Move one turn backward from a solved child to prove predecessor states."),
-      codeLines: [35, 36],
-      phaseIndex: 2,
-      event: "dequeue",
-      action: localized("Lấy trạng thái đã giải khỏi queue", "Pop a solved state from the queue"),
-      formula: localized("child đã biết ⇒ xét mọi predecessor hợp lệ", "known child ⇒ inspect every legal predecessor"),
-    });
-
-    const parents = [];
-    if (childEntry.turn === CAT_TURN) {
-      for (const previousMouse of graph[childEntry.mouse]) {
-        parents.push({ mouse: previousMouse, cat: childEntry.cat, turn: MOUSE_TURN });
+      if (line===41 && branch) parent=[l.pm,l.pc,l.pturn];
+      if (line===43) event="skip";
+      if (line===46) event="winning-move";
+      if (line===48) {
+        degrees[key(...parent)]--;
+        event="prune-move";
+      }
+      if (line===50) event="forced-loss";
+      if (phaseIndex>=3) {
+        child=[1,2,0];
+        parent=null;
+        event=final?"result":"draws";
       }
     } else {
-      for (const previousCat of graph[childEntry.cat]) {
-        if (previousCat !== 0) {
-          parents.push({ mouse: childEntry.mouse, cat: previousCat, turn: CAT_TURN });
-        }
+      const {mouse,cat,turn,winner} = l;
+      if (phaseIndex===1) child=[mouse,cat,turn];
+      if (line===19) {
+        colors[key(mouse,cat,turn)]=winner;
+        totals.draw--;
+        totals[winner===1?"mouse":"cat"]++;
+        if (phaseIndex===1) event=mouse===0?"mouse-hole":mouse===cat?"cat-catch":"no-moves";
       }
+      if (line===20 && remaining++<10) queue=[...queue,{mouse,cat,turn,winner}];
     }
-
-    for (const parent of parents) {
-      counters.parentsExamined += 1;
-      activeParent = parent;
-      activeEdge = parent.turn === MOUSE_TURN
-        ? { u: parent.mouse, v: childEntry.mouse }
-        : { u: parent.cat, v: childEntry.cat };
-
-      if (color[parent.mouse][parent.cat][parent.turn] !== DRAW) {
-        counters.skippedResolved += 1;
-        emit({
-          title: localized(`Bỏ qua cha đã giải ${stateText(parent)}`, `Skip solved parent ${stateText(parent)}`),
-          note: localized("Mỗi trạng thái chỉ được tô màu và đưa vào queue một lần.", "Each state is colored and enqueued at most once."),
-          codeLines: [37, 38, 39, 40, 41, 42, 43],
-          phaseIndex: 2,
-          event: "skip",
-          action: localized("Bỏ qua predecessor đã có kết quả", "Skip an already-solved predecessor"),
-          formula: localized("color[parent] ≠ DRAW ⇒ continue", "color[parent] ≠ DRAW ⇒ continue"),
-        });
-        continue;
-      }
-
-      const mover = parent.turn === MOUSE_TURN ? MOUSE : CAT;
-      if (childEntry.winner === mover) {
-        resolveState(parent.mouse, parent.cat, parent.turn, childEntry.winner);
-        counters.immediateWins += 1;
-        emit({
-          title: localized(`${playerIcon(parent.turn)} chọn được nước thắng`, `${playerIcon(parent.turn)} finds a winning move`),
-          note: localized(
-            `Một nước tới ${outcomeCode(childEntry.winner)} là đủ.`,
-            `One move to a ${outcomeCode(childEntry.winner)} is enough.`,
-          ),
-          codeLines: [37, 38, 39, 40, 41, 44, 45, 46],
-          phaseIndex: 2,
-          event: "winning-move",
-          action: localized("Tô màu cha bằng kết quả thắng của người đi", "Color the parent as a win for the mover"),
-          formula: localized("winner(child) = mover(parent) ⇒ color(parent)=winner", "winner(child) = mover(parent) ⇒ color(parent)=winner"),
-        });
-      } else {
-        degree[parent.mouse][parent.cat][parent.turn] -= 1;
-        counters.degreeReductions += 1;
-        if (degree[parent.mouse][parent.cat][parent.turn] === 0) {
-          const forcedWinner = mover === MOUSE ? CAT : MOUSE;
-          resolveState(parent.mouse, parent.cat, parent.turn, forcedWinner);
-          counters.forcedLosses += 1;
-          emit({
-            title: localized(`Mọi nước của ${playerIcon(parent.turn)} đều thua`, `Every ${playerIcon(parent.turn)} move loses`),
-            note: localized("Bậc còn lại về 0: mọi child đều thắng cho đối thủ, nên cha bị ép thua.", "The remaining degree reached zero: every child wins for the opponent, so the parent is forced to lose."),
-            codeLines: [44, 45, 47, 48, 49, 50],
-            phaseIndex: 2,
-            event: "forced-loss",
-            action: localized("Giải cha bằng quy tắc mọi nước đều thua", "Resolve the parent because all moves lose"),
-            formula: localized("degree(parent)=0 ⇒ đối thủ của mover thắng", "degree(parent)=0 ⇒ mover's opponent wins"),
-          });
-        } else {
-          emit({
-            title: localized(`Giảm bậc còn lại xuống ${degree[parent.mouse][parent.cat][parent.turn]}`, `Reduce remaining degree to ${degree[parent.mouse][parent.cat][parent.turn]}`),
-            note: localized("Child này có lợi cho đối thủ, nhưng cha vẫn còn nước chưa được chứng minh là thua.", "This child favors the opponent, but the parent still has moves not yet proven losing."),
-            codeLines: [44, 45, 47, 48],
-            phaseIndex: 2,
-            event: "prune-move",
-            action: localized("Loại một nước không thể thắng", "Eliminate one non-winning move"),
-            formula: localized("child thắng cho đối thủ ⇒ degree(parent) -= 1", "child wins for opponent ⇒ degree(parent) -= 1"),
-          });
-        }
-      }
-    }
-  }
-
-  activeChild = null;
-  activeParent = null;
-  activeEdge = null;
-  const totals = countOutcomes();
-  emit({
-    title: localized(`${totals.draw} trạng thái còn lại là hòa`, `${totals.draw} remaining states are draws`),
-    note: localized("Không bên nào có thể ép đi tới trạng thái thắng từ các state chưa được retrograde BFS giải.", "Neither player can force a winning terminal from states left unresolved by retrograde BFS."),
-    codeLines: [53],
-    phaseIndex: 3,
-    event: "draws",
-    action: localized("Giữ trạng thái chưa tô là DRAW", "Keep every uncolored state as DRAW"),
-    formula: localized("color = DRAW sau BFS ⇒ vòng chơi tối ưu có thể kéo dài", "color = DRAW after BFS ⇒ optimal play can continue indefinitely"),
+    const activeChild = piece(...child);
+    if (line<14) activeChild.degree=graph[1].length;
+    const activeParent = parent && piece(...parent);
+    const activeEdge = parent && {u:parent[parent[2]],v:child[parent[2]]};
+    const vars = Object.entries(l).filter(([name])=>!["parents","list(queue)[:10]","len(graph)","len(color)","len(degree)"].includes(name))
+      .map(([name,value])=>({name,value}));
+    const current = activeParent || activeChild;
+    if (line>=15) vars.push({name:"degree[m][c][turn]",value:current.degree},{name:"color[m][c][turn]",value:current.winner});
+    const matrix = {colors:colors.join(""),degrees:degrees.join("")};
+    const view = {
+      problemId:913,phaseIndex,phase:["setup","seed","retrograde","draws","done"][phaseIndex],
+      answer:final ? answer : null,catMouse913:{event,nodeCount:n,edges,activeChild,activeParent,
+        activeEdge,queue,queueRemaining:remaining,totals:{...totals},...matrix},
+    };
+    // Keep a full seed table for consumers that inspect the initial state grid.
+    if (line===23) view.table = {
+      columns:Array.from({length:2*(n-1)},(_,i)=>{
+        const name = `🐱${1+Math.floor(i/2)} · ${i%2?"🐱":"🐭"}`;
+        return localized(name,name);
+      }),
+      rows:graph.map((_,m)=>({cells:Array.from({length:2*(n-1)},(_,i)=>{
+        const k=m*2*(n-1)+i;
+        return {value:`${["○","🐭","🐱"][colors[k]]} ${degrees[k]}`,state:k===key(...child)?"info":"default"};
+      })})),
+    };
+    return {title:localized(`Dòng ${line}: ${scope}`,`Line ${line}: ${scope}`),
+      note:localized("",""),codeLines:[line],vars,arr:[],sub:[],highlight:[],mark:[],final,hardProblemView:view};
   });
-
-  const answer = color[1][2][MOUSE_TURN];
-  activeChild = { mouse: 1, cat: 2, turn: MOUSE_TURN };
-  emit({
-    title: localized(`Kết quả ban đầu = ${outcomeCode(answer)} (${answer})`, `Initial state result = ${outcomeCode(answer)} (${answer})`),
-    note: localized(
-      answer === DRAW
-        ? "Với chiến lược tối ưu, không bên nào ép thắng từ (mouse=1, cat=2, lượt chuột)."
-        : answer === MOUSE
-          ? "Chuột có thể ép thắng từ trạng thái ban đầu."
-          : "Mèo có thể ép thắng từ trạng thái ban đầu.",
-      answer === DRAW
-        ? "With optimal play, neither side can force a win from (mouse=1, cat=2, mouse turn)."
-        : answer === MOUSE
-          ? "The mouse can force a win from the initial state."
-          : "The cat can force a win from the initial state.",
-    ),
-    codeLines: [53],
-    phaseIndex: 4,
-    event: "result",
-    action: localized("Trả màu của trạng thái xuất phát", "Return the initial state's color"),
-    formula: localized("answer = color[1][2][MOUSE_TURN]", "answer = color[1][2][MOUSE_TURN]"),
-    final: true,
-    answerValue: answer,
-  });
-
-  return {
-    original: graph.map((neighbors) => [...neighbors]),
-    answer,
-    steps,
-  };
+  return {original:graph,answer,steps};
 }
 
 function buildSteps1928(input, params = {}) {

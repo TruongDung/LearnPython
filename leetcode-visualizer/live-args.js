@@ -204,8 +204,9 @@ function coerceParamValue(problem, paramName, value, context) {
 function specialLiveArgs(problem, input, params, primary, sources) {
   switch (problem.id) {
     case 210:
-      return [params.n, String(input).split(",").map(s => s.trim()).filter(Boolean)
-        .map(edge => edge.split("-").map(Number))];
+    case 269:
+    case 444:
+      return problem.liveArgs(input, params);
     case 843:
       return [primary, { __viz_type: "master", words: primary, secret: params.secret }];
     case 1061:

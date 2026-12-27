@@ -9709,265 +9709,6 @@ function buildSteps1971RecursiveDFS(input, params) {
   return { n, edges: edgeList, source, destination, answer, steps };
 }
 
-/**
- * LeetCode 133: Clone Graph.
- * Recursive DFS + hashmap: visited[curr] = clone lets us handle cycles —
- * register the clone BEFORE recursing into neighbors, so a cycle back to
- * curr finds the (partially built) clone instead of looping forever.
- * Line-by-line trace of the exact Python code shown to the user:
- *  1  class Node:
- *  2      def __init__(self, val=0, neighbors=None):
- *  3          self.val = val
- *  4          self.neighbors = neighbors if neighbors is not None else []
- *  5  class Solution:
- *  6      def cloneGraph(self, node):
- *  7          if not node:
- *  8              return None
- *  9          visited = {}
- * 10          def dfs(curr):
- * 11              if curr in visited:
- * 12                  return visited[curr]
- * 13              clone = Node(curr.val)
- * 14              visited[curr] = clone
- * 15              for nei in curr.neighbors:
- * 16                  clone.neighbors.append(dfs(nei))
- * 17              return clone
- * 18          return dfs(node)
- */
-function buildSteps133(input, params) {
-  const n = params && params.n !== undefined ? Number(params.n) : 4;
-  const start = params && params.start !== undefined ? Number(params.start) : 1;
-  const edgeList = String(input || "")
-    .split(";")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => s.split(",").map(Number))
-    .filter((e) => e.length === 2 && !e.some(Number.isNaN));
-
-  const steps = [];
-  // 1-indexed adjacency: values 1..n
-  const adj = {};
-  for (let v = 1; v <= n; v++) adj[v] = [];
-  for (const [a, b] of edgeList) {
-    if (!adj[a].includes(b)) adj[a].push(b);
-    if (!adj[b].includes(a)) adj[b].push(a);
-  }
-
-  const CLONE_OFFSET = 1000;
-  const cloneAdj = {}; // origId -> [cloneNeighborIds built so far]
-  const visited = new Map(); // origId -> cloneId (registered as soon as clone is created)
-
-  function currentNodes() {
-    const originals = Array.from({ length: n }, (_, i) => ({ id: i + 1, label: String(i + 1) }));
-    const clones = [...visited.keys()].map((origId) => ({ id: CLONE_OFFSET + origId, label: `${origId}'` }));
-    return [...originals, ...clones];
-  }
-  function currentEdges() {
-    const gEdges = [];
-    const seen = new Set();
-    for (const [a, b] of edgeList) {
-      const key = `${Math.min(a, b)}-${Math.max(a, b)}`;
-      if (!seen.has(key)) { seen.add(key); gEdges.push({ u: a, v: b, w: "" }); }
-    }
-    // mapping edges: orig -> its clone
-    for (const origId of visited.keys()) gEdges.push({ u: origId, v: CLONE_OFFSET + origId, w: "" });
-    // clone-to-clone edges built so far
-    for (const [origId, nbrs] of Object.entries(cloneAdj)) {
-      for (const cNbr of nbrs) gEdges.push({ u: CLONE_OFFSET + Number(origId), v: cNbr, w: "" });
-    }
-    return gEdges;
-  }
-  function visitedNodeIds() {
-    return [...visited.keys()].map((origId) => CLONE_OFFSET + origId);
-  }
-
-  function push({ hlNodes = [], hlEdges = [], title, note, vars, codeLines, final = false }) {
-    steps.push({
-      title,
-      arr: [],
-      graph: { nodes: currentNodes(), edges: currentEdges(), hlNodes, hlEdges, visitedNodes: visitedNodeIds() },
-      highlight: [],
-      mark: [],
-      final,
-      codeLines,
-      vars: vars || [],
-      note,
-    });
-  }
-
-  push({
-    title: { vi: "Ý tưởng: DFS đệ quy + hashmap visited", en: "Idea: recursive DFS + visited hashmap" },
-    hlNodes: [start],
-    codeLines: [6],
-    vars: [{ name: "n", value: n }, { name: "start", value: start }],
-    note: {
-      vi:
-        "visited[curr] lưu clone tương ứng, được gán NGAY khi tạo clone, TRƯỚC khi đệ quy vào hàng xóm.\n" +
-        "Nhờ vậy nếu đồ thị có chu trình quay lại curr, ta trả về clone đã có, không đệ quy vô hạn.",
-      en:
-        "visited[curr] stores curr's clone, assigned RIGHT AFTER creating it, BEFORE recursing into neighbors.\n" +
-        "So if a cycle loops back to curr, we return the existing clone instead of recursing forever.",
-    },
-  });
-
-  // Line 7-8: if not node / return None
-  push({
-    title: { vi: `node? Có (giá trị ${start}) → không None`, en: `node? Present (value ${start}) → not None` },
-    hlNodes: [start],
-    codeLines: [7],
-    vars: [{ name: "node", value: start }],
-    note: { vi: "Đồ thị đầu vào không rỗng, tiếp tục.", en: "Input graph is non-empty, proceed." },
-  });
-
-  // Line 9: visited = {}
-  push({
-    title: { vi: "visited = {}", en: "visited = {}" },
-    codeLines: [9],
-    vars: [{ name: "visited", value: "{}" }],
-    note: { vi: "Hashmap: node gốc → node clone tương ứng.", en: "Hashmap: original node → its clone." },
-  });
-
-  push({
-    title: { vi: "Định nghĩa dfs(curr)", en: "Define dfs(curr)" },
-    codeLines: [10],
-    vars: [],
-    note: { vi: "Hàm đệ quy sẽ clone curr rồi clone toàn bộ hàng xóm.", en: "The recursive function clones curr, then clones all its neighbors." },
-  });
-
-  function dfs(curr) {
-    // Line 11: if curr in visited
-    const already = visited.has(curr);
-    push({
-      title: { vi: `dfs(${curr}): curr in visited? ${already}`, en: `dfs(${curr}): curr in visited? ${already}` },
-      hlNodes: already ? [curr, CLONE_OFFSET + curr] : [curr],
-      codeLines: [11],
-      vars: [{ name: "curr", value: curr }, { name: "in visited?", value: already }],
-      note: {
-        vi: already
-          ? `${curr} đã được clone trước đó (có thể do chu trình) → dùng lại clone cũ, tránh đệ quy vô hạn.`
-          : `${curr} chưa được clone → tạo clone mới.`,
-        en: already
-          ? `${curr} was already cloned before (possibly due to a cycle) → reuse the existing clone, avoiding infinite recursion.`
-          : `${curr} not cloned yet → create a new clone.`,
-      },
-    });
-    if (already) {
-      // Line 12: return visited[curr]
-      const cloneId = visited.get(curr);
-      push({
-        title: { vi: `return visited[${curr}] → clone ${curr}'`, en: `return visited[${curr}] → clone ${curr}'` },
-        hlNodes: [curr, cloneId],
-        codeLines: [12],
-        vars: [{ name: "returns", value: `${curr}'` }],
-        note: { vi: "Trả về clone đã tồn tại, không tạo thêm.", en: "Return the existing clone, no new allocation." },
-      });
-      return cloneId;
-    }
-
-    // Line 13: clone = Node(curr.val)  (not yet registered in `visited`, so it won't render until line 14)
-    const cloneId = CLONE_OFFSET + curr;
-    push({
-      title: { vi: `clone = Node(${curr}) → tạo clone ${curr}'`, en: `clone = Node(${curr}) → create clone ${curr}'` },
-      hlNodes: [curr],
-      codeLines: [13],
-      vars: [{ name: "clone.val", value: curr }],
-      note: { vi: `Tạo node clone mới mang giá trị ${curr}.`, en: `Create a new clone node with value ${curr}.` },
-    });
-
-    // Line 14: visited[curr] = clone
-    visited.set(curr, cloneId);
-    cloneAdj[curr] = [];
-    push({
-      title: { vi: `visited[${curr}] = clone ${curr}'`, en: `visited[${curr}] = clone ${curr}'` },
-      hlNodes: [curr, cloneId],
-      hlEdges: [[curr, cloneId]],
-      codeLines: [14],
-      vars: [{ name: `visited[${curr}]`, value: `${curr}'` }],
-      note: {
-        vi: "Đăng ký clone NGAY, trước khi đệ quy vào hàng xóm — chìa khóa để xử lý chu trình.",
-        en: "Register the clone RIGHT AWAY, before recursing into neighbors — the key to handling cycles.",
-      },
-    });
-
-    // Line 15: for nei in curr.neighbors
-    for (const nei of adj[curr]) {
-      push({
-        title: { vi: `for nei in ${curr}.neighbors: nei = ${nei}`, en: `for nei in ${curr}.neighbors: nei = ${nei}` },
-        hlNodes: [curr, nei],
-        hlEdges: [[curr, nei]],
-        codeLines: [15],
-        vars: [{ name: "curr", value: curr }, { name: "nei", value: nei }],
-        note: { vi: `Xét hàng xóm ${nei} của ${curr}.`, en: `Process neighbor ${nei} of ${curr}.` },
-      });
-
-      // Line 16: clone.neighbors.append(dfs(nei))
-      push({
-        title: { vi: `clone.neighbors.append(dfs(${nei}))`, en: `clone.neighbors.append(dfs(${nei}))` },
-        hlNodes: [curr, nei],
-        codeLines: [16],
-        vars: [{ name: "calling", value: `dfs(${nei})` }],
-        note: { vi: `Tạm dừng dfs(${curr}), đệ quy vào dfs(${nei}).`, en: `Pause dfs(${curr}), recurse into dfs(${nei}).` },
-      });
-      const neiCloneId = dfs(nei);
-      cloneAdj[curr].push(neiCloneId);
-      push({
-        title: { vi: `clone.neighbors += [${nei}'] (từ dfs(${nei}))`, en: `clone.neighbors += [${nei}'] (from dfs(${nei}))` },
-        hlNodes: [cloneId, neiCloneId],
-        hlEdges: [[cloneId, neiCloneId]],
-        codeLines: [16],
-        vars: [{ name: `clone(${curr}).neighbors`, value: `[${cloneAdj[curr].map((c) => c - CLONE_OFFSET + "'").join(", ")}]` }],
-        note: { vi: `dfs(${nei}) trả về clone ${nei}'. Thêm vào danh sách hàng xóm của clone ${curr}'.`, en: `dfs(${nei}) returned clone ${nei}'. Append it to clone ${curr}''s neighbor list.` },
-      });
-    }
-
-    // Line 17: return clone
-    push({
-      title: { vi: `return clone (${curr}')`, en: `return clone (${curr}')` },
-      hlNodes: [curr, cloneId],
-      codeLines: [17],
-      vars: [{ name: "returns", value: `${curr}'` }],
-      note: { vi: `dfs(${curr}) hoàn tất, trả về clone ${curr}'.`, en: `dfs(${curr}) finishes, returning clone ${curr}'.` },
-    });
-    return cloneId;
-  }
-
-  // Line 18: return dfs(node)
-  push({
-    title: { vi: `return dfs(${start})`, en: `return dfs(${start})` },
-    hlNodes: [start],
-    codeLines: [18],
-    vars: [{ name: "calling", value: `dfs(${start})` }],
-    note: { vi: "Gọi DFS từ node xuất phát để clone toàn bộ đồ thị.", en: "Call DFS from the start node to clone the entire graph." },
-  });
-  dfs(start);
-
-  // Build a serialized adjacency list of the CLONE graph (LeetCode-style output) to verify correctness.
-  const cloneAdjList = [];
-  for (let v = 1; v <= n; v++) {
-    const nbrs = (cloneAdj[v] || []).map((cid) => cid - CLONE_OFFSET).sort((a, b) => a - b);
-    cloneAdjList.push(nbrs);
-  }
-  const answerStr = `[${cloneAdjList.map((nbrs) => `[${nbrs.join(",")}]`).join(",")}]`;
-
-  const fs = {
-    title: { vi: `Kết quả: đồ thị clone = ${answerStr}`, en: `Result: cloned graph = ${answerStr}` },
-    arr: [],
-    graph: { nodes: currentNodes(), edges: currentEdges(), hlNodes: [], hlEdges: [], visitedNodes: visitedNodeIds() },
-    highlight: [],
-    mark: [],
-    final: true,
-    codeLines: [18],
-    vars: [{ name: "answer", value: answerStr }],
-    note: {
-      vi: `Đã clone đủ ${n} node và toàn bộ cạnh. Danh sách kề của đồ thị clone: ${answerStr}.`,
-      en: `Cloned all ${n} nodes and every edge. The clone graph's adjacency list: ${answerStr}.`,
-    },
-  };
-  steps.push(fs);
-
-  return { n, edges: edgeList, start, answer: answerStr, steps };
-}
-
 function buildSteps2492(input, params) {
   const n = params.n || 4;
   const edges = String(input || "")
@@ -13640,236 +13381,6 @@ function buildSteps505(input, params) {
 const problem329 = require("./longest-increasing-path-329")[329];
 
 /**
- * LeetCode 269: Alien Dictionary — build graph from adjacent word pairs,
- * then Kahn's topological sort (BFS on indegrees).
- *
- * Code lines (1-indexed):
- *  1  from collections import defaultdict, deque
- *  2  class Solution:
- *  3      def alienOrder(self, words):
- *  4          graph = defaultdict(set)
- *  5          indegree = {c: 0 for w in words for c in w}
- *  6          for w1, w2 in zip(words, words[1:]):
- *  7              for a, b in zip(w1, w2):
- *  8                  if a != b:
- *  9                      if b not in graph[a]:
- * 10                          graph[a].add(b); indegree[b] += 1
- * 11                      break
- * 12              else:
- * 13                  if len(w1) > len(w2): return ""
- * 14          queue = deque([c for c in indegree if indegree[c]==0])
- * 15          result = []
- * 16          while queue:
- * 17              c = queue.popleft(); result.append(c)
- * 18              for nxt in graph[c]:
- * 19                  indegree[nxt] -= 1
- * 20                  if indegree[nxt]==0: queue.append(nxt)
- * 21          if len(result) < len(indegree): return ""
- * 22          return "".join(result)
- */
-function buildSteps269(input) {
-  const words = String(input).split(/[,\s]+/).map((w) => w.trim()).filter(Boolean);
-  const steps = [];
-
-  // Collect all unique chars
-  const allChars = [...new Set(words.join("").split(""))].sort();
-  const graph = {};       // char -> Set of chars
-  const indegree = {};
-  allChars.forEach((c) => { graph[c] = new Set(); indegree[c] = 0; });
-
-  const nodesArr = () => allChars.map((c) => ({ id: c, label: c, dist: String(indegree[c]) }));
-  const edgesArr = () => {
-    const e = [];
-    for (const [u, set] of Object.entries(graph)) for (const v of set) e.push({ u, v });
-    return e;
-  };
-  const indegStr = () => `{${allChars.map((c) => `${c}:${indegree[c]}`).join(", ")}}`;
-
-  function gsnap(opts) {
-    steps.push({
-      title: opts.title,
-      arr: [],
-      graph: {
-        nodes: nodesArr(),
-        edges: edgesArr(),
-        hlNodes: opts.hlNodes || [],
-        hlEdges: opts.hlEdges || [],
-        visitedNodes: opts.visited || [],
-      },
-      highlight: [], mark: [],
-      final: opts.final || false,
-      codeLines: opts.codeLines || [],
-      vars: opts.vars || [],
-      note: opts.note,
-    });
-  }
-
-  gsnap({
-    title: { vi: "Khởi tạo graph & indegree", en: "Initialize graph & indegree" },
-    codeLines: [4, 5],
-    vars: [
-      { name: "words", value: `[${words.join(", ")}]` },
-      { name: "chars", value: `{${allChars.join(", ")}}` },
-      { name: "indegree", value: indegStr() },
-    ],
-    note: {
-      vi:
-        `Các ký tự: {${allChars.join(", ")}}. Mỗi node hiển thị indegree (số cạnh đi vào).\n` +
-        `So sánh từng cặp từ liền nhau để suy ra thứ tự: ký tự KHÁC NHAU đầu tiên cho biết a đứng trước b.`,
-      en:
-        `Characters: {${allChars.join(", ")}}. Each node shows its indegree (incoming edges).\n` +
-        `Compare adjacent word pairs: the FIRST differing char tells us a comes before b.`,
-    },
-  });
-
-  // Build edges from adjacent pairs
-  let invalid = false;
-  for (let i = 0; i < words.length - 1 && !invalid; i++) {
-    const w1 = words[i];
-    const w2 = words[i + 1];
-    const minLen = Math.min(w1.length, w2.length);
-    let found = false;
-    for (let j = 0; j < minLen; j++) {
-      if (w1[j] !== w2[j]) {
-        found = true;
-        const a = w1[j], b = w2[j];
-        if (!graph[a].has(b)) {
-          graph[a].add(b);
-          indegree[b] += 1;
-        }
-        gsnap({
-          title: { vi: `"${w1}" vs "${w2}" → ${a} trước ${b}`, en: `"${w1}" vs "${w2}" → ${a} before ${b}` },
-          hlNodes: [a, b],
-          hlEdges: [[a, b]],
-          codeLines: [6, 7, 8, 9, 10, 11],
-          vars: [
-            { name: "w1, w2", value: `"${w1}", "${w2}"` },
-            { name: "first diff", value: `${a} ≠ ${b}` },
-            { name: "edge", value: `${a} → ${b}` },
-            { name: "indegree", value: indegStr() },
-          ],
-          note: {
-            vi: `Ký tự khác nhau đầu tiên: '${a}' vs '${b}' → thêm cạnh ${a} → ${b}, indegree[${b}] = ${indegree[b]}. Dừng so sánh cặp này.`,
-            en: `First differing char: '${a}' vs '${b}' → add edge ${a} → ${b}, indegree[${b}] = ${indegree[b]}. Stop comparing this pair.`,
-          },
-        });
-        break;
-      }
-    }
-    if (!found && w1.length > w2.length) {
-      invalid = true;
-      gsnap({
-        title: { vi: `"${w1}" dài hơn "${w2}" nhưng là tiền tố → không hợp lệ`, en: `"${w1}" longer than "${w2}" but is a prefix → invalid` },
-        codeLines: [12, 13],
-        vars: [{ name: "w1, w2", value: `"${w1}", "${w2}"` }, { name: "answer", value: '""' }],
-        final: true,
-        note: {
-          vi: `"${w1}" là tiền tố của "${w2}" nhưng dài hơn → thứ tự không hợp lệ → trả về "".`,
-          en: `"${w1}" is a prefix of "${w2}" but longer → invalid ordering → return "".`,
-        },
-      });
-    }
-  }
-
-  if (invalid) return { original: words, answer: "", steps };
-
-  // Kahn's algorithm
-  const queue = allChars.filter((c) => indegree[c] === 0);
-  const result = [];
-  const visited = [];
-
-  gsnap({
-    title: { vi: `queue = [${queue.join(", ")}] (indegree 0)`, en: `queue = [${queue.join(", ")}] (indegree 0)` },
-    hlNodes: [...queue],
-    codeLines: [14, 15],
-    vars: [
-      { name: "queue", value: `[${queue.join(", ")}]` },
-      { name: "indegree", value: indegStr() },
-    ],
-    note: {
-      vi: `Bắt đầu topo sort: đưa mọi ký tự có indegree = 0 vào queue: [${queue.join(", ")}]. Đây là các ký tự không có gì đứng trước.`,
-      en: `Start topo sort: enqueue every char with indegree = 0: [${queue.join(", ")}]. These have nothing before them.`,
-    },
-  });
-
-  while (queue.length) {
-    const c = queue.shift();
-    result.push(c);
-    visited.push(c);
-
-    gsnap({
-      title: { vi: `Pop '${c}' → result = "${result.join("")}"`, en: `Pop '${c}' → result = "${result.join("")}"` },
-      hlNodes: [c],
-      visited: [...visited],
-      codeLines: [16, 17],
-      vars: [
-        { name: "c", value: c },
-        { name: "result", value: `"${result.join("")}"` },
-        { name: "queue", value: `[${queue.join(", ")}]` },
-      ],
-      note: {
-        vi: `Lấy '${c}' khỏi queue, thêm vào result. Giờ giảm indegree các ký tự mà '${c}' trỏ tới.`,
-        en: `Pop '${c}' from queue, append to result. Now decrement indegree of chars '${c}' points to.`,
-      },
-    });
-
-    for (const nxt of [...graph[c]].sort()) {
-      indegree[nxt] -= 1;
-      const ready = indegree[nxt] === 0;
-      if (ready) queue.push(nxt);
-      gsnap({
-        title: { vi: `indegree[${nxt}] → ${indegree[nxt]}${ready ? ` → thêm vào queue` : ""}`, en: `indegree[${nxt}] → ${indegree[nxt]}${ready ? ` → enqueue` : ""}` },
-        hlNodes: [c, nxt],
-        hlEdges: [[c, nxt]],
-        visited: [...visited],
-        codeLines: [18, 19, 20],
-        vars: [
-          { name: "c → nxt", value: `${c} → ${nxt}` },
-          { name: `indegree[${nxt}]`, value: indegree[nxt] },
-          { name: "queue", value: `[${queue.join(", ")}]` },
-        ],
-        note: {
-          vi: ready
-            ? `Bỏ cạnh ${c} → ${nxt}: indegree[${nxt}] = 0 → mọi ký tự trước '${nxt}' đã xử lý → thêm '${nxt}' vào queue.`
-            : `Bỏ cạnh ${c} → ${nxt}: indegree[${nxt}] = ${indegree[nxt]} (còn > 0, chưa sẵn sàng).`,
-          en: ready
-            ? `Remove edge ${c} → ${nxt}: indegree[${nxt}] = 0 → all predecessors of '${nxt}' done → enqueue '${nxt}'.`
-            : `Remove edge ${c} → ${nxt}: indegree[${nxt}] = ${indegree[nxt]} (still > 0, not ready).`,
-        },
-      });
-    }
-  }
-
-  const cycle = result.length < allChars.length;
-  const answer = cycle ? "" : result.join("");
-
-  gsnap({
-    title: cycle
-      ? { vi: `Còn ký tự chưa xử lý → có chu trình → ""`, en: `Unprocessed chars remain → cycle → ""` }
-      : { vi: `return "${answer}"`, en: `return "${answer}"` },
-    visited: [...visited],
-    final: true,
-    codeLines: cycle ? [21] : [22],
-    vars: [
-      { name: "result", value: `"${result.join("")}"` },
-      { name: "total chars", value: allChars.length },
-      { name: "answer", value: `"${answer}"` },
-    ],
-    note: cycle
-      ? {
-          vi: `Chỉ xử lý được ${result.length}/${allChars.length} ký tự → tồn tại chu trình → không có thứ tự hợp lệ → "".`,
-          en: `Only ${result.length}/${allChars.length} chars processed → a cycle exists → no valid order → "".`,
-        }
-      : {
-          vi: `Thứ tự bảng chữ cái người ngoài hành tinh: "${answer}".`,
-          en: `Alien alphabet order: "${answer}".`,
-        },
-  });
-
-  return { original: words, answer, steps };
-}
-
-/**
  * LeetCode 1192: Critical Connections in a Network — Tarjan's bridge finding.
  * disc[u] = DFS discovery time; low[u] = lowest disc reachable from u's subtree.
  * Edge (u, v) is a BRIDGE iff low[v] > disc[u] (v's subtree can't reach u or above
@@ -15510,116 +15021,6 @@ function buildSteps827(input) {
   });
 
   return { original: grid, answer: best, steps };
-}
-
-/**
- * LeetCode 210: Course Schedule II — Kahn's topological sort, return an order.
- * Code lines (1-indexed):
- *  1  from collections import defaultdict, deque
- *  2  class Solution:
- *  3      def findOrder(self, numCourses, prerequisites):
- *  4          graph = defaultdict(list); indegree = [0]*numCourses
- *  5          for course, prereq in prerequisites: graph[prereq].append(course); indegree[course]+=1
- *  6          queue = deque([c for c in range(numCourses) if indegree[c]==0])
- *  7          order = []
- *  8          while queue:
- *  9              course = queue.popleft(); order.append(course)
- * 10              for nxt in graph[course]:
- * 11                  indegree[nxt]-=1
- * 12                  if indegree[nxt]==0: queue.append(nxt)
- * 13          return order if len(order)==numCourses else []
- */
-function buildSteps210(input, params) {
-  const numCourses = params && params.n !== undefined ? Number(params.n) : 4;
-  const prereqs = String(input).split(",").map((p) => p.trim()).filter(Boolean).map((p) => p.split("-").map(Number));
-
-  const steps = [];
-  const graph = Array.from({ length: numCourses }, () => []);
-  const indegree = new Array(numCourses).fill(0);
-  for (const [course, prereq] of prereqs) {
-    graph[prereq].push(course);
-    indegree[course] += 1;
-  }
-
-  const nodes = () => Array.from({ length: numCourses }, (_, id) => ({ id, label: String(id), dist: `in:${indegree[id]}` }));
-  const edges = prereqs.map(([course, prereq]) => ({ u: prereq, v: course }));
-  const indStr = () => `[${indegree.join(", ")}]`;
-
-  function gsnap(opts) {
-    steps.push({
-      title: opts.title,
-      arr: [],
-      graph: { nodes: nodes(), edges, hlNodes: opts.hlNodes || [], hlEdges: opts.hlEdges || [], visitedNodes: opts.visited || [], annotations: {} },
-      highlight: [], mark: [], final: opts.final || false,
-      codeLines: opts.codeLines || [], vars: opts.vars || [], note: opts.note,
-    });
-  }
-
-  gsnap({
-    title: { vi: "Xây graph & indegree", en: "Build graph & indegree" },
-    codeLines: [4, 5],
-    vars: [{ name: "numCourses", value: numCourses }, { name: "indegree", value: indStr() }],
-    note: {
-      vi: `Cạnh prereq → course (phải học prereq trước). indegree[c] = số môn phải học trước c. Nhãn node = "in:indegree".\nTopo sort Kahn: lấy dần các môn indegree=0.`,
-      en: `Edge prereq → course (prereq must come first). indegree[c] = number of prerequisites of c. Node label = "in:indegree".\nKahn's topo sort: repeatedly take courses with indegree=0.`,
-    },
-  });
-
-  const queue = [];
-  for (let c = 0; c < numCourses; c++) if (indegree[c] === 0) queue.push(c);
-  const order = [];
-  const visited = [];
-
-  gsnap({
-    title: { vi: `queue ban đầu = [${queue.join(", ")}]`, en: `initial queue = [${queue.join(", ")}]` },
-    hlNodes: [...queue],
-    codeLines: [6, 7],
-    vars: [{ name: "queue", value: `[${queue.join(", ")}]` }, { name: "indegree", value: indStr() }],
-    note: { vi: `Đưa mọi môn có indegree=0 (không cần học trước) vào queue.`, en: `Enqueue all courses with indegree=0 (no prerequisites).` },
-  });
-
-  let head = 0;
-  while (head < queue.length) {
-    const course = queue[head++];
-    order.push(course);
-    visited.push(course);
-    gsnap({
-      title: { vi: `Học môn ${course} → order=[${order.join(", ")}]`, en: `Take course ${course} → order=[${order.join(", ")}]` },
-      hlNodes: [course], visited: [...visited],
-      codeLines: [8, 9],
-      vars: [{ name: "course", value: course }, { name: "order", value: `[${order.join(", ")}]` } ],
-      note: { vi: `Lấy môn ${course} khỏi queue, thêm vào order. Giảm indegree các môn phụ thuộc.`, en: `Pop course ${course}, append to order. Decrement indegree of dependents.` },
-    });
-    for (const nxt of graph[course]) {
-      indegree[nxt] -= 1;
-      const ready = indegree[nxt] === 0;
-      if (ready) queue.push(nxt);
-      gsnap({
-        title: { vi: `indegree[${nxt}] → ${indegree[nxt]}${ready ? " → vào queue" : ""}`, en: `indegree[${nxt}] → ${indegree[nxt]}${ready ? " → enqueue" : ""}` },
-        hlNodes: [course, nxt], hlEdges: [[course, nxt]], visited: [...visited],
-        codeLines: [10, 11, 12],
-        vars: [{ name: `indegree[${nxt}]`, value: indegree[nxt] }, { name: "queue", value: `[${queue.slice(head).join(", ")}]` }],
-        note: {
-          vi: ready ? `Học xong ${course} → indegree[${nxt}]=0 → sẵn sàng, thêm vào queue.` : `indegree[${nxt}]=${indegree[nxt]} (còn môn phải học trước).`,
-          en: ready ? `After ${course}, indegree[${nxt}]=0 → ready, enqueue.` : `indegree[${nxt}]=${indegree[nxt]} (still has prerequisites).`,
-        },
-      });
-    }
-  }
-
-  const answer = order.length === numCourses ? order : [];
-  gsnap({
-    title: answer.length ? { vi: `Kết quả: [${order.join(", ")}]`, en: `Result: [${order.join(", ")}]` } : { vi: "Có chu trình → []", en: "Cycle → []" },
-    visited: [...visited], final: true,
-    codeLines: [13],
-    vars: [{ name: "order length", value: order.length }, { name: "answer", value: `[${answer.join(", ")}]` }],
-    note: {
-      vi: answer.length ? `Học đủ ${numCourses} môn theo thứ tự [${order.join(", ")}].` : `Chỉ xếp được ${order.length}/${numCourses} môn → tồn tại chu trình → [].`,
-      en: answer.length ? `All ${numCourses} courses ordered as [${order.join(", ")}].` : `Only ${order.length}/${numCourses} courses ordered → a cycle exists → [].`,
-    },
-  });
-
-  return { original: prereqs, answer, steps };
 }
 
 /**
@@ -17268,66 +16669,7 @@ module.exports = {
     builder3: buildSteps841RecursiveDFS,
   },
   329: problem329,
-  269: {
-    id: 269,
-    difficulty: "hard",
-    slug: "alien-dictionary",
-    category: { key: "graph", vi: "Đồ thị", en: "Graph" },
-    title: { vi: "Alien Dictionary", en: "Alien Dictionary" },
-    titleVi: { vi: "Từ điển người ngoài hành tinh (Topological Sort)", en: "Alien Dictionary (Topological Sort)" },
-    statement: {
-      vi:
-        "Cho danh sách từ đã sắp xếp theo thứ tự bảng chữ cái của một ngôn ngữ lạ. " +
-        "Suy ra thứ tự các ký tự. Nếu không hợp lệ, trả về \"\". " +
-        "Nhập các từ cách nhau bởi dấu phẩy hoặc khoảng trắng.",
-      en:
-        "Given a list of words sorted in an alien language's alphabet order, derive the character order. " +
-        "If invalid, return \"\". Enter words separated by commas or spaces.",
-    },
-    defaultInput: "wrt,wrf,er,ett,rftt",
-    inputKind: "string",
-    inputLabel: { vi: "Từ (cách bởi , hoặc khoảng trắng)", en: "Words (comma/space separated)" },
-    extraParams: [],
-    approach: [
-      { vi: "So sánh từng cặp từ liền nhau; ký tự KHÁC NHAU đầu tiên cho cạnh a → b (a đứng trước b).", en: "Compare adjacent word pairs; the FIRST differing char gives edge a → b (a before b)." },
-      { vi: "Nếu w1 dài hơn w2 nhưng là tiền tố của w2 → không hợp lệ → \"\".", en: "If w1 is longer than w2 but a prefix of it → invalid → \"\"." },
-      { vi: "Topological sort (Kahn): đưa mọi ký tự indegree=0 vào queue, pop dần và giảm indegree hàng xóm.", en: "Topological sort (Kahn): enqueue all indegree-0 chars, pop and decrement neighbors' indegree." },
-      { vi: "Nếu result thiếu ký tự → có chu trình → \"\".", en: "If result misses characters → a cycle exists → \"\"." },
-    ],
-    complexity: {
-      time: "O(C)",
-      space: "O(1) + O(unique chars)",
-      note: {
-        vi: "C = tổng số ký tự trong tất cả các từ. Đồ thị tối đa 26 node.",
-        en: "C = total characters across all words. Graph has at most 26 nodes.",
-      },
-    },
-    code: [
-      "from collections import defaultdict, deque",
-      "class Solution:",
-      "    def alienOrder(self, words):",
-      "        graph = defaultdict(set)",
-      "        indegree = {c: 0 for w in words for c in w}",
-      "        for w1, w2 in zip(words, words[1:]):",
-      "            for a, b in zip(w1, w2):",
-      "                if a != b:",
-      "                    if b not in graph[a]:",
-      "                        graph[a].add(b); indegree[b] += 1",
-      "                    break",
-      "            else:",
-      "                if len(w1) > len(w2): return ''",
-      "        queue = deque([c for c in indegree if indegree[c]==0])",
-      "        result = []",
-      "        while queue:",
-      "            c = queue.popleft(); result.append(c)",
-      "            for nxt in graph[c]:",
-      "                indegree[nxt] -= 1",
-      "                if indegree[nxt]==0: queue.append(nxt)",
-      "        if len(result) < len(indegree): return ''",
-      "        return ''.join(result)",
-    ],
-    builder: buildSteps269,
-  },
+  269: require("./topological-graphs")[269],
   1192: {
     id: 1192,
     difficulty: "hard",
@@ -17953,27 +17295,7 @@ module.exports = {
         en: "Each node is cloned exactly once, each edge processed once per endpoint → O(n+E). visited + recursion stack use O(n) memory.",
       },
     },
-    code: [
-      "class Node:",
-      "    def __init__(self, val=0, neighbors=None):",
-      "        self.val = val",
-      "        self.neighbors = neighbors if neighbors is not None else []",
-      "class Solution:",
-      "    def cloneGraph(self, node):",
-      "        if not node:",
-      "            return None",
-      "        visited = {}",
-      "        def dfs(curr):",
-      "            if curr in visited:",
-      "                return visited[curr]",
-      "            clone = Node(curr.val)",
-      "            visited[curr] = clone",
-      "            for nei in curr.neighbors:",
-      "                clone.neighbors.append(dfs(nei))",
-      "            return clone",
-      "        return dfs(node)",
-    ],
-    builder: buildSteps133,
+    ...require("./clone-graph-133"),
   },
   130: {
     id: 130,
@@ -20967,47 +20289,7 @@ module.exports = {
     ],
     builder: buildSteps207Visual,
   },
-  210: {
-    id: 210,
-    difficulty: "medium",
-    slug: "course-schedule-ii",
-    category: { key: "graph", vi: "Đồ thị", en: "Graph" },
-    title: { vi: "Course Schedule II", en: "Course Schedule II" },
-    titleVi: { vi: "Lịch học II (topological sort)", en: "Course schedule II (topological sort)" },
-    statement: {
-      vi: "Cho numCourses môn và các cặp prereq. Trả về MỘT thứ tự học hợp lệ (hoặc [] nếu có chu trình). Nhập cặp dạng course-prereq, cách nhau dấu phẩy; n trong tham số.",
-      en: "Given numCourses and prerequisite pairs, return ONE valid order (or [] if a cycle exists). Enter pairs as course-prereq comma-separated; n as a parameter.",
-    },
-    defaultInput: "1-0,2-0,3-1,3-2",
-    inputKind: "string",
-    inputLabel: { vi: "Cặp course-prereq (cách bởi ,)", en: "course-prereq pairs (comma separated)" },
-    extraParams: [
-      { key: "n", label: { vi: "numCourses", en: "numCourses" }, default: 4 },
-    ],
-    approach: [
-      { vi: "Cạnh prereq → course. indegree[c] = số môn phải học trước c.", en: "Edge prereq → course. indegree[c] = number of prerequisites of c." },
-      { vi: "Kahn: đưa mọi môn indegree=0 vào queue.", en: "Kahn: enqueue all courses with indegree=0." },
-      { vi: "Pop dần, thêm vào order, giảm indegree hàng xóm; indegree=0 → enqueue.", en: "Pop repeatedly, append to order, decrement neighbors; indegree=0 → enqueue." },
-      { vi: "Nếu order thiếu môn → có chu trình → [].", en: "If order misses courses → a cycle exists → []." },
-    ],
-    complexity: { time: "O(V+E)", space: "O(V+E)", note: { vi: "Mỗi đỉnh và cạnh xử lý 1 lần.", en: "Each vertex and edge processed once." } },
-    code: [
-      "from collections import defaultdict, deque",
-      "class Solution:",
-      "    def findOrder(self, numCourses, prerequisites):",
-      "        graph = defaultdict(list); indegree = [0]*numCourses",
-      "        for course, prereq in prerequisites: graph[prereq].append(course); indegree[course]+=1",
-      "        queue = deque([c for c in range(numCourses) if indegree[c]==0])",
-      "        order = []",
-      "        while queue:",
-      "            course = queue.popleft(); order.append(course)",
-      "            for nxt in graph[course]:",
-      "                indegree[nxt]-=1",
-      "                if indegree[nxt]==0: queue.append(nxt)",
-      "        return order if len(order)==numCourses else []",
-    ],
-    builder: buildSteps210,
-  },
+  210: require("./topological-graphs")[210],
   399: {
     id: 399,
     difficulty: "medium",
@@ -25552,6 +24834,7 @@ function buildSteps2876(input) {
 
 // ─── 1462: Course Schedule IV ───
 function parsePairs1462(value, label, n) {
+  if (Array.isArray(value)) value = JSON.stringify(value);
   const raw = String(value ?? "").trim();
   let pairs;
   try {
@@ -25579,194 +24862,62 @@ function parse1462Data(input, params = {}) {
   };
 }
 
+const courseCode1462 = `class Solution:
+    def checkIfPrerequisite(self, n, prerequisites, queries):
+        reach = [[False] * n for _ in range(n)]
+        for before, after in prerequisites:
+            reach[before][after] = True
+
+        for via in range(n):
+            for before in range(n):
+                if not reach[before][via]:
+                    continue
+
+                for after in range(n):
+                    if reach[via][after]:
+                        reach[before][after] = True
+
+        answers = []
+        for before, after in queries:
+            answers.append(reach[before][after])
+
+        return answers`.split("\n");
+
 function buildSteps1462(input, params = {}) {
-  const { n, prerequisites, queries } = parse1462Data(input, params);
-  const direct = Array.from({ length: n }, () => Array(n).fill(false));
-  const reach = Array.from({ length: n }, () => Array(n).fill(false));
-  const queryResults = Array(queries.length).fill(null);
-  const steps = [];
-
-  function graphState({ hlNodes = [], hlEdges = [] } = {}) {
-    const edges = [];
-    for (let from = 0; from < n; from += 1) {
-      for (let to = 0; to < n; to += 1) {
-        if (direct[from][to]) edges.push({ u: from, v: to });
-        else if (reach[from][to]) edges.push({ u: from, v: to, kind: "accept", w: "path" });
-      }
-    }
-    return {
-      nodes: Array.from({ length: n }, (_, node) => ({
-        id: node,
-        label: String(node),
-        sub: "reaches=" + reach[node].filter(Boolean).length,
-      })),
-      edges,
-      hlNodes,
-      hlEdges,
-      caption: {
-        vi: "Mũi tên xám = prerequisite trực tiếp · mũi tên xanh = prerequisite suy ra qua một đường đi · vàng = đang xét",
-        en: "Gray arrows = direct prerequisites · green arrows = prerequisites inferred through a path · amber = current check",
-      },
-    };
-  }
-
-  function matrixText() {
-    return reach.map((row) => row.map((value) => value ? "1" : "0").join(" ")).join(" | ");
-  }
-
-  function snapshot({
-    title,
-    note,
-    codeLines,
-    hlNodes,
-    hlEdges,
-    phase = "build",
-    event = "step",
-    via = null,
-    from = null,
-    to = null,
-    path = [],
-    queryIndex = null,
-    final = false,
-    answer = null,
-  }) {
-    const directCount = direct.reduce((total, row) => total + row.filter(Boolean).length, 0);
-    const reachCount = reach.reduce((total, row) => total + row.filter(Boolean).length, 0);
-    steps.push({
-      title,
-      note,
-      codeLines,
-      final,
-      arr: [],
-      highlight: [],
-      mark: [],
-      graph: graphState({ hlNodes, hlEdges }),
-      vars: [
-        { name: "prerequisites", value: JSON.stringify(prerequisites) },
-        { name: "reach matrix", value: matrixText() },
-        ...(answer === null ? [] : [{ name: "answers", value: "[" + answer.map((value) => String(value)).join(", ") + "]" }]),
-      ],
-      course1462View: {
-        phase,
-        event,
-        n,
-        direct: direct.map((row) => [...row]),
-        reach: reach.map((row) => [...row]),
-        edges: reach.flatMap((row, edgeFrom) => row.flatMap((connected, edgeTo) => connected ? [{
-          from: edgeFrom,
-          to: edgeTo,
-          kind: direct[edgeFrom][edgeTo] ? "direct" : "inferred",
-        }] : [])),
-        via,
-        from,
-        to,
-        path: [...path],
-        queryIndex,
-        queries: queries.map(([queryFrom, queryTo], index) => ({
-          from: queryFrom,
-          to: queryTo,
-          result: queryResults[index],
-          current: index === queryIndex,
-        })),
-        directCount,
-        inferredCount: reachCount - directCount,
-        knownCount: reachCount,
-        answeredCount: queryResults.filter((value) => value !== null).length,
-        trueCount: queryResults.filter((value) => value === true).length,
-      },
-    });
-  }
-
-  snapshot({
-    title: { vi: "reach = [[False] * n for _ in range(n)]", en: "reach = [[False] * n for _ in range(n)]" },
-    note: { vi: "reach[a][b] sẽ là True khi a là prerequisite trực tiếp hoặc gián tiếp của b.", en: "reach[a][b] will be True when a is a direct or indirect prerequisite of b." },
-    codeLines: [3],
-    phase: "build",
-    event: "setup",
+  const {n,prerequisites,queries} = parse1462Data(input,params);
+  const {events,answer} = require("./wasm-picture-trace").runTrace({
+    code:courseCode1462.join("\n"),method:"checkIfPrerequisite",args:[n,prerequisites,queries],
+    captureFrames:false,maxEvents:6000,failOnTruncate:true,
   });
-
-  for (const [from, to] of prerequisites) {
-    direct[from][to] = true;
-    reach[from][to] = true;
-    snapshot({
-      title: { vi: "reach[" + from + "][" + to + "] = True", en: "reach[" + from + "][" + to + "] = True" },
-      note: { vi: from + " phải học trước " + to + ", nên đây là prerequisite trực tiếp.", en: from + " must be taken before " + to + ", so this is a direct prerequisite." },
-      codeLines: [4, 5],
-      hlNodes: [from, to],
-      hlEdges: [[from, to]],
-      phase: "build",
-      event: "direct",
-      from,
-      to,
-      path: [from, to],
-    });
-  }
-
-  for (let via = 0; via < n; via += 1) {
-    snapshot({
-      title: { vi: "Thử node trung gian via = " + via, en: "Try intermediate node via = " + via },
-      note: { vi: "Tìm mọi cặp course có thể nối qua " + via + ".", en: "Find every pair of courses that can be connected through " + via + "." },
-      codeLines: [6],
-      hlNodes: [via],
-      phase: "closure",
-      event: "via",
-      via,
-    });
-    for (let from = 0; from < n; from += 1) {
-      if (!reach[from][via]) continue;
-      for (let to = 0; to < n; to += 1) {
-        if (!reach[via][to] || reach[from][to]) continue;
-        reach[from][to] = true;
-        snapshot({
-          title: { vi: from + " → " + via + " → " + to + " nên reach[" + from + "][" + to + "] = True", en: from + " → " + via + " → " + to + " makes reach[" + from + "][" + to + "] = True" },
-          note: { vi: from + " là prerequisite của " + via + " và " + via + " là prerequisite của " + to + "; vì vậy " + from + " cũng là prerequisite gián tiếp của " + to + ".", en: from + " is a prerequisite of " + via + " and " + via + " is a prerequisite of " + to + "; therefore " + from + " is an indirect prerequisite of " + to + "." },
-          codeLines: [7, 8, 10, 11, 12],
-          hlNodes: [from, via, to],
-          hlEdges: [[from, via], [via, to], [from, to]],
-          phase: "closure",
-          event: "infer",
-          via,
-          from,
-          to,
-          path: [from, via, to],
-        });
-      }
-    }
-  }
-
-  const answer = [];
-  for (let queryIndex = 0; queryIndex < queries.length; queryIndex += 1) {
-    const [from, to] = queries[queryIndex];
-    const result = reach[from][to];
-    answer.push(result);
-    queryResults[queryIndex] = result;
-    snapshot({
-      title: { vi: "Query [" + from + ", " + to + "] → " + result, en: "Query [" + from + ", " + to + "] → " + result },
-      note: result
-        ? { vi: "Có đường prerequisite từ " + from + " tới " + to + ".", en: "There is a prerequisite path from " + from + " to " + to + "." }
-        : { vi: "Không có đường prerequisite từ " + from + " tới " + to + ".", en: "There is no prerequisite path from " + from + " to " + to + "." },
-      codeLines: [13],
-      hlNodes: [from, to],
-      hlEdges: result ? [[from, to]] : [],
-      phase: "query",
-      event: "query",
-      from,
-      to,
-      path: result ? [from, to] : [],
-      queryIndex,
-    });
-  }
-
-  snapshot({
-    title: { vi: "return answers", en: "return answers" },
-    note: { vi: "Kết quả theo đúng thứ tự queries.", en: "Results are returned in the same order as queries." },
-    codeLines: [13],
-    phase: "result",
-    event: "result",
-    final: true,
-    answer,
+  const direct = Array.from({length:n},()=>Array(n).fill(false));
+  const steps = events.map(({line,locals:l,branch},index)=>{
+    const final = index===events.length-1;
+    const phase = final ? "result" : l.answers ? "query" : l.via!=null ? "closure" : "build";
+    const text = courseCode1462[line-1].trim();
+    const write = text==="reach[before][after] = True";
+    const event = final ? "result" : index===0 ? "setup" :
+      write ? phase==="build" ? "direct" : "infer" :
+      text.startsWith("answers.append") ? "query" :
+      text.startsWith("for via") && branch ? "via" : "step";
+    const via = phase==="closure" ? l.via : null;
+    const from = final || event==="via" ? null : l.before ?? null;
+    const to = final || event==="via" ? null : text.includes("before][via") ? via : l.after ?? null;
+    if (event==="direct") direct[from][to]=true;
+    const edges = l.reach.flatMap((row,a)=>row.flatMap((yes,b)=>yes ?
+      [{from:a,to:b,kind:direct[a][b]?"direct":"inferred"}] : []));
+    const directCount = edges.filter(e=>e.kind==="direct").length;
+    const answers = l.answers ?? [];
+    const queryIndex = event==="query" ? answers.length-1 : null;
+    const title = final ? {vi:"Kết quả",en:"Result"} : {vi:`Dòng ${line}`,en:`Line ${line}`};
+    return {title,note:{vi:"",en:""},arr:[],highlight:[],mark:[],final,codeLines:[line],
+      vars:Object.entries(l).map(([name,value])=>({name,value})),
+      course1462View:{phase,event,n,direct:direct.map(row=>row.slice()),reach:l.reach,edges,via,from,to,
+        path:event==="infer" ? [from,via,to] : [],queryIndex,
+        queries:queries.map(([a,b],i)=>({from:a,to:b,result:answers[i]??null,current:i===queryIndex})),
+        directCount,inferredCount:edges.length-directCount,knownCount:edges.length,
+        answeredCount:answers.length,trueCount:answers.filter(Boolean).length}};
   });
-  return { original: { n, prerequisites, queries }, answer, steps };
+  return {original:{n,prerequisites,queries},answer,steps};
 }
 
 // ─── 2050: Parallel Courses III ───
@@ -28236,21 +27387,7 @@ Object.assign(module.exports, {
       note: { vi: "Floyd–Warshall tính toàn bộ quan hệ prerequisite; sau đó mỗi query chỉ mất O(1).", en: "Floyd–Warshall computes every prerequisite relationship; each query is then O(1)." },
     },
     codeLabel: { vi: "Floyd–Warshall transitive closure", en: "Floyd–Warshall transitive closure" },
-    code: [
-      "class Solution:",
-      "    def checkIfPrerequisite(self, n: int, prerequisites: List[List[int]], queries: List[List[int]]) -> List[bool]:",
-      "        reach = [[False] * n for _ in range(n)]",
-      "        for before, after in prerequisites:",
-      "            reach[before][after] = True",
-      "        for via in range(n):",
-      "            for before in range(n):",
-      "                if not reach[before][via]:",
-      "                    continue",
-      "                for after in range(n):",
-      "                    if reach[via][after]:",
-      "                        reach[before][after] = True",
-      "        return [reach[before][after] for before, after in queries]",
-    ],
+    debugMode: "line-by-line", code: courseCode1462,
     liveArgs(input, params = {}) {
       const parsed = parse1462Data(input, params);
       return [parsed.n, parsed.prerequisites, parsed.queries];

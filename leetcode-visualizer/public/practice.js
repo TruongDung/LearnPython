@@ -20,6 +20,10 @@ const practiceExamples = {
   ],
   488: [[["WRRBBW","RB"],-1], [["RRGGRR","G"],1], [["RRWWRRBBRR","WB"],2]],
   704: [[[[-1,0,3,5,9,12],2],-1], [[[8],8],0]],
+  210: [[[2,[[1,0],[0,1]]],[]], [[3,[]],[0,1,2]], [[3,[[2,1],[1,0]]],[0,1,2]]],
+  269: [[[["abc","ab"]],""], [[["z","x","z"]],""], [[["za","zb","ca","cb"]],"zacb"]],
+  310: [[[1,[]],[0]], [[4,[[0,1],[1,2],[2,3]]],[1,2]], [[4,[[1,0],[1,2],[1,3]]],[1]]],
+  444: [[[[1,2,3],[[1,2],[1,3]]],false], [[[1,2,3],[[1,2],[2,3]]],true], [[[1,2,3],[[1,2]]],false]],
   228: [[[[]], []], [[[-3,-2,0,2,3]], ["-3->-2","0","2->3"]], [[[7]], ["7"]]],
   460: [
     [[[2],[["put",1,10],["put",2,20],["put",3,30],["get",1],["get",2]]], [null,null,null,-1,20]],
@@ -35,6 +39,18 @@ const practiceExamples = {
     [[[[[1,3],[6,7]],[[2,4]],[[2,5],[9,12]]]], [[5,6],[7,9]]],
     [[[[[1,2]],[[2,3]]]], []],
     [[[[[1,8]],[[2,4],[9,10]]]], [[8,9]]],
+  ],
+  913: [[[[[1,3],[0],[3],[0,2]]],1], [[[[2],[2],[0,1]]],2]],
+  1059: [[[3,[[0,1],[0,2]],0,2],false], [[3,[[0,1],[1,1],[1,2]],0,2],false], [[1,[],0,0],true]],
+  1136: [[[3,[[1,2],[2,3],[3,1]]],-1], [[4,[]],1]],
+  1203: [[[3,2,[0,1,0],[[],[0],[1]]],[]], [[3,1,[0,0,0],[[],[],[0]]],[0,1,2]]],
+  1245: [[[[[0,1],[0,2]]],2], [[[[0,1]]],1]],
+  1462: [[[3,[],[[1,2]]],[false]], [[3,[[0,1],[1,2]],[[0,2],[2,0]]],[true,false]]],
+  1591: [[[[[1,2],[2,1]]],false], [[[[1,1],[2,2]]],true]],
+  631: [
+    [[[3,"C"],[["set",1,"A",2],["sum",3,"C",["A1","A1:B2"]],["set",2,"B",2],["get",3,"C"]]], [null,4,null,6]],
+    [[[1,"C"],[["sum",1,"B",["A1"]],["sum",1,"C",["B1","A1"]],["set",1,"A",4],["get",1,"C"]]], [0,0,null,8]],
+    [[[1,"B"],[["sum",1,"B",["A1"]],["set",1,"B",-2],["set",1,"A",3],["get",1,"B"]]], [0,null,null,-2]],
   ],
   851: [
     [[[[0,2],[1,2],[2,3]],[2,0,3,1]], [0,1,1,1]],
@@ -68,17 +84,9 @@ function practiceSpec(problem, run, call, answer) {
   const methods = [...source.split(/class\s+Solution\b/).at(-1).matchAll(/\bdef\s+(\w+)\s*\(\s*self\b([^)]*)\)/g)];
   const signature = /class\s+Solution\b/.test(source) && (methods.find(m => m[1] === call?.method) || methods.find(m => m[1] !== "__init__"));
   let design = call?.design ? { ...call.design } : null;
-  if (id === 631 && call?.args) {
-    const [{height,width,operations}] = call.args;
-    design = {className:"Excel", constructorArgs:[height,String.fromCharCode(64+width)],
-      operations:operations.map(({type,cell,value,refs}) => {
-        const args = [Number(cell.slice(1)),cell[0]];
-        if (type === "set") args.push(value);
-        if (type === "sum") args.push(refs);
-        return {name:type,args};
-      })};
+  if (id === 631 && design) {
     let next = 0;
-    answer = operations.map(op => op.type === "set" ? null : answer[next++].value);
+    answer = design.operations.map(op => op.name === "set" ? null : answer[next++].value);
   }
   if (id === 900 && call?.args) {
     const [encoding,queries] = call.args;
@@ -240,6 +248,45 @@ function practiceMatches(id, args, expected, actual, design) {
     return Object.keys(a).length === Object.keys(b).length &&
       Object.keys(a).every(k => Object.hasOwn(b,k) && equal(a[k],b[k]));
   };
+  if (id === 1203) {
+    if (!expected.length) return equal(actual, []);
+    const [n,,group,before] = args;
+    if (!Array.isArray(actual) || actual.length!==n || new Set(actual).size!==n ||
+        !actual.every(x=>Number.isInteger(x) && x>=0 && x<n)) return false;
+    const seenGroups = new Set(), done = new Set();
+    let last = -1;
+    for (const item of actual) {
+      const g = group[item];
+      if (g!==-1 && last!==g && seenGroups.has(g)) return false;
+      if (before[item].some(x=>!done.has(x))) return false;
+      seenGroups.add(g);
+      done.add(item);
+      last = g;
+    }
+    return true;
+  }
+  if (id === 210) {
+    if (!expected.length) return equal(actual, []);
+    const [n, pairs] = args;
+    if (!Array.isArray(actual) || actual.length !== n || new Set(actual).size !== n ||
+        !actual.every(x => Number.isInteger(x) && x >= 0 && x < n)) return false;
+    const rank = new Map(actual.map((x,i) => [x,i]));
+    return pairs.every(([course,pre]) => rank.get(pre) < rank.get(course));
+  }
+  if (id === 269) {
+    if (expected === "") return actual === "";
+    const [words] = args;
+    if (typeof actual !== "string" || actual.length !== expected.length ||
+        ![...expected].every(c => actual.includes(c))) return false;
+    return words.slice(1).every((word,i) => {
+      const prev = words[i];
+      let j = 0;
+      while (j < prev.length && prev[j] === word[j]) j++;
+      return j === prev.length || (j < word.length && actual.indexOf(prev[j]) < actual.indexOf(word[j]));
+    });
+  }
+  if (id === 310) return Array.isArray(actual) && actual.every(Number.isInteger) &&
+    equal([...expected].sort(), [...actual].sort());
   // Randomized exercises can validate membership and shape, not a specific draw.
   if (id === 382) return args[0]?.values?.includes(actual);
   if (id === 470) return Number.isInteger(actual) && actual >= 1 && actual <= 10;

@@ -230,6 +230,8 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.fenwickCountView), surface: "treeView", render: (step) => { renderFenwickCountPictures(step); } },
     { predicate: (step) => Boolean(step.stackStudyView), surface: "treeView", render: (step) => { renderStackStudyPictures(step); } },
     { predicate: (step) => Boolean(step.preorderListView), surface: "treeView", render: (step) => { renderPreorderListPictures(step); } },
+    { predicate: step => Boolean(step.clone133View), surface: "treeView", render: () => window.graphStudio.debug() },
+    { predicate: step => Boolean(step.topoView) || step.floodBatchView?.id === 310, surface: "treeView", render: step => window.topoGraphs.debug(step) },
     { predicate: step => step.journeyView?.id === 851, surface: "treeView", render: step => window.loudRich851.debug(step) },
     { predicate: (step) => Boolean(step.journeyView), surface: "treeView", render: (step) => { renderJourneyPictures(step); } },
     { predicate: (step) => Boolean(step.studyNativeView), surface: "treeView", render: (step) => { renderStudyNativePictures(step); } },
