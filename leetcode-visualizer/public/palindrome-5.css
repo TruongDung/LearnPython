@@ -54,6 +54,22 @@
 .p5-cell.mismatch b { color:var(--p5-red); border-color:currentColor; box-shadow:inset 0 0 0 1px currentColor }
 .p5-center { position:absolute; left:50%; transform:translateX(-50%); bottom:-16px; font-size:11px; color:var(--p5-orange) }
 .p5-center.even { left:calc(100% + 2.5px) }
+.p5-locals {
+  display:grid; grid-template-columns:1.35fr 1fr 1fr; gap:6px; margin:0;
+  container-type:inline-size; font-family:ui-monospace,monospace;
+}
+.p5-locals:has([data-p5-var="left"]) { grid-template-columns:1fr 1fr 1.35fr }
+.p5-locals>div {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:3px 9px;
+  min-width:0; padding:7px 3px; border-radius:8px; border:1px solid var(--p5-line);
+}
+.p5-locals dt { font-size:clamp(10px,3.5cqi,13px); color:var(--p5-muted); overflow-wrap:anywhere }
+.p5-locals dd { margin:0; font-size:17px; font-weight:700; line-height:1.2 }
+.p5-locals .p5-value-current { color:var(--current-ink,var(--p5-orange)) }
+.p5-locals .p5-value-best { color:var(--best-ink,var(--p5-blue)) }
+@container (max-width:450px) {
+  .p5-locals>div { flex-direction:column }
+}
 .p5-feedback { justify-content:center; min-height:42px; padding:4px 8px; border-radius:9px; background:var(--p5-soft); text-align:center }
 .p5-feedback b { font:700 17px ui-monospace,monospace; white-space:pre }
 .p5-feedback.match b { color:var(--p5-green) }

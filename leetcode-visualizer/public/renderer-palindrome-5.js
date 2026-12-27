@@ -48,10 +48,21 @@ function renderPalindrome5(step) {
     }
     const buttons=[['check',t('Cặp tiếp →','Next check →')],['best',t('Đoạn dài hơn','Next best')],['answer',t('Đáp án','Answer')]].map(([kind,label])=>`<button type="button" data-p5-jump="${kind}"${v.final?' disabled':''}>${label}</button>`).join('');
     const host=typeof $==='function'?$('treeView'):document.getElementById('treeView');
+    // The active range can move before Python assigns the next length.
+    // Keep the actual local values visible between assignments.
+    const namesToWatch = dp ? ['length', 'best_start', 'best_end']
+        : ['left', 'right', 'current_length', 'best_start', 'best_end', 'best_length'];
+    const pinned = namesToWatch.map(name => {
+        const variable = step.vars.find(item => item.name === name);
+        const value = variable?.rawValue ?? variable?.value;
+        const state = name.startsWith('best_') ? 'best' : 'current';
+        return `<div data-p5-var="${name}"><dt>${name}</dt><dd class="p5-value-${state}">${esc(value ?? '—')}</dd></div>`;
+    }).join('');
     const length = range => range ? Math.max(0, range[1]-range[0]+1) : 0;
     host.innerHTML=`<section class="p5-viz">
         <header class="p5-header"><strong>${method} ${position}</strong><small>${t('Dòng','Line')} ${v.line}</small></header>
         <div class="p5-string-scroll"><div class="p5-string">${cells||`<i>${t('Chuỗi rỗng','Empty string')}</i>`}</div></div>
+        <dl class="p5-locals" aria-label="${t('Biến đang theo dõi','Watched variables')}">${pinned}</dl>
         <div class="p5-feedback ${stopped?'stop':v.checked?'match':''}" role="status">
           ${comparison?`<b>${comparison}</b>`:''}<span>${message}</span>
         </div>

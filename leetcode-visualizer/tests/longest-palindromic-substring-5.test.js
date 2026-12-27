@@ -86,3 +86,21 @@ test('5 hint illustrates both center types, DP dependencies and the mirrored rad
         assert.equal(demo.frames[1].pair[1], index('R'));
     }
 });
+
+test('5 keeps pointers, lengths and best indices in sync with Python even before assignment and after rewinding',()=>{
+    const ui=renderer('vi');
+    for(const approach of [1,2]) {
+        const names=approach===1 ? ['left','right','current_length','best_start','best_end','best_length']
+            : ['length','best_start','best_end'];
+        for(const input of ['', 'babad','cbbd']) {
+            const {steps}=p.builder(input,{approach});
+            for(const step of steps.slice().reverse()) {
+                const html=ui.render(step);
+                const shown=[...html.matchAll(/data-p5-var="(\w+)"[^>]*><dt>\w+<\/dt><dd[^>]*>([^<]+)<\/dd>/g)];
+                assert.deepEqual(shown.map(m=>m[1]),names);
+                assert.deepEqual(shown.map(m=>m[2]),names.map(name=>
+                    String(step.vars.find(v=>v.name===name)?.rawValue ?? '—')));
+            }
+        }
+    }
+});
