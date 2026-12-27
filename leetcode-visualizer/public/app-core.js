@@ -2807,7 +2807,8 @@ async function runViz() {
     ]);
 
     stopPlay();
-    steps = shouldUseLineByLineDebug()
+    if (data.chessReplay) data.steps = window.chess2056.expand(data);
+    steps = !data.chessReplay && shouldUseLineByLineDebug()
       ? expandStepsLineByLine(data.steps)
       : (data.steps || []);
     answerValue = data.answer;

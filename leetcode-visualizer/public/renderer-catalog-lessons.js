@@ -67,6 +67,10 @@ function renderSmallestStringSwaps1202(v, vi, esc) {
 function renderCatalogLesson(step) {
   const v = step.catalogLessonView;
   const vi = typeof lang !== "undefined" && lang === "vi";
+  if (v.id === 2056 && globalThis.chess2056) {
+    $("treeView").innerHTML = chess2056.debug(steps,v,vi ? "vi" : "en");
+    return;
+  }
   if (v.id === 3894 && globalThis.traffic3894) {
     $("treeView").innerHTML = traffic3894.board(v, vi ? "vi" : "en", "debug");
     return;

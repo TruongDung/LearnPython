@@ -99,10 +99,11 @@ window.learnMode = (() => {
     const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
-    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal,
-      custom: twoSum || Boolean(islands) || Boolean(signal),
+    const chess = problemData.id === 2056 ? window.chess2056?.lesson(steps) : null;
+    run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, chess,
+      custom: twoSum || Boolean(islands || signal || chess),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
-      frames: twoSum ? twoSumSteps : islands?.frames.slice() ?? learnFrames(steps) };
+      frames: twoSum ? twoSumSteps : (islands || chess)?.frames.slice() ?? learnFrames(steps) };
     position = 0;
     guess = undefined;
     showCode = false;
@@ -158,6 +159,7 @@ window.learnMode = (() => {
   }
 
   function content(frame, step, guide) {
+    if (run.chess) return run.chess.board(frame,guess,lang);
     if (run.signal) return run.signal.board(step.catalogLessonView, lang, frame.kind, guess, answerValue);
     if (run.islands) return run.islands.board(frame, guess, tr);
     if (run.twoSum) return twoSumBoard(frame, guess, tr);
@@ -318,7 +320,7 @@ window.learnMode = (() => {
       case "reset":
         guess = undefined;
         run.islands?.select(null);
-        if (!run.twoSum) run.frames = run.islands?.frames.slice() ?? learnFrames(steps);
+        if (!run.twoSum) run.frames = (run.islands || run.chess)?.frames.slice() ?? learnFrames(steps);
         position = 0;
         stepIndex = run.frames[0].index;
         break;

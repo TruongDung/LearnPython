@@ -29,4 +29,5 @@ require('./count-prefixes-2255').attachCountPrefixes(lessons[2255]);
 require('./encoded-strings-2060').attachEncodedStrings(lessons[2060]);
 require('./vowels-2063').attachVowels2063(lessons[2063]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
+require('./chess-2056')(lessons[2056]);
 module.exports=lessons;
