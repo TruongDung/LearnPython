@@ -206,6 +206,7 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.windowDecisionView || step.sameTreeView || step.equalSubarrays3505View || step.vowelSubstrings3306View || step.occurrenceLookupView || step.randomPickView), surface: "treeView", render: (step) => { renderWindowDecisionPictures(step); } },
     { predicate: (step) => Boolean(step.linkedStoryView) || [707, 2296].includes(step.linkedDesignView?.id) || step.dllRoadmapView?.id === 1823, surface: "treeView", render: (step) => { renderLinkedStoryPictures(step); } },
     { predicate: step => step.sweepStudyView?.id === 228, surface: "treeView", render: step => window.summaryRanges228.debug(step) },
+    { predicate: step => [759,1229].includes(step.sweepStudyView?.id), surface: "treeView", render: step => window.schedulePictures.debug(step) },
     { predicate: step => step.sweepStudyView?.id === 1109, surface: "treeView", render: step => window.flightBookings1109.debug(step) },
     { predicate: step => step.sweepStudyView?.id === 1943, surface: "treeView", render: step => window.painting1943.debug(step) },
     { predicate: (step) => Boolean(step.sweepStudyView), surface: "treeView", render: (step) => { renderSweepStudy(step); } },
@@ -229,6 +230,7 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.fenwickCountView), surface: "treeView", render: (step) => { renderFenwickCountPictures(step); } },
     { predicate: (step) => Boolean(step.stackStudyView), surface: "treeView", render: (step) => { renderStackStudyPictures(step); } },
     { predicate: (step) => Boolean(step.preorderListView), surface: "treeView", render: (step) => { renderPreorderListPictures(step); } },
+    { predicate: step => step.journeyView?.id === 851, surface: "treeView", render: step => window.loudRich851.debug(step) },
     { predicate: (step) => Boolean(step.journeyView), surface: "treeView", render: (step) => { renderJourneyPictures(step); } },
     { predicate: (step) => Boolean(step.studyNativeView), surface: "treeView", render: (step) => { renderStudyNativePictures(step); } },
     { predicate: (step) => Boolean(step.servers1267View), surface: "treeView", render: (step) => { renderServers1267Pictures(step); } },
@@ -1900,7 +1902,7 @@ const ORDERED_RENDERER_REGISTRY = [
       renderMissingIntegerView(step);
     } },
     { predicate: (step) => Boolean(step.calendarThreeView), surface: "treeView", render: (step) => {
-      renderCalendarThreeView(step);
+      window.calendar732.debug(step);
     } },
     { predicate: (step) => Boolean(step.fallingSquaresView), surface: "treeView", render: (step) => {
       renderFallingSquaresView(step);

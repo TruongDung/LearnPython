@@ -211,6 +211,9 @@ def picture_trace(payload):
     event_limit = payload.get('maxEvents')
 
     def frame_stack(frame, line):
+        # Deep segment trees only need the current node, not every ancestor at each line.
+        if not payload.get('captureFrames', True):
+            return frame, []
         cursor, outer, frames = frame, frame, []
         while cursor:
             if cursor.f_code.co_filename == filename and not cursor.f_code.co_name.startswith('<'):

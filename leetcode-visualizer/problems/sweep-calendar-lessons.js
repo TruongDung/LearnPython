@@ -4,45 +4,64 @@ const specs = [
   {
     id: 759, title: 'Employee Free Time', slug: 'employee-free-time', difficulty: 'hard', premium: true, category: 'interval', tags: ['greedy'],
     fields: ['schedule'], example: [[[1,2],[5,6]],[[1,3]],[[4,10]]], kind: 'interval', picture: { employees: true, lanes: ['merged','result'] },
-    validate(schedule) { if(!Array.isArray(schedule)||schedule.length<1||schedule.length>8) throw Error('Use 1–8 employee schedules.'); schedule.forEach(employee=>{rows(employee,2,{max:6,min:1}); sortedDisjoint(employee,false); if(employee.some(r=>r[0]===r[1])) throw Error('Use start < end.');}); },
-    statement: ['Lịch bận của mỗi nhân viên là danh sách cặp [start,end] đã sắp xếp. Tìm các khoảng rảnh chung hữu hạn có độ dài dương.', 'Each employee’s busy schedule is a sorted list of [start,end] pairs. Find all finite, positive-length intervals when everyone is free.'],
-    hint: ['Gộp lịch bận của mọi người; khoảng trống trong hợp là thời gian rảnh chung.', 'Merge everyone’s busy intervals; gaps in their union are common free time.'], time: 'O(N log N)', space: 'O(N)',
+    validate(schedule) {
+      if (!Array.isArray(schedule) || schedule.length<1 || schedule.length>8) throw Error('Use 1–8 employee schedules.');
+      schedule.forEach(employee=>{
+        rows(employee,2,{max:6,min:1,lo:-100000000,hi:100000000});
+        if (employee.some(([a,b],i)=>a>=b || (i>0 && a<employee[i-1][1]))) {
+          throw Error('Use sorted, non-overlapping shifts with start < end.');
+        }
+      });
+    },
+    statement: ['Tìm các khoảng rảnh chung có độ dài dương giữa những ca làm việc.', 'Find the finite gaps between shifts when all employees are free.'],
+    hint: ['Gộp các ca bận từ trái sang phải. Chỉ có khoảng rảnh khi ca sau bắt đầu muộn hơn giờ kết thúc đã gộp.', 'Merge busy shifts from left to right. A gap exists only if the next shift starts after the merged end.'], time: 'O(N log N)', space: 'O(N)',
     source: `def employeeFreeTime(self, schedule):
-    intervals = sorted(interval for employee in schedule for interval in employee)
+    intervals = []
+    for employee in schedule:
+        intervals.extend(employee)
+    intervals.sort()
+
     result = []
-    merged = []
-    end = intervals[0][1]
-    merged.append(list(intervals[0]))
+    merged = [list(intervals[0])]
+    end = merged[0][1]
+
     for start, finish in intervals[1:]:
         if start > end:
             result.append([end, start])
             merged.append([start, finish])
         else:
             merged[-1][1] = max(end, finish)
-        end = max(end, finish)
+
+        end = merged[-1][1]
+
     return result`,
   },
   {
     id: 1229, title: 'Meeting Scheduler', slug: 'meeting-scheduler', premium: true, category: 'two-pointer', tags: ['interval'],
     fields: ['slots1','slots2','duration'], example: { slots1: [[10,50],[60,120],[140,210]], slots2: [[0,15],[60,70]], duration: 8 }, kind: 'interval', picture: { lanes: ['slots1','slots2','result'] },
     validate(a,b,duration) { for(const slots of [a,b]) { rows(slots); const sorted=[...slots].sort((x,y)=>x[0]-y[0]); sortedDisjoint(sorted,false); if(slots.some(r=>r[0]===r[1])) throw Error('Use start < end.'); } integer(duration,1,10000); },
-    statement: ['Hai người có các khung giờ không giao nhau. Tìm cuộc họp sớm nhất dài duration; trả [] nếu không có.', 'Given two people’s non-overlapping availability slots, find the earliest duration-long meeting, or [] if none fits.'],
-    hint: ['Hai con trỏ tìm phần giao; nếu đủ dài trả về ngay, nếu không tiến bên kết thúc sớm.', 'Two pointers find the overlap; return the first long enough one, otherwise advance the earlier ending slot.'], time: 'O(n log n + m log m)', space: 'O(n + m)',
+    statement: ['Tìm thời điểm sớm nhất cả hai người cùng rảnh đủ lâu để họp.', 'Given two people’s non-overlapping availability slots, find the earliest duration-long meeting, or [] if none fits.'],
+    hint: ['Lấy giờ bắt đầu muộn hơn và giờ kết thúc sớm hơn. Nếu không đủ thời gian, dịch con trỏ bên kết thúc trước.', 'Two pointers find the overlap; return the first long enough one, otherwise advance the earlier ending slot.'], time: 'O(n log n + m log m)', space: 'O(n + m)',
     source: `def minAvailableDuration(self, slots1, slots2, duration):
     slots1.sort()
     slots2.sort()
     i = j = 0
     result = []
+
     while i < len(slots1) and j < len(slots2):
         start = max(slots1[i][0], slots2[j][0])
         end = min(slots1[i][1], slots2[j][1])
-        if end - start >= duration:
+        length = end - start
+
+        if length >= duration:
             result = [start, start + duration]
             return result
+
         if slots1[i][1] < slots2[j][1]:
             i += 1
         else:
             j += 1
+
     return result`,
   },
   {

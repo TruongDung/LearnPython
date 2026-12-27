@@ -350,8 +350,6 @@ function prepareDesignLiveRun(problem, input, params = {}, codeBlock = 1) {
     case 359:
       return designConfig("Logger", [], problem.builder(input, params).original.map(({ts, message}) =>
         ({name: "shouldPrintMessage", args: [ts, message]})));
-    case 732:
-      return designConfig("MyCalendarThree", [], parsePairRows(input).map(args => ({name: "book", args})));
     case 1600:
       return designConfig("ThroneInheritance", [params.kingName], parseSpaceOperations(input).map(({name, args}) =>
         ({name: name === "get" ? "getInheritanceOrder" : name, args})));
