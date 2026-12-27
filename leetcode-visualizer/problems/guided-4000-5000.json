@@ -3547,7 +3547,7 @@
       "Dynamic Programming"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n    def run(self, prices, cooldown, costs):\n        n=len(prices)\n        dp=[0]*(n+1)\n        for buy in range(n-1,-1,-1):\n            dp[buy]=dp[buy+1]\n            for sell in range(buy+1,n):\n                next_buy=min(n,sell+cooldown+1)\n                profit=prices[sell]-prices[buy]-costs[sell-buy]\n                dp[buy]=max(dp[buy],profit+dp[next_buy])\n        return dp[0]\n",
+    "code": "class Solution:\n    def run(self, prices, cooldown, costs):\n        n = len(prices)\n        dp = [0] * (n + 1)\n\n        for buy in range(n - 1, -1, -1):\n            dp[buy] = dp[buy + 1]\n            for sell in range(buy + 1, n):\n                fee = costs[sell - buy]\n                next_buy = min(n, sell + cooldown + 1)\n                profit = prices[sell] - prices[buy] - fee\n                total = profit + dp[next_buy]\n                dp[buy] = max(dp[buy], total)\n\n        return dp[0]\n",
     "license": "local",
     "method": "run",
     "names": [
@@ -6038,7 +6038,7 @@
       3
     ],
     "expected": 4,
-    "guideVi": "Nối hai phần tử khi tổng phần dư của chúng bằng không.",
+    "guideVi": "Với số dư x, tìm số dư (k − x) % k đã gặp để nối vào dãy.",
     "focus": [
       "ans",
       "f",

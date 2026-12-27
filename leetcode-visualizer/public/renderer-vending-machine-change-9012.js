@@ -1,114 +1,5 @@
 "use strict";
 
-const VM9012_COPY = Object.freeze({
-  en: Object.freeze({
-    kicker: "DESIGN 9012 · MIN-COIN DP",
-    title: "Vending machine change",
-    setup: "Set up",
-    initialize: "Initialize DP",
-    fill: "Fill DP",
-    reconstruct: "Reconstruct",
-    done: "Done",
-    price: "Price",
-    paid: "Paid",
-    change: "Change due",
-    denominations: "Accepted denominations",
-    activeCoin: "coin under test",
-    noActiveCoin: "No coin selected",
-    action: "Current instruction",
-    dpTable: "Minimum coins by amount",
-    dpHelp: "dp[x] is the fewest coins needed for amount x; pick[x] stores its final coin.",
-    amount: "amount",
-    minCoins: "min coins",
-    lastCoin: "last coin",
-    unreachable: "unreachable",
-    source: "source",
-    current: "current",
-    target: "target",
-    formula: "Transition",
-    waiting: "The transition appears when an amount and coin are being evaluated.",
-    improve: "IMPROVE",
-    keep: "KEEP",
-    tooLarge: "TOO LARGE",
-    candidate: "candidate",
-    incumbent: "current dp",
-    witness: "Change tray",
-    witnessHelp: "pick[] is followed backward from change to zero.",
-    remaining: "remaining",
-    selected: "selected coins",
-    empty: "No coin has been placed in the tray yet.",
-    exact: "EXACT CHANGE",
-    impossible: "EXACT CHANGE IMPOSSIBLE",
-    pending: "CALCULATING",
-    coins: "coins",
-    total: "total",
-    omitted: "amounts hidden",
-  }),
-  vi: Object.freeze({
-    kicker: "THIẾT KẾ 9012 · DP ÍT COIN NHẤT",
-    title: "Máy bán hàng trả tiền thừa",
-    setup: "Thiết lập",
-    initialize: "Khởi tạo DP",
-    fill: "Điền DP",
-    reconstruct: "Dựng đáp án",
-    done: "Hoàn tất",
-    price: "Giá",
-    paid: "Đã trả",
-    change: "Tiền thừa",
-    denominations: "Mệnh giá chấp nhận",
-    activeCoin: "coin đang xét",
-    noActiveCoin: "Chưa chọn coin",
-    action: "Lệnh hiện tại",
-    dpTable: "Số coin tối thiểu theo amount",
-    dpHelp: "dp[x] là số coin ít nhất để tạo amount x; pick[x] lưu coin cuối.",
-    amount: "amount",
-    minCoins: "ít coin nhất",
-    lastCoin: "coin cuối",
-    unreachable: "chưa tới được",
-    source: "nguồn",
-    current: "đang xét",
-    target: "đích",
-    formula: "Chuyển trạng thái",
-    waiting: "Công thức xuất hiện khi đang đánh giá một amount và coin.",
-    improve: "CẬP NHẬT",
-    keep: "GIỮ NGUYÊN",
-    tooLarge: "COIN QUÁ LỚN",
-    candidate: "ứng viên",
-    incumbent: "dp hiện tại",
-    witness: "Khay tiền thừa",
-    witnessHelp: "Đi ngược pick[] từ change về 0.",
-    remaining: "còn lại",
-    selected: "coin đã chọn",
-    empty: "Chưa có coin nào được đưa vào khay.",
-    exact: "TRẢ ĐÚNG TIỀN",
-    impossible: "KHÔNG THỂ TRẢ ĐÚNG",
-    pending: "ĐANG TÍNH",
-    coins: "coin",
-    total: "tổng",
-    omitted: "amount bị ẩn",
-  }),
-});
-
-function vm9012Escape(value) {
-  return String(value == null ? "" : value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function vm9012Locale() {
-  return typeof lang !== "undefined" && lang === "vi" ? "vi" : "en";
-}
-
-function vm9012Localized(value, locale) {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    return String(value[locale] ?? value.en ?? value.vi ?? "");
-  }
-  return String(value ?? "");
-}
-
 function vm9012Integer(value, minimum, maximum) {
   return Number.isSafeInteger(value) && value >= minimum && value <= maximum ? value : null;
 }
@@ -141,14 +32,8 @@ function vm9012Normalize(step) {
     ? raw.answer.map((item) => vm9012Integer(item, 1, Number.MAX_SAFE_INTEGER)).filter((item) => item !== null)
     : null;
   const line = vm9012Integer(step && Array.isArray(step.codeLines) ? step.codeLines[0] : null, 1, 32) ?? 1;
-  let phase = "setup";
-  if (line >= 12 && line <= 15) phase = "initialize";
-  if (line >= 16 && line <= 25) phase = "fill";
-  if (line >= 26 && line <= 32) phase = "reconstruct";
-  if (step && step.final) phase = "done";
   return {
     line,
-    operation: typeof raw.operation === "string" ? raw.operation.slice(0, 160) : "",
     price,
     paid,
     change,
@@ -162,24 +47,21 @@ function vm9012Normalize(step) {
     improved: typeof raw.improved === "boolean" ? raw.improved : null,
     reachable: typeof raw.reachable === "boolean" ? raw.reachable : null,
     answer,
-    phase,
     final: Boolean(step && step.final),
-    title: vm9012Localized(step && step.title, vm9012Locale()).slice(0, 300),
-    note: vm9012Localized(step && step.note, vm9012Locale()).slice(0, 700),
   };
 }
 
 function vm9012VisibleAmounts(state) {
   const size = state.dp.length;
-  if (size <= 46) return Array.from({ length: size }, (_unused, index) => ({ index }));
+  if (size <= 9) return Array.from({ length: size }, (_unused, index) => ({ index }));
   const visible = new Set();
   const addRange = (start, end) => {
     for (let index = Math.max(0, start); index <= Math.min(size - 1, end); index++) visible.add(index);
   };
-  addRange(0, 4);
-  addRange(size - 5, size - 1);
-  if (state.amount !== null) addRange(state.amount - 3, state.amount + 3);
-  if (state.previousAmount !== null) addRange(state.previousAmount - 2, state.previousAmount + 2);
+  addRange(0, 1);
+  addRange(size - 2, size - 1);
+  if (state.amount !== null) addRange(state.amount - 1, state.amount + 1);
+  if (state.previousAmount !== null) addRange(state.previousAmount - 1, state.previousAmount + 1);
   const ordered = [...visible].sort((left, right) => left - right);
   const result = [];
   ordered.forEach((index, position) => {
@@ -191,113 +73,153 @@ function vm9012VisibleAmounts(state) {
   return result;
 }
 
-function vm9012PhaseLabel(state, copy) {
-  return copy[state.phase] || copy.setup;
-}
-
-function vm9012Payment(state, copy) {
-  const paidWidth = state.paid > 0 ? Math.min(100, Math.round((state.price / state.paid) * 100)) : 0;
-  return `<section class="vm9012-payment" aria-label="${vm9012Escape(copy.change)}">
-    <div><small>${vm9012Escape(copy.price)}</small><strong>$${state.price}</strong></div>
-    <div class="vm9012-payment-track" aria-hidden="true"><span style="width:${paidWidth}%"></span><i></i></div>
-    <div><small>${vm9012Escape(copy.paid)}</small><strong>$${state.paid}</strong></div>
-    <div class="vm9012-change"><small>${vm9012Escape(copy.change)}</small><strong>$${state.change}</strong></div>
-  </section>`;
-}
-
-function vm9012CoinRack(state, copy) {
-  const shown = state.coins.slice(0, 24);
-  const coins = shown.map((coin) => `<span class="vm9012-coin${coin === state.coin ? " is-active" : ""}" aria-label="${vm9012Escape(copy.coins)} ${coin}"><b>${coin}</b></span>`).join("");
-  const omitted = state.coins.length - shown.length;
-  return `<section class="vm9012-coins"><header><div><strong>${vm9012Escape(copy.denominations)}</strong><span>${vm9012Escape(state.coin === null ? copy.noActiveCoin : `${copy.activeCoin}: ${state.coin}`)}</span></div></header><div class="vm9012-coin-rack">${coins || `<em>—</em>`}${omitted > 0 ? `<span class="vm9012-more">+${omitted}</span>` : ""}</div></section>`;
-}
-
-function vm9012Formula(state, copy) {
-  if (state.coin !== null && state.amount !== null && state.coin > state.amount) {
-    return `<div class="vm9012-formula is-too-large"><code>${state.coin} &gt; ${state.amount}</code><strong>${vm9012Escape(copy.tooLarge)}</strong></div>`;
-  }
-  if (state.candidate !== null && state.amount !== null && state.previousAmount !== null) {
-    const incumbent = state.dp[state.amount] ?? -1;
-    const verdict = state.improved === true ? copy.improve : copy.keep;
-    return `<div class="vm9012-formula ${state.improved === true ? "is-improve" : "is-keep"}">
-      <div><small>dp[${state.previousAmount}] + 1</small><code>${state.dp[state.previousAmount] < 0 ? "∞" : state.dp[state.previousAmount]} + 1 = ${state.candidate > state.change ? "∞" : state.candidate}</code></div>
-      <span>&lt;</span>
-      <div><small>${vm9012Escape(copy.incumbent)}</small><code>dp[${state.amount}] = ${incumbent < 0 ? "∞" : incumbent}</code></div>
-      <strong>${vm9012Escape(verdict)}</strong>
+globalThis.vending9012 = (() => {
+  const state = key => key ? ` data-study-state="${key}"` : "";
+  const examples = [["1,5,10,25",65,100],["1,3,4",4,10],["4,6",5,10],["2,5",7,7]];
+  function machine(s,t) {
+    const slots=["#f8ae40","#ff8185","#80d4af","#ff8185","#80d4af","#f8ae40"].map((color,i)=>
+      `<g transform="translate(${16+i%3*22} ${14+Math.floor(i/3)*29})">
+        <rect width="14" height="21" rx="4" fill="${color}"/>
+        <path d="M3 2h8M3 19h8" stroke="#fbfaf0" stroke-width="2"/>
+        <circle cx="7" cy="10" r="4" fill="#fff" opacity=".75"/></g>`).join("");
+    return `<div class="vm9012-payment">
+      <svg viewBox="0 0 120 100" aria-hidden="true">
+        <rect x="1" y="1" width="117" height="96" rx="10" fill="#516cb5"/>
+        <rect x="8" y="7" width="74" height="64" rx="5" fill="#172741"/>
+        ${slots}<path d="M10 38h70M10 67h70" stroke="#869bd4" stroke-width="3"/>
+        <rect x="88" y="12" width="23" height="17" rx="3" fill="#a8efcd"/>
+        <path d="M93 20h13M92 40h15" stroke="#203049" stroke-width="4"/>
+        <circle cx="100" cy="57" r="6" fill="#ffdc70"/>
+        <rect x="21" y="77" width="62" height="13" rx="5" fill="#19294a"/>
+      </svg>
+      <span>${t("Đã trả","Paid")}<b>${s.paid}</b></span>−
+      <span>${t("Giá","Price")}<b>${s.price}</b></span>=
+      <span${state("visited")}>${t("Tiền thừa","Change")}<b>${s.change}</b></span>
     </div>`;
   }
-  if (state.phase === "reconstruct" && state.amount !== null) {
-    return `<div class="vm9012-formula is-reconstruct"><code>${vm9012Escape(copy.remaining)} = ${state.amount}${state.coin === null ? "" : ` − ${state.coin}`}</code><strong>${vm9012Escape(copy.reconstruct)}</strong></div>`;
-  }
-  return `<div class="vm9012-formula is-waiting"><span>${vm9012Escape(copy.waiting)}</span></div>`;
-}
 
-function vm9012Table(state, copy) {
-  if (!state.dp.length) return `<div class="vm9012-table-empty">${vm9012Escape(copy.waiting)}</div>`;
-  const cells = vm9012VisibleAmounts(state).map((item) => {
-    if (item.gap) return `<div class="vm9012-gap"><b>…</b><small>${item.gap} ${vm9012Escape(copy.omitted)}</small></div>`;
-    const index = item.index;
-    const value = state.dp[index];
-    const picked = state.picks[index] ?? -1;
-    const classes = ["vm9012-cell"];
-    if (value >= 0) classes.push("is-reachable");
-    if (index === state.change) classes.push("is-target");
-    if (index === state.amount) classes.push("is-current");
-    if (index === state.previousAmount) classes.push("is-source");
-    return `<div class="${classes.join(" ")}" data-amount="${index}">
-      <small>$${index}</small>
-      <strong>${value < 0 ? "∞" : value}</strong>
-      <span>${picked > 0 ? `← ${picked}` : "—"}</span>
-    </div>`;
-  }).join("");
-  return `<div class="vm9012-table-scroll" tabindex="0"><div class="vm9012-table">${cells}</div></div>
-    <div class="vm9012-legend"><span class="source">${vm9012Escape(copy.source)}</span><span class="current">${vm9012Escape(copy.current)}</span><span class="target">${vm9012Escape(copy.target)}</span><span>∞ = ${vm9012Escape(copy.unreachable)}</span></div>`;
-}
-
-function vm9012Tray(state, copy) {
-  const selected = state.answer || [];
-  const total = selected.reduce((sum, coin) => sum + coin, 0);
-  const coins = selected.map((coin, index) => `<span class="vm9012-tray-coin"><small>#${index + 1}</small><b>${coin}</b></span>`).join("");
-  let verdict = copy.pending;
-  let verdictClass = "is-pending";
-  if (state.reachable === false) {
-    verdict = copy.impossible;
-    verdictClass = "is-impossible";
-  } else if (state.final && state.answer !== null) {
-    verdict = copy.exact;
-    verdictClass = "is-exact";
+  function coin(value,tone="",control=false) {
+    const el=control?"button":"span";
+    return `<${el} class="vm9012-coin"${state(tone)}${control?` type="button" data-picture-move="${value}"`:""}>${value}</${el}>`;
   }
-  const remaining = state.phase === "reconstruct" && state.amount !== null
-    ? state.amount
-    : Math.max(0, state.change - total);
-  return `<section class="vm9012-tray ${verdictClass}">
-    <header><div><strong>${vm9012Escape(copy.witness)}</strong><span>${vm9012Escape(copy.witnessHelp)}</span></div><b>${vm9012Escape(verdict)}</b></header>
-    <div class="vm9012-tray-summary"><span><small>${vm9012Escape(copy.selected)}</small><b>${selected.length}</b></span><span><small>${vm9012Escape(copy.total)}</small><b>$${total}</b></span><span><small>${vm9012Escape(copy.remaining)}</small><b>$${remaining}</b></span></div>
-    <div class="vm9012-tray-coins">${coins || `<em>${vm9012Escape(copy.empty)}</em>`}</div>
-  </section>`;
-}
+  function table(s,t) {
+    if (!s.dp.length) return "";
+    const cells=vm9012VisibleAmounts(s).map(({index:i,gap})=>{
+      if (gap) return "<i>…</i>";
+      const key=i===s.change && s.final ? s.reachable?"best":"invalid"
+        : i===s.amount ? (s.line===22 || s.line===23?"correct":"current")
+        : i===s.previousAmount?"visited":i===s.change?"best":"";
+      return `<div data-amount="${i}"${state(key)}><small>${i}</small>
+        <b>${s.dp[i]<0?"∞":s.dp[i]}</b><span>${s.picks[i]>0?s.picks[i]:"–"}</span></div>`;
+    }).join("");
+    return `<div class="vm9012-table-scroll"><div class="vm9012-table">
+      <div><small>${t("Tiền","Sum")}</small><b>dp</b><span>pick</span></div>${cells}
+    </div></div>`;
+  }
+
+  function transition(s,t) {
+    const {amount:a,coin:c,line:l,candidate:d,previousAmount:prev}=s;
+    if (s.final) return s.reachable ? t("TRẢ ĐỦ","EXACT CHANGE") : t("KHÔNG THỂ TRẢ ĐÚNG","EXACT CHANGE IMPOSSIBLE");
+    if (l===16 && a===null) return t("Đã xét hết các số tiền","All amounts checked");
+    if (l===17 && c===null) return t("Đã thử hết mệnh giá","All coins checked");
+    if (l===18 || l===19) return c>a ? `${c} > ${a} ✕` : `${c} ≤ ${a} ✓`;
+    if (l===20) return `dp[${prev}] + 1 = ${s.dp[prev]===-1?"∞":d}`;
+    if (l===21) return `${d} ${s.improved?"&lt;":"≥"} ${s.dp[a]<0?s.change+1:s.dp[a]} ${s.improved?"✓":"✕"}`;
+    if (l===22) return `dp[${a}] ← ${d}`;
+    if (l===23) return `pick[${a}] ← ${c}`;
+    if (l===24) return `dp[${s.change}] ${s.reachable?"≠":"="} ∞`;
+    if (l===29) return `pick[${a}] → ${c}`;
+    if (l===30) return `+ ${c} ↓`;
+    if (l===31) return `${prev} − ${c} = ${a}`;
+    if (l===28) return `${a} > 0 ${a>0?"✓":"✕"}`;
+    if (l===12 || l===13) return `∞ = ${s.change+1}`;
+    if (l===15) return "dp[0] = 0";
+    if (a!=null) return t(`Cần trả ${a}`,`Make ${a}`);
+    return t("Mỗi loại xu dùng được nhiều lần","Each coin type can be reused");
+  }
+
+  function render(step,language,play) {
+    const t=(vi,en)=>language==="vi"?vi:en;
+    const s=vm9012Normalize(step);
+    const picked=play || s.answer || [];
+    const sum=picked.reduce((a,b)=>a+b,0),left=s.change-sum;
+    const tooLarge=(s.line===18 || s.line===19) && s.coin>s.amount;
+    const key=play ? left<0?"invalid":left===0?"correct":"current"
+      : s.final ? s.reachable?"best":"invalid" : tooLarge || s.line===21 && !s.improved?"invalid"
+      : s.improved && s.line>=21?"correct":"current";
+    const message=play ? left<0?t(`Dư ${-left} · Thử bỏ bớt xu`,`${-left} over · Undo a coin`)
+      : left===0 && !picked.length?t("Vừa đủ · Không cần trả xu","Exact payment · No coins needed")
+      : left===0?t("Vừa đủ! Có cách nào ít xu hơn?","Exact! Can you use fewer coins?")
+      : t(`Chọn xu · Còn thiếu ${left}`,`Pick coins · ${left} left`) : transition(s,t);
+    const coins=s.coins.map(n=>coin(n,!play && s.coin===n?key:"",!!play)).join("");
+    const tray=picked.map(n=>coin(n,s.final?"best":"visited")).join("");
+    const labels=[t("Trả 35","Make 35"),t("Thử thách 6","Make 6"),t("Chỉ xu chẵn","Even coins"),t("Vừa đủ","No change")];
+    return `<section class="vm9012-viz">
+      ${machine(s,t)}
+      <div class="vm9012-rack">${coins}</div>
+      <div class="vm9012-formula${s.improved?" is-improve":""}"${state(key)} aria-live="polite">
+        ${!play && s.previousAmount!=null && s.line<=23?`<span>${s.previousAmount} + ${s.coin} → ${s.amount}</span>`:""}
+        <b>${message}</b>
+      </div>
+      <div class="vm9012-dp">${play?"":table(s,t)}</div>
+      <div class="vm9012-tray">
+        <div>${tray || t("Khay trả xu","Coin tray")}</div>
+        <strong>${picked.length} ${t("xu","coins")} · ${sum} / ${s.change}</strong>
+      </div>
+      ${play?`<div class="vm9012-controls"><button data-picture-move="undo" ${play.length?"":"disabled"}>↶ ${t("Bỏ xu cuối","Undo")}</button>
+        <button data-picture-move="reset">↺ ${t("Làm lại","Reset")}</button></div>`:""}
+      <div class="vm9012-examples">${examples.map(([coins,price,paid],i)=>
+        `<button data-vm-example="${i}" aria-pressed="${coins===s.coins.join() && s.price===price && s.paid===paid}">${labels[i]}</button>`).join("")}</div>
+    </section>`;
+  }
+
+  function lesson(trace) {
+    const picked=[];
+    const {coins,change}=trace[0].vending9012View;
+    const indices=new Set([0]);
+    const witnesses=trace.flatMap((step,i)=>{
+      const {amount,coin}=step.vending9012View;
+      return step.codeLines[0]===23 && (amount===change || coin===amount) ? [i] : [];
+    });
+    const back=trace.flatMap((step,i)=>step.codeLines[0]===31?[i]:[]);
+    for (const group of [witnesses,back]) {
+      const size=Math.min(group.length,group===back?3:5);
+      for (let i=0;i<size;i++) indices.add(group[Math.round(i*(group.length-1)/Math.max(size-1,1))]);
+    }
+    if (!back.length) indices.add(trace.findIndex(s=>s.codeLines[0]===24));
+    indices.add(trace.length-1);
+    const frames=Array.from(indices,index=>({index,kind:!index?"predict":index===trace.length-1?"result":"walk"}));
+    function reset(){picked.length=0;}
+    function move(value) {
+      if (value==="reset") return reset();
+      if (value==="undo") return picked.pop();
+      if (coins.includes(Number(value)) && picked.reduce((a,b)=>a+b,0)<change) picked.push(Number(value));
+    }
+    return {frames,reset,move,center,board(frame,guess,lang){
+      return render(trace[frame.index],lang,frame.kind==="predict"?picked:null);
+    }};
+  }
+  if (typeof document!=="undefined") document.getElementById("vizPanel").addEventListener("click",event=>{
+    const button=event.target.closest("[data-vm-example]");
+    if (!button || currentProblemId!==9012) return;
+    const [coins,price,paid]=examples[button.dataset.vmExample];
+    $("arrInput").value=coins;
+    for (const [name,value] of Object.entries({price,paid})) {
+      $("extraParams").querySelector(`[data-param="${name}"]`).value=value;
+    }
+    runViz();
+  });
+  function center(root) {
+    const cell=root.querySelector?.('.vm9012-table [data-study-state="current"],.vm9012-table [data-study-state="correct"]');
+    if (cell) {
+      const row=cell.closest(".vm9012-table-scroll");
+      row.scrollLeft=cell.offsetLeft+(cell.offsetWidth-row.clientWidth)/2;
+    }
+  }
+  return {lesson,render,center};
+})();
 
 function renderVendingMachine9012View(step) {
-  const locale = vm9012Locale();
-  const copy = VM9012_COPY[locale];
-  const state = vm9012Normalize(step);
-  const root = $("treeView");
-  root.innerHTML = `<section class="vm9012-viz" aria-label="${vm9012Escape(copy.title)}">
-    <header class="vm9012-heading">
-      <div><small>${vm9012Escape(copy.kicker)}</small><h3>${vm9012Escape(copy.title)}</h3></div>
-      <span class="vm9012-phase is-${state.phase}">${vm9012Escape(vm9012PhaseLabel(state, copy))}</span>
-    </header>
-    ${vm9012Payment(state, copy)}
-    ${vm9012CoinRack(state, copy)}
-    <section class="vm9012-action"><header><small>${vm9012Escape(copy.action)} · ${locale === "vi" ? "DÒNG" : "LINE"} ${state.line}</small><code>${vm9012Escape(state.operation)}</code></header><strong>${vm9012Escape(state.title)}</strong><p>${vm9012Escape(state.note)}</p></section>
-    <section class="vm9012-transition"><header><strong>${vm9012Escape(copy.formula)}</strong></header>${vm9012Formula(state, copy)}</section>
-    <section class="vm9012-dp"><header><div><strong>${vm9012Escape(copy.dpTable)}</strong><span>${vm9012Escape(copy.dpHelp)}</span></div></header>${vm9012Table(state, copy)}</section>
-    ${vm9012Tray(state, copy)}
-  </section>`;
-
-  if (typeof root.querySelector === "function") {
-    const scroll = root.querySelector(".vm9012-table-scroll");
-    const active = scroll && scroll.querySelector(".is-current");
-    if (active) scroll.scrollLeft = Math.max(0, active.offsetLeft - scroll.clientWidth / 2 + active.offsetWidth / 2);
-  }
+  $("treeView").innerHTML=vending9012.render(step,lang);
+  vending9012.center($("treeView"));
 }

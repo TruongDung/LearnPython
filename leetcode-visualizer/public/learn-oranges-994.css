@@ -1,0 +1,30 @@
+#vizPanel:has(.og994) {--lesson-offset:10px}
+#learnHeader:has(.og994) .ts-progress {gap:min(4px,0.5vw)}
+.og994 {width:100%; container-type:inline-size; text-align:center; margin:6px auto}
+.og994 .og-stats {display:flex; justify-content:center; align-items:center; font-size:14px; gap:5px}
+.og994 .og-stats b {color:var(--visited-ink); margin-right:6px}
+.og994 .og-stats svg {width:26px}
+.og994 .og-board {
+  display:grid; margin:12px auto; grid-template-columns:repeat(var(--cols),1fr);
+  width:min(100%,calc(96px * var(--cols)),calc(37svh * var(--cols) / var(--rows)));
+}
+.og994 .og-tile {
+  display:grid; place-items:center; min-width:0; aspect-ratio:1; margin:2px;
+  border:2px solid var(--state-line,var(--line)); border-radius:15%;
+  background:var(--state-bg,var(--panel)); color:var(--hint);
+}
+.og994 .og-tile svg {width:79%; max-height:100%}
+.og994 .og-info {height:86px; line-height:1.45; font-size:14px}
+#learnHeader .og994 button {color:inherit; border:1px solid var(--line); border-radius:9px; padding:7px 10px; background:transparent; font-weight:600; margin:7px 2px; cursor:pointer}
+#learnHeader .og994 button:is(:hover,[aria-pressed=true]) {background:var(--visited-bg); color:var(--visited-ink); border-color:var(--visited-line)}
+@container (max-width:400px) {
+  #learnHeader .og994 button {padding:6px}
+  .og994 .og-board {width:min(100%,calc(84px * var(--cols)),calc(31svh * var(--cols) / var(--rows)))}
+  .og994 .og-stats {font-size:13px}
+  .og994 .og-info {font-size:13px}
+}
+
+@media(max-width:540px) {
+  #learnHeader:has(.og994) .ts-goal {font-size:13px; line-height:1.4; margin:3px 0}
+  #learnHeader:has(.og994) .ts-progress {margin-top:6px}
+}

@@ -99,8 +99,16 @@ window.learnMode = (() => {
     const islands = steps[0]?.floodPicturesView?.id === 200 && typeof islandsLesson === "function"
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
-    const picture = problemData.id === 2056 ? window.chess2056?.lesson(steps)
-      : problemData.id === 810 ? window.xorGame810?.lesson(steps) : null;
+    const lessons = {
+      810: window.xorGame810?.lesson,
+      847: steps[0]?.visitAll847View && window.visitAllLesson,
+      994: steps[0]?.rottingOrangesView && window.orangesLesson,
+      2056: window.chess2056?.lesson,
+      4069: window.tradingSubsequence?.lesson,
+      4110: window.tradingSubsequence?.lesson,
+      9012: window.vending9012?.lesson,
+    };
+    const picture = lessons[problemData.id]?.(steps);
     run = { id: problemData.id, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, picture,
       custom: twoSum || Boolean(islands || signal || picture),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
@@ -220,7 +228,7 @@ window.learnMode = (() => {
     const repeatsTitle = statement.replace(/\.$/, "") === pick(problemData.title);
     const goal = run.twoSum
       ? tr(`Tìm vị trí của hai số có tổng bằng <b>${frame.view.target}</b>.`, `Find two different indices whose values add up to <b>${frame.view.target}</b>.`)
-      : run.islands ? run.islands.goal(tr) : esc(!statement || repeatsTitle ? guide.idea : statement);
+      : run.islands ? run.islands.goal(tr) : run.picture?.goal ? run.picture.goal(tr) : esc(!statement || repeatsTitle ? guide.idea : statement);
     const edit = `<button data-action="edit" aria-label="${tr("Sửa đầu vào", "Edit input")}">${icon("edit")}</button>`;
     const next = position === 0 ? tr("Xem cách làm", "Show me how") : tr("Tiếp theo", "Next");
     const phase = last ? tr("Kết quả", "Result") : position === 0 ? tr("Dự đoán", "Predict")
@@ -240,6 +248,7 @@ window.learnMode = (() => {
       ${last ? `<button data-action="reset">${icon("reset")} ${tr("Học lại", "Restart")}</button>` : ""}
       <button class="primary" data-action="${last ? "debug-start" : "next"}">${last ? tr("Debug từ đầu", "Start Debug") : next} ${icon("next")}</button>
     </div>`;
+    run.picture?.center?.(header);
     const row = header.querySelector(".ts-python .active");
     if (row) row.closest("pre").scrollTop = Math.max(0, row.offsetTop - 85);
   }
@@ -249,7 +258,7 @@ window.learnMode = (() => {
     if (run.frames[position].index === stepIndex) return;
     position = run.frames.findIndex(frame => frame.index >= stepIndex);
     if (position < 0) position = run.frames.length - 1;
-    if (!run.twoSum && run.frames[position].index !== stepIndex) {
+    if (!run.twoSum && !run.picture?.snapToMilestones && run.frames[position].index !== stepIndex) {
       run.frames.splice(position, 0, { kind: "walk", index: stepIndex });
     }
   }
@@ -348,8 +357,9 @@ window.learnMode = (() => {
   for (const element of [header, footer]) {
     element.addEventListener("click", event => {
       const tile = event.target.closest("button");
-      if (tile?.dataset.xorMove !== undefined && run?.picture?.move) {
-        run.picture.move(tile.dataset.xorMove);
+      const move = tile?.dataset.pictureMove ?? tile?.dataset.xorMove;
+      if (move !== undefined && run?.picture?.move) {
+        run.picture.move(move);
         renderStep();
         return;
       }

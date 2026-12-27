@@ -57,7 +57,8 @@ function loadProblemVisualizationAsset(sourceAsset) {
     asset.addEventListener("load", resolve, { once: true });
     asset.addEventListener("error", () => {
       problemVisualizationAssetPromises.delete(url);
-      reject(new Error(`Failed to load visualization asset: ${url}`));
+      asset.remove();
+      reject(Object.assign(new Error(`Failed to load visualization asset: ${url}`), { lessonError: "errAsset" }));
     }, { once: true });
     document.head.appendChild(asset);
   });
@@ -139,7 +140,10 @@ const I18N = {
     errEmptyId: "Vui lòng nhập số bài.",
     errLoad: "Không tải được bài.",
     unsupportedProblem: (id) => `Bài ${id} chưa được hỗ trợ.`,
-    errConn: "Lỗi kết nối tới server.",
+    errConn: "Không kết nối được với máy chủ sau 2 lần thử.",
+    errResponse: "Máy chủ trả về dữ liệu không hợp lệ.",
+    errAsset: "Không tải được tệp minh họa. Hãy tải lại trang.",
+    errRender: "Đã nhận dữ liệu nhưng không hiển thị được bài.",
     errArr: "Nhập các số nguyên dương, cách nhau bởi dấu phẩy. VD: 2,2,1,2,1",
     errSolve: "Không xử lý được.",
     premiumLabel: "LeetCode Premium",
@@ -195,7 +199,10 @@ const I18N = {
     errEmptyId: "Please enter a problem number.",
     errLoad: "Could not load the problem.",
     unsupportedProblem: (id) => `Problem ${id} is not supported yet.`,
-    errConn: "Connection error to server.",
+    errConn: "Could not reach the server after two attempts.",
+    errResponse: "The server returned an invalid response.",
+    errAsset: "Could not load the visualization files. Reload the page.",
+    errRender: "The data arrived, but the lesson could not be displayed.",
     errArr: "Enter positive integers separated by commas. E.g. 2,2,1,2,1",
     errSolve: "Could not process the request.",
     premiumLabel: "LeetCode Premium",
@@ -376,8 +383,7 @@ $("clearRecentBtn").addEventListener("click", () => {
 // ---- Problem catalog grouped by algorithm ----
 async function loadCatalog() {
   try {
-    const res = await fetch("/api/problems");
-    const data = await res.json();
+    const { res, data } = await requestLesson("/api/problems");
     if (res.ok) {
       catalogData = data.groups;
       window.roadmap?.setCatalog(catalogData);
@@ -386,7 +392,7 @@ async function loadCatalog() {
       renderProblemSearchResults();
     }
   } catch (err) {
-    // ignore error, user can still enter problem number manually
+    console.error("Problem library", err);
   }
   if (!catalogData) window.roadmap?.setCatalog([]);
 }
@@ -2370,8 +2376,40 @@ window.addEventListener("scroll", updateBackToTopButton, { passive: true });
 window.addEventListener("resize", updateBackToTopButton);
 updateBackToTopButton();
 
+// Both lesson endpoints only read or compute data. Retry transport failures
+// once, never an input rejection, a rendering exception or invalid JSON.
+async function requestLesson(url, options) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, options);
+      const data = await res.json();
+      return { res, data };
+    } catch (error) {
+      if (error.name === "SyntaxError") {
+        throw Object.assign(error, { lessonError: "errResponse", status: res?.status });
+      }
+      if (attempt || error.name === "AbortError") {
+        throw Object.assign(error, { lessonError: "errConn" });
+      }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+}
+
+function showLessonError(target, id, error) {
+  console.error(`Lesson #${id} · ${target}`, error);
+  const message = t()[error.lessonError] || t().errRender;
+  const detail = error.status ? ` (HTTP ${error.status})` : "";
+  showError(target, `#${id} · ${message}${detail}`);
+}
+
+let loadSequence = 0;
+let solveSequence = 0;
+
 async function loadProblem({ scrollToEnd = false } = {}) {
   const id = $("problemId").value.trim();
+  const sequence = ++loadSequence;
   searchErrorState = null;
   hide("searchError");
   if (!id) {
@@ -2380,8 +2418,8 @@ async function loadProblem({ scrollToEnd = false } = {}) {
   }
 
   try {
-    const res = await fetch(`/api/problem/${id}`);
-    const data = await res.json();
+    const { res, data } = await requestLesson(`/api/problem/${id}`);
+    if (sequence !== loadSequence) return false;
     if (!res.ok) {
       if (data.code === "UNSUPPORTED_PROBLEM") {
         searchErrorState = { type: "unsupported", id: data.problemId ?? id };
@@ -2392,6 +2430,8 @@ async function loadProblem({ scrollToEnd = false } = {}) {
       return false;
     }
 
+    ++solveSequence;
+    hide("runError");
     const problemChanged = currentProblemId !== data.id;
     currentProblemId = data.id;
     if (problemChanged) activeCatalogJumpKey = null;
@@ -2423,7 +2463,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     if (scrollToEnd) jumpToPageEnd();
     return true;
   } catch (err) {
-    showError("searchError", t().errConn);
+    if (sequence === loadSequence) showLessonError("searchError", id, err);
     return false;
   }
 }
@@ -2787,16 +2827,18 @@ async function runViz() {
         inp.dataset.type === "string" ? inp.value : Number(inp.value);
     });
 
+  const id = currentProblemId;
+  const sequence = ++solveSequence;
   try {
-    const [res] = await Promise.all([
-      fetch(`/api/problem/${currentProblemId}/solve`, {
+    const [{ res, data }] = await Promise.all([
+      requestLesson(`/api/problem/${id}/solve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ input, params }),
       }),
       ensureProblemVisualizationAssets(currentProblemId),
     ]);
-    const data = await res.json();
+    if (sequence !== solveSequence) return;
     if (!res.ok) {
       return showError("runError", data.error || t().errSolve);
     }
@@ -2805,6 +2847,7 @@ async function runViz() {
       ensureBaseVisualizationRuntime(),
       ensureSharedVisualizationAssets(data.steps || []),
     ]);
+    if (sequence !== solveSequence) return;
 
     stopPlay();
     if (data.chessReplay) data.steps = window.chess2056.expand(data);
@@ -2823,7 +2866,7 @@ async function runViz() {
     renderStep();
     $("vizPanel").scrollIntoView({ behavior: "auto", block: "start" });
   } catch (err) {
-    showError("runError", t().errConn);
+    if (sequence === solveSequence) showLessonError("runError", id, err);
   }
 }
 
@@ -3043,7 +3086,7 @@ function renderCode() {
     split.classList.toggle("problem-2124-layout", problemId === 2124);
     split.classList.toggle("problem-1653-layout", problemId === 1653);
     split.classList.toggle("problem-3331-layout", problemId === 3331);
-    split.classList.toggle("problem-trie-pictures-layout", [1227, 3842, 672, 810, 3545, 2063, 2060, 2255, 1679, 3504, 2104, 3503, 322, 2588, 3500, 532, 533, 3695, 275, 278, 285, 352, 448, 542, 1162, 1489, 1765, 1920, 2036, 2295, 2557, 3732, 3734, 3745, 3752, 3763, 3764, 3767, 3776, 3780, 3781, 3785, 3789, 3796, 3800, 3810, 3816, 3854, 3868, 55, 134, 179, 224, 321, 381, 548, 992, 995, 999, 848, 1844, 3897, 3914, 3919, 3927, 3947, 3974, 3993, 3994, 4000, 4025, 4026, 9003, 9004, 3982, 3983, 3984, 3985, 4016, 4009, 1989, 2021, 2086, 2097, 3561, 2569, 2646, 2681, 2684, 2707, 2712, 2713, 2719, 2741, 2742, 2745, 2746, 2750, 2770, 2771, 2786, 2787, 2801, 2809, 2811, 4125, 4126, 4127, 4128, 4129, 3884, 5, 261, 685, 721, 803, 839, 924, 928, 947, 323, 3015, 3017, 3018, 3112, 3123, 3141, 3235, 3243, 3244, 2503, 2508, 2556, 2596, 2608, 2612, 2662, 2714, 2737, 2814, 2852, 2924, 2959, 2976, 2977, 2998, 673, 691, 712, 714, 718, 727, 730, 750, 764, 2493, 2497, 279, 91, 1639, 1937, 1143, 583, 1682, 72, 638, 639, 651, 656, 1, 11, 15, 16, 18, 26, 80, 205, 208, 217, 219, 383, 588, 917, 1203, 1224, 1268, 1352, 1504, 1526, 1804, 1947, 2354, 2832, 3020, 3045, 3212, 3411, 3799, 4060, 2110, 2143, 2147, 2100, 1494, 1478, 1510, 4053, 2402, 2420, 2403, 2400, 2246, 3812, 9018, 9019].includes(problemId));
+    split.classList.toggle("problem-trie-pictures-layout", [4069, 4110, 9012, 1227, 3842, 672, 810, 3545, 2063, 2060, 2255, 1679, 3504, 2104, 3503, 322, 2588, 3500, 532, 533, 3695, 275, 278, 285, 352, 448, 542, 1162, 1489, 1765, 1920, 2036, 2295, 2557, 3732, 3734, 3745, 3752, 3763, 3764, 3767, 3776, 3780, 3781, 3785, 3789, 3796, 3800, 3810, 3816, 3854, 3868, 55, 134, 179, 224, 321, 381, 548, 992, 995, 999, 848, 1844, 3897, 3914, 3919, 3927, 3947, 3974, 3993, 3994, 4000, 4025, 4026, 9003, 9004, 3982, 3983, 3984, 3985, 4016, 4009, 1989, 2021, 2086, 2097, 3561, 2569, 2646, 2681, 2684, 2707, 2712, 2713, 2719, 2741, 2742, 2745, 2746, 2750, 2770, 2771, 2786, 2787, 2801, 2809, 2811, 4125, 4126, 4127, 4128, 4129, 3884, 5, 261, 685, 721, 803, 839, 924, 928, 947, 323, 3015, 3017, 3018, 3112, 3123, 3141, 3235, 3243, 3244, 2503, 2508, 2556, 2596, 2608, 2612, 2662, 2714, 2737, 2814, 2852, 2924, 2959, 2976, 2977, 2998, 673, 691, 712, 714, 718, 727, 730, 750, 764, 2493, 2497, 279, 91, 1639, 1937, 1143, 583, 1682, 72, 638, 639, 651, 656, 1, 11, 15, 16, 18, 26, 80, 205, 208, 217, 219, 383, 588, 917, 1203, 1224, 1268, 1352, 1504, 1526, 1804, 1947, 2354, 2832, 3020, 3045, 3212, 3411, 3799, 4060, 2110, 2143, 2147, 2100, 1494, 1478, 1510, 4053, 2402, 2420, 2403, 2400, 2246, 3812, 9018, 9019].includes(problemId));
   }
   if (typeof setupABeforeB2124CodeTheme === "function") setupABeforeB2124CodeTheme();
   if (typeof setupBalancedString1653CodeTheme === "function") setupBalancedString1653CodeTheme();

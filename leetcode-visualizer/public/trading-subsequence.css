@@ -1,0 +1,60 @@
+#vizPanel[data-study-mode="learn"]:has(.ds-picture) {--lesson-offset:10px}
+.ds-picture {
+  --ds-fg:#edf3ff; --ds-bg:#20263e; --ds-muted:#b4c1db; --ds-line:#3a4564;
+  color:var(--ds-fg); text-align:center; width:100%; min-width:0; max-width:690px;
+  margin:12px auto; font-size:14px; line-height:1.4; container-type:inline-size;
+}
+[data-theme="light"] .ds-picture {--ds-fg:#182747; --ds-bg:#f4f7ff; --ds-muted:#516381; --ds-line:#c6d3e8}
+.ds-picture :is(.ds-chart,.ds-line,.ds-examples,.ds-numbers,.ds-map,.ds-path,.ds-dp) {
+  display:flex; align-items:center; justify-content:center; gap:7px; flex-wrap:wrap; margin:9px 0;
+}
+.ds-picture :is(.ds-chart,.ds-numbers,.ds-dp,.ds-map,.ds-path) {
+  position:relative; flex-wrap:nowrap; justify-content:safe center; overflow-x:auto; padding:5px; scrollbar-width:thin;
+}
+.ds-picture :is(.ds-chart,.ds-numbers,.ds-dp,.ds-map,.ds-path)>* {flex-shrink:0}
+#vizPanel .ds-picture button,.ds-picture :is(.ds-tag,.ds-day,.ds-number,.ds-dp span) {
+  color:var(--state-ink,var(--ds-fg)); border:1px solid var(--state-line,var(--ds-line)); border-radius:10px;
+  background:var(--state-bg,var(--ds-bg)); padding:7px 10px; font:600 14px/1.4 system-ui;
+}
+#vizPanel .ds-picture button {cursor:pointer; min-height:34px; margin:0}
+#vizPanel .ds-picture button:is(:hover,:focus-visible) {outline:2px solid var(--current-line); outline-offset:2px}
+#vizPanel .ds-picture button[aria-pressed=true] {color:var(--visited-ink); background:var(--visited-bg); border-color:var(--visited-line)}
+.ds-picture .ds-chart {
+  background:repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--ds-line) 50%,transparent) 31px 32px);
+  border-bottom:1px solid var(--ds-line); padding:9px 5px;
+}
+#vizPanel .ds-picture .ds-day,#vizPanel .ds-picture .ds-number {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
+  gap:4px; min-width:clamp(44px,14cqi,78px); padding:6px 5px;
+}
+#vizPanel .ds-picture .ds-day {height:184px; min-width:clamp(48px,16cqi,112px)}
+.ds-picture .ds-day i {
+  display:block; width:75%; border-radius:6px 6px 2px 2px;
+  background:linear-gradient(var(--state-line,#97accc),color-mix(in srgb,var(--state-line,#97accc) 40%,transparent));
+}
+.ds-picture .ds-day small:first-child {margin-bottom:auto}
+.ds-picture small {font-size:12px; white-space:nowrap}
+.ds-picture :is(.ds-day,.ds-number) b {font:700 clamp(16px,4.6cqi,24px)/1.25 ui-monospace,monospace}
+.ds-picture .ds-number span {border-top:1px dashed currentColor; width:90%; padding-top:4px; font-size:16px}
+.ds-picture .ds-number small:last-child {margin-top:6px}
+.ds-picture .ds-dp span {display:grid; gap:4px; min-width:38px; font:700 17px ui-monospace,monospace}
+.ds-picture .ds-dp small {font-weight:400}
+.ds-picture .ds-detail {font-size:clamp(14px,3.5cqi,17px); font-weight:650; text-wrap:balance; overflow-wrap:anywhere}
+.ds-picture .ds-detail:empty {display:none}
+.ds-picture .ds-arrow {line-height:1.1; font:600 13px/1.1 ui-monospace,monospace; color:var(--ds-muted)}
+.ds-picture .ds-path .ds-tag {font-size:20px; min-width:43px}
+.ds-picture .ds-examples {border-top:1px solid var(--ds-line); padding-top:12px; margin:15px 0 0}
+#vizPanel .ds-picture .ds-examples button {font-size:12px; padding:6px 9px}
+@container (max-width:470px) {
+  .ds-picture :is(.ds-chart,.ds-line,.ds-examples,.ds-numbers,.ds-map,.ds-path,.ds-dp) {gap:4px; margin:6px 0}
+  #vizPanel .ds-picture .ds-day {height:170px}
+  .ds-picture .ds-tag,.ds-picture .ds-dp span {padding:5px; font-size:13px}
+  .ds-picture .ds-path .ds-tag {min-width:32px}
+  #vizPanel .ds-picture .ds-examples button {padding:5px; font-size:11px}
+}
+@media(max-width:540px) {
+  #learnHeader:has(.ds-picture) .ts-goal {font-size:13px; line-height:1.4; margin:3px 0}
+  #learnHeader:has(.ds-picture) .ts-progress {margin-top:6px}
+}
+
+#vizPanel:has(.ds-picture[data-guided-id="4069"]) #codePanel {font-size:12.5px}
