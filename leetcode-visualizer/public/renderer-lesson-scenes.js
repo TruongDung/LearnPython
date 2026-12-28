@@ -73,6 +73,10 @@ window.lessonScenes = (() => {
       "Tăng hoặc giảm từng đơn vị. Ít nhất bao nhiêu lần để có k đỉnh trên vòng?",
       "How many unit changes make at least k peaks on the ring?",
     ],
+    4156: [
+      "Trong mỗi vùng tô vàng, có bao nhiêu đoạn liên tiếp có AND bằng GCD?",
+      "In each highlighted window, how many contiguous ranges have equal AND and GCD?",
+    ],
     4155: [
       "Có bao nhiêu đoạn liên tiếp có AND bằng ước chung lớn nhất (GCD)?",
       "How many contiguous ranges have bitwise AND equal to their greatest common divisor?",
@@ -4563,7 +4567,118 @@ window.lessonScenes = (() => {
     );
   }
 
+  function queryWindows(v,t,predict){
+    const {columns,cards,n,m}=v;
+    const unit=Math.min(77,245/columns.length);
+    const x=k=>200+(k-(columns.length-1)/2)*unit;
+    let graph=mark(354,17,"ans","",14);
+    columns.forEach(({i},k)=>graph+=mark(x(k),17,i,"",14));
+    cards.forEach(({id,left,right,value},index)=>{
+      const y=54+index*79;
+      const result=value==null?"?":value;
+      const tone=predict?"current":"best";
+      graph+=mark(38,y+5,"Q"+id,"",16);
+      const visible=n===columns.length;
+      if(visible){
+        columns.forEach(({i,value:num},k)=>{
+          const inside=i>=left&&i<=right;
+          graph+=`<g opacity="${inside?1:0.24}">${tile(x(k),y,num,inside?predict?"current":"correct":"",false,unit-10)}</g>`;
+        });
+        graph+=stroke(`M${x(left)-unit/2+6} ${y+28}v5H${x(right)+unit/2-6}v-5`,tone);
+      }else{
+        const a=78+239*left/n,b=78+239*(right+1)/n;
+        graph+=stroke(`M78 ${y}H317`)+stroke(`M${a} ${y}H${Math.max(a+2,b)}`,tone);
+        graph+=mark(195,y-13,`[${left}, ${right}]`,tone,15);
+      }
+      graph+=mark(340,y+5,"→",tone,20)+tile(398,y,result,tone,false,86);
+    });
+    return sketch(444,21+cards.length*79,graph,t("Phạm vi và kết quả từng truy vấn","Query windows and answers"))+
+      (m>cards.length?row(chip(`${cards.length} / ${m}`)):"")+
+      (predict?row(chip("AND = GCD","correct")):row(chip(`[${cards.map(c=>c.value).join(", ")}${m>cards.length?", …":""}]`,"best")));
+  }
+
+  function queryTree(v,t){
+    const {nodes,treeIndex,line}=v;
+    let body=mark(52,17,"i","",14)+mark(52,47,"change","",14)+mark(52,80,"weighted","",14);
+    const gap=Math.min(86,340/nodes.length);
+    nodes.forEach(({i,delta,weight},k)=>{
+      const px=270+(k-(nodes.length-1)/2)*gap;
+      const active=i===treeIndex;
+      body+=mark(px,17,i,active?"current":"",14);
+      [delta,weight].forEach((val,rowIndex)=>{
+        const y=42+rowIndex*33;
+        const tone=active?(line===33+rowIndex?"correct":"current"):"visited";
+        body+=`<g ${state(tone)}><rect x="${px-gap/2+3}" y="${y-14}" width="${gap-6}" height="28" rx="7"/>
+          ${mark(px,y+5,val,tone,Math.min(15,(gap-10)*1.4/String(val).length))}</g>`;
+      });
+    });
+    return sketch(444,94,body,t("Hai cây Fenwick","Two Fenwick trees"));
+  }
+
+  function andGcdQueries(v,t,predict){
+    if(predict||v.complete)return queryWindows(v,t,predict);
+    const {line,r,lo,hi,columns,cards,q,total,excluded,mask,common}=v;
+    const query=cards.find(c=>c.id===q);
+    const left=query?.left??lo??r;
+    const first=columns[0].index;
+    const unit=Math.min(86,368/columns.length);
+    const x=i=>222+(i-first-(columns.length-1)/2)*unit;
+    let array="";
+    for(const {index:i,value} of columns){
+      const inside=r!=null&&i>=left&&i<=r;
+      const tone=inside?(query||r===i?"current":"visited"):"";
+      array+=`<g opacity="${r!=null&&!inside?0.4:1}">${mark(x(i),16,i,tone,14)}
+        ${tile(x(i),47,value,tone,false,unit-10)}</g>`;
+    }
+    if(first>0)array+=mark(17,51,"…");
+    if(columns.at(-1).index<v.n-1)array+=mark(427,51,"…");
+    if(r!=null)array+=stroke(`M${x(Math.max(first,left))-unit/2+6} 75v6H${x(r)+unit/2-6}v-6`,"current",left<first);
+    const chart=sketch(444,89,array,t("Đầu trái và đầu phải","Left and right boundaries"));
+    const answers=row(...cards.map(c=>chip(`Q${c.id} [${c.left},${c.right}] → ${c.value??"?"}`,c.id===q?"current":c.value!=null?"best":"")));
+    if(v.prior)return chart+andGcdBits(v.prior,columns.find(c=>c.index===r).value,mask,common,t)+answers;
+    const work=v.reading?
+      row(chip(`Q${q} [${left}, ${r}]`,"current"),chip(total,"visited"),"−",chip(excluded??"?","invalid"),"=",chip(query.value??"?","best")):
+      row(r==null?"":chip(`R = ${r}`,"current"),
+        line===29?chip(`+${hi-lo+1}`,"correct"):line===28?chip(mask===common?"AND = GCD":"AND ≠ GCD",mask===common?"correct":"invalid"):"",
+        v.update?chip(`${v.update[0]} → ${v.update[1]>0?"+1":"−1"}`,"visited"):"",
+        chip(`Σ = ${total}`,"best"));
+    if(v.nodes.length)return chart+work+queryTree(v,t)+answers;
+
+    // One short strip per [start,end]. Keep the rows fixed as a query
+    // filters them, so excluded ranges visibly fade without moving.
+    const step=Math.min(56,178/columns.length);
+    const pos=i=>94+(i-first-(columns.length-1)/2)*step;
+    let table=mark(94,15,t("Đoạn","Range"),"",14)+mark(231,15,"AND","",14)+mark(339,15,"GCD","",14);
+    for(const [index,c] of v.cells.entries()){
+      const y=36+index*29;
+      const inside=!query||c.a>=left&&c.b<=r;
+      const active=v.group&&c.b===r&&c.a>=lo&&c.a<=hi;
+      const known=c.mask!=null,valid=c.mask===c.common;
+      const tone=known?(valid?"correct":"invalid"):active?"current":"";
+      const symbol=known?(valid?"=":"≠"):"";
+      table+=`<g data-range="${c.a}-${c.b}" data-inside="${inside}" opacity="${!inside?0.22:!known&&!active?0.4:1}">`;
+      if(active)table+=`<rect x="3" y="${y-13}" width="437" height="26" rx="7" ${state("current")}/>`;
+      if(columns.some(item=>item.value>=10000)){
+        table+=mark(94,y+5,`[${c.a}, ${c.b}]`,tone,14);
+      }else{
+        for(const {index:i,value} of columns){
+          const selected=i>=c.a&&i<=c.b;
+          table+=`<g opacity="${selected?1:0.15}" ${state(selected?tone:"")}>
+            <rect x="${pos(i)-step/2+2}" y="${y-10}" width="${step-4}" height="21" rx="6"/>
+            ${mark(pos(i),y+5,value,selected?tone:"",14)}</g>`;
+        }
+      }
+      const numberSize=num=>Math.min(16,124/String(num).length);
+      table+=mark(231,y+5,c.mask??"·",tone,numberSize(c.mask))+mark(285,y+5,symbol,tone,17)+
+        mark(339,y+5,c.common??"·",tone,numberSize(c.common))+mark(412,y+5,known?(valid?"✓":"×"):"?",tone,17)+"</g>";
+    }
+    const caption=v.n>columns.length?row(chip(`[${first}…${columns.at(-1).index}] · n = ${v.n}`)):"";
+    return chart+work+sketch(444,23+29*v.cells.length,table,t("Các đoạn trong truy vấn","Ranges inside the query"))+caption+answers;
+  }
+
+
   const walkers = {
+    4156: andGcdQueries,
     4155: andGcd,
     4154: permutationLinks,
     4153: levelStairs,
