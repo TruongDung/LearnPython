@@ -20,7 +20,8 @@ const { lesson, debug, supports } = ctx.window.lessonScenes;
 const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
-  4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 2183,
+  4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
+  4150, 4151, 4152, 4153, 2183,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -649,4 +650,864 @@ test("4142 matches direct enumeration and preserves all answers on truncated rep
       assert.ok(steps.length <= 1201);
     }
   }
+});
+
+test("4143 shows the two-square opening and the one-move promotion tests on the matching Python lines", () => {
+  const p = SUPPORTED[4143];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 6);
+  const views = steps.map((s) => s.walkView);
+  assert.deepEqual(
+    views.filter((v) => v.line === 15).map((v) => [v.trail.at(-1), v.moves]),
+    [
+      [4, 1],
+      [5, 2],
+      [6, 3],
+      [7, 4],
+      [8, 5],
+    ],
+  );
+  assert.deepEqual(
+    views.filter((v) => !v.final && v.piece !== "pawn").map((v) => [v.piece, v.options[v.piece]]),
+    [
+      ["rook", false],
+      ["bishop", false],
+      ["knight", true],
+    ],
+  );
+  assert.equal(views.at(-1).line, 27);
+  const board = lesson(steps, 4143);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(0), /data-target="6,2"/);
+  assert.match(render(1), /↑ 2/);
+  assert.match(render(-2), /Mã · 1 nước ✓/);
+  assert.match(render(-1), /6 nước/);
+  assert.doesNotMatch(render(-1), /data-landing="3"/);
+});
+
+test("4143 handles direct arrivals, immediate promotion and a target behind the pawn", () => {
+  const p = SUPPORTED[4143];
+  for (const [start, target, expected, piece] of [
+    [[7, 4], [2, 8], 3, "queen"],
+    [[8, 5], [6, 3], 1, "bishop"],
+    [[3, 4], [6, 4], 3, "pawn"],
+    [[2, 8], [3, 8], 1, "pawn"],
+    [[2, 4], [4, 4], 1, "pawn"],
+    [[2, 1], [8, 1], 5, "pawn"],
+    [[2, 4], [1, 4], 6, "rook"],
+    [[8, 5], [8, 1], 1, "rook"],
+    [[8, 5], [8, 5], 0, "pawn"],
+    [[2, 2], [2, 2], 0, "pawn"],
+    [[8, 8], [7, 6], 1, "knight"],
+    [[2, 1], [1, 8], 6, "bishop"],
+    [[3, 1], [1, 7], 7, "queen"],
+  ]) {
+    assert.equal(check(4143, [start, target]), expected);
+    const last = p.builder([start, target]).steps.at(-1).walkView;
+    assert.equal(last.piece, piece);
+    assert.equal(last.trail.length, last.moves + 1);
+    assert.equal(last.trail.at(-1), piece === "pawn" ? target[0] : 8);
+  }
+  for (const invalid of [
+    "bad",
+    [
+      [1, 2],
+      [6, 2],
+    ],
+    [
+      [2, 1],
+      [9, 3],
+    ],
+    [
+      [8, 0],
+      [3, 3],
+    ],
+    [
+      [2, 1],
+      [1.5, 3],
+    ],
+    [[2, 1]],
+  ])
+    assert.throws(() => p.liveArgs(invalid), RangeError);
+});
+
+test("4144 expands one interval at a time and only adds its ratio on the next Python line", () => {
+  const p = SUPPORTED[4144];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 10.5);
+  const views = steps.map((s) => s.walkView);
+  const sums = views.filter((v) => v.line === 13);
+  assert.deepEqual(
+    sums.map((v) => [v.left, v.right, v.mn, v.mx, v.ratio, v.sum]),
+    [
+      [0, 0, 1, 1, 1, 1],
+      [0, 1, 1, 3, 3, 4],
+      [0, 2, 1, 3, 3, 7],
+      [1, 1, 3, 3, 1, 8],
+      [1, 2, 2, 3, 1.5, 9.5],
+      [2, 2, 2, 2, 1, 10.5],
+    ],
+  );
+  for (const [i, v] of views.entries()) {
+    if (v.line === 12) {
+      assert.equal(v.cards[v.index].ratio, null);
+      assert.equal(views[i + 1].line, 13);
+      assert.equal(views[i + 1].sum, v.sum + v.ratio);
+      assert.equal(views[i + 1].cards[v.index].ratio, v.ratio);
+    }
+  }
+  const board = lesson(steps, 4144);
+  assert.equal(board.frames.length, 8);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.equal(render(0).match(/data-range=/g).length, 6);
+  assert.match(render(5), /8 \+ 1.5 =/);
+  assert.match(render(-1), /1 \+ 3 \+ 3 \+ 1 \+ 1.5 \+ 1/);
+});
+
+test("4144 covers singleton, ties, recurring decimals and the largest legal array", () => {
+  const p = SUPPORTED[4144];
+  assert.ok(Math.abs(check(4144, [3, 7]) - 13 / 3) < 1e-10);
+  assert.equal(check(4144, [6, 6, 6, 6, 6]), 15);
+  assert.equal(check(4144, [100]), 1);
+  assert.equal(check(4144, [4, 2, 1]), 11);
+  const nums = Array.from({ length: 100 }, (_, i) => ((i * 31) % 100) + 1);
+  let total = 0;
+  for (let i = 0; i < nums.length; i++)
+    for (let end = i + 1; end <= nums.length; end++) {
+      const part = nums.slice(i, end);
+      total += Math.max(...part) / Math.min(...part);
+    }
+  const { steps, answer } = p.builder(nums);
+  assert.ok(Math.abs(total - answer) < 1e-7);
+  assert.ok(steps.length <= 1201);
+  const last = steps.at(-1).walkView;
+  assert.equal(last.skipped, true);
+  assert.equal(last.done, 5050);
+  assert.equal(last.sum, answer);
+  assert.equal(last.cards.at(-1).ratio, 1);
+  const board = lesson(steps, 4144);
+  for (const frame of board.frames)
+    assert.doesNotMatch(board.board(frame, null, "en"), /undefined|NaN|Infinity/);
+  for (const bad of [[], [101], [0], [-1, 2], [2.5], Array(101).fill(2)])
+    assert.throws(() => p.liveArgs(bad), RangeError);
+});
+
+test("4145 distinguishes the nearest matching endpoint from a third occurrence", () => {
+  const p = SUPPORTED[4145];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 3);
+  const views = steps.map((s) => s.walkView);
+  const added = views.filter((v) => v.line === 9);
+  assert.deepEqual(
+    added.map((v) => [v.left, v.right, v.older, v.ans]),
+    [
+      [0, 2, null, 1],
+      [1, 3, null, 2],
+      [2, 4, 0, 3],
+    ],
+  );
+  for (const [i, v] of views.entries()) {
+    if (v.line !== 9) continue;
+    assert.equal(views[i - 1].ans + 1, v.ans);
+    assert.equal(views[i + 1].line, 11);
+    const last = (step) => step.vars.find((entry) => entry.name === "last").value;
+    assert.equal(last(steps[i])[v.value], v.left);
+    assert.equal(last(steps[i + 1])[v.value], v.right);
+  }
+  const board = lesson(steps, 4145);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(0), /data-pair="2-4"/);
+  assert.match(render(0), /data-rejected="0-4"/);
+  assert.match(render(-3), /2 \+ 1 = 3/);
+  assert.equal(render(-1).match(/data-accepted=/g).length, 3);
+  assert.doesNotMatch(render(-1), /data-accepted="0-4"/);
+});
+
+test("4145 counts adjacent and overlapping pairs without restricting other values", () => {
+  const p = SUPPORTED[4145];
+  for (const nums of [
+    [2, 2, 2],
+    [1, 2, 3],
+    [1],
+    [1, 2, 2, 1],
+    [2, 1, 1, 1, 2, 2, 1],
+    [1000000000, 2, 1, 3, 1000000000, 4, 1000000000],
+  ]) {
+    let count = 0;
+    for (let i = 0; i < nums.length; i++) {
+      for (let j = i + 1; j < nums.length; j++) {
+        if (nums[i] === nums[j] && !nums.slice(i + 1, j).includes(nums[i])) count++;
+      }
+    }
+    assert.equal(check(4145, nums), count);
+  }
+  for (const bad of [[], [0], [1.1], [-1], [1000000001], Array(100001).fill(1)])
+    assert.throws(() => p.liveArgs(bad), RangeError);
+});
+
+test("4145 bounds large replays and preserves the true final count and latest endpoints", () => {
+  const p = SUPPORTED[4145];
+  const nums = Array(100000).fill(1000000000);
+  const { steps, answer } = p.builder(nums);
+  assert.ok(steps.length <= 1201);
+  assert.equal(answer, 99999);
+  const last = steps.at(-1).walkView;
+  assert.ok(last.skipped);
+  assert.equal(last.ans, answer);
+  assert.deepEqual(last.recent.at(-1), { left: 99998, right: 99999, x: 1000000000 });
+  assert.equal(last.cells.at(-1).i, 99999);
+  const board = lesson(steps, 4145);
+  for (const frame of board.frames)
+    assert.doesNotMatch(board.board(frame, null, "en"), /undefined|NaN|Infinity/);
+});
+
+test("4146 uses one penalty per turn and replays the maximizing path on the correct Python lines", () => {
+  const p = SUPPORTED[4146];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 27);
+  const views = steps.map((s) => s.walkView);
+  assert.deepEqual(
+    views.at(-1).columns.map((c) => [c.s, c.fee, c.total]),
+    [
+      [0, 0, 9],
+      [0, 4, 13],
+      [1, 1, 19],
+      [0, 1, 27],
+    ],
+  );
+  for (const v of views) {
+    const column = v.columns.find((c) => c.i === v.turn);
+    if ([15, 21].includes(v.line)) {
+      assert.equal(column.total, v.score);
+      assert.equal(v.score, v.prior + column.points[v.current] - v.fee);
+      assert.equal(v.staying, v.line === 21);
+    }
+    if ([14, 20].includes(v.line)) assert.equal(column.total, null);
+    if (v.line === 24) assert.equal(column.total, Math.max(...v.layerScores));
+  }
+  const board = lesson(steps, 4146);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(0), /4 × k/);
+  assert.match(render(3), /4 × 1/);
+  assert.match(render(-1), /data-move="0-1"/);
+  assert.match(render(-1), /data-move="1-0"/);
+  assert.match(render(-1), /Tối đa = 27/);
+});
+
+test("4146 handles asymmetric switches, longer streaks, negative scores and free initial choice", () => {
+  const cost = [
+      [0, 9, 9],
+      [9, 0, 9],
+      [9, 9, 0],
+    ],
+    decay = [1, 1, 1];
+  assert.equal(
+    check(4146, [
+      [
+        [5, 1, 1],
+        [1, 8, 1],
+        [5, 1, 1],
+      ],
+      [
+        [0, 2, 9],
+        [9, 0, 9],
+        [9, 9, 0],
+      ],
+      decay,
+    ]),
+    11,
+  );
+  const stay = [Array(3).fill([6, 2, 1]), cost, decay];
+  assert.equal(check(4146, stay), 15);
+  assert.deepEqual(
+    SUPPORTED[4146]
+      .builder(stay)
+      .steps.at(-1)
+      .walkView.columns.map((c) => c.fee),
+    [0, 1, 2],
+  );
+  assert.equal(
+    check(4146, [
+      Array(2).fill([-1, -4, -4]),
+      [
+        [0, 5, 5],
+        [5, 0, 5],
+        [5, 5, 0],
+      ],
+      [3, 3, 3],
+    ]),
+    -5,
+  );
+  assert.equal(check(4146, [[[-7, -3, -2]], cost, decay]), -2);
+  const p = SUPPORTED[4146];
+  for (const args of [
+    [[], cost, decay],
+    [[[1, 2]], cost, decay],
+    [[[1, 2, 3]], cost, [1, -1, 2]],
+    [[[1, 2, 3]], [[1, 0, 0], cost[1], cost[2]], decay],
+  ]) {
+    assert.throws(() => p.liveArgs(args), RangeError);
+  }
+});
+
+for (const id of [4146, 4152])
+  test(`${id} matches exhaustive play, including ties and resetting a streak`, () => {
+    const p = SUPPORTED[id];
+    let seed = 4146;
+    const random = (n) => (seed = (seed * 16807) % 2147483647) % n;
+    const three = (f) => [0, 1, 2].map(f);
+    for (let sample = 0; sample < 12; sample++) {
+      const points = Array.from({ length: 2 + (sample % 5) }, () => three(() => random(15) - 7));
+      const cost = three((a) => three((b) => (a === b ? 0 : random(9))));
+      const decay = three(() => random(4));
+      function brute(i, prev, run) {
+        if (i === points.length) return 0;
+        return Math.max(
+          ...three((s) => {
+            const fee = i === 0 ? 0 : prev === s ? run * decay[s] : cost[prev][s];
+            return points[i][s] - fee + brute(i + 1, s, s === prev ? run + 1 : 1);
+          }),
+        );
+      }
+      const { answer, steps } = p.builder([points, cost, decay]);
+      assert.equal(answer, brute(0, null, 0));
+      for (const { walkView: v } of steps)
+        if (v.score != null) assert.equal(v.columns.find((c) => c.i === v.turn).total, v.score);
+      assert.equal(steps.at(-1).walkView.columns.at(-1).total, answer);
+    }
+  });
+
+test("4146 retains the optimal suffix and 64-bit score after the replay cap", () => {
+  const p = SUPPORTED[4146];
+  const cost = [
+    [0, 1e9, 1e9],
+    [1e9, 0, 1e9],
+    [1e9, 1e9, 0],
+  ];
+  const { answer, steps } = p.builder([
+    Array(1000).fill([-100000, -100000, -100000]),
+    cost,
+    [100000, 100000, 100000],
+  ]);
+  const last = steps.at(-1).walkView;
+  assert.ok(steps.length <= 1201 && last.skipped);
+  assert.ok(answer < -(2 ** 31));
+  assert.equal(last.columns.at(-1).i, 999);
+  assert.equal(last.columns.at(-1).total, answer);
+  assert.equal(last.answer, answer);
+});
+
+test("4147 partitions all subarrays into singleton and crossing groups exactly once", () => {
+  const p = SUPPORTED[4147];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 19.5);
+  const views = steps.map((s) => s.walkView);
+  const merges = views.filter((v) => v.line === 43);
+  assert.deepEqual(
+    merges.map((v) => [v.left, v.mid, v.hi, v.part, v.total]),
+    [
+      [0, 0, 1, 3, 5],
+      [2, 2, 3, 2, 4],
+      [1, 1, 3, 3.5, 12.5],
+      [0, 1, 3, 7, 19.5],
+    ],
+  );
+  const seen = new Set();
+  for (const v of views) {
+    if (v.line === 5) seen.add([v.lo, v.hi].join("-"));
+    if (v.line === 43) {
+      assert.equal(v.group.length, v.hi - v.mid);
+      for (const term of v.group) {
+        const key = [v.left, term.end].join("-");
+        assert.ok(!seen.has(key));
+        seen.add(key);
+      }
+    }
+    assert.equal(seen.size, v.done);
+  }
+  assert.equal(seen.size, 10);
+  const board = lesson(steps, 4147);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.equal(render(-1).match(/data-interval=/g).length, 10);
+  assert.match(render(-3), /9 \+ 3.5 =/);
+  assert.match(render(-1), /19.5/);
+});
+
+test("4147 agrees with direct enumeration, including ties and both mixed extrema cases", () => {
+  const p = SUPPORTED[4147];
+  assert.equal(check(4147, [1, 3, 2]), 10.5);
+  assert.ok(Math.abs(check(4147, [3, 7]) - 13 / 3) < 1e-9);
+  assert.equal(check(4147, [6, 6, 6, 6, 6]), 15);
+  assert.equal(check(4147, [50000]), 1);
+  let seed = 4147;
+  for (let n = 2; n <= 17; n++) {
+    const nums = Array.from({ length: n }, () => ((seed = (seed * 16807) % 2147483647) % 8) + 1);
+    const { steps, answer } = p.builder(nums);
+    let expected = 0;
+    for (let l = 0; l < n; l++)
+      for (let r = l; r < n; r++) {
+        const part = nums.slice(l, r + 1);
+        expected += Math.max(...part) / Math.min(...part);
+      }
+    assert.ok(Math.abs(answer - expected) < 1e-8);
+    for (const { walkView: v } of steps) {
+      if (v.line !== 43) continue;
+      const sum = v.group.reduce((acc, { mx, mn, end }) => {
+        const part = nums.slice(v.left, end + 1);
+        assert.equal(mx, Math.max(...part));
+        assert.equal(mn, Math.min(...part));
+        return acc + mx / mn;
+      }, 0);
+      assert.ok(Math.abs(sum - v.part) < 1e-9);
+    }
+  }
+  for (const bad of [[], [0], [3.2], [50001], Array(50001).fill(1)])
+    assert.throws(() => p.liveArgs(bad), RangeError);
+});
+
+test("4147 bounds the table while retaining the full answer on 50,000 values", () => {
+  const p = SUPPORTED[4147];
+  const { steps, answer } = p.builder(Array(50000).fill(7));
+  assert.equal(answer, 1250025000);
+  assert.ok(steps.length <= 1201);
+  const last = steps.at(-1).walkView;
+  assert.ok(last.skipped);
+  assert.equal(last.total, answer);
+  assert.equal(last.done, last.count);
+  assert.ok(steps.every((s) => s.walkView.cells.length <= 21));
+  const board = lesson(steps, 4147);
+  for (const f of board.frames) assert.doesNotMatch(board.board(f, null, "en"), /NaN|undefined|Infinity/);
+});
+
+test("4148 spends a slot before incrementing the score and skips the second b", () => {
+  const p = SUPPORTED[4148];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 4);
+  const views = steps.map((s) => s.walkView);
+  const first = views.findIndex((v) => v.line === 10);
+  assert.equal(views[first - 1].rules[0].remaining, 2);
+  assert.equal(views[first].rules[0].remaining, 1);
+  assert.equal(views[first].score, 0);
+  assert.equal(views[first + 1].score, 1);
+  assert.deepEqual(
+    views.filter((v) => v.milestone).map((v) => [v.index, v.line, v.score]),
+    [
+      [0, 11, 1],
+      [1, 11, 2],
+      [2, 11, 3],
+      [3, 8, 3],
+      [4, 11, 4],
+    ],
+  );
+  assert.deepEqual(views.at(-1).points, [1, 1, 1, 0, 1]);
+  assert.deepEqual(
+    views.at(-1).rules.map((r) => r.remaining),
+    [0, 0, 2],
+  );
+  const board = lesson(steps, 4148);
+  assert.equal(board.frames.length, 7);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(4), /data-rule="b" data-remaining="0"/);
+  assert.match(render(4), /Hết lượt/);
+  assert.match(render(-1), /2 \+ 1 \+ 1 =/);
+});
+
+test("4148 distinguishes unlisted characters from exhausted limits and respects chars order", () => {
+  const p = SUPPORTED[4148];
+  assert.equal(check(4148, ["aba", "abc", [1, 2, 5]]), 2);
+  assert.equal(check(4148, ["leetcode", "etc", [2, 1, 2]]), 4);
+  assert.equal(check(4148, ["xyz", "ab", [1, 2]]), 0);
+  assert.equal(check(4148, ["abba", "ba", [1, 2]]), 3);
+  const { steps } = p.builder(["xaa", "a", [1]]);
+  const board = lesson(steps, 4148);
+  const render = (i) => board.board(board.frames[i], null, "en");
+  assert.match(render(1), /Not listed/);
+  assert.match(render(3), /No slots left/);
+  assert.deepEqual(steps.at(-1).walkView.points, [0, 1, 0]);
+  for (const bad of [
+    "bad",
+    ["", "a", [1]],
+    ["a", "aa", [1, 2]],
+    ["A", "a", [1]],
+    ["a", "b", []],
+    ["a", "b", [0]],
+    ["a", "a", [101]],
+    ["a".repeat(101), "a", [1]],
+  ])
+    assert.throws(() => p.liveArgs(bad), RangeError);
+});
+
+test("4148 replays every character at maximum input size", () => {
+  const chars = "abcdefghijklmnopqrstuvwxyz";
+  const { steps, answer } = SUPPORTED[4148].builder(["a".repeat(100), chars, Array(26).fill(100)]);
+  assert.equal(answer, 100);
+  assert.equal(steps.filter((s) => s.walkView.milestone).length, 100);
+  assert.equal(steps.at(-1).walkView.rules[0].remaining, 0);
+  assert.equal(steps.at(-1).walkView.rules[25].remaining, 100);
+  assert.equal(steps.at(-1).codeLines[0], 13);
+  const board = lesson(steps, 4148);
+  assert.equal(board.board(board.frames.at(-1), null, "en").match(/data-rule=/g).length, 26);
+});
+
+test("4149 fills each new endpoint column after increasing or resetting run", () => {
+  const p = SUPPORTED[4149];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 4);
+  const views = steps.map((step) => step.walkView);
+  assert.deepEqual(
+    views.filter((v) => v.milestone).map((v) => [v.i, v.run, v.total]),
+    [
+      [0, 1, 1],
+      [1, 2, 3],
+      [2, 1, 4],
+    ],
+  );
+  for (const [k, v] of views.entries()) {
+    if (v.line !== 11) continue;
+    assert.equal(views[k - 1].line, v.same ? 8 : 10);
+    assert.equal(views[k - 1].total + v.run, v.total);
+    assert.equal(views[k - 2].columns[v.i].run, null);
+    assert.equal(views[k - 1].columns[v.i].run, v.run);
+  }
+  const board = lesson(steps, 4149);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(2), /2 \/\/ 2 = 1/);
+  assert.match(render(3), /2 \/\/ 5 = 0/);
+  assert.match(render(-1), /1 \+ 2 \+ 1 =/);
+  assert.match(render(-1), /data-interval="0-2" data-study-state="invalid"/);
+  assert.match(render(-1), /data-interval="0-1" data-study-state="correct"/);
+});
+test("4149 matches direct floor division, including separated equal values", () => {
+  assert.equal(check(4149, [1]), 1);
+  assert.equal(check(4149, [4, 8]), 2);
+  assert.equal(check(4149, [1, 2, 1]), 3);
+  assert.equal(check(4149, [7, 7, 7, 7]), 10);
+  const p = SUPPORTED[4149];
+  for (let n = 2; n <= 16; n++) {
+    const nums = Array.from({ length: n }, (_, i) => 1 + (Math.floor(i / ((n % 4) + 1)) % 3));
+    let expected = 0;
+    for (let i = 0; i < n; i++)
+      for (let j = i; j < n; j++) {
+        const part = nums.slice(i, j + 1);
+        expected += Math.floor(Math.min(...part) / Math.max(...part));
+      }
+    assert.equal(p.builder(nums).answer, expected);
+  }
+  for (const input of [[], [-1], [0], [1.5], [1e9 + 1], Array(100001).fill(1)])
+    assert.throws(() => p.liveArgs(input), RangeError);
+});
+test("4149 keeps the real total and suffix lengths on a capped replay", () => {
+  const nums = Array(100000).fill(1e9);
+  const { answer, steps } = SUPPORTED[4149].builder(nums);
+  assert.equal(answer, 5000050000);
+  const last = steps.at(-1).walkView;
+  assert.ok(last.skipped && steps.length <= 1201);
+  assert.equal(last.total, answer);
+  assert.deepEqual(
+    last.columns.map((c) => c.run),
+    [99997, 99998, 99999, 100000],
+  );
+  const board = lesson(steps, 4149);
+  for (const f of board.frames) assert.doesNotMatch(board.board(f, null, "en"), /undefined|NaN|Infinity/);
+});
+
+test("4150 narrows the ceiling, shows all valid predecessors and stores their sum on the next line", () => {
+  const p = SUPPORTED[4150];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 5);
+  const views = steps.map((s) => s.walkView);
+  const cap = views.find((v) => v.line === 12);
+  assert.equal(cap.columns[1].limit, 100);
+  assert.equal(cap.columns[1].cap, 2);
+  for (const [index, v] of views.entries()) {
+    if (v.line !== 16) continue;
+    const node = (view) => view.columns.find((c) => c.j === v.i).nodes.find((n) => n.v === v.value);
+    assert.equal(
+      v.ways,
+      v.terms.reduce((a, b) => a + b, 0),
+    );
+    assert.equal(node(v).ways, null);
+    assert.equal(views[index + 1].line, 17);
+    assert.equal(node(views[index + 1]).ways, v.ways % 1000000007);
+  }
+  assert.deepEqual(views.at(-1).last, [2, 2, 1]);
+  assert.deepEqual(
+    views
+      .at(-1)
+      .paths.map((a) => a.join(""))
+      .sort(),
+    ["111", "112", "121", "122", "123"],
+  );
+  const board = lesson(steps, 4150);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(2), /3…100/);
+  assert.match(render(6), /data-edge="2-1-2"/);
+  assert.match(render(6), /data-edge="2-2-2"/);
+  assert.doesNotMatch(render(6), /data-edge="2-1-3"/);
+  assert.match(render(-1), /2 \+ 2 \+ 1 =/);
+});
+
+test("4150 matches direct enumeration and shows valid example paths", () => {
+  const p = SUPPORTED[4150];
+  assert.equal(check(4150, [100, 1, 2]), 4);
+  assert.equal(check(4150, [2, 100, 2]), 9);
+  assert.equal(check(4150, [7]), 7);
+  function enumerate(nums, i, previous) {
+    if (i === nums.length) return 1;
+    let ways = 0;
+    for (let v = 1; v <= nums[i]; v++) {
+      if (i === 0 || Math.abs(v - previous) <= 1) ways += enumerate(nums, i + 1, v);
+    }
+    return ways;
+  }
+  for (const nums of [
+    [1],
+    [1, 1, 1],
+    [3, 3],
+    [2, 100, 2],
+    [1, 2, 4, 1, 5],
+    [6, 4, 2, 3, 5, 2],
+    [1, 2, 1, 3, 4, 4, 5],
+  ]) {
+    const { steps, answer } = p.builder(nums);
+    assert.equal(answer, enumerate(nums, 0, 0));
+    const { paths } = steps.at(-1).walkView;
+    if (nums.length <= 6) assert.equal(paths.length, Math.min(10, answer));
+    assert.equal(new Set(paths.map((a) => a.join(","))).size, paths.length);
+    for (const path of paths) {
+      assert.equal(path.length, nums.length);
+      assert.ok(path.every((v, i) => v >= 1 && v <= nums[i] && (!i || Math.abs(v - path[i - 1]) <= 1)));
+    }
+  }
+  for (const bad of [[], [-1], [0], [101], [1.2], Array(100001).fill(1)])
+    assert.throws(() => p.liveArgs(bad), RangeError);
+});
+
+test("4150 returns the modular sum of the final column even after the replay cap", () => {
+  const { answer, steps } = SUPPORTED[4150].builder(Array(100000).fill(2));
+  // Every length-n string of 1s and 2s is legal.
+  assert.equal(answer, Number(2n ** 100000n % 1000000007n));
+  const last = steps.at(-1).walkView;
+  assert.ok(last.skipped && steps.length <= 1201);
+  assert.equal(last.i, 99999);
+  assert.equal(last.answer, answer);
+  assert.equal((last.last[0] + last.last[1]) % 1000000007, answer);
+  const board = lesson(steps, 4150);
+  for (const frame of board.frames)
+    assert.doesNotMatch(board.board(frame, null, "en"), /NaN|undefined|Infinity/);
+});
+
+test("4151 links each crossed multiple to the exact set of ranges receiving a point", () => {
+  const p = SUPPORTED[4151];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 16);
+  const additions = steps.map((s) => s.walkView).filter((v) => v.line === 42);
+  assert.deepEqual(
+    additions.map((v) => [v.i, v.target, v.count, v.below, v.total]),
+    [
+      [0, 4, 4, 1, 13],
+      [0, 6, 4, 3, 14],
+      [2, 6, 4, 2, 16],
+    ],
+  );
+  const board = lesson(steps, 4151);
+  for (const frame of board.frames.slice(1)) {
+    const v = steps[frame.index].walkView;
+    const html = board.board(frame, null, "en");
+    const scores = [...html.matchAll(/data-interval="(\d+-\d+)"[^>]*>[^]*?<text[^>]*>(\d+)<\/text>/g)];
+    assert.equal(scores.length, 10);
+    assert.equal(
+      scores.reduce((sum, row) => sum + Number(row[2]), 0),
+      v.total,
+    );
+    if (v.line === 42)
+      assert.equal(
+        (html.match(/data-interval="[\d-]+" data-study-state="correct"/g) || []).length,
+        v.count - v.below,
+      );
+  }
+  assert.ok(steps.every((s) => s.title?.vi && s.title.en));
+  assert.throws(() => p.builder([5, 5]), RangeError);
+  assert.throws(() => p.builder([0]), RangeError);
+  assert.throws(() => p.builder([100001]), RangeError);
+});
+
+test("4151 matches direct floor division for the examples, both scan directions and capped traces", () => {
+  const p = SUPPORTED[4151];
+  assert.equal(check(4151, [2, 5, 3]), 8);
+  assert.equal(check(4151, [2, 10]), 7);
+  assert.equal(check(4151, [1]), 1);
+  const capped = p.builder([1, 100000]);
+  assert.equal(capped.answer, 100002);
+  assert.ok(capped.steps.at(-1).walkView.skipped);
+  assert.equal(capped.steps.at(-1).walkView.total, 100002);
+  let seed = 4151;
+  for (let k = 1; k <= 24; k++) {
+    const values = new Set();
+    while (values.size < 1 + (k % 9)) {
+      seed = (seed * 16807) % 2147483647;
+      values.add(1 + (seed % 32));
+    }
+    const nums = [...values];
+    let expected = 0;
+    for (let a = 0; a < nums.length; a++) {
+      for (let b = a; b < nums.length; b++) {
+        const range = nums.slice(a, b + 1);
+        expected += Math.floor(Math.max(...range) / Math.min(...range));
+      }
+    }
+    assert.equal(p.builder(nums).answer, expected);
+    assert.equal(p.builder(nums.reverse()).answer, expected);
+  }
+});
+
+test("4152 uses real deque starts and shows the cost of the winning route", () => {
+  const p = SUPPORTED[4152];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.ok(p.premium);
+  assert.equal(answer, 27);
+  assert.ok(steps.every((s) => s.title?.vi && s.title.en));
+  const views = steps.map((s) => s.walkView);
+  assert.deepEqual(
+    views.at(-1).columns.map((c) => [c.s, c.fee, c.total]),
+    [
+      [0, 0, 9],
+      [0, 4, 13],
+      [1, 1, 19],
+      [0, 1, 27],
+    ],
+  );
+  const prune = views.find((v) => v.line === 28);
+  assert.deepEqual(prune.lines, [
+    [0, 0],
+    [1, -8],
+    [2, -11],
+  ]);
+  assert.deepEqual(prune.queue, [0]);
+  assert.ok(prune.choices.some((c) => c.active && c.discarded));
+  const board = lesson(steps, 4152);
+  const html = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(html(0), /4 × k/);
+  assert.match(html(3), /4 × 1/);
+  assert.match(html(3), /data-start="0"/);
+  assert.match(html(-1), /Tối đa = 27/);
+  for (const v of views) {
+    const active = v.choices.find((c) => c.active);
+    if (active) assert.equal(active.score, v.columns.find((c) => c.i === v.turn).total);
+    if (v.line === 42) {
+      assert.equal(active.score, Math.max(...v.choices.map((c) => c.score)));
+      assert.equal(v.base + v.start * v.x + v.value, active.score);
+    }
+  }
+});
+
+test("4152 handles free starts, zero decay, directed costs, negative points and full input size", () => {
+  const p = SUPPORTED[4152];
+  const free = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
+  assert.equal(check(4152, [[[-2, -1, -3]], free, [0, 0, 0]]), -1);
+  assert.equal(
+    check(4152, [
+      [
+        [5, 1, 1],
+        [1, 8, 1],
+        [5, 1, 1],
+      ],
+      [
+        [0, 2, 9],
+        [9, 0, 9],
+        [9, 9, 0],
+      ],
+      [1, 1, 1],
+    ]),
+    11,
+  );
+  assert.equal(
+    check(4152, [
+      Array(3).fill([6, 2, 1]),
+      [
+        [0, 9, 9],
+        [9, 0, 9],
+        [9, 9, 0],
+      ],
+      [1, 1, 1],
+    ]),
+    15,
+  );
+  assert.equal(check(4152, [Array(4).fill([-2, -3, -4]), free, [0, 0, 0]]), -8);
+  const args = [Array(100000).fill([100000, -100000, -100000]), free, [0, 1, 1]];
+  assert.throws(() => p.liveArgs([[], free, [0, 0, 0]]), RangeError);
+  assert.throws(() => SUPPORTED[4146].liveArgs(args), RangeError);
+  const { steps, answer } = p.builder(args);
+  assert.equal(answer, 10000000000);
+  const v = steps.at(-1).walkView;
+  assert.ok(v.skipped && v.final);
+  assert.equal(Math.max(...v.layerScores), answer);
+  const board = lesson(steps, 4152);
+  assert.match(board.board(board.frames.at(-1), null, "en"), /Maximum = 10000000000/);
+});
+
+test("4153 charges the old level before moving and changes rate at 70", () => {
+  const p = SUPPORTED[4153];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 71);
+  const views = steps.map((s) => s.walkView);
+  assert.ok(steps.every((s) => s.title?.vi && s.title.en));
+  assert.deepEqual(
+    views.filter((v) => v.line === 9).map((v) => [v.x, v.t, v.cost, v.blocked]),
+    [
+      [68, 9, 2, false],
+      [69, 7, 2, false],
+      [70, 5, 5, false],
+      [71, 0, 5, true],
+    ],
+  );
+  assert.deepEqual(
+    views.filter((v) => v.paid || v.gained).map((v) => [v.line, v.x, v.t, v.spent]),
+    [
+      [12, 68, 7, 2],
+      [13, 69, 7, 2],
+      [12, 69, 5, 2],
+      [13, 70, 5, 2],
+      [12, 70, 0, 5],
+      [13, 71, 0, 5],
+    ],
+  );
+  const board = lesson(steps, 4153);
+  for (const frame of board.frames) {
+    const v = views[frame.index],
+      html = board.board(frame, null, "vi");
+    assert.ok(html.includes(`data-player="${v.x}"`));
+    assert.ok(html.includes(`data-minutes="${v.t}"`));
+    assert.equal((html.match(/data-level=/g) || []).length, 5);
+  }
+  assert.match(board.board(board.frames.at(-1), null, "en"), /data-level="72" data-study-state="invalid"/);
+});
+
+test("4153 stops at the time limit or level 100 and keeps both rates in sync with the input", () => {
+  const p = SUPPORTED[4153];
+  assert.equal(check(4153, [70], { fastRate: 2, slowRate: 5, t: 12 }), 72);
+  assert.equal(check(4153, [69], { fastRate: 3, slowRate: 8, t: 2 }), 69);
+  assert.equal(check(4153, [69], { fastRate: 3, slowRate: 8, t: 3 }), 70);
+  assert.equal(check(4153, [69], { fastRate: 3, slowRate: 8, t: 11 }), 71);
+  assert.equal(check(4153, [100]), 100);
+  const { steps, answer } = p.builder([1], { fastRate: 1, slowRate: 1, t: 1000 });
+  assert.equal(answer, 100);
+  assert.equal(steps.at(-1).walkView.t, 901);
+  assert.equal(steps.filter((s) => s.walkView.gained).length, 99);
+  const board = lesson(steps, 4153);
+  assert.ok(board.frames.some((f) => steps[f.index].walkView.x === 70));
+  assert.doesNotMatch(board.board(board.frames.at(-1), null, "en"), /data-level="101"/);
+  for (const [input, params] of [
+    [[0]],
+    [[101]],
+    [[2, 3]],
+    [[24], { fastRate: 3, slowRate: 2 }],
+    [[1], { t: 0 }],
+    [[1], { t: 1001 }],
+  ])
+    assert.throws(() => p.builder(input, params), RangeError);
 });

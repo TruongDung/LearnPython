@@ -73,6 +73,50 @@ window.lessonScenes = (() => {
       "Tăng hoặc giảm từng đơn vị. Ít nhất bao nhiêu lần để có k đỉnh trên vòng?",
       "How many unit changes make at least k peaks on the ring?",
     ],
+    4153: [
+      "Mỗi bậc cần đủ số phút ghi trên đó. Bạn lên được cấp nào?",
+      "Each step costs the minutes shown on it. Which level can you reach?",
+    ],
+    4152: [
+      "Mỗi cột chọn một ô. Khi nào nên đổi hàng để tổng điểm sau khi trừ phí cao nhất?",
+      "Pick one cell per column. When should you switch rows to maximize the score after fees?",
+    ],
+    4151: [
+      "Mỗi đoạn được số điểm bằng max chia nguyên cho min. Tổng điểm là bao nhiêu?",
+      "Each subarray scores its maximum divided by its minimum, rounded down. What is the total?",
+    ],
+    4150: [
+      "Chọn một số ở mỗi cột. Có bao nhiêu đường đi nếu hai số cạnh nhau lệch tối đa 1?",
+      "Pick one number per column. How many paths keep adjacent values at most one apart?",
+    ],
+    4149: [
+      "Mỗi đoạn gồm toàn số bằng nhau được 1 điểm. Có bao nhiêu đoạn như vậy?",
+      "Each subarray of equal values scores one point. How many are there?",
+    ],
+    4148: [
+      "Mỗi chữ chỉ được cộng điểm khi còn lượt. Cả chuỗi được mấy điểm?",
+      "Each available slot earns one point. How many points does the word collect?",
+    ],
+    4147: [
+      "Mỗi ô (L, R) là một đoạn. Tổng max ÷ min của tất cả các ô bằng bao nhiêu?",
+      "Each cell (L, R) is one subarray. What is the sum of max ÷ min across all cells?",
+    ],
+    4146: [
+      "Mỗi lượt chọn một ô. Sau khi trừ phí đổi hoặc ở lại, đường nào có điểm cao nhất?",
+      "Pick one cell per turn. Which path scores the most after switching or staying fees?",
+    ],
+    4145: [
+      "Có bao nhiêu đoạn có hai đầu bằng nhau và không lặp lại số đó ở giữa?",
+      "How many subarrays have equal ends with no other copy of that value inside?",
+    ],
+    4144: [
+      "Mỗi đoạn liên tiếp cho một tỉ số max ÷ min. Cộng tất cả lại được bao nhiêu?",
+      "Each contiguous subarray gives max ÷ min. What is their sum?",
+    ],
+    4143: [
+      "Tốt cần ít nhất mấy nước để tới ô ◎ nếu được phong cấp ở hàng 8?",
+      "How few moves can the pawn take to reach ◎ with promotion on row 8?",
+    ],
     4142: [
       "Cắt sau ô nào sớm nhất để hai bên có cùng số chữ khác nhau trong khoảng đã chọn?",
       "For each letter range, where is the earliest cut with equal distinct counts?",
@@ -2746,7 +2790,1444 @@ window.lessonScenes = (() => {
     );
   }
 
+  function pawnMoves(v, t, predict) {
+    const { start, target, trail, piece, options, moves, line, final } = v;
+    const [sr, sc] = start,
+      [tr, tc] = target;
+    const r = trail.at(-1);
+    const names = {
+      pawn: t("Tốt", "Pawn"),
+      rook: t("Xe", "Rook"),
+      bishop: t("Tượng", "Bishop"),
+      knight: t("Mã", "Knight"),
+      queen: t("Hậu", "Queen"),
+    };
+    const shapes = {
+      pawn: "M-9 10H9L8 6Q3 4 3 -2A6 6 0 1 0 -3 -2Q-3 4 -8 6Z",
+      rook: "M-10 -12H-6V-8H-2V-12H2V-8H6V-12H10V-4L6 -1L7 6L10 10H-10L-7 6L-6 -1L-10 -4Z",
+      bishop: "M0 -14Q-10 -5 -5 0L-3 2Q-3 6 -10 8V10H10V8Q3 6 3 2L5 0Q8 -3 5 -8L0 -2L-2 -4L3 -10Z",
+      knight:
+        "M-9 10Q-9 6 -4 3Q0 1 0 -4L-7 1L-12 -2L-5 -11L-6 -15L0 -12Q11 -12 9 6L11 10ZM-5 -8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0",
+      queen: "M-12 -10L-5 -3L0 -14L5 -3L12 -10L7 5H-7ZM-8 7H8L10 10H-10Z",
+    };
+    const icon = (key, x, y, tone) => `<g transform="translate(${x} ${y})" ${state(tone)} data-piece="${key}">
+      <path fill="var(--state-ink,var(--ls-text))" fill-rule="evenodd" d="${shapes[key]} M-11 12H11V14H-11Z"/></g>`;
+    const x = (c) => 7 + c * 37,
+      y = (row) => 322 - row * 37;
+    const sx = x(sc),
+      sy = y(r),
+      tx = x(tc),
+      ty = y(tr);
+    const promoted = piece !== "pawn",
+      hit = options[piece];
+    const atGoal = tr === r && tc === sc;
+    const tone = final ? "best" : hit === false ? "invalid" : hit || atGoal ? "correct" : "current";
+    let board = `<rect x="25.5" y="7.5" width="296" height="296" rx="4"/>`;
+    for (let i = 1; i <= 8; i++) {
+      board +=
+        mark(12, y(i) + 5, i, i === r ? "current" : "", 14) + mark(x(i), 320, i, i === tc ? "best" : "", 14);
+      for (let j = 1; j <= 8; j++) {
+        const a = x(j),
+          b = y(i);
+        if ((i + j) % 2 === 0)
+          board += `<path d="M${a - 18.5} ${b - 18.5}h37v37h-37z" fill="var(--ls-line)" opacity=".32"/>`;
+        const dy = 8 - i,
+          dx = Math.abs(j - sc);
+        const reachable =
+          (piece === "rook" && (dy === 0 || dx === 0)) ||
+          (piece === "bishop" && dx === dy) ||
+          (piece === "knight" && dx * dy === 2);
+        if (!final && reachable && (dx || dy) && (i !== tr || j !== tc) && !(j === sc && trail.includes(i))) {
+          board += `<circle cx="${a}" cy="${b}" r="4" ${state("current")} style="fill:var(--state-line)"/>`;
+        }
+      }
+    }
+    // Show each landing, leaving the square skipped by the opening move empty.
+    if (moves) board += stroke(`M${sx} ${y(sr)}V${sy}`, "visited");
+    trail.slice(0, -1).forEach((rank, i) => {
+      board +=
+        `<circle data-landing="${rank}" cx="${sx}" cy="${y(rank)}" r="10" ${state("visited")}/>` +
+        mark(sx, y(rank) + 4, i || "●", "visited", 12);
+    });
+    const advance = v.step;
+    if (advance) {
+      const end = y(r + advance);
+      board += stroke(`M${sx} ${sy - 14}V${end}m-6 6l6 -6 6 6`, "current");
+    }
+    if (!promoted && !atGoal && r < 8 && !advance) {
+      const stop = v.stop ?? (sc === tc && tr >= r ? tr : 8);
+      if (stop > r) board += stroke(`M${sx} ${sy - 14}V${y(stop)}`, "visited", true);
+    }
+    if (hit) {
+      const corner = piece === "knight" || piece === "queen";
+      // Turn horizontally first so the knight's L is distinct from the pawn trail.
+      const d = corner ? `H${tx}V${ty}` : `L${tx} ${ty}`;
+      if (piece === "rook" && sc === tc) {
+        // The return trip is parallel to the pawn's trail, in the same file.
+        const offset = sc === 8 ? -13 : 13;
+        board += stroke(`M${sx + offset} ${sy + 5}V${ty - 14}m-4 -5l4 5 4 -5`, "correct");
+      } else board += stroke(`M${sx} ${sy}${d}`, "correct", !final);
+      if (piece === "queen")
+        board +=
+          `<circle cx="${tx}" cy="${sy}" r="11" ${state("correct")}/>` +
+          mark(tx, sy + 5, moves + 1, "correct", 14);
+      if (final)
+        board +=
+          `<circle cx="${sx}" cy="${sy}" r="11" ${state("visited")}/>` +
+          mark(sx, sy + 5, moves, "visited", 14);
+    }
+    const targetTone = final ? "best" : hit === false ? "invalid" : hit || atGoal ? "correct" : "best";
+    board += `<g data-target="${tr},${tc}" ${state(targetTone)}><circle cx="${tx}" cy="${ty}" r="17" style="stroke-width:3"/></g>`;
+    if (!final && !atGoal) board += mark(tx, ty + 7, hit === false ? "×" : hit ? "✓" : "◎", targetTone, 23);
+    if (!final && !atGoal)
+      board += `<rect x="${sx - 16}" y="${sy - 16}" width="32" height="32" rx="9" ${state("current")}/>`;
+    board += icon(piece, final ? tx : sx, final ? ty : sy, final ? "best" : "current");
+    board += mark(380, 24, t("Hàng 8", "Row 8"), r === 8 ? "current" : "", 15);
+    ["rook", "bishop", "knight", "queen"].forEach((key, i) => {
+      const cy = 64 + i * 69;
+      const status = options[key];
+      const shade = status === false ? "invalid" : status === true ? "correct" : "";
+      board += `<g ${state(shade)} opacity="${status == null && promoted ? 0.58 : 1}">
+        <rect x="337" y="${cy - 29}" width="86" height="61" rx="10"/>
+        ${icon(key, 380, cy - 9, shade)}${mark(380, cy + 24, names[key], shade, 14)}
+        ${status != null ? mark(411, cy - 8, status ? "✓" : "×", shade, 17) : ""}</g>`;
+    });
+    let caption;
+    const count = (n) => t(n + " nước", n + (n === 1 ? " move" : " moves"));
+    if (predict)
+      caption = row(chip(names.pawn + ` [${sr}, ${sc}]`, "current"), "→", chip(`◎ [${tr}, ${tc}]`, "best"));
+    else if (final)
+      caption = promoted
+        ? row(
+            chip(names.pawn + " × " + moves, "visited"),
+            "+",
+            chip(names[piece] + " × " + (v.answer - moves), "correct"),
+            "=",
+            chip(count(v.answer), "best"),
+          )
+        : row(chip(names.pawn, "correct"), "→", chip(count(v.answer), "best"));
+    else if (promoted)
+      caption = row(
+        chip(`↕ ${v.dr}   ↔ ${v.dc}`),
+        chip(names[piece] + " · " + count(1) + (hit ? " ✓" : " ×"), tone),
+      );
+    else if (line === 20 || line === 21)
+      caption = row(
+        chip(t("Phong cấp", "Promotion") + " +0", "correct"),
+        chip("↕ " + v.dr + (line === 21 ? "   ↔ " + v.dc : ""), "current"),
+      );
+    else
+      caption = row(
+        chip(count(moves), "visited"),
+        chip(
+          atGoal
+            ? t("Đã đến đích", "Target reached")
+            : advance
+              ? "↑ " + advance
+              : r === 8
+                ? t("Phong cấp", "Promote")
+                : line === 9
+                  ? t("Cùng cột", "Same column")
+                  : `[${r}, ${sc}]`,
+          tone,
+        ),
+      );
+    return (
+      sketch(
+        436,
+        326,
+        board,
+        `${names[piece]} [${final ? target : [r, sc]}] → [${target}] · ${count(final ? v.answer : moves)}`,
+      ) + caption
+    );
+  }
+
+  function extremumRatios(v, t, predict) {
+    const { nums, active, left, right, mn, mx, line, ratio, cards, done, count, final } = v;
+    const max = Math.max(...nums);
+    const format = (value, places = 5) => String(Number(value.toFixed(places)));
+    const relation = (value) => (Math.abs(value - Number(format(value))) < 1e-10 ? "=" : "≈");
+    const label = t("Mảng con", "Subarray");
+    const selected = (i) => active && i >= left && i <= right;
+    const firstMin = nums.findIndex((n, i) => selected(i) && n === mn);
+    const firstMax = nums.findIndex((n, i) => selected(i) && n === mx);
+    // Both endpoints and both extrema stay visible even when the array is long.
+    const positions = new Set(
+      [0, nums.length - 1, left, right, firstMin, firstMax].filter((i) => i != null && i >= 0),
+    );
+    for (let d = 0; positions.size < Math.min(8, nums.length); d++) {
+      const i = (right ?? 0) + d;
+      if (i < nums.length) positions.add(i);
+      const j = (right ?? 0) - d;
+      if (j >= 0 && positions.size < 8) positions.add(j);
+    }
+    const visible = [...positions].sort((a, b) => a - b);
+    const unit = Math.min(96, 416 / visible.length);
+    const x = (i) => 212 + (visible.indexOf(i) - (visible.length - 1) / 2) * unit;
+    const width = Math.min(58, unit - 19);
+    let bars = "";
+    visible.forEach((i, k) => {
+      const pos = x(i);
+      const high = i === firstMax,
+        low = i === firstMin;
+      const kind = high && low ? "min=max" : high ? "max" : low ? "min" : "";
+      const tone = !selected(i)
+        ? ""
+        : (line === 10 && low) || (line === 11 && high)
+          ? "current"
+          : high
+            ? "correct"
+            : low
+              ? "visited"
+              : "current";
+      const h = Math.max(5, (80 * nums[i]) / max);
+      const y = 121 - h;
+      const size = unit < 60 ? 14 : 17;
+      bars += `<g data-index="${i}" opacity="${active && !selected(i) ? 0.42 : 1}">
+        <rect x="${pos - width / 2}" y="${y}" width="${width}" height="${h}" rx="${Math.min(h / 2, 6)}" ${state(tone)}/>
+        ${mark(pos, y - 7, nums[i], tone, size + 3)}
+        ${kind ? mark(pos, y - 27, kind, tone, kind === "min=max" && unit < 70 ? 11 : 14) : ""}
+        ${mark(pos, 141, i, selected(i) ? "current" : "", 13)}</g>`;
+      if (k && i > visible[k - 1] + 1) bars += mark(pos - unit / 2, 115, "…", "", 13);
+    });
+    if (active) {
+      const a = x(left) - width / 2,
+        b = x(right) + width / 2;
+      bars += stroke(`M${a} 145v6H${b}v-6`, "current");
+      bars +=
+        left === right
+          ? mark(x(left), 169, "L = R", "current", 14)
+          : mark(x(left), 169, "L", "current", 14) + mark(x(right), 169, "R", "current", 14);
+    }
+    const chart = sketch(
+      424,
+      174,
+      bars,
+      active ? `${label} [${left}…${right}] · ${nums.slice(left, right + 1).join(", ")}` : nums.join(", "),
+    );
+    const recap = final && count <= 6 ? cards.map((c) => format(c.ratio)).join(" + ") : "";
+    const equation = recap
+      ? row(recap, cards.some((c) => relation(c.ratio) === "≈") ? "≈" : "=", chip(format(v.sum), "best"))
+      : active
+        ? row(
+            chip(mx ?? "max", mx == null ? "" : "correct"),
+            "÷",
+            chip(mn ?? "min", mn == null ? "" : "visited"),
+            ratio == null ? "=" : relation(ratio),
+            chip(ratio == null ? "?" : format(ratio), "current"),
+          )
+        : row(chip("max", "correct"), "÷", chip("min", "visited"), "→", chip(predict ? "Σ ?" : "Σ"));
+    // Each thumbnail keeps the same x coordinates as its neighbours.
+    const tiles = cards.map(({ at, left: l, right: r, ratio: value }, k) => {
+      const cols = Math.min(3, cards.length - 3 * Math.floor(k / 3));
+      const cx = 212 + 140 * ((k % 3) - (cols - 1) / 2),
+        cy = 28 + 58 * Math.floor(k / 3);
+      const current = active && at === v.index;
+      const tone = current ? "current" : value != null ? "visited" : "";
+      let cell = `<rect x="${cx - 66}" y="${cy - 24}" width="132" height="48" rx="10" ${state(tone)}/>`;
+      if (nums.length <= 8) {
+        const w = Math.min(15, 60 / nums.length);
+        nums.forEach((num, i) => {
+          const px = cx - 32 + (i - (nums.length - 1) / 2) * w;
+          const h = Math.max(3, (30 * num) / max);
+          cell += `<rect x="${px - w * 0.35}" y="${cy + 15 - h}" width="${w * 0.7}" height="${h}" rx="1.5" ${state(tone)} style="stroke:none;fill:var(--state-ink,var(--ls-text))" opacity="${i >= l && i <= r ? 1 : 0.15}"/>`;
+        });
+      } else cell += mark(cx - 33, cy + 5, `${l}…${r}`, tone, 14);
+      const val = value ?? (current ? ratio : null);
+      const text =
+        val == null ? "?" : (Math.abs(val - Number(format(val, 3))) < 1e-10 ? "" : "≈") + format(val, 3);
+      return `<g data-range="${l}-${r}">${cell}${mark(cx + 30, cy + 6, text, tone, Math.min(19, 88 / text.length))}</g>`;
+    });
+    const gallery = sketch(
+      424,
+      cards.length > 3 ? 114 : 56,
+      tiles.join(""),
+      cards.map((c) => `[${c.left}…${c.right}] → ${c.ratio ?? "?"}`).join(", "),
+    );
+    const progress = chip(`${done} / ${count} ${t("đoạn", "ranges")}`, final ? "correct" : "");
+    const addSign = line === 13 && [v.before, ratio, v.sum].some((x) => relation(x) === "≈") ? "≈" : "=";
+    const footer =
+      predict || recap
+        ? row(progress)
+        : row(
+            progress,
+            line === 13 ? `${format(v.before)} + ${format(ratio)} ${addSign}` : "Σ",
+            chip(format(v.sum), "best"),
+          );
+    return chart + equation + gallery + footer;
+  }
+
+  function equalEndpoints(v, t, predict) {
+    const example = predict ? v.preview : null;
+    const { cells, left, right, older } = example ?? v;
+    const { line, ans, complete, recent } = v;
+    const wide = cells.some((c) => c.x >= 100000);
+    const unit = Math.min(wide ? 104 : 76, 396 / cells.length);
+    const pos = (i) => 214 + (cells.findIndex((c) => c.i === i) - (cells.length - 1) / 2) * unit;
+    const current = right != null;
+    const matched = left != null;
+    const cy = current ? 84 : 31;
+    const width = Math.min(unit - 15, wide ? 92 : 60);
+    let body = "";
+    for (let j = 0; j < cells.length; j++) {
+      const { i, x } = cells[j],
+        px = pos(i);
+      const tone =
+        i === older
+          ? "invalid"
+          : i === left
+            ? "correct"
+            : i === right
+              ? matched
+                ? "correct"
+                : line === 11
+                  ? "visited"
+                  : "current"
+              : complete || (!predict && i < right)
+                ? "visited"
+                : "";
+      if (j && cells[j - 1].i + 1 < i) body += mark(px - unit / 2, cy + 3, "…", "", 12);
+      body +=
+        `<g data-index="${i}">` +
+        tile(px, cy, x, tone, i === right, width) +
+        mark(px, cy + 41, i, i === right && !predict ? "current" : "", 14) +
+        "</g>";
+    }
+    if (cells[0].i > 0) body += mark(8, cy + 4, "…", "", 12);
+    if (cells.at(-1).i < v.n - 1) body += mark(420, cy + 4, "…", "", 12);
+    if (matched) {
+      const a = pos(left),
+        b = pos(right);
+      body +=
+        `<g data-pair="${left}-${right}">` +
+        stroke(`M${a} 60V50Q${a} 33 ${a + 17} 33H${b - 17}Q${b} 33 ${b} 50V60`, "correct") +
+        mark((a + b) / 2, 22, t("✓ 2 lần", "✓ twice"), "correct", 17) +
+        "</g>";
+      if (older != null) {
+        const c = pos(older);
+        body +=
+          `<g data-rejected="${older}-${right}">` +
+          stroke(`M${c} 132V140Q${c} 154 ${c + 14} 154H${b - 14}Q${b} 154 ${b} 140V132`, "invalid", true) +
+          mark((c + b) / 2, 179, t("× 3 lần", "× 3 times"), "invalid", 17) +
+          "</g>";
+      }
+    } else if (current) {
+      const px = pos(right);
+      body +=
+        mark(Math.max(51, Math.min(377, px)), 20, `right = ${right}`, "current", right > 99 ? 11 : 13) +
+        stroke(`M${px} 29v25m-6 -6l6 6 6 -6`, "current");
+    }
+    const desc = matched ? `[${left}…${right}] ✓` + (older == null ? "" : ` [${older}…${right}] ×`) : "";
+    const chart = sketch(
+      428,
+      !current ? 80 : older != null ? 187 : 133,
+      body,
+      cells.map((c) => c.x).join(", ") + " " + desc,
+    );
+    if (predict)
+      return (
+        chart +
+        row(
+          chip(t("Hai đầu bằng nhau", "Equal ends"), "correct"),
+          chip(t("Không lặp ở giữa", "No copy inside")),
+        )
+      );
+    const saved = line === 11;
+    const lookup = !v.known ? "?" : (left ?? "∅");
+    const status = complete
+      ? row(chip("ans = " + ans, "best"))
+      : row(
+          v.active ? chip(`last[${v.value}]`, "visited") : "last",
+          "=",
+          v.active ? chip(lookup, matched ? "correct" : "") : chip("{}"),
+          saved ? "→" + chip(right, "visited") : "",
+          line === 9 ? chip(`${ans - 1} + 1 = ${ans}`, "best") : chip("ans = " + ans, "best"),
+        );
+    if (!recent.length)
+      return chart + status + (complete ? row(chip(t("Không có cặp trùng", "No equal pair"))) : "");
+    // Align small copies with the original array to show overlapping intervals.
+    const all = cells.length === v.n;
+    const strips = recent.map(({ left: l, right: r, x }, k) => {
+      const y = 22 + k * 44;
+      const tone = complete || k === recent.length - 1 ? "correct" : "visited";
+      let strip = `<g data-accepted="${l}-${r}">`;
+      if (all) {
+        strip += stroke(`M${pos(l)} ${y}H${pos(r)}`, tone);
+        for (const cell of cells) {
+          const i = cell.i,
+            endpoint = i === l || i === r;
+          const w = Math.min(unit - 12, Math.max(32, String(cell.x).length * 9 + 10));
+          const shade = endpoint ? tone : "";
+          const px = pos(i);
+          strip += `<g opacity="${i < l || i > r ? 0.22 : 1}" ${state(shade)}>
+            <rect x="${px - w / 2}" y="${y - 16}" width="${w}" height="32" rx="9"/>
+            ${mark(px, y + 5, cell.x, shade, Math.min(16, ((w - 4) * 1.45) / String(cell.x).length))}</g>`;
+        }
+      } else {
+        strip += stroke(`M135 ${y}H340`, tone) + mark(58, y + 5, `[${l}…${r}]`, tone, 14);
+        for (const px of [169, 340]) {
+          strip +=
+            `<rect x="${px - 55}" y="${y - 16}" width="110" height="32" rx="9" ${state(tone)}/>` +
+            mark(px, y + 5, x, tone, 15);
+        }
+      }
+      return strip + "</g>";
+    });
+    return (
+      chart +
+      status +
+      (ans > recent.length ? row("… " + (ans - recent.length)) : "") +
+      sketch(428, recent.length * 44, strips.join(""), recent.map((p) => `[${p.left}…${p.right}]`).join(", "))
+    );
+  }
+
+  function switchingGrid(v, t, predict) {
+    const { columns, turn, current, prev, final, line } = v;
+    const saved = v.id === 4152 ? line === 42 || line === 44 : line === 17 || line === 24;
+    const first = columns[0].i;
+    const unit = Math.min(99, 394 / columns.length);
+    const x = (i) => 244 + (i - first - (columns.length - 1) / 2) * unit;
+    const y = (s) => 59 + s * 62;
+    const width = Math.min(59, unit - 28);
+    const chosen = final ? "best" : saved ? "correct" : "visited";
+    const short = (num, cap = 16) => Math.min(cap, 108 / String(num).length);
+    let grid = mark(25, 19, first ? "…" : "i", "", 14);
+    if (columns.at(-1).i < v.n - 1) grid += mark(447, 19, "…");
+    for (let s = 0; s < 3; s++) {
+      grid += mark(25, y(s) + 6, "S" + s, s === current ? "current" : "", 17);
+      grid += `<path d="M49 ${y(s)}H435" class="ls-edge" opacity=".35" stroke-dasharray="3 5"/>`;
+    }
+    // Draw links before nodes so a diagonal never obscures the point labels.
+    columns.forEach((c, j) => {
+      const p = columns[j - 1];
+      if (c.s == null || p?.s == null) return;
+      const middle = (x(c.i) + x(p.i)) / 2;
+      const tone = prev != null && turn === c.i ? "current" : chosen;
+      grid +=
+        `<g data-move="${p.s}-${c.s}">` +
+        stroke(`M${x(p.i)} ${y(p.s)} H${middle - 12} L${middle + 12} ${y(c.s)} H${x(c.i)}`, tone) +
+        "</g>";
+    });
+    for (const c of columns) {
+      const isTurn = turn === c.i;
+      grid += mark(x(c.i), 19, c.i, isTurn && !final ? "current" : "", 15);
+      for (let s = 0; s < 3; s++) {
+        const pick = c.s === s;
+        const focus = isTurn && s === current && !saved;
+        const tone = focus ? "current" : pick ? chosen : v.rules && c.i === 0 ? "visited" : "";
+        const faded = (c.s != null && !pick) || (!predict && c.i > turn);
+        grid +=
+          `<g data-cell="${c.i}-${s}" opacity="${faded ? 0.42 : 1}">` +
+          tile(x(c.i), y(s), c.points[s], tone, focus, width) +
+          "</g>";
+      }
+    }
+    const label = t("Điểm từng lượt", "Points per turn");
+    if (predict) {
+      const { cost, decay } = v.rules;
+      let matrix = mark(56, 17, t("Phí", "Cost"), "", 15);
+      for (let s = 0; s < 3; s++) {
+        const cx = (target) => 137 + 114 * target;
+        matrix += mark(cx(s), 17, "→ S" + s, "", 14) + mark(56, 46 + s * 32, "S" + s, "", 14);
+        for (let dest = 0; dest < 3; dest++) {
+          const text = dest === s ? decay[s] + " × k" : cost[s][dest];
+          const tone = dest === s ? "current" : "";
+          matrix +=
+            `<rect x="${cx(dest) - 54}" y="${26 + 32 * s}" width="108" height="27" rx="7" ${state(tone)}/>` +
+            mark(cx(dest), 45 + 32 * s, text, tone, Math.min(15, 140 / String(text).length));
+        }
+      }
+      return (
+        sketch(454, 210, grid, label) +
+        sketch(454, 124, matrix, t("Phí từ hàng sang cột", "Cost from row to column")) +
+        row(
+          chip(t("Lượt 0 miễn phí", "Turn 0 is free"), "visited"),
+          chip(t("k = số lượt liên tiếp trước đó", "k = prior streak"), "current"),
+        )
+      );
+    }
+    grid += mark(25, 242, t("Phí", "Cost"), "invalid", 14) + mark(25, 277, "Σ", "best", 19);
+    for (const c of columns) {
+      const paid = c.fee != null && c.fee > 0;
+      const fee = c.fee == null ? "·" : paid ? "−" + c.fee : "0";
+      grid += mark(x(c.i), 242, fee, paid ? "invalid" : "", short(fee));
+      const total = c.total ?? "·";
+      const tone = c.total == null ? "" : c.i === turn ? (prev == null ? "best" : "current") : "visited";
+      if (c.total != null)
+        grid += `<rect x="${x(c.i) - unit / 2 + 4}" y="254" width="${unit - 8}" height="34" rx="10" ${state(tone)}/>`;
+      grid += mark(x(c.i), 277, total, tone, short(total, 19));
+    }
+    return sketch(
+      454,
+      294,
+      grid,
+      label + " · " + columns.map((c) => (c.s == null ? "?" : `S${c.s} (${c.total ?? "?"})`)).join(" → "),
+    );
+  }
+
+  function switchingScore(v, t, predict) {
+    const chart = switchingGrid(v, t, predict);
+    if (predict) return chart;
+    const { columns, turn, current, prev, staying, final, line } = v;
+    const at = columns.find((c) => c.i === turn);
+    if (final) return chart + row(chip(t("Tối đa", "Maximum") + " = " + v.answer, "best"));
+    if (line === 24)
+      return (
+        chart +
+        row(
+          ...v.layerScores.map((value, s) =>
+            chip(`S${s} = ${value}`, value === at.total ? "best" : "visited"),
+          ),
+        )
+      );
+    if (prev != null) {
+      const action = staying
+        ? t("Ở lại", "Stay") + ` S${current} · k = ${v.k}`
+        : t("Đổi", "Switch") + ` S${prev} → S${current}`;
+      const gain = at.points[current];
+      const cost = v.fee == null ? "?" : staying ? `${v.decay} × ${v.k}` : v.fee;
+      return (
+        chart +
+        row(chip(action, "current"), line === 16 ? chip("switch = " + v.switchBest, "correct") : "") +
+        row(
+          chip(v.prior, "visited"),
+          gain < 0 ? "−" : "+",
+          chip(Math.abs(gain), gain < 0 ? "invalid" : "correct"),
+          "−",
+          chip(cost, "invalid"),
+          "=",
+          chip(v.score ?? "?", v.score == null ? "" : "current"),
+        )
+      );
+    }
+    if (v.same)
+      return (
+        chart +
+        row(chip(`S${current} → S${current}`), chip(t("Xét khi ở lại", "Check in stay loop"), "current"))
+      );
+    if (line === 17)
+      return chart + row(chip(t("Đổi tốt nhất", "Best switch"), "correct"), chip(v.switchBest, "best"));
+    if (v.rules)
+      return (
+        chart +
+        row(
+          chip(t("Lượt 0 miễn phí", "Turn 0 is free"), "visited"),
+          strip(at.points, () => "visited"),
+        )
+      );
+    return (
+      chart +
+      row(
+        chip("i = " + turn),
+        current == null ? "" : chip("S" + current, "current"),
+        current != null && line >= 8 ? chip("gain = " + at.points[current], "correct") : "",
+      )
+    );
+  }
+
+  function hullCrossings(v, t) {
+    const [a, b, c] = v.lines;
+    const meet = ([j, u], [k, w]) => (u - w) / (k - j);
+    const left = meet(a, b),
+      right = meet(b, c);
+    const pad = Math.max(1, Math.abs(left - right) * 0.45);
+    const low = Math.min(left, right) - pad,
+      high = Math.max(left, right) + pad;
+    const evaluate = ([j, u], x) => j * x + u;
+    const values = v.lines.flatMap((pair) => [evaluate(pair, low), evaluate(pair, high)]);
+    const min = Math.min(...values),
+      max = Math.max(...values);
+    const x = (value) => 28 + (272 * (value - low)) / (high - low);
+    const y = (value) => 100 - (88 * (value - min)) / (max - min);
+    const keep = left < right;
+    const tones = ["visited", v.line < 26 ? "current" : keep ? "correct" : "invalid", "best"];
+    let plot = stroke("M28 10V110H308") + mark(319, 114, "x");
+    v.lines.forEach((pair, index) => {
+      const tone = tones[index];
+      const path = `M28 ${y(evaluate(pair, low))}L300 ${y(evaluate(pair, high))}`;
+      plot += stroke(path, tone, index === 1 && v.line === 28);
+      const py = 21 + index * 34;
+      plot += stroke(`M335 ${py}h24`, tone) + mark(398, py + 5, `j = ${pair[0]}`, tone, 14);
+    });
+    for (const px of [left, right]) {
+      const py = y(evaluate(b, px));
+      plot += `<circle cx="${x(px)}" cy="${py}" r="4.5" ${state(tones[1])}/>`;
+    }
+    return (
+      sketch(454, 121, plot, t("Giao điểm của ba đường điểm theo x", "Intersections of three score lines")) +
+      (v.line < 26 ? "" : row(chip((keep ? t("Giữ", "Keep") : t("Bỏ", "Drop")) + ` j = ${b[0]}`, tones[1])))
+    );
+  }
+
+  function switchingHull(v, t, predict) {
+    const { line, current, turn, choices, layerScores, start } = v;
+    const scores = (values) =>
+      row(
+        ...values.map((score, s) =>
+          chip(`S${s} = ${score}`, score === Math.max(...values) ? "best" : "visited"),
+        ),
+      );
+    if (v.skipped) return scores(layerScores) + row(chip(t("Tối đa", "Maximum") + " = " + v.answer, "best"));
+    const chart = switchingGrid(v, t, predict);
+    if (predict) return chart;
+    if (layerScores) {
+      return (
+        chart +
+        scores(layerScores) +
+        (v.final ? row(chip(t("Tối đa", "Maximum") + " = " + v.answer, "best")) : "")
+      );
+    }
+    if (current == null) return chart + row(chip("i = " + turn));
+    const at = v.columns.find((c) => c.i === turn);
+    if (start == null) {
+      return (
+        chart +
+        row(
+          chip("S" + current, "current"),
+          chip("d = " + v.rate),
+          v.queue.length ? chip(`j → [${v.queue.join(", ")}]`, "visited") : "",
+        )
+      );
+    }
+    const stay = start < turn;
+    const move = stay
+      ? t("Ở lại", "Stay") + ` S${current}`
+      : t("Đổi", "Switch") + ` S${v.prev} → S${current}`;
+    const fee = stay ? `${v.rate} × ${turn - start}` : at.fee;
+    const prior = v.columns.find((c) => c.i === turn - 1).total;
+    const gain = at.points[current];
+    const calc = row(
+      chip(move, "current"),
+      chip(prior, "visited"),
+      gain < 0 ? "−" : "+",
+      chip(Math.abs(gain), gain < 0 ? "invalid" : "correct"),
+      "−",
+      chip(fee, "invalid"),
+      "=",
+      chip(at.total, line === 42 ? "best" : "current"),
+    );
+    if (v.lines) return chart + calc + hullCrossings(v, t);
+    if (!choices.length) return chart + calc;
+
+    // Each row is a potential start j of the final run. A common zero
+    // makes positive and negative scores comparable, including all ties.
+    const active = choices.findIndex((c) => c.active);
+    const from = Math.max(0, Math.min(active - 2, choices.length - 5));
+    const visible = choices.slice(from, from + 5);
+    const max = Math.max(0, ...choices.map((c) => c.score)),
+      min = Math.min(0, ...choices.map((c) => c.score));
+    const px = (score) => 143 + (202 * (score - min)) / Math.max(1, max - min);
+    const zero = px(0);
+    const height = visible.length * 32 + 9;
+    let bars = `<path class="ls-edge" d="M${zero} 2V${height - 2}"/>`;
+    visible.forEach(({ j, score, active, discarded }, idx) => {
+      const cy = 20 + idx * 32;
+      const tone = discarded ? "invalid" : active ? (line >= 39 ? "best" : "current") : "visited";
+      const label = j === turn ? t("Đổi", "Switch") : t("Ở lại", "Stay");
+      bars += `<g data-start="${j}" ${state(tone)} opacity="${discarded && !active ? 0.62 : 1}">
+        ${mark(13, cy + 5, discarded ? "×" : active ? (line >= 39 ? "✓" : "›") : "", tone, 19)}
+        ${mark(49, cy + 5, label, tone, 14)}
+        ${mark(105, cy + 5, `j = ${j}`, tone, 14)}
+        <rect x="${Math.min(zero, px(score))}" y="${cy - 9}" width="${Math.max(2, Math.abs(zero - px(score)))}" height="18" rx="5"/>
+        ${mark(400, cy + 5, score, tone, Math.min(17, 132 / String(score).length))}</g>`;
+    });
+    const plot = sketch(454, height, bars, t("Điểm theo lượt bắt đầu j", "Score by starting turn j"));
+    let detail = "";
+    if (line === 20 || line === 21)
+      detail = row(chip(`j = ${turn}`, "current"), chip(`intercept = ${v.intercept}`, "visited"));
+    if (line >= 31 && line <= 39)
+      detail = row(chip(`x = ${v.rate} × ${turn} = ${v.x}`), chip(`q → [${v.queue.join(", ")}]`, "visited"));
+    if (line === 41)
+      detail = row(
+        chip(
+          `${v.base} + ${start} × ${v.x} ${v.value < 0 ? "−" : "+"} ${Math.abs(v.value)} = ${at.total}`,
+          "correct",
+        ),
+      );
+    return chart + calc + plot + detail;
+  }
+
+  function mergedRatios(v, t, predict) {
+    const { columns, cells, lo, hi, mid, left, r, group, line, final, n } = v;
+    const fmt = (value, places = 5) => String(Number(value.toFixed(places)));
+    const eq = (value) => (Math.abs(value - Number(fmt(value))) > 1e-9 ? "≈" : "=");
+    const ids = columns.map((c) => c.i);
+    const count = ids.length;
+    const unit = Math.min(88, 376 / count);
+    const x = (i) => 241 + (ids.indexOf(i) - (count - 1) / 2) * unit;
+    const peak = Math.max(...columns.map((c) => c.value));
+    const barWidth = Math.min(56, unit - 18);
+    const indexSize = n > 999 ? 12 : 14;
+    const singleton = lo === hi && !final;
+    const split = mid != null;
+    const prefix = r != null;
+    const merging = left != null;
+    const first = ids[0],
+      last = ids.at(-1);
+    let bars = "";
+    for (const [j, { i, value }] of columns.entries()) {
+      const px = x(i),
+        h = Math.max(5, (70 * value) / peak);
+      const outside = i < lo || i > hi || (prefix && (i <= mid || i > r)) || (merging && i < left);
+      const tone =
+        singleton || i === left || i === r ? "current" : split ? (i <= mid ? "visited" : "correct") : "";
+      bars += `<g data-index="${i}" opacity="${outside ? 0.3 : 1}">
+        <rect x="${px - barWidth / 2}" y="${105 - h}" width="${barWidth}" height="${h}" rx="${Math.min(7, h / 2)}" ${state(tone)}/>
+        ${mark(px, 97 - h, value, tone, value >= 1000 ? 14 : 20)}
+        ${mark(px, 124, i, tone, indexSize)}</g>`;
+      if (j && ids[j - 1] + 1 < i) bars += mark(px - unit / 2, 99, "…", "", 13);
+    }
+    if (first > 0) bars += mark(x(first) - unit / 2, 99, "…", "", 12);
+    if (last < n - 1) bars += mark(x(last) + unit / 2, 99, "…", "", 12);
+    if (split) {
+      const gap = x(mid) + unit / 2;
+      bars += stroke(`M${gap} 9V126`, "current", true);
+      const span = (a, b, tone) => stroke(`M${x(a) - barWidth / 2} 130v5H${x(b) + barWidth / 2}v-5`, tone);
+      if (!prefix) bars += span(left ?? lo, mid, "visited");
+      bars += span(mid + 1, r ?? hi, "correct");
+    }
+    const chart = sketch(
+      436,
+      139,
+      bars,
+      columns.map((c) => c.value).join(", ") + (split ? " · mid = " + mid : ""),
+    );
+    // Row L and column R intersect at exactly one subarray [L..R].
+    const y = (i) => 47 + ids.indexOf(i) * 36;
+    let body = mark(31, 19, "L / R", "", 13);
+    const currentRow = left ?? (singleton ? lo : null);
+    for (const i of ids) {
+      body += mark(x(i), 19, i, group.some((g) => g.end === i) ? "current" : "", indexSize);
+      body += mark(31, y(i) + 5, i, i === currentRow ? "current" : "", indexSize);
+    }
+    for (const { i, j, value, hit } of cells) {
+      const pending = split && i >= lo && i <= mid && j > mid && j <= hi && value == null;
+      const active = hit || (singleton && i === lo && j === hi);
+      const tone = active ? "current" : value != null ? (final ? "best" : "visited") : "";
+      const term = hit && line >= 37 ? group.find((g) => g.end === j) : null;
+      const amount = value ?? (term ? term.mx / term.mn : null);
+      const text =
+        amount == null
+          ? predict
+            ? "?"
+            : "·"
+          : (Math.abs(amount - Number(fmt(amount, 3))) > 1e-9 ? "≈" : "") + fmt(amount, 3);
+      const w = unit - 8;
+      const size = Math.min(17, ((w - 5) * 1.5) / text.length);
+      body += `<g data-interval="${i}-${j}" ${state(tone)}>
+        <rect x="${x(j) - w / 2}" y="${y(i) - 15}" width="${w}" height="30" rx="8" ${pending && !active ? 'stroke-dasharray="4 4"' : ""}/>
+        ${mark(x(j), y(i) + 5, text, tone, size)}</g>`;
+    }
+    const table = sketch(
+      436,
+      30 + count * 36,
+      body,
+      t("Tỉ số từ hàng L tới cột R", "Ratios from row L to column R"),
+    );
+    const progress = chip(`${v.done} / ${v.count} ${t("đoạn", "ranges")}`, final ? "correct" : "");
+    let detail = "";
+    if (predict)
+      detail = row(
+        chip("L → R"),
+        chip("max", "correct"),
+        "÷",
+        chip("min", "visited"),
+        "=",
+        chip("?", "current"),
+      );
+    else if (final) detail = row(chip("Σ " + eq(v.total) + " " + fmt(v.total), "best"));
+    else if (singleton)
+      detail = row(
+        chip(columns.find((c) => c.i === lo).value, "current"),
+        "÷",
+        chip(columns.find((c) => c.i === lo).value, "current"),
+        "=",
+        chip(1, "correct"),
+      );
+    else if (prefix)
+      detail = row(
+        chip(`R = ${r}`, "current"),
+        chip("max = " + v.mx, "correct"),
+        chip("min = " + v.mn, "visited"),
+      );
+    else if (merging) {
+      if (line >= 37 && group.length && group.length <= 3) {
+        const terms = group
+          .map(
+            ({ mx, mn, end }) =>
+              chip(mx, end - mid <= v.a ? "visited" : "correct") +
+              " ÷ " +
+              chip(mn, end - mid <= v.b ? "visited" : "correct"),
+          )
+          .join(" + ");
+        const amount = group.reduce((sum, g) => sum + g.mx / g.mn, 0);
+        detail = row(chip("L = " + left, "current"), terms, eq(amount), chip(fmt(amount), "correct"));
+      } else if (line >= 30 && line <= 36) {
+        const tracks = [v.a, v.b].map((limit, j) => {
+          const rowY = 18 + 37 * j;
+          let track = mark(70, rowY + 5, (j ? "min · b = " : "max · a = ") + limit, "", 14);
+          for (const i of ids.filter((i) => i > mid && i <= hi)) {
+            const tone = i - mid <= limit ? "visited" : "correct";
+            const px = x(i);
+            track +=
+              `<rect x="${px - unit / 2 + 4}" y="${rowY - 14}" width="${unit - 8}" height="28" rx="8" ${state(tone)}/>` +
+              mark(px, rowY + 5, i - mid <= limit ? t("trái", "left") : t("phải", "right"), tone, 13);
+          }
+          return track;
+        });
+        detail = sketch(436, 74, tracks.join(""), t("Nửa cung cấp max và min", "Source of each extremum"));
+      } else {
+        detail = row(
+          chip("L = " + left, "current"),
+          chip("a = " + v.a, "visited"),
+          chip("b = " + v.b, "correct"),
+          v.part != null ? chip("part = " + fmt(v.part), "current") : "",
+        );
+      }
+    } else if (split)
+      detail = row(
+        chip(`[${lo}…${mid}]`, "visited"),
+        "+",
+        chip(`[${mid + 1}…${hi}]`, "correct"),
+        "+",
+        chip(t("Qua giữa", "Crossing"), "current"),
+      );
+    const footer =
+      final || predict
+        ? row(progress)
+        : row(
+            progress,
+            line === 43
+              ? fmt(v.total - v.part) +
+                  " + " +
+                  fmt(v.part) +
+                  " " +
+                  (eq(v.part) === "≈" || eq(v.total - v.part) === "≈" ? "≈" : "=")
+              : "",
+            v.total == null || singleton
+              ? ""
+              : chip((line === 43 ? "" : "Σ " + eq(v.total) + " ") + fmt(v.total), "best"),
+          );
+    return chart + detail + table + footer;
+  }
+
+  function characterScore(v, t, predict) {
+    const { word, index, ch, line, score, rules, points, rejected, complete } = v;
+    const start = Math.max(0, Math.min((index ?? (complete ? word.length : 0)) - 3, word.length - 8));
+    const visible = word.slice(start, start + 8);
+    const unit = Math.min(70, 394 / visible.length);
+    const x = (i) => 214 + (i - start - (visible.length - 1) / 2) * unit;
+    const target = rules.findIndex((rule) => rule.letter === ch);
+    const tone = rejected ? "invalid" : line === 11 ? "correct" : "current";
+    const pointTone = (i) => (points[i] == null ? "" : points[i] ? "correct" : "invalid");
+    let body = "";
+    for (let i = start; i < start + visible.length; i++) {
+      const active = i === index;
+      const color = active ? tone : pointTone(i);
+      body +=
+        `<g data-letter-index="${i}">` +
+        mark(x(i), 16, i, active ? "current" : "", 14) +
+        tile(x(i), 48, word[i], color, active, Math.min(unit - 10, 52)) +
+        mark(
+          x(i),
+          94,
+          points[i] != null ? "+" + points[i] : active && rejected ? "+0" : active ? "?" : "·",
+          color,
+          18,
+        ) +
+        "</g>";
+    }
+    if (start) body += mark(9, 53, "…");
+    if (start + visible.length < word.length) body += mark(419, 53, "…");
+    const compact = rules.length > 4;
+    const cols = compact ? Math.min(6, rules.length) : rules.length;
+    const cardUnit = Math.min(138, 420 / cols);
+    const cx = (j) => 214 + ((j % cols) - (cols - 1) / 2) * cardUnit;
+    if (index != null && target !== -1 && !compact) {
+      const a = x(index),
+        b = cx(target);
+      body += stroke(`M${a} 104C${a} 128 ${b} 115 ${b} 141`, tone, rejected);
+      body += stroke(rejected ? `M${b - 5} 136l10 10m-10 0l10 -10` : `M${b - 6} 135l6 6 6 -6`, tone);
+    } else if (rejected && target < 0) {
+      body += mark(214, 124, `${ch} ∉ chars`, "invalid", 17);
+    } else if (complete) {
+      body += mark(214, 123, t("Điểm từng chữ", "Points per letter"), "correct", 15);
+    } else if (compact) {
+      body += mark(214, 123, t("Lượt còn lại", "Slots left"), "visited", 15);
+    }
+    rules.forEach(({ letter, limit, remaining }, j) => {
+      const used = limit - remaining;
+      const px = cx(j);
+      const active = j === target;
+      const shade = active ? tone : complete && used ? "correct" : "visited";
+      const width = cardUnit - 9;
+      const top = compact ? 134 + Math.floor(j / cols) * 51 : 153;
+      body += `<g data-rule="${letter}" data-remaining="${remaining}" ${state(shade)}>
+       <rect x="${px - width / 2}" y="${top}" width="${width}" height="${compact ? 46 : 104}" rx="11" style="stroke-width:${active ? 3 : 1.5}"/>`;
+      body += mark(px, top + (compact ? 17 : 27), letter, shade, compact ? 16 : 22);
+      if (!compact && limit <= 4) {
+        const step = Math.min(26, (width - 12) / limit);
+        for (let k = 0; k < limit; k++) {
+          const ox = px + (k - (limit - 1) / 2) * step;
+          const taken = k < used;
+          const slot = taken ? "correct" : "visited";
+          body += `<circle cx="${ox}" cy="${top + 54}" r="${Math.min(11, step / 2 - 1)}" ${state(slot)} ${taken ? "" : 'stroke-dasharray="3 3"'}/>`;
+          if (taken) body += mark(ox, top + 59, "✓", slot, 14);
+        }
+      } else if (!compact) {
+        const w = width - 24;
+        body += `<rect x="${px - w / 2}" y="${top + 48}" width="${w}" height="12" rx="6" ${state("visited")}/>`;
+        if (used)
+          body += `<rect x="${px - w / 2}" y="${top + 48}" width="${(w * used) / limit}" height="12" rx="6" ${state("correct")} style="fill:var(--state-line);stroke:none"/>`;
+      }
+      const slots = complete
+        ? "+" + used
+        : compact
+          ? String(remaining)
+          : t("Còn " + remaining, remaining + " left");
+      body += mark(px, top + (compact ? 37 : 89), slots, shade, compact ? 14 : 16) + "</g>";
+    });
+    const height = compact ? 134 + 51 * Math.ceil(rules.length / cols) : 262;
+    const label =
+      visible + " · " + rules.map((rule) => rule.letter + " " + rule.remaining + "/" + rule.limit).join(", ");
+    const chart = sketch(428, height, body, label);
+    if (predict)
+      return (
+        chart +
+        row(
+          chip(t("Còn lượt", "Slot available"), "visited"),
+          "→",
+          chip("+1", "correct"),
+          chip(t("Hết lượt", "No slots left")),
+          "→",
+          chip("+0", "invalid"),
+        )
+      );
+    if (complete) {
+      const breakdown =
+        rules.length <= 4 ? rules.map((rule) => rule.limit - rule.remaining).join(" + ") + " = " : "";
+      return (
+        chart + row(breakdown, chip(t(score + " điểm", score + (score === 1 ? " point" : " points")), "best"))
+      );
+    }
+    const total = chip("score = " + score, "best");
+    if (rejected)
+      return (
+        chart +
+        row(
+          chip(target < 0 ? t("Ngoài danh sách", "Not listed") : t("Hết lượt", "No slots left"), "invalid"),
+          chip("+0", "invalid"),
+          total,
+        )
+      );
+    if (line === 11)
+      return chart + row(chip(score - 1, "visited"), "+", chip(1, "correct"), "=", chip(score, "best"));
+    if (line === 10)
+      return (
+        chart +
+        row(chip(`${ch} · ${rules[target].remaining + 1} → ${rules[target].remaining}`, "current"), total)
+      );
+    return chart + row(index == null ? "" : chip(`word[${index}] = ${ch}`, "current"), total);
+  }
+
+  function equalRatios(v, t, predict) {
+    const { columns, i, n, line, run, total, complete, ready } = v;
+    const first = columns[0].j,
+      last = columns.at(-1).j;
+    const unit = Math.min(102, 372 / columns.length);
+    const x = (j) => 240 + (j - first - (columns.length - 1) / 2) * unit;
+    const width = Math.min(unit - 16, 72);
+    const peak = Math.max(...columns.map((c) => c.value));
+    const active = i != null && !complete;
+    const start = active && ready ? i - run + 1 : null;
+    const compare = active && i > 0 && line >= 7;
+    const size = n > 999 ? 12 : 14;
+    let bars = "",
+      table = mark(31, 19, "L / R", "", 13);
+    const y = (j) => 45 + (j - first) * 34;
+    const footer = y(last) + 43;
+    for (const { j, value, run: length } of columns) {
+      const px = x(j);
+      const focus = active && j === i;
+      const inside = start != null && j >= start && j <= i;
+      const color = focus ? "current" : inside ? "correct" : length != null ? "visited" : "";
+      const h = Math.max(5, (68 * value) / peak);
+      const font = Math.min(20, ((unit - 7) * 1.4) / String(value).length);
+      bars += `<g data-index="${j}" opacity="${active && j > i ? 0.4 : 1}">
+        <rect x="${px - width / 2}" y="${99 - h}" width="${width}" height="${h}" rx="${Math.min(7, h / 2)}" ${state(color)}/>
+        ${mark(px, 91 - h, value, color, font)}
+        ${mark(px, 119, j, color, size)}</g>`;
+      if (compare && focus)
+        bars += mark(px - unit / 2, 75, v.same ? "=" : "≠", v.same ? "correct" : "invalid", 19);
+      table +=
+        mark(px, 19, j, focus ? "current" : "", size) + mark(31, y(j) + 5, j, inside ? "correct" : "", size);
+      for (let l = first; l <= j; l++) {
+        const valid = length != null && j - l < length;
+        const tone = length == null ? "" : valid ? "correct" : "invalid";
+        const text = length == null ? (predict ? "?" : "·") : valid ? 1 : 0;
+        table += `<g data-interval="${l}-${j}" ${state(tone)} opacity="${active && j < i ? 0.58 : 1}">
+          <rect x="${px - unit / 2 + 5}" y="${y(l) - 14}" width="${unit - 10}" height="28" rx="8"/>
+          ${mark(px, y(l) + 6, text, tone, 17)}</g>`;
+      }
+      if (focus) table += stroke(`M${px - unit / 2 + 6} 24h${unit - 12}`, "current");
+      table += mark(
+        px,
+        footer,
+        length ?? "·",
+        focus ? "current" : length != null ? "visited" : "",
+        length > 9999 ? 12 : 17,
+      );
+    }
+    if (first > 0) bars += mark(x(first) - unit / 2, 98, "…");
+    if (last < n - 1) bars += mark(x(last) + unit / 2, 98, "…");
+    if (start != null) {
+      const a = x(Math.max(first, start)) - width / 2,
+        b = x(i) + width / 2;
+      bars += stroke(`M${a} 125v6H${b}v-6`, "current", start < first);
+    }
+    table +=
+      stroke(`M${x(first) - unit / 2 + 5} ${footer - 23}H${x(last) + unit / 2 - 5}`) +
+      mark(31, footer, "run", "visited", 14);
+    const chart = sketch(436, 136, bars, columns.map((c) => c.value).join(", "));
+    const matrix = sketch(
+      436,
+      footer + 8,
+      table,
+      t(
+        "Hàng L, cột R. Số đoạn bằng nhau kết thúc tại R ở hàng cuối.",
+        "Row L, column R. Bottom row counts constant subarrays ending at R.",
+      ),
+    );
+    let detail;
+    if (predict) {
+      const low = Math.min(...columns.map((c) => c.value));
+      detail = row(
+        chip(`${low} // ${low} = 1`, "correct"),
+        low === peak ? "" : chip(`${low} // ${peak} = 0`, "invalid"),
+      );
+    } else if (complete) {
+      detail = row(
+        chip(t("Bằng nhau → 1", "All equal → 1"), "correct"),
+        chip(t("Khác nhau → 0", "Mixed → 0"), "invalid"),
+      );
+    } else if (compare) {
+      const a = columns[i - first - 1].value,
+        b = columns[i - first].value;
+      detail = row(
+        chip(`${Math.min(a, b)} // ${Math.max(a, b)} = ${v.same ? 1 : 0}`, v.same ? "correct" : "invalid"),
+        ready ? chip("run = " + run, "current") : "",
+      );
+    } else
+      detail = row(
+        chip(i == null ? "run = 0" : "i = " + i, "current"),
+        ready ? chip("run = " + run, "correct") : "",
+      );
+    const addition =
+      complete && first === 0
+        ? columns.map((c) => c.run).join(" + ") + " = "
+        : line === 11
+          ? `${total - run} + ${run} = `
+          : "";
+    return (
+      chart +
+      detail +
+      matrix +
+      (predict
+        ? row(chip("Σ = ?", "best"))
+        : line === 3
+          ? ""
+          : row(addition || "total =", chip(total, "best")))
+    );
+  }
+
+  function goodArrays(v, t, predict) {
+    const { columns, base, top, i, value, line, final, terms, ways } = v;
+    const first = columns[0].j,
+      last = columns.at(-1).j;
+    const width = Math.min(148, 416 / columns.length);
+    const x = (j) => 218 + (j - first - (columns.length - 1) / 2) * width;
+    const y = (k) => 86 + (k - base) * 64;
+    const column = columns[i - first];
+    const pruning = line === 12 && column.limit > column.cap;
+    const inPlay = (c, node) => c.j === i - 1 && value != null && Math.abs(node.v - value) <= 1;
+    let edges = "",
+      nodes = "";
+    for (const [idx, c] of columns.entries()) {
+      const px = x(c.j);
+      const active = c.j === i && !final && !predict;
+      const tone = active ? "current" : final && c.j === last ? "best" : "";
+      nodes += mark(px, 14, `nums[${c.j}]`, tone, 13);
+      nodes +=
+        `<rect x="${px - 40}" y="22" width="80" height="28" rx="8" ${state(tone)}/>` +
+        mark(px, 41, c.limit === 1 ? "1" : "1…" + c.limit, tone, 16);
+      const prior = columns[idx - 1];
+      for (const node of c.nodes) {
+        const py = y(node.v);
+        const focus = active && value === node.v;
+        const source = inPlay(c, node);
+        const color = focus
+          ? "current"
+          : source
+            ? "correct"
+            : final && c.j === last
+              ? "best"
+              : node.ways != null
+                ? "visited"
+                : "";
+        if (prior) {
+          for (const from of prior.nodes) {
+            if (Math.abs(from.v - node.v) > 1) continue;
+            const edge = focus ? "correct" : node.ways != null ? "visited" : "";
+            edges += `<g data-edge="${c.j}-${from.v}-${node.v}" opacity="${focus ? 1 : predict || final ? 0.65 : edge ? 0.5 : 0.21}">${stroke(`M${x(prior.j)} ${y(from.v)}L${px} ${py}`, edge)}</g>`;
+          }
+        }
+        nodes += `<g data-choice="${c.j}-${node.v}" ${state(color)}>
+        <circle cx="${px}" cy="${py}" r="20" style="stroke-width:${focus ? 3.5 : 2}"/>
+        ${mark(px, py + 6, node.v, color, node.v >= 100 ? 15 : 19)}</g>`;
+        if (node.ways != null) {
+          const digits = String(node.ways).length;
+          const w = Math.min(94, Math.max(33, 16 + digits * 8));
+          const badgeX = px + (digits < 4 ? 19 : 0);
+          const badgeY = py + (digits < 4 ? 16 : 23);
+          nodes += `<g data-ways="${node.ways}" ${state(color)}>
+          <rect x="${badgeX - w / 2}" y="${badgeY - 10}" width="${w}" height="21" rx="8"/>
+          ${mark(badgeX, badgeY + 5, "×" + node.ways, color, digits < 4 ? 14 : 12)}</g>`;
+        }
+      }
+      if (c.cap < c.limit && c.cap < top && c.cap >= base - 1) {
+        const py = y(c.cap + 1);
+        const known = c.j < i || (c.j === i && line >= 12) || final;
+        const color = known ? "invalid" : "";
+        const extra = c.limit === c.cap + 1 ? String(c.limit) : `${c.cap + 1}…${c.limit}`;
+        nodes += `<g data-limit="${c.j}" ${state(color)}><rect x="${px - 42}" y="${py - 16}" width="84" height="32" rx="10" stroke-dasharray="4 4"/>
+        ${mark(px, py + 5, (known ? "× " : "") + extra, color, 14)}</g>`;
+        if (pruning && active && prior && prior.cap >= base) {
+          edges += stroke(`M${x(prior.j)} ${y(prior.cap)}L${px} ${py}`, "invalid", true);
+        }
+      }
+    }
+    if (first > 0) nodes += mark(10, 41, "…");
+    if (last < v.n - 1) nodes += mark(426, 41, "…");
+    if (base > 1 || top < v.peak) nodes += mark(218, y(top) + 48, `${base}–${top} / ${v.peak}`, "", 13);
+    const label = columns.map((c) => `nums[${c.j}] = ${c.limit}`).join(", ");
+    const graph = sketch(436, y(top) + (base > 1 || top < v.peak ? 57 : 36), edges + nodes, label);
+    let status;
+    if (predict)
+      status = row(
+        chip("−1", "correct"),
+        chip("0", "correct"),
+        chip("+1", "correct"),
+        t("mỗi bước", "per step"),
+        chip(t("×2 = 2 cách", "×2 = 2 paths"), "visited"),
+      );
+    else if (final)
+      status = row(
+        v.last.length <= 4
+          ? v.last.join(" + ") + (v.last.reduce((a, b) => a + b, 0) >= 1000000007 ? " (mod 10⁹ + 7) =" : " =")
+          : "Σ dp mod (10⁹ + 7) =",
+        chip(v.answer, "best"),
+      );
+    else if (pruning)
+      status = row(
+        chip(`${v.priorCap} + 1 = ${column.cap}`, "correct"),
+        chip(`${column.cap + 1}…${column.limit} ×`, "invalid"),
+      );
+    else if (terms) {
+      const sum = terms.reduce((a, b) => a + b, 0);
+      status = row(
+        chip("v = " + value, "current"),
+        terms.map((count) => chip(count, count ? "correct" : "")).join(" + "),
+        line === 17 && sum >= 1000000007 ? "mod (10⁹ + 7) =" : "=",
+        chip(ways ?? "?", ways == null ? "" : "best"),
+      );
+    } else if (value != null)
+      status = row(
+        chip("v = " + value, "current"),
+        "→",
+        chip(ways == null ? "?" : t("1 cách", "1 way"), "correct"),
+      );
+    else
+      status = row(
+        chip(`i = ${i}`, "current"),
+        chip(t("Giá trị", "Value") + " ≤ " + (line === 11 ? column.limit : column.cap), "visited"),
+      );
+    const paths = v.paths.slice(0, 9).map((p) => chip(p.join(" → "), "correct"));
+    if (v.paths.length > 9) paths.push(chip("…"));
+    const examples = paths.length ? row(...paths) : "";
+    return graph + status + examples;
+  }
+
+  function floorRatios(v, t, predict) {
+    const { columns, i, n, line, complete, total, target, building, L, R, count, below } = v;
+    const first = columns[0].j,
+      last = columns.at(-1).j;
+    const unit = Math.min(97, 372 / columns.length),
+      width = Math.min(unit - 18, 65);
+    const x = (j) => 240 + (j - first - (columns.length - 1) / 2) * unit;
+    const y = (j) => 46 + (j - first) * 34;
+    const peak = Math.max(target ?? 0, ...columns.map((c) => c.value));
+    const level = (value) => 106 - (72 * value) / peak;
+    const pivot = building ? null : i;
+    const minimum = columns.find((c) => c.j === pivot)?.value;
+    const size = n > 999 ? 12 : 14;
+    const sampleEnd = Math.min(first + 1, last);
+    let bars = "",
+      table = mark(30, 19, "↓L  R→", "", 13);
+    for (const { j, value } of columns) {
+      const px = x(j);
+      const outside = L != null && (j < L || j > R);
+      const color =
+        predict && j <= sampleEnd
+          ? "visited"
+          : j === i
+            ? "current"
+            : target && value >= target && !outside
+              ? "correct"
+              : v.stack?.includes(j) || complete
+                ? "visited"
+                : "";
+      const h = Math.max(4, 106 - level(value));
+      const font = Math.min(19, ((unit - 7) * 1.4) / String(value).length);
+      bars += `<g data-index="${j}" opacity="${outside ? 0.36 : 1}">
+        <rect x="${px - width / 2}" y="${106 - h}" width="${width}" height="${h}" rx="${Math.min(6, h / 2)}" ${state(color)}/>
+        ${mark(px, 21, value, color, font)}${mark(px, 124, j, color, size)}</g>`;
+      table +=
+        mark(px, 19, j, j === pivot ? "current" : "", size) +
+        mark(30, y(j) + 5, j, j === pivot ? "current" : "", size);
+    }
+    if (predict) bars += stroke(`M${x(first) - width / 2} 130v5H${x(sampleEnd) + width / 2}v-5`, "visited");
+    if (first > 0) bars += mark(x(first) - unit / 2, 103, "…");
+    if (last < n - 1) bars += mark(x(last) + unit / 2, 103, "…");
+    if (target) {
+      const py = level(target);
+      bars +=
+        stroke(`M57 ${py}H425`, "correct", true) +
+        mark(29, py + 5, target, "correct", target >= 10000 ? 12 : 16);
+    }
+    if (L != null) {
+      const bracket = (a, b, py, tone) =>
+        stroke(
+          `M${x(Math.max(first, a)) - width / 2} ${py}v5H${x(Math.min(last, b)) + width / 2}v-5`,
+          tone,
+          a < first || b > last,
+        );
+      bars += bracket(L, R, 130, "current");
+      if (target && line < 42) bars += bracket(v.lo, v.hi, 140, "invalid");
+    }
+
+    // Only materialize visible ranges. Earlier minima have finished their multiples.
+    for (const a of columns) {
+      let low = a,
+        high = a.value;
+      for (const b of columns) {
+        if (b.j < a.j) continue;
+        if (b.value < low.value) low = b;
+        high = Math.max(high, b.value);
+        const active = low.j === pivot;
+        const done =
+          (predict && a.j === first && b.j === sampleEnd) ||
+          complete ||
+          (pivot != null && low.j < pivot) ||
+          (active && line === 31 && !target);
+        const hit = active && target && high >= target;
+        const ratio = Math.floor(high / low.value);
+        let score = total == null ? "?" : 1;
+        if (done) score = ratio;
+        else if (active && target) score = Math.min(ratio, target / minimum - (line === 42 ? 0 : 1));
+        const tone = complete
+          ? "best"
+          : done
+            ? "visited"
+            : active
+              ? target
+                ? hit
+                  ? "correct"
+                  : "invalid"
+                : "current"
+              : "";
+        table += `<g data-interval="${a.j}-${b.j}" ${state(tone)} opacity="${pivot != null && !active ? 0.52 : 1}">
+          <rect x="${x(b.j) - unit / 2 + 5}" y="${y(a.j) - 14}" width="${unit - 10}" height="28" rx="8"/>
+          ${mark(x(b.j), y(a.j) + 6, score, tone, score >= 10000 ? 12 : 17)}</g>`;
+      }
+    }
+    let info = "";
+    if (predict || total == null) {
+      const a = columns[0].value,
+        b = columns[1]?.value ?? a;
+      info = row(
+        chip("max // min"),
+        chip(
+          `${Math.max(a, b)} // ${Math.min(a, b)} = ${Math.floor(Math.max(a, b) / Math.min(a, b))}`,
+          "visited",
+        ),
+      );
+    } else if (complete) info = row(chip(`Σ = ${total}`, "best"));
+    else if (building)
+      info = row(
+        chip(`stack = [${v.stack.join(", ")}]`, "visited"),
+        v.boundary ? chip(v.boundary, "correct") : "",
+      );
+    else if (v.width)
+      info = row(
+        chip(`width = ${v.width}`, "current"),
+        v.maxima ? chip(`max → [${v.maxima.join(", ")}]`, "visited") : "",
+      );
+    else if (pivot != null) {
+      const gain = count - below;
+      info = row(
+        chip(`min = ${minimum}`, "current"),
+        target
+          ? chip(`max ≥ ${target / minimum} × ${minimum} = ${target}`, "correct")
+          : count != null
+            ? chip(`${count} ${t("đoạn", count === 1 ? "range" : "ranges")}`, "visited")
+            : "",
+        v.step ? chip(`± ${v.step}`) : "",
+        target && below == null ? chip(`[${v.lo}, ${v.hi}]`, "invalid") : "",
+        below != null ? chip(`${count} − ${below} = +${gain}`, gain ? "correct" : "invalid") : "",
+        chip(line === 42 ? `${total - gain} + ${gain} = ${total}` : `Σ = ${total}`, "best"),
+      );
+    } else info = row(chip(t("Mỗi đoạn +1", "Every range +1"), "visited"), chip(`Σ = ${total}`, "best"));
+    return (
+      sketch(436, 151, bars, t("Giá trị và mốc cần đạt", "Values and threshold")) +
+      info +
+      sketch(
+        436,
+        y(last) + 21,
+        table,
+        t("Điểm từng đoạn, hàng là đầu trái và cột là đầu phải", "Range scores by start row and end column"),
+      ) +
+      (columns.length < n ? row(chip(`[${first}…${last}] · n = ${n}`)) : "")
+    );
+  }
+
+  function levelStairs(v, t, predict) {
+    const {
+      x,
+      start,
+      fastRate,
+      slowRate,
+      budget,
+      t: minutes,
+      cost,
+      paid,
+      gained,
+      capped,
+      blocked,
+      spent,
+      line,
+      final,
+    } = v;
+    const checking = !predict && (line === 9 || line === 10 || paid || final);
+    const stopped = blocked && checking;
+    const current = final ? "best" : gained ? "correct" : "current";
+    const next = stopped ? "invalid" : checking ? "correct" : "";
+    // Stay on the same five steps until the next one would fall off the right edge.
+    const first = Math.min(96, Math.max(start, x - 3));
+    const cx = (level) => 52 + 85 * (level - first);
+    const top = (level) => 181 - 30 * (level - first);
+    const minute = t("phút", "min");
+    const rate = (level) => (level < 70 ? fastRate : slowRate);
+    let stairs = "";
+    for (let level = first; level < first + 5; level++) {
+      const px = cx(level),
+        py = top(level);
+      const tone =
+        level === x ? current : level < start ? "" : level < x ? "visited" : level === x + 1 ? next : "";
+      const visited = level > start && level <= x;
+      const label = level === start ? t("Đầu", "Start") : level < start ? "" : `${rate(level - 1)}′`;
+      stairs += `<g data-level="${level}" ${state(tone)} opacity="${level < start ? 0.4 : 1}">
+        <rect x="${px - 39}" y="${py}" width="78" height="${249 - py}" rx="11"/>
+        ${mark(px, py + 29, level, tone, 23)}
+        ${mark(px, py + 53, label, tone, 15)}
+        ${visited && level < x ? mark(px, 232, "✓", "visited", 18) : ""}
+      </g>`;
+    }
+    const px = cx(x),
+      py = top(x) - 27;
+    // A small avatar marks the current level. The arc shows the next move.
+    stairs += `<g data-player="${x}" ${state(current)}>
+      <circle cx="${px}" cy="${py}" r="18"/>
+      <path d="M${px - 5} ${py + 17}l5 6 5-6Z" style="fill:var(--state-line)"/>
+      ${final ? mark(px, py + 7, "★", "best", 21) : stroke(`M${px - 6} ${py - 5}v3m12 -3v3M${px - 6} ${py + 5}q6 6 12 0`, current)}
+    </g>`;
+    if (!capped && !gained) {
+      const color = stopped ? "invalid" : paid ? "correct" : "current";
+      const endX = px + 84,
+        endY = py - 20;
+      stairs += stroke(`M${px + 22} ${py - 6}Q${px + 48} ${py - 58} ${endX} ${endY}`, color, !paid);
+      stairs += stopped
+        ? mark(endX, endY + 8, "×", "invalid", 25)
+        : stroke(`M${endX - 11} ${endY - 1}l11 1 -1 -11`, color);
+    }
+    if (first > start) stairs += mark(12, 171, "…");
+    const meterTone = stopped ? "invalid" : capped ? "best" : "visited";
+    const filled = (286 * minutes) / budget;
+    let meter = `<g data-minutes="${minutes}">
+      <circle cx="21" cy="290" r="14" ${state(meterTone)}/>
+      ${stroke("M21 282v8l6 4", meterTone)}
+      ${mark(91, 296, `${minutes} ${minute}`, meterTone, 17)}
+      <rect x="142" y="279" width="286" height="22" rx="6"/>
+      ${minutes ? `<rect x="142" y="279" width="${filled}" height="22" rx="5" ${state(meterTone)}/>` : ""}
+    </g>`;
+    if (!capped && !paid && !gained && !stopped && checking) {
+      const w = (286 * cost) / budget;
+      meter += `<rect x="${142 + filled - w}" y="279" width="${w}" height="22" rx="4" ${state("current")}/>`;
+    }
+    if (budget <= 24) {
+      for (let j = 1; j < budget; j++) {
+        const pos = 142 + (286 * j) / budget;
+        meter += `<path class="ls-edge" d="M${pos} 280v20" opacity=".75"/>`;
+      }
+    }
+    const rules = row(
+      chip(`x < 70  ·  ${fastRate} ${minute}`, !capped && x < 70 ? "current" : ""),
+      chip(`x ≥ 70  ·  ${slowRate} ${minute}`, !capped && x >= 70 ? "current" : ""),
+    );
+    let detail = "";
+    if (final)
+      detail = row(
+        chip(`${start} → ${x}`, "best"),
+        capped ? chip(t("Tối đa 100", "Cap 100"), "best") : chip(`${minutes} < ${cost} ${minute}`, "invalid"),
+      );
+    else if (paid || gained)
+      detail = row(
+        chip(`${minutes + spent} − ${spent} = ${minutes}`, "visited"),
+        chip(`${gained ? x - 1 : x} → ${gained ? x : x + 1}`, gained ? "correct" : "current"),
+      );
+    else if (capped) detail = row(chip("x = 100", "best"));
+    else if (predict) detail = row(chip(`${x} → ?`, "current"), chip("max = 100"));
+    else if (checking)
+      detail = row(
+        chip(`${minutes} ${blocked ? "<" : "≥"} ${cost} ${minute}`, next),
+        chip(blocked ? t("Dừng", "Stop") : `${x} → ${x + 1}`, next),
+      );
+    else if (line === 4) detail = row(chip(`${x} ${x < 70 ? "<" : "≥"} 70`, "current"));
+    else if (line === 5 || line === 7) detail = row(chip(`cost = ${cost}`, "current"));
+    else detail = row(chip(`${x} < 100`, "correct"));
+    return (
+      rules +
+      sketch(
+        444,
+        313,
+        stairs + meter,
+        t(`Cấp ${x}, còn ${minutes} phút`, `Level ${x}, ${minutes} minutes left`),
+      ) +
+      detail
+    );
+  }
+
   const walkers = {
+    4153: levelStairs,
+    4152: switchingHull,
+    4151: floorRatios,
+    4150: goodArrays,
+    4149: equalRatios,
+    4148: characterScore,
+    4147: mergedRatios,
+    4146: switchingScore,
+    4145: equalEndpoints,
+    4144: extremumRatios,
+    4143: pawnMoves,
     4142: balancedSplits,
     2183: divisiblePairs,
     4141: primeDifferences,
@@ -2973,6 +4454,7 @@ window.lessonScenes = (() => {
       if (walkers[id]) {
         const v = trace[f.index].walkView;
         return (
+          (id === 4153 && (v.x === 70 || v.blocked || v.capped)) ||
           (id === 4132 && v.swap) ||
           (id === 4133 && v.picks) ||
           (id === 4138 &&

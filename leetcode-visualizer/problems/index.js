@@ -181,6 +181,17 @@ for (const p of Object.values(require('./lessons-4132-4139'))) categories[p.cate
 Object.assign(categories.hashmap, require('./digit-pairs-4140'));
 Object.assign(categories.dp, require('./prime-differences-4141'));
 Object.assign(categories['binary-search'], require('./balanced-splits-4142'));
+Object.assign(categories.math, require('./pawn-moves-4143'));
+Object.assign(categories.array, require('./extremum-ratios-4144'));
+Object.assign(categories.hashmap, require('./equal-endpoints-4145'));
+Object.assign(categories.dp, require('./switching-decay-4146'));
+Object.assign(categories.array, require('./extremum-ratios-4147'));
+Object.assign(categories.string, require('./character-score-4148'));
+Object.assign(categories.array, require('./extremum-ratios-4149'));
+Object.assign(categories.dp, require('./good-arrays-4150'));
+Object.assign(categories.array, require('./extremum-ratios-4151'));
+Object.assign(categories.dp, require('./switching-decay-4152'));
+Object.assign(categories.math, require('./maximum-level-4153'));
 const recent412x = require('./recent-4125-4129');
 for (const problem of Object.values(recent412x)) categories[problem.category.key][problem.id] = problem;
 Object.assign(categories.string, require('./valid-number-65'));
