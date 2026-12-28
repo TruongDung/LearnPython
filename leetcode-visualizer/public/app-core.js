@@ -2433,7 +2433,12 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     steps = [];
     stopPlay();
     warmProblemVisualizationAssets(data.id);
-    if (scrollToEnd) jumpToPageEnd();
+    // Deep links and the roadmap start their own run after loading.
+    if (scrollToEnd && data.id === 4137) {
+      await runViz();
+      if (sequence !== loadSequence) return false;
+      if (!steps.length) jumpToPageEnd();
+    } else if (scrollToEnd) jumpToPageEnd();
     return true;
   } catch (err) {
     if (sequence === loadSequence) showLessonError("searchError", id, err);

@@ -489,3 +489,8 @@
 .ls-scene .ls-sketch .ls-floor {
   stroke: none;
 }
+
+/* Keep a two-flip solution visible in full on narrow screens. */
+.ls-scene[data-scene="4137"] .ls-scroll {
+  max-height: 390px;
+}

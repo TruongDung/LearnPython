@@ -388,6 +388,27 @@ test("4136 merges values globally and 4137 reconstructs the minimum-cost path", 
   assert.throws(() => p.builder("[[0,0],[1],[2]]"), RangeError);
 });
 
+test("4137 draws all choices before the first heap pop and connects the winning flips", () => {
+  const p = SUPPORTED[4137];
+  const { steps } = p.builder(p.defaultInput);
+  const board = lesson(steps, 4137);
+  for (const lang of ["vi", "en"]) {
+    for (const frame of board.frames.slice(0, 2)) {
+      const html = board.board(frame, null, lang);
+      assert.match(html, /data-flip="2" data-cost="2" data-next="2,3,0,1"/);
+      assert.match(html, /data-flip="3" data-cost="3" data-next="0,2,3,1"/);
+      assert.match(html, /data-flip="4" data-cost="7" data-next="1,0,2,3"/);
+    }
+    const end = board.board(board.frames.at(-1), null, lang);
+    assert.deepEqual(end.match(/data-flip="\d+"/g), ['data-flip="4"', 'data-flip="2"']);
+    assert.equal(end.match(/<path /g).length, 8);
+    assert.match(end, /7 \+ 2 = 9/);
+    const i = steps.findIndex(s => s.walkView.line === 18);
+    debug(steps[i], 4137, lang, steps, i);
+    assert.equal(host.innerHTML.match(/<path /g).length, 4);
+  }
+});
+
 test("4138 edits shared valleys and respects the closing edge of even and odd rings", () => {
   const p = SUPPORTED[4138];
   assert.equal(p.premium, true);

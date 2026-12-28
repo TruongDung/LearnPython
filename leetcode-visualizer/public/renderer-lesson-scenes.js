@@ -1942,84 +1942,133 @@ window.lessonScenes = (() => {
     );
   }
 
+  // Show the outgoing edges even before Dijkstra starts exploring the heap.
+  function flipChoices(current, pre, fees, t) {
+    const n = current.length;
+    const width = Math.max(394, 162 + n * 42);
+    const first = width - 30 - (n - 1) * 42;
+    const center = first + (n - 1) * 21;
+    const draw = (a, y, k, tone) =>
+      a.map((val, i) => tile(first + 42 * i, y, val, i < k ? tone : "", false, 36)).join("");
+    let body = mark(87, 33, t("Đang xét", "Current"), "current", 17) + draw(current, 28, n, "current");
+    const lastY = 102 + (pre.length - 1) * 68;
+    body += stroke(
+      `M${center} 54 V58 Q${center} 67 ${center - 9} 67 H29 Q18 67 18 78 V${lastY - 10}`,
+      "visited",
+    );
+    pre.forEach((k, i) => {
+      const y = 102 + i * 68;
+      const next = current.slice(0, k).reverse().concat(current.slice(k));
+      body +=
+        `<g data-flip="${k}" data-cost="${fees[i]}" data-next="${next}">` +
+        stroke(`M18 ${y - 10} Q18 ${y} 28 ${y} H${first - 34}`, "visited") +
+        mark(first - 31, y + 5, "▶", "visited", 15) +
+        `<rect x="40" y="${y - 25}" width="84" height="50" rx="12" ${state("visited")}/>` +
+        mark(82, y - 4, t("Lật ", "Flip ") + k, "visited", 15) +
+        mark(82, y + 16, "+" + fees[i], "visited", 16) +
+        draw(next, y, k, "visited") +
+        "</g>";
+    });
+    return sketch(width, lastY + 31, body, t("Các nhánh lật và chi phí", "Available flips and their costs"));
+  }
+
   function reversals(v, t) {
     const { local: l, line, final, route } = v,
       [a, pre, fees] = v.args;
     const current = l.state || a,
-      n = a.length,
-      w = Math.max(238, 66 * n + 22),
-      x = (i) => w / 2 + (i - (n - 1) / 2) * 66;
-    const flipping = line >= 17 && line <= 22 && (line !== 17 || v.branch);
-    const length = flipping ? l.length : pre[0];
-    const preview = flipping && line > 17;
-    const header = row(
-      ...pre.map((k, i) =>
-        chip(t("Lật ", "Flip ") + k + "  ·  +" + fees[i], flipping && k === length ? "current" : ""),
-      ),
+      n = a.length;
+    const width = Math.max(326, 55 * n + 18);
+    const x = (i) => width / 2 + (i - (n - 1) / 2) * 55;
+    const draw = (values, y, k, color) =>
+      values.map((val, i) => tile(x(i), y, val, i < k ? color : "", false, 44)).join("");
+    // Each strand connects a value to its new index. The suffix stays fixed.
+    function links(y, k, color) {
+      return seq(n)
+        .map((i) => {
+          const to = i < k ? k - i - 1 : i;
+          const tone = i < k ? color : "";
+          const d = `M${x(i)} ${y} C${x(i)} ${y + 36} ${x(to)} ${y + 20} ${x(to)} ${y + 56}`;
+          return stroke(d, tone, i >= k) + mark(x(to), y + 64, "▼", tone, 13);
+        })
+        .join("");
+    }
+    const flip = t("Lật ", "Flip ");
+    const goal = row(
+      t("Đích", "Goal"),
+      strip(seq(n), () => "best"),
     );
     if (final && route) {
-      let body = a.map((val, i) => tile(x(i), 30, val, "visited")).join("");
+      let body = draw(a, 28, n, route.length ? "current" : "best");
       let cost = 0;
-      route.forEach((move, j) => {
-        const y = 30 + (j + 1) * 102;
-        cost += move.fee;
-        body += mark(
-          w / 2,
-          y - 45,
-          t("Lật ", "Flip ") + move.length + "   |   " + (cost - move.fee) + " + " + move.fee + " = " + cost,
-          "correct",
-          17,
-        );
-        body += move.state
-          .map((val, i) =>
-            tile(x(i), y, val, j === route.length - 1 ? "best" : i < move.length ? "correct" : ""),
-          )
-          .join("");
+      route.forEach(({ length, fee, state }, j) => {
+        const y = 28 + j * 150;
+        body +=
+          `<g data-flip="${length}" data-cost="${fee}">` +
+          links(y + 27, length, "correct") +
+          mark(
+            width / 2,
+            y + 117,
+            flip + length + "   ·   " + cost + " + " + fee + " = " + (cost + fee),
+            "correct",
+            17,
+          ) +
+          draw(
+            state,
+            y + 150,
+            j === route.length - 1 ? n : length,
+            j === route.length - 1 ? "best" : "visited",
+          ) +
+          "</g>";
+        cost += fee;
       });
       return (
-        row(chip(t("Tổng phí ", "Cost ") + v.answer, "best")) +
-        sketch(w, 65 + route.length * 102, body, t("Các lần lật tối ưu", "Optimal prefix flips"))
+        row(
+          chip(
+            route.length ? t("Tổng phí ", "Total cost ") + v.answer : t("Đã sắp xếp", "Already sorted"),
+            "best",
+          ),
+        ) + sketch(width, 58 + route.length * 150, body, t("Các lần lật tối ưu", "Optimal prefix flips"))
       );
     }
-    let body = "";
-    current.forEach((val, i) => {
-      const moved = i < length;
-      const to = moved ? length - 1 - i : i;
-      body += stroke(`M${x(i)} 66 C${x(i)} 126 ${x(to)} 103 ${x(to)} 163`, moved ? "current" : "", !moved);
-      body += tile(x(i), 40, val, moved ? "current" : "") + mark(x(to), 166, "▼", moved ? "current" : "", 13);
-      body += tile(
-        x(i),
-        195,
-        preview ? l.nxt[i] : (l.goal?.[i] ?? i),
-        preview ? (moved ? "visited" : "") : "best",
+    const flipping = line >= 17 && line <= 22 && (line !== 17 || v.branch);
+    const paid = l.paid ?? 0;
+    let diagram;
+    if (flipping) {
+      const k = l.length;
+      const next = line === 17 ? current.slice(0, k).reverse().concat(current.slice(k)) : l.nxt;
+      const tone = line === 20 && !v.branch ? "invalid" : "current";
+      const body = draw(current, 28, k, tone) + links(55, k, tone) + draw(next, 146, k, "visited");
+      diagram =
+        row(
+          chip(flip + k, tone),
+          chip(paid, "visited"),
+          "+",
+          chip(l.fee, tone),
+          line >= 19 ? "= " + l.total : "",
+          line === 20 ? chip(v.branch ? "✓" : "×", v.branch ? "correct" : "invalid") : "",
+        ) + sketch(width, 178, body, t("Đảo ngược đoạn đầu", "Reverse the prefix"));
+    } else if (current.every((val, i) => val === i)) {
+      diagram =
+        sketch(width, 65, draw(current, 30, n, "best"), t("Đã sắp xếp", "Sorted")) +
+        row(chip("✓ " + paid, "best"));
+    } else {
+      diagram = flipChoices(current, pre, fees, t) + goal;
+    }
+    if (final)
+      return (
+        diagram +
+        row(
+          chip(
+            v.answer < 0 ? t("Không thể sắp xếp", "Unreachable") : v.answer,
+            v.answer < 0 ? "invalid" : "best",
+          ),
+        )
       );
-    });
-    if (!preview)
-      body =
-        current
-          .map(
-            (val, i) =>
-              tile(x(i), 40, val, flipping && i < length ? "current" : "visited") +
-              tile(x(i), 195, i, "best"),
-          )
-          .join("") + mark(w / 2, 123, t("↓  Đích", "↓  Goal"), "best", 20);
     const pending = (l["list(heap)[:4]"] || []).map(([fee, order], i) =>
-      chip(order.join("") + " · " + fee, i ? "" : "visited"),
+      chip(order.join(" ") + " · " + fee, i ? "" : "visited"),
     );
     return (
-      header +
-      sketch(w, 234, body, t("Đảo ngược đoạn đầu", "Flip the prefix")) +
-      (final
-        ? row(chip(v.answer, v.answer < 0 ? "invalid" : "best"))
-        : row(
-            chip(l.paid ?? 0, "visited"),
-            flipping ? "+" : "",
-            flipping ? chip(l.fee, "current") : "",
-            preview && line >= 19 ? "= " + l.total : "",
-            line === 20 ? chip(v.branch ? "✓" : "×", v.branch ? "correct" : "invalid") : "",
-            chip(t("Đợi ", "Queued ") + (l["len(heap)"] ?? 0)),
-          )) +
-      (pending.length && !final ? row(...pending) : "")
+      diagram + (pending.length ? row(t("Đợi", "Queued") + " (" + l["len(heap)"] + ")", ...pending) : "")
     );
   }
 
