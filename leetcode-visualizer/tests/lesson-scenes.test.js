@@ -19,7 +19,8 @@ vm.runInNewContext(code, ctx);
 const { lesson, debug, supports } = ctx.window.lessonScenes;
 const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
-  138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131, 4132,4133,4134,4135,4136,4137,4138,4139,
+  138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
+  4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -299,85 +300,123 @@ test("142 Floyd distinguishes the meeting point from the cycle entry on the exec
   }
 });
 
-test("4132 skips the forbidden prefix even when the colliding value is the maximum",()=>{
-  for(const [a,k,expected] of [
-    [[1,2,3],6,[]],[[2,2,2],4,[]],[[1,3,3],4,[3,3,1]],[[3,1,4,2],5,[1,2,3,4]],
-    [[3,1,4,2],3,[1,4,3,2]]
-  ])assert.deepEqual(check(4132,JSON.stringify([a,k])),expected);
-  const {practiceMatches}=vm.runInNewContext(fs.readFileSync(require.resolve("../public/practice.js"),"utf8")+"\n;({practiceMatches})");
-  const judge=actual=>practiceMatches(4132,[[1,2,3],3],[1,3,2],actual);
-  assert.equal(judge([2,3,1]),true);
-  assert.equal(judge([1,2,3]),false);
-  assert.equal(judge([2,3,3]),false);
+test("4132 skips the forbidden prefix even when the colliding value is the maximum", () => {
+  for (const [a, k, expected] of [
+    [[1, 2, 3], 6, []],
+    [[2, 2, 2], 4, []],
+    [[1, 3, 3], 4, [3, 3, 1]],
+    [[3, 1, 4, 2], 5, [1, 2, 3, 4]],
+    [[3, 1, 4, 2], 3, [1, 4, 3, 2]],
+  ])
+    assert.deepEqual(check(4132, JSON.stringify([a, k])), expected);
+  const { practiceMatches } = vm.runInNewContext(
+    fs.readFileSync(require.resolve("../public/practice.js"), "utf8") + "\n;({practiceMatches})",
+  );
+  const judge = (actual) => practiceMatches(4132, [[1, 2, 3], 3], [1, 3, 2], actual);
+  assert.equal(judge([2, 3, 1]), true);
+  assert.equal(judge([1, 2, 3]), false);
+  assert.equal(judge([2, 3, 3]), false);
 });
 
-test("4133 mirror witness preserves order, ignores the center and supports negative sums",()=>{
-  for(const [a,expected] of [[[1,2,1,2],4],[[1,2,3],1],[[0],1],[[4,-5,9,2,3,-4],5],[[-2,7,-2],3]]){
-    const input=JSON.stringify(a);
-    assert.equal(check(4133,input),expected);
-    const {picks,local}=SUPPORTED[4133].builder(input).steps.at(-1).walkView;
-    if(expected===1)continue;
-    assert.equal(picks.length,2*local.half);
-    const sum=ids=>ids.reduce((s,i)=>s+a[i],0);
-    assert.equal(sum(picks.slice(0,local.half)),sum(picks.slice(local.half)));
-    assert.ok(picks[local.half]-picks[local.half-1]>local.gap);
+test("4133 mirror witness preserves order, ignores the center and supports negative sums", () => {
+  for (const [a, expected] of [
+    [[1, 2, 1, 2], 4],
+    [[1, 2, 3], 1],
+    [[0], 1],
+    [[4, -5, 9, 2, 3, -4], 5],
+    [[-2, 7, -2], 3],
+  ]) {
+    const input = JSON.stringify(a);
+    assert.equal(check(4133, input), expected);
+    const { picks, local } = SUPPORTED[4133].builder(input).steps.at(-1).walkView;
+    if (expected === 1) continue;
+    assert.equal(picks.length, 2 * local.half);
+    const sum = (ids) => ids.reduce((s, i) => s + a[i], 0);
+    assert.equal(sum(picks.slice(0, local.half)), sum(picks.slice(local.half)));
+    assert.ok(picks[local.half] - picks[local.half - 1] > local.gap);
   }
 });
 
-test("4134 always reads the original row, even when both rules apply",()=>{
-  assert.deepEqual(check(4134,"[[1,1,2,2],2]"),[-1,-1,2,2]);
-  const {steps}=SUPPORTED[4134].builder("[[1,2,3],1]");
-  assert.deepEqual(steps.filter(s=>[9,11].includes(s.walkView.line)&&s.walkView.local.i===1)
-    .map(s=>s.walkView.local.updated[1]),[3,2]);
-  assert.deepEqual(steps.at(-1).walkView.source,[1,2,3]);
-  const long=SUPPORTED[4134].builder("[[1,2,3,4,5,6],100]");
+test("4134 always reads the original row, even when both rules apply", () => {
+  assert.deepEqual(check(4134, "[[1,1,2,2],2]"), [-1, -1, 2, 2]);
+  const { steps } = SUPPORTED[4134].builder("[[1,2,3],1]");
+  assert.deepEqual(
+    steps
+      .filter((s) => [9, 11].includes(s.walkView.line) && s.walkView.local.i === 1)
+      .map((s) => s.walkView.local.updated[1]),
+    [3, 2],
+  );
+  assert.deepEqual(steps.at(-1).walkView.source, [1, 2, 3]);
+  const long = SUPPORTED[4134].builder("[[1,2,3,4,5,6],100]");
   assert.ok(long.steps.at(-1).walkView.skipped);
-  assert.deepEqual(long.answer,[-99,2,3,4,5,106]);
+  assert.deepEqual(long.answer, [-99, 2, 3, 4, 5, 106]);
 });
 
-test("4135 counts the step through the boundary and rejects mismatched doors",()=>{
-  const p=SUPPORTED[4135];
-  assert.equal(check(4135,"[[[6,12],[3,9]],[1,1]]"),-1);
-  for(const bit of [1,2,4,8])assert.equal(check(4135,JSON.stringify([[[bit]],[0,0]])),1);
-  const {steps,answer}=p.builder(p.defaultInput);
-  assert.equal(answer,4);
-  assert.deepEqual(steps.at(-1).walkView.route,[[-1,0],[0,0],[0,1],[1,1],[1,2]]);
-  assert.throws(()=>p.builder("[[[2,0]],[0,0]]"),RangeError);
+test("4135 counts the step through the boundary and rejects mismatched doors", () => {
+  const p = SUPPORTED[4135];
+  assert.equal(check(4135, "[[[6,12],[3,9]],[1,1]]"), -1);
+  for (const bit of [1, 2, 4, 8]) assert.equal(check(4135, JSON.stringify([[[bit]], [0, 0]])), 1);
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 4);
+  assert.deepEqual(steps.at(-1).walkView.route, [
+    [-1, 0],
+    [0, 0],
+    [0, 1],
+    [1, 1],
+    [1, 2],
+  ]);
+  assert.throws(() => p.builder("[[[2,0]],[0,0]]"), RangeError);
 });
 
-test("4136 merges values globally and 4137 reconstructs the minimum-cost path",()=>{
-  assert.equal(check(4136,"[1,1,2,2]"),1);
-  assert.equal(check(4136,"[3,4,3]"),0);
-  assert.equal(check(4136,"[1,2,3,3,1,4]"),2);
-  assert.equal(check(4137,"[[2,1,0],[2,1],[5,8]]"),-1);
-  assert.equal(check(4137,"[[0],[1],[1]]"),0);
-  const p=SUPPORTED[4137],{steps,answer}=p.builder(p.defaultInput);
-  assert.equal(answer,9);
-  assert.deepEqual(steps.at(-1).walkView.route.map(m=>[m.length,m.fee]),[[4,7],[2,2]]);
-  assert.equal(check(4137,"[[0,1,3,2],[2,3,4],[1,1,9]]"),12);
-  assert.throws(()=>p.builder("[[0,0],[1],[2]]"),RangeError);
+test("4136 merges values globally and 4137 reconstructs the minimum-cost path", () => {
+  assert.equal(check(4136, "[1,1,2,2]"), 1);
+  assert.equal(check(4136, "[3,4,3]"), 0);
+  assert.equal(check(4136, "[1,2,3,3,1,4]"), 2);
+  assert.equal(check(4137, "[[2,1,0],[2,1],[5,8]]"), -1);
+  assert.equal(check(4137, "[[0],[1],[1]]"), 0);
+  const p = SUPPORTED[4137],
+    { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 9);
+  assert.deepEqual(
+    steps.at(-1).walkView.route.map((m) => [m.length, m.fee]),
+    [
+      [4, 7],
+      [2, 2],
+    ],
+  );
+  assert.equal(check(4137, "[[0,1,3,2],[2,3,4],[1,1,9]]"), 12);
+  assert.throws(() => p.builder("[[0,0],[1],[2]]"), RangeError);
 });
 
-test("4138 edits shared valleys and respects the closing edge of even and odd rings",()=>{
-  const p=SUPPORTED[4138];
-  assert.equal(p.premium,true);
-  assert.deepEqual(p.builder(p.defaultInput).steps.at(-1).walkView.preview,[1,6,5,6,2]);
-  for(const [a,k,expected] of [
-    [[3,7,3],2,-1],[[2,1,2],1,1],[[1,6,9,6,2],2,4],[[1,2],0,0],
-    [[5,5],1,1],[[0,0,0,0],2,2],[[3,1,2,4,5,4],3,3],[[6,1,4,1,0,1,0],2,0]
-  ]){
-    const input=JSON.stringify([a,k]);
-    const {answer,steps}=p.builder(input);
-    assert.equal(answer,expected,input);
-    if(answer<0||!k)continue;
-    const {preview}=steps.at(-1).walkView;
-    assert.ok(preview.filter((x,i)=>x>preview.at(i-1)&&x>preview[(i+1)%a.length]).length>=k);
-    assert.equal(preview.reduce((s,x,i)=>s+Math.abs(x-a[i]),0),answer);
+test("4138 edits shared valleys and respects the closing edge of even and odd rings", () => {
+  const p = SUPPORTED[4138];
+  assert.equal(p.premium, true);
+  assert.deepEqual(p.builder(p.defaultInput).steps.at(-1).walkView.preview, [1, 6, 5, 6, 2]);
+  for (const [a, k, expected] of [
+    [[3, 7, 3], 2, -1],
+    [[2, 1, 2], 1, 1],
+    [[1, 6, 9, 6, 2], 2, 4],
+    [[1, 2], 0, 0],
+    [[5, 5], 1, 1],
+    [[0, 0, 0, 0], 2, 2],
+    [[3, 1, 2, 4, 5, 4], 3, 5],
+    [[6, 1, 4, 1, 0, 1, 0], 2, 0],
+  ]) {
+    const input = JSON.stringify([a, k]);
+    const { answer, steps } = p.builder(input);
+    assert.equal(answer, expected, input);
+    if (answer < 0 || !k) continue;
+    const { preview } = steps.at(-1).walkView;
+    assert.ok(preview.filter((x, i) => x > preview.at(i - 1) && x > preview[(i + 1) % a.length]).length >= k);
+    assert.equal(
+      preview.reduce((s, x, i) => s + Math.abs(x - a[i]), 0),
+      answer,
+    );
   }
 });
 
-test("4139 counts the starting index, regardless of the values",()=>{
-  assert.equal(check(4139,"[100,1]"),1);
-  assert.equal(check(4139,"[8,8,8,8,8]"),3);
-  assert.equal(check(4139,"[12,5,10,13,15,6]"),3);
+test("4139 counts the starting index, regardless of the values", () => {
+  assert.equal(check(4139, "[100,1]"), 1);
+  assert.equal(check(4139, "[8,8,8,8,8]"), 3);
+  assert.equal(check(4139, "[12,5,10,13,15,6]"), 3);
 });

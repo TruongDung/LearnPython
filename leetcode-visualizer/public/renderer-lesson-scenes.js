@@ -55,13 +55,28 @@ window.lessonScenes = (() => {
       "Flip the tree along its left branch. Which node becomes the root?",
     ],
     4132: ["Đổi chỗ hai số nào để tổng tiền tố tránh k?", "Which swap lets all prefix sums avoid k?"],
-    4133: ["Bỏ qua ô giữa nếu lẻ. Hai nửa cùng tổng dài nhất có bao nhiêu phần tử?", "Ignoring an odd center, how long can a subsequence with equal half sums be?"],
+    4133: [
+      "Bỏ qua ô giữa nếu lẻ. Hai nửa cùng tổng dài nhất có bao nhiêu phần tử?",
+      "Ignoring an odd center, how long can a subsequence with equal half sums be?",
+    ],
     4134: ["Sau k lượt, ô nào tăng, ô nào giảm?", "Which values rise or fall after k rounds?"],
     4135: ["Từ ngoài lưới, ít nhất mấy bước để đến ◎?", "How many steps from outside to ◎?"],
-    4136: ["Thay tất cả bản sao cùng lúc. Mấy lần thì hai đầu khớp nhau?", "Replacing all copies together, how many changes make every mirror pair match?"],
-    4137: ["Lật những đoạn đầu nào để sắp tăng với phí thấp nhất?", "Which prefix flips sort the array at minimum cost?"],
-    4138: ["Tăng hoặc giảm từng đơn vị. Ít nhất bao nhiêu lần để có k đỉnh trên vòng?", "How many unit changes make at least k peaks on the ring?"],
-    4139: ["Nếu mỗi lần nhảy một số nguyên tố ô, chọn được nhiều nhất bao nhiêu số?", "With prime index gaps, how many values can you pick?"],
+    4136: [
+      "Thay tất cả bản sao cùng lúc. Mấy lần thì hai đầu khớp nhau?",
+      "Replacing all copies together, how many changes make every mirror pair match?",
+    ],
+    4137: [
+      "Lật những đoạn đầu nào để sắp tăng với phí thấp nhất?",
+      "Which prefix flips sort the array at minimum cost?",
+    ],
+    4138: [
+      "Tăng hoặc giảm từng đơn vị. Ít nhất bao nhiêu lần để có k đỉnh trên vòng?",
+      "How many unit changes make at least k peaks on the ring?",
+    ],
+    4139: [
+      "Nếu mỗi lần nhảy một số nguyên tố ô, chọn được nhiều nhất bao nhiêu số?",
+      "With prime index gaps, how many values can you pick?",
+    ],
     4131: [
       "Lùi từng chữ theo số sau #. Sau khi quay vòng qua a, bạn đọc được gì?",
       "Shift each letter back by its # key. What message appears when you wrap past a?",
@@ -1558,265 +1573,601 @@ window.lessonScenes = (() => {
     );
   }
 
-
   // Fixed coordinates keep the input still when the debugger moves backwards.
-  function sketch(width,height,body,label) {
-    return `<div class="ls-scroll"><svg class="ls-sketch" role="img" aria-label="${escapeHtml(label)}" viewBox="0 0 ${width} ${height}" style="width:${width}px;min-width:${Math.min(width,Math.max(260,width*.72))}px">${body}</svg></div>`;
+  function sketch(width, height, body, label) {
+    return `<div class="ls-scroll"><svg class="ls-sketch" role="img" aria-label="${escapeHtml(label)}" viewBox="0 0 ${width} ${height}" style="width:${width}px;min-width:${Math.min(width, Math.max(260, width * 0.72))}px">${body}</svg></div>`;
   }
-  function tile(x,y,value,tone="",focus=false,width=48){
-    const font=Math.min(20, (width-6)*1.45/String(value).length);
-    return `<g transform="translate(${x} ${y})" ${state(tone)} ${focus?"data-ls-focus":""}>
-      <rect x="${-width/2}" y="-22" width="${width}" height="44" rx="10"/>
+  function tile(x, y, value, tone = "", focus = false, width = 48) {
+    const font = Math.min(20, ((width - 6) * 1.45) / String(value).length);
+    return `<g transform="translate(${x} ${y})" ${state(tone)} ${focus ? "data-ls-focus" : ""}>
+      <rect x="${-width / 2}" y="-22" width="${width}" height="44" rx="10"/>
       <text y="6" style="font-size:${font}px">${escapeHtml(String(value))}</text></g>`;
   }
-  const stroke=(d,tone="",dash=false)=>`<path ${state(tone)} class="ls-link" d="${d}" ${dash?'stroke-dasharray="5 6"':""}/>`;
-  function mark(x,y,text,tone="",font=15){
+  const stroke = (d, tone = "", dash = false) =>
+    `<path ${state(tone)} class="ls-link" d="${d}" ${dash ? 'stroke-dasharray="5 6"' : ""}/>`;
+  function mark(x, y, text, tone = "", font = 15) {
     return `<text x="${x}" y="${y}" ${state(tone)} style="font-size:${font}px">${escapeHtml(String(text))}</text>`;
   }
-  function prefixPlot(v,t,predict){
-    const {local:l,line,swap,final}=v,[input,k]=v.args;
-    const a=predict?input:l.nums;
-    const end=predict||final||swap?a.length-1:line===6?l.i-1:l.i??-1;
-    let total=0;
-    const sums=a.map(x=>total+=x);
-    const unit=Math.max(68,Math.max(...sums.map(s=>String(s).length))*10+14);
-    const width=unit*a.length+88,x=i=>72+i*unit+unit/2;
-    const y=s=>195-155*s/Math.max(k,total);
-    const hit=sums.indexOf(k);
-    let body=stroke(`M60 ${y(k)} H${width-6}`,"invalid",true)+mark(28,y(k)+5,"k","invalid",19);
-    let px=60,py=195;
-    for(let i=0;i<a.length;i++){
-      const fill=i===hit&&i<=end?"invalid":swap?.includes(i)?"best":i===l.i&&!final?"current":i<=end?"visited":"";
-      if(i<=end){
-        const color=hit===i?"invalid":predict?"visited":final?"best":"correct";
-        const ny=y(sums[i]);
-        body+=stroke(`M${px} ${py} L${x(i)} ${ny}`,color)+`<circle cx="${x(i)}" cy="${ny}" r="6" ${state(color)}/>`+mark(x(i),ny-14,sums[i],color);
-        px=x(i);py=ny;
+  function prefixPlot(v, t, predict) {
+    const { local: l, line, swap, final } = v,
+      [input, k] = v.args;
+    const a = predict ? input : l.nums;
+    const end = predict || final || swap ? a.length - 1 : line === 6 ? l.i - 1 : (l.i ?? -1);
+    let total = 0;
+    const sums = a.map((x) => (total += x));
+    const unit = Math.max(68, Math.max(...sums.map((s) => String(s).length)) * 10 + 14);
+    const width = unit * a.length + 88,
+      x = (i) => 72 + i * unit + unit / 2;
+    const y = (s) => 195 - (155 * s) / Math.max(k, total);
+    const hit = sums.indexOf(k);
+    let body = stroke(`M60 ${y(k)} H${width - 6}`, "invalid", true) + mark(28, y(k) + 5, "k", "invalid", 19);
+    let px = 60,
+      py = 195;
+    for (let i = 0; i < a.length; i++) {
+      const fill =
+        i === hit && i <= end
+          ? "invalid"
+          : swap?.includes(i)
+            ? "best"
+            : i === l.i && !final
+              ? "current"
+              : i <= end
+                ? "visited"
+                : "";
+      if (i <= end) {
+        const color =
+          hit === i
+            ? "invalid"
+            : predict
+              ? "visited"
+              : final && !v.answer.length
+                ? "visited"
+                : final
+                  ? "best"
+                  : "correct";
+        const ny = y(sums[i]);
+        body +=
+          stroke(`M${px} ${py} L${x(i)} ${ny}`, color) +
+          `<circle cx="${x(i)}" cy="${ny}" r="6" ${state(color)}/>` +
+          mark(x(i), ny - 14, sums[i], color);
+        px = x(i);
+        py = ny;
       }
-      body+=tile(x(i),235,a[i],fill,i===l.i,unit-16);
+      body += tile(x(i), 235, a[i], fill, i === l.i, unit - 16);
     }
-    if(swap){
-      const [a,b]=swap.map(x);
-      body+=stroke(`M${a} 267 Q${(a+b)/2} 330 ${b} 267`,"best")+mark(a,274,"↑","best",20)+mark(b,274,"↑","best",20);
+    if (swap) {
+      const [a, b] = swap.map(x);
+      body +=
+        stroke(`M${a} 267 Q${(a + b) / 2} 330 ${b} 267`, "best") +
+        mark(a, 274, "↑", "best", 20) +
+        mark(b, 274, "↑", "best", 20);
     }
-    return row(chip("k = "+k,"invalid"),chip(t("Tổng tiền tố","Prefix sum")+" ≠ k"))+
-      sketch(width,314,body,t("Đường tổng và mức cấm","Prefix totals and forbidden sum"))+
-      (final&&!v.answer.length?row(chip("[]","invalid")):row(predict?chip(hit>=0?"Σ = k":"Σ ≠ k",hit>=0?"invalid":"correct"):swap?chip(a[swap[1]]+" ⇄ "+a[swap[0]],"best"):chip("Σ = "+(l.total??0),l.total===k?"invalid":"visited")));
+    return (
+      row(chip("k = " + k, "invalid"), chip(t("Tổng tiền tố", "Prefix sum") + " ≠ k")) +
+      sketch(width, 314, body, t("Đường tổng và mức cấm", "Prefix totals and forbidden sum")) +
+      (final && !v.answer.length
+        ? row(chip("[]", "invalid"))
+        : row(
+            predict
+              ? chip(hit >= 0 ? "Σ = k" : "Σ ≠ k", hit >= 0 ? "invalid" : "correct")
+              : swap
+                ? chip(a[swap[1]] + " ⇄ " + a[swap[0]], "best")
+                : chip("Σ = " + (l.total ?? 0), l.total === k ? "invalid" : "visited"),
+          ))
+    );
   }
 
-  function mirrorBoard(v,t,predict){
-    const {local:l,line,reverse,picks,final}=v,[a]=v.args,n=a.length;
-    const testing=line>=23&&line<=28,cut=testing?l.cut:Math.floor(n/2);
-    const gap=testing?l.gap:n%2;
-    const building=line>=7&&line<=17;
-    const index=building&&l.i?(reverse?n-l.i:l.i-1):-1;
-    const count=testing?l.half:Math.floor(n/2);
-    const sample=picks&&line!==30;
-    const values=(list,color)=>list?.length?strip(list.slice(0,6),()=>color)+(list.length>6?"…":""):chip("∅");
-    const pool=testing||predict;
-    const focus=testing?cut:index;
-    const input=sketch(n*62+20,112, a.map((x,i)=>{
-      const center=pool&&gap&&i===cut;
-      const chosen=picks?.includes(i);
-      const tone=chosen?"best":center?"current":picks?"":pool?i<cut?"visited":"correct":i===index?"current":index>=0&&(reverse?i>index:i<index)?"visited":"";
-      return tile(i*62+41,54,x,tone,i===focus)+mark(i*62+41,101,center?t("giữa","mid"):chosen?"✓":picks?"×":pool?i<cut?"L":"R":i,tone)+
-        (center||chosen||index===i?mark(i*62+41,19,center?"○":"↓",tone,19):"");
-    }).join(""),t("Hai nửa của dãy con","Subsequence halves"));
-    if(line===30)return input+row(chip("1","best"));
-    if(!pool)return row(chip(reverse?"R ←":"L →","visited"),chip(t("Chọn ","Pick ")+(l.count??"…")))+input+
-      row(chip(l.value??"…","current"),"→",values(l.added,"visited"));
-    const sum=sample?l.common[0]:"?";
-    const side=(left)=>{
-      const list=predict?(left?a.slice(0,cut):a.slice(cut+gap)):sample?picks.filter(i=>(i<cut)===left).map(i=>a[i]):!predict&&line>=(left?24:25)?left?l.a:l.b:null;
-      return `<div>${row(chip(left?"L":"R",left?"visited":"correct"),"× "+count)}
-        ${row(list?values(list,sample?"best":""):"…")}${predict?row(chip("Σ = "+list.reduce((s,x)=>s+x,0))):sample?row(chip("Σ = "+sum,"best")):""}</div>`;
+  function mirrorBoard(v, t, predict) {
+    const { local: l, line, reverse, picks, final } = v,
+      [a] = v.args,
+      n = a.length;
+    const testing = line >= 23 && line <= 28,
+      cut = testing ? l.cut : Math.floor(n / 2);
+    const gap = testing ? l.gap : n % 2;
+    const building = line >= 7 && line <= 17;
+    const index = building && line !== 7 && l.i ? (reverse ? n - l.i : l.i - 1) : -1;
+    const count = testing ? l.half : Math.floor(n / 2);
+    const sample = picks && line !== 30;
+    const values = (list, color) =>
+      list?.length ? strip(list.slice(0, 6), () => color) + (list.length > 6 ? "…" : "") : chip("∅");
+    const pool = testing || predict;
+    const focus = testing ? cut : index;
+    const input = sketch(
+      n * 62 + 20,
+      112,
+      a
+        .map((x, i) => {
+          const center = pool && gap && i === cut;
+          const chosen = picks?.includes(i);
+          const tone = chosen
+            ? "best"
+            : center
+              ? "current"
+              : picks
+                ? ""
+                : pool
+                  ? i < cut
+                    ? "visited"
+                    : "correct"
+                  : i === index
+                    ? "current"
+                    : index >= 0 && (reverse ? i > index : i < index)
+                      ? "visited"
+                      : "";
+          return (
+            tile(i * 62 + 41, 54, x, tone, i === focus) +
+            mark(
+              i * 62 + 41,
+              101,
+              center ? t("giữa", "mid") : chosen ? "✓" : picks ? "×" : pool ? (i < cut ? "L" : "R") : i,
+              tone,
+            ) +
+            (center || chosen || index === i ? mark(i * 62 + 41, 19, center ? "○" : "↓", tone, 19) : "")
+          );
+        })
+        .join(""),
+      t("Hai nửa của dãy con", "Subsequence halves"),
+    );
+    if (line === 30) return input + row(chip("1", "best"));
+    if (!pool) {
+      const active = line >= 13 && line <= 17;
+      return (
+        row(
+          chip(reverse ? "R ←" : "L →", "visited"),
+          chip(t("Chọn ", "Pick ") + (active ? (l.count ?? 0) : "…")),
+        ) +
+        input +
+        (active
+          ? row(chip(l.value ?? "…", "current"), "→", t("Tổng mới", "New sums"), values(l.added, "visited"))
+          : "")
+      );
+    }
+    const sum = sample ? l.common[0] : "?";
+    const side = (left) => {
+      const list = predict
+        ? left
+          ? a.slice(0, cut)
+          : a.slice(cut + gap)
+        : sample
+          ? picks.filter((i) => i < cut === left).map((i) => a[i])
+          : !predict && line >= (left ? 24 : 25)
+            ? left
+              ? l.a
+              : l.b
+            : null;
+      return `<div>${row(chip(left ? "L" : "R", left ? "visited" : "correct"), "× " + count)}
+        ${row(list ? values(list, sample ? "best" : "") : "…")}${predict ? row(chip("Σ = " + list.reduce((s, x) => s + x, 0))) : sample ? row(chip("Σ = " + sum, "best")) : ""}</div>`;
     };
-    return input+`<div class="ls-scales">${side(true)}${chip(sample?"=":testing&&line>=26?"≠":"?",sample?"correct":testing&&line>=26?"invalid":"")}${side(false)}</div>`+
-      row(chip(t("Độ dài","Length")+" = "+(final?v.answer:testing?l.length:"?"),final?"best":"current"));
+    return (
+      input +
+      `<div class="ls-scales">${side(true)}${chip(sample ? "=" : testing && line >= 26 ? "≠" : "?", sample ? "correct" : testing && line >= 26 ? "invalid" : "")}${side(false)}</div>` +
+      row(
+        chip(
+          t("Độ dài", "Length") + " = " + (final ? v.answer : testing ? l.length : "?"),
+          final ? "best" : "current",
+        ),
+      )
+    );
   }
 
-  function simultaneous(v,t,predict){
-    const {local:l,line,source:a,final}=v,[,k]=v.args;
-    const i=line>=7&&line<=11&&(line!==7||v.branch)?l.i:-1;
-    const updated=final?v.answer:line<5||predict?null:l.updated;
-    const unit=66, x=j=>42+j*unit;
-    let body="";
-    for(let j=0;j<a.length;j++){
-      const compare=j===i-1&&[8,9].includes(line)||j===i+1&&[10,11].includes(line);
-      const fill=j===i?"current":compare?"visited":"";
-      const change=updated?updated[j]-a[j]:0;
-      const done=final||line===13||i>j||line===7&&!v.branch;
-      body+=mark(x(j),18,j,fill)+tile(x(j),55,a[j],fill,j===i)+
-        mark(x(j),111,change>0?"+1":change<0?"−1":"↓",change?"correct":"",20)+
-        tile(x(j),157,updated?.[j]??"?",final?"best":j===i?"current":done?"visited":"");
+  function simultaneous(v, t, predict) {
+    const { local: l, line, source: a, final } = v,
+      [, k] = v.args;
+    const i = line >= 7 && line <= 11 && (line !== 7 || v.branch) ? l.i : -1;
+    const updated = final ? v.answer : line < 5 || predict ? null : l.updated;
+    const unit = 66,
+      x = (j) => 42 + j * unit;
+    let body = "";
+    for (let j = 0; j < a.length; j++) {
+      const compare = (j === i - 1 && [8, 9].includes(line)) || (j === i + 1 && [10, 11].includes(line));
+      const fill = j === i ? "current" : compare ? "visited" : "";
+      const change = updated ? updated[j] - a[j] : 0;
+      const done = final || line === 13 || i > j || (line === 7 && !v.branch);
+      body +=
+        mark(x(j), 18, j, fill) +
+        tile(x(j), 55, a[j], fill, j === i) +
+        mark(x(j), 111, change > 0 ? "+1" : change < 0 ? "−1" : "↓", change ? "correct" : "", 20) +
+        tile(x(j), 157, updated?.[j] ?? "?", final ? "best" : j === i ? "current" : done ? "visited" : "");
     }
-    const hasLeft=i>0,hasRight=i>=0&&i+1<a.length;
-    const rule=(ok,cond,op)=>chip(cond+"  "+(ok?op:"×"),ok?"correct":"invalid");
-    return row(chip(t("Lượt ","Round ")+(l.step??0)+" / "+k,"visited"),"nums → updated")+
-      sketch(unit*a.length+18,193,body,t("Đọc hàng trên, ghi hàng dưới","Read top, write bottom"))+
-      (i<0?row(chip("> ←   +1"),chip("≤ →   −1")):row(
-        hasLeft?rule(a[i]>a[i-1],a[i]+" > "+a[i-1],"+1"):"",
-        hasRight?rule(a[i]<=a[i+1],a[i]+" ≤ "+a[i+1],"−1"):""));
+    const hasLeft = i > 0,
+      hasRight = i >= 0 && i + 1 < a.length;
+    const rule = (ok, cond, op) => chip(cond + "  " + (ok ? op : "×"), ok ? "correct" : "invalid");
+    return (
+      row(chip(t("Lượt ", "Round ") + (l.step ?? 0) + " / " + k, "visited"), "nums → updated") +
+      sketch(unit * a.length + 18, 193, body, t("Đọc hàng trên, ghi hàng dưới", "Read top, write bottom")) +
+      (i < 0
+        ? row(chip("> ←   +1"), chip("≤ →   −1"))
+        : row(
+            hasLeft ? rule(a[i] > a[i - 1], a[i] + " > " + a[i - 1], "+1") : "",
+            hasRight ? rule(a[i] <= a[i + 1], a[i] + " ≤ " + a[i + 1], "−1") : "",
+          ))
+    );
   }
 
-  function doors(v,t){
-    const {local:l,line,seen,route,final}=v,[grid,target]=v.args;
-    const cell=85, m=grid.length,n=grid[0].length,xy=([r,c])=>[51+c*cell+cell/2,51+r*cell+cell/2];
-    const dirs=[[0,-1],[1,0],[0,1],[-1,0]],arrows="↑→↓←";
-    const checking=!final&&line>=13&&line<=24&&(line!==13||v.branch);
-    const visited=new Set(seen);
-    let floors="",walls="",labels="";
-    grid.forEach((row,r)=>row.forEach((mask,c)=>{
-      const [x,y]=xy([r,c]),here=r===l.r&&c===l.c,goal=r===target[0]&&c===target[1];
-      const num=route?.findIndex(([a,b])=>a===r&&b===c);
-      const tone=final&&goal&&v.answer<0?"invalid":num>0?"best":here?"current":visited.has(String([r,c]))?"visited":"";
-      floors+=`<rect class="ls-floor" x="${x-40}" y="${y-40}" width="80" height="80" rx="8" ${state(tone)} ${here?"data-ls-focus":""}/>`;
-      labels+=mark(x-25,y-21,mask,tone,12);
-      if(goal&&(num>0||here))labels+=mark(x+22,y-18,"◎","best",23);
-      if(num>0||here||goal||visited.has(String([r,c]))){
-        labels+=`<circle cx="${x}" cy="${y+5}" r="16" ${state(tone||"best")}/>`;
-        labels+=mark(x,y+11,num>0?num:here?l.steps:goal?"◎":"✓",tone||"best",17);
-      }
-      dirs.forEach(([dx,dy],bit)=>{
-        const cx=x+dx*cell/2,cy=y+dy*cell/2,tx=dy*cell/2,ty=dx*cell/2;
-        const open=mask&(1<<bit),selected=here&&checking&&bit===l.bit;
-        const outside=r+dy<0||r+dy>=m||c+dx<0||c+dx>=n;
-        const segment=(a,b)=>stroke(`M${cx+tx*a} ${cy+ty*a} L${cx+tx*b} ${cy+ty*b}`,!open&&selected?"invalid":"");
-        if(open){
-          walls+=segment(-1,-.45)+segment(.45,1);
-          if(outside)labels+=mark(cx+dx*23,cy+dy*23+7,arrows[(bit+2)%4],"correct",28);
-        }else walls+=segment(-1,1);
-        if(selected&&!final)labels+=mark(x+dx*29,y+dy*29+6,arrows[bit],open?"correct":"invalid",19);
-      });
-    }));
-    const path=route?stroke(route.map((p,i)=>{const [x,y]=xy(p);return (i?"L":"M")+x+" "+(y+5)}).join(" "),"best"):"";
-    return row(chip("◎ ["+target+"]","best"),checking?chip(arrows[l.bit]+"  "+(1<<l.bit),grid[l.r][l.c]&(1<<l.bit)?"correct":"invalid"):chip("↑1  →2  ↓4  ←8"))+
-      sketch(n*cell+102,m*cell+102,floors+walls+path+labels,t("Các cửa và đường tới đích","Doors and route to the target"))+
-      (final?row(chip(v.answer<0?t("Không tới được đích","Unreachable"):v.answer+t(" bước"," steps"),v.answer<0?"invalid":"best")):
-      row("BFS",...(l["list(queue)[:4]"]||[]).map(([p,d])=>chip("["+p+"] · "+d,"visited"))));
+  function doors(v, t) {
+    const { local: l, line, seen, route, final } = v,
+      [grid, target] = v.args;
+    const cell = 85,
+      m = grid.length,
+      n = grid[0].length,
+      xy = ([r, c]) => [51 + c * cell + cell / 2, 51 + r * cell + cell / 2];
+    const dirs = [
+        [0, -1],
+        [1, 0],
+        [0, 1],
+        [-1, 0],
+      ],
+      arrows = "↑→↓←";
+    const checking = !final && line >= 13 && line <= 24 && (line !== 13 || v.branch);
+    const visited = new Set(seen);
+    let floors = "",
+      walls = "",
+      labels = "";
+    grid.forEach((row, r) =>
+      row.forEach((mask, c) => {
+        const [x, y] = xy([r, c]),
+          here = r === l.r && c === l.c,
+          goal = r === target[0] && c === target[1];
+        const num = route?.findIndex(([a, b]) => a === r && b === c);
+        const tone =
+          final && goal && v.answer < 0
+            ? "invalid"
+            : num > 0
+              ? "best"
+              : here
+                ? "current"
+                : visited.has(String([r, c]))
+                  ? "visited"
+                  : "";
+        floors += `<rect class="ls-floor" x="${x - 40}" y="${y - 40}" width="80" height="80" rx="8" ${state(tone)} ${here ? "data-ls-focus" : ""}/>`;
+        labels += mark(x - 25, y - 21, mask, tone, 12);
+        if (goal && (num > 0 || here)) labels += mark(x + 22, y - 18, "◎", "best", 23);
+        if (num > 0 || here || goal || visited.has(String([r, c]))) {
+          labels += `<circle cx="${x}" cy="${y + 5}" r="16" ${state(tone || "best")}/>`;
+          labels += mark(x, y + 11, num > 0 ? num : here ? l.steps : goal ? "◎" : "✓", tone || "best", 17);
+        }
+        dirs.forEach(([dx, dy], bit) => {
+          const cx = x + (dx * cell) / 2,
+            cy = y + (dy * cell) / 2,
+            tx = (dy * cell) / 2,
+            ty = (dx * cell) / 2;
+          const open = mask & (1 << bit),
+            selected = here && checking && bit === l.bit;
+          const outside = r + dy < 0 || r + dy >= m || c + dx < 0 || c + dx >= n;
+          const segment = (a, b) =>
+            stroke(
+              `M${cx + tx * a} ${cy + ty * a} L${cx + tx * b} ${cy + ty * b}`,
+              !open && selected ? "invalid" : "",
+            );
+          if (open) {
+            walls += segment(-1, -0.45) + segment(0.45, 1);
+            if (outside) labels += mark(cx + dx * 23, cy + dy * 23 + 7, arrows[(bit + 2) % 4], "correct", 28);
+          } else walls += segment(-1, 1);
+          if (selected && !final)
+            labels += mark(x + dx * 29, y + dy * 29 + 6, arrows[bit], open ? "correct" : "invalid", 19);
+        });
+      }),
+    );
+    const path = route
+      ? stroke(
+          route
+            .map((p, i) => {
+              const [x, y] = xy(p);
+              return (i ? "L" : "M") + x + " " + (y + 5);
+            })
+            .join(" "),
+          "best",
+        )
+      : "";
+    return (
+      row(
+        chip("◎ [" + target + "]", "best"),
+        checking
+          ? chip(arrows[l.bit] + "  " + (1 << l.bit), grid[l.r][l.c] & (1 << l.bit) ? "correct" : "invalid")
+          : chip("↑1  →2  ↓4  ←8"),
+      ) +
+      sketch(
+        n * cell + 102,
+        m * cell + 102,
+        floors + walls + path + labels,
+        t("Các cửa và đường tới đích", "Doors and route to the target"),
+      ) +
+      (final
+        ? row(
+            chip(
+              v.answer < 0 ? t("Không tới được đích", "Unreachable") : v.answer + t(" bước", " steps"),
+              v.answer < 0 ? "invalid" : "best",
+            ),
+          )
+        : row("BFS", ...(l["list(queue)[:4]"] || []).map(([p, d]) => chip("[" + p + "] · " + d, "visited"))))
+    );
   }
 
-
-  function unions(v,t){
-    const {local:l,line,final}=v,[a]=v.args,n=a.length;
-    const map=new Map(l.parent?.__pairs__||[]);
-    const root=x=>{while(map.has(x)&&map.get(x)!==x)x=map.get(x);return x;};
-    const active=final||line===13&&!v.branch?-1:l.i??-1;
-    const x=i=>45+i*75;
-    const width=90+75*(n-1),base=60+Math.min(80,n*10);
-    let body="";
-    for(let i=0;i<Math.floor(n/2);i++){
-      const j=n-i-1,top=base-36-(base-52)*(1-i/(n/2));
-      body+=stroke(`M${x(i)} ${base-24} V${top+8} Q${x(i)} ${top} ${x(i)+8} ${top} H${x(j)-8} Q${x(j)} ${top} ${x(j)} ${top+8} V${base-24}`,i===active?"current":root(a[i])===root(a[j])?"correct":"");
+  function unions(v, t) {
+    const { local: l, line, final } = v,
+      [a] = v.args,
+      n = a.length;
+    const map = new Map(l.parent?.__pairs__ || []);
+    const root = (x) => {
+      while (map.has(x) && map.get(x) !== x) x = map.get(x);
+      return x;
+    };
+    const active = final || (line === 13 && !v.branch) ? -1 : (l.i ?? -1);
+    const x = (i) => 45 + i * 75;
+    const width = 90 + 75 * (n - 1),
+      base = 60 + Math.min(80, n * 10);
+    let body = "";
+    for (let i = 0; i < Math.floor(n / 2); i++) {
+      const j = n - i - 1,
+        top = base - 36 - (base - 52) * (1 - i / (n / 2));
+      body += stroke(
+        `M${x(i)} ${base - 24} V${top + 8} Q${x(i)} ${top} ${x(i) + 8} ${top} H${x(j) - 8} Q${x(j)} ${top} ${x(j)} ${top + 8} V${base - 24}`,
+        i === active ? "current" : root(a[i]) === root(a[j]) ? "correct" : "",
+      );
     }
-    const groups=new Map();
-    a.forEach((val,i)=>{
-      const key=root(val);
-      if(!groups.has(key))groups.set(key,new Set());
+    const groups = new Map();
+    a.forEach((val, i) => {
+      const key = root(val);
+      if (!groups.has(key)) groups.set(key, new Set());
       groups.get(key).add(val);
-      const match=i===active||i===n-1-active;
-      body+=tile(x(i),base,val,match?"current":"",i===active,66)+
-        mark(x(i),base+52,key===val?"↓":"⇣",key===val?"":"correct",21)+
-        tile(x(i),base+91,key,final?"best":key!==val?"correct":match?"visited":"",false,66);
+      const match = i === active || i === n - 1 - active;
+      body +=
+        tile(x(i), base, val, match ? "current" : "", i === active, 66) +
+        mark(x(i), base + 52, key === val ? "↓" : "⇣", key === val ? "" : "correct", 21) +
+        tile(
+          x(i),
+          base + 91,
+          key,
+          final ? "best" : key !== val ? "correct" : match ? "visited" : "",
+          false,
+          66,
+        );
     });
-    return row(chip(t("Số lần thay","Replacements")+" = "+(l.ans??0),final?"best":"visited"),
-      active>=0?chip(a[active]+" ↔ "+a[n-active-1],"current"):"")+
-      sketch(width,base+129,body,t("Cặp đối xứng và đại diện của nhóm","Mirror pairs and their group representatives"))+
-      row(...Array.from(groups,([key,members])=>chip("{"+[...members].join(", ")+"}",members.size>1?"correct":"")));
+    return (
+      row(
+        chip(t("Số lần thay", "Replacements") + " = " + (l.ans ?? 0), final ? "best" : "visited"),
+        active >= 0 ? chip(a[active] + " ↔ " + a[n - active - 1], "current") : "",
+      ) +
+      sketch(
+        width,
+        base + 129,
+        body,
+        t("Cặp đối xứng và đại diện của nhóm", "Mirror pairs and their group representatives"),
+      ) +
+      row(
+        ...Array.from(groups, ([key, members]) =>
+          chip("{" + [...members].join(", ") + "}", members.size > 1 ? "correct" : ""),
+        ),
+      )
+    );
   }
 
-  function reversals(v,t){
-    const {local:l,line,final,route}=v,[a,pre,fees]=v.args;
-    const current=l.state||a,n=a.length,w=66*n+22,x=i=>44+66*i;
-    const flipping=line>=17&&line<=22&&(line!==17||v.branch);
-    const length=flipping?l.length:pre[0];
-    const preview=flipping&&line>17;
-    const header=row(...pre.map((k,i)=>chip("↶ "+k+"  ·  +"+fees[i],flipping&&k===length?"current":"")));
-    if(final&&route){
-      let body=a.map((val,i)=>tile(x(i),30,val,"visited")).join("");
-      let cost=0;
-      route.forEach((move,j)=>{
-        const y=30+(j+1)*102;
-        cost+=move.fee;
-        body+=mark(w/2,y-45,"↶ "+move.length+"   |   "+(cost-move.fee)+" + "+move.fee+" = "+cost,"correct",17);
-        body+=move.state.map((val,i)=>tile(x(i),y,val,j===route.length-1?"best":i<move.length?"correct":"")).join("");
+  function reversals(v, t) {
+    const { local: l, line, final, route } = v,
+      [a, pre, fees] = v.args;
+    const current = l.state || a,
+      n = a.length,
+      w = Math.max(238, 66 * n + 22),
+      x = (i) => w / 2 + (i - (n - 1) / 2) * 66;
+    const flipping = line >= 17 && line <= 22 && (line !== 17 || v.branch);
+    const length = flipping ? l.length : pre[0];
+    const preview = flipping && line > 17;
+    const header = row(
+      ...pre.map((k, i) =>
+        chip(t("Lật ", "Flip ") + k + "  ·  +" + fees[i], flipping && k === length ? "current" : ""),
+      ),
+    );
+    if (final && route) {
+      let body = a.map((val, i) => tile(x(i), 30, val, "visited")).join("");
+      let cost = 0;
+      route.forEach((move, j) => {
+        const y = 30 + (j + 1) * 102;
+        cost += move.fee;
+        body += mark(
+          w / 2,
+          y - 45,
+          t("Lật ", "Flip ") + move.length + "   |   " + (cost - move.fee) + " + " + move.fee + " = " + cost,
+          "correct",
+          17,
+        );
+        body += move.state
+          .map((val, i) =>
+            tile(x(i), y, val, j === route.length - 1 ? "best" : i < move.length ? "correct" : ""),
+          )
+          .join("");
       });
-      return row(chip(t("Tổng phí ","Cost ")+v.answer,"best"))+
-        sketch(w,65+route.length*102,body,t("Các lần lật tối ưu","Optimal prefix flips"));
+      return (
+        row(chip(t("Tổng phí ", "Cost ") + v.answer, "best")) +
+        sketch(w, 65 + route.length * 102, body, t("Các lần lật tối ưu", "Optimal prefix flips"))
+      );
     }
-    let body="";
-    current.forEach((val,i)=>{
-      const moved=i<length;
-      const to=moved?length-1-i:i;
-      body+=stroke(`M${x(i)} 66 C${x(i)} 126 ${x(to)} 103 ${x(to)} 163`,moved?"current":"",!moved);
-      body+=tile(x(i),40,val,moved?"current":"")+mark(x(to),166,"▼",moved?"current":"",13);
-      body+=tile(x(i),195,preview?l.nxt[i]:l.goal?.[i]??i,preview?moved?"visited":"":"best");
+    let body = "";
+    current.forEach((val, i) => {
+      const moved = i < length;
+      const to = moved ? length - 1 - i : i;
+      body += stroke(`M${x(i)} 66 C${x(i)} 126 ${x(to)} 103 ${x(to)} 163`, moved ? "current" : "", !moved);
+      body += tile(x(i), 40, val, moved ? "current" : "") + mark(x(to), 166, "▼", moved ? "current" : "", 13);
+      body += tile(
+        x(i),
+        195,
+        preview ? l.nxt[i] : (l.goal?.[i] ?? i),
+        preview ? (moved ? "visited" : "") : "best",
+      );
     });
-    if(!preview)body=current.map((val,i)=>tile(x(i),40,val,flipping&&i<length?"current":"visited")+
-      tile(x(i),195,i,"best")).join("")+mark(w/2,123,t("↓  Đích","↓  Goal"),"best",20);
-    return header+sketch(w,234,body,t("Đảo ngược đoạn đầu","Flip the prefix"))+
-      (final?row(chip(v.answer,v.answer<0?"invalid":"best")):row(chip(l.paid??0,"visited"),flipping?"+":"",flipping?chip(l.fee,"current"):"",
-        preview&&line>=19?"= "+l.total:"",line===20?chip(v.branch?"✓":"×",v.branch?"correct":"invalid"):"",
-        chip(t("Đợi ","Queued ")+(l["len(heap)"]??0))));
+    if (!preview)
+      body =
+        current
+          .map(
+            (val, i) =>
+              tile(x(i), 40, val, flipping && i < length ? "current" : "visited") +
+              tile(x(i), 195, i, "best"),
+          )
+          .join("") + mark(w / 2, 123, t("↓  Đích", "↓  Goal"), "best", 20);
+    const pending = (l["list(heap)[:4]"] || []).map(([fee, order], i) =>
+      chip(order.join("") + " · " + fee, i ? "" : "visited"),
+    );
+    return (
+      header +
+      sketch(w, 234, body, t("Đảo ngược đoạn đầu", "Flip the prefix")) +
+      (final
+        ? row(chip(v.answer, v.answer < 0 ? "invalid" : "best"))
+        : row(
+            chip(l.paid ?? 0, "visited"),
+            flipping ? "+" : "",
+            flipping ? chip(l.fee, "current") : "",
+            preview && line >= 19 ? "= " + l.total : "",
+            line === 20 ? chip(v.branch ? "✓" : "×", v.branch ? "correct" : "invalid") : "",
+            chip(t("Đợi ", "Queued ") + (l["len(heap)"] ?? 0)),
+          )) +
+      (pending.length && !final ? row(...pending) : "")
+    );
   }
 
-  function peaks(v,t){
-    const {local:l,preview,final,line}=v,[a,k]=v.args;
-    const b=preview||a,n=a.length,unit=Math.max(66,...a.map(x=>String(x).length*10+12));
-    const x=i=>unit*(i+.5)+10,w=n*unit+20;
-    const min=Math.min(...a,...b),span=Math.max(1,Math.max(...a,...b)-min);
-    const y=h=>205-(h-min)*126/span;
-    const edge=!final&&line>=15&&line<=19;
-    const isPeak=i=>b[i]>b[(i+n-1)%n]&&b[i]>b[(i+1)%n];
-    const hits=b.filter((_,i)=>isPeak(i)).length;
-    let body=stroke(`M${x(0)} 255 V261 Q${x(0)} 272 ${x(0)+11} 272 H${x(n-1)-11} Q${x(n-1)} 272 ${x(n-1)} 261 V255`,"visited",true)+mark(w/2,291,"↔","visited",20);
-    for(let i=1;i<n;i++)body+=stroke(`M${x(i-1)} ${y(b[i-1])} L${x(i)} ${y(b[i])}`,edge&&[l.peak,l.valley].includes(i)&&[l.peak,l.valley].includes(i-1)?"current":"");
-    for(let i=0;i<n;i++){
-      const active=edge&&(i===l.peak||i===l.valley);
-      const color=active?"current":isPeak(i)?final?"best":"correct":a[i]!==b[i]?"visited":"";
-      if(a[i]!==b[i]){
-        body+=stroke(`M${x(i)} ${y(a[i])} V${y(b[i])}`,"visited",true);
-        body+=mark(x(i),20,a[i]+" → "+b[i],"visited");
+  function peaks(v, t) {
+    const { local: l, preview, final, line } = v,
+      [a, k] = v.args;
+    const b = preview || a,
+      n = a.length,
+      unit = Math.max(66, ...a.map((x) => String(x).length * 10 + 12));
+    const x = (i) => unit * (i + 0.5) + 10,
+      w = n * unit + 20;
+    const min = Math.min(...a, ...b),
+      span = Math.max(1, Math.max(...a, ...b) - min);
+    const y = (h) => 205 - ((h - min) * 126) / span;
+    const edge = !final && line >= 15 && line <= 19;
+    const isPeak = (i) => b[i] > b[(i + n - 1) % n] && b[i] > b[(i + 1) % n];
+    const hits = b.filter((_, i) => isPeak(i)).length;
+    let body =
+      stroke(
+        `M${x(0)} 255 V261 Q${x(0)} 272 ${x(0) + 11} 272 H${x(n - 1) - 11} Q${x(n - 1)} 272 ${x(n - 1)} 261 V255`,
+        "visited",
+        true,
+      ) + mark(w / 2, 291, "↔", "visited", 20);
+    for (let i = 1; i < n; i++)
+      body += stroke(
+        `M${x(i - 1)} ${y(b[i - 1])} L${x(i)} ${y(b[i])}`,
+        edge && [l.peak, l.valley].includes(i) && [l.peak, l.valley].includes(i - 1) ? "current" : "",
+      );
+    for (let i = 0; i < n; i++) {
+      const active = edge && (i === l.peak || i === l.valley);
+      const color = active
+        ? "current"
+        : isPeak(i)
+          ? final
+            ? "best"
+            : "correct"
+          : a[i] !== b[i]
+            ? "visited"
+            : "";
+      if (a[i] !== b[i]) {
+        body += stroke(`M${x(i)} ${y(a[i])} V${y(b[i])}`, "visited", true);
+        body += mark(x(i), 20, a[i] + " → " + b[i], "visited");
       }
-      if(isPeak(i))body+=mark(x(i),y(b[i])-31,"▲",color,19);
-      body+=tile(x(i),y(b[i]),b[i],color,edge&&i===l.peak,unit-16);
-      body+=mark(x(i),248,"#"+i,"",12);
+      if (isPeak(i)) body += mark(x(i), y(b[i]) - 31, "▲", color, 19);
+      body += tile(x(i), y(b[i]), b[i], color, edge && i === l.peak, unit - 16);
+      body += mark(x(i), 248, "#" + i, "", 12);
     }
-    const price=b.reduce((sum,val,i)=>sum+Math.abs(val-a[i]),0);
-    const changed=b.findIndex((val,i)=>val!==a[i]);
-    const ladder=final && changed!==-1 && price<=6 && Math.abs(a[changed]-b[changed])===price;
-    return row(chip("k = "+k),chip("▲ "+hits,hits>=k?"correct":"visited"),
-      final?chip(v.answer<0?t("Không thể","Impossible"):t("Tối thiểu ","Minimum ")+v.answer,v.answer<0?"invalid":"best"):preview?chip("± "+price,"current"):"")+
-      sketch(w,300,body,t("Đỉnh và đáy trên vòng","Peaks and valleys on a ring"))+
-      (final&&v.answer<0?row(chip("k > ⌊n/2⌋","invalid")):
-        edge?row(chip("#"+l.valley+" ↑ #"+l.peak,"current"),line>=16?chip("need = "+l.need):"",line>=17?chip("Σ "+l.total,"visited"):""):
-        ladder?row(strip(seq(price+1).map(j=>a[changed]+Math.sign(b[changed]-a[changed])*j),j=>j===price?"best":j?"visited":""," → ")):preview?row(...b.flatMap((val,i)=>val!==a[i]?[chip(a[i]+" "+(val>a[i]?"+":"−")+" "+Math.abs(a[i]-val)+" = "+val,"visited")]:[])):
-        l.dp?row("dp",strip(l.dp,(i)=>i===l.used?"current":"visited")):row(chip("#0 ↔ #"+(n-1),"visited")));
+    const price = b.reduce((sum, val, i) => sum + Math.abs(val - a[i]), 0);
+    const changed = b.findIndex((val, i) => val !== a[i]);
+    const ladder = final && changed !== -1 && price <= 6 && Math.abs(a[changed] - b[changed]) === price;
+    return (
+      row(
+        chip("k = " + k),
+        chip("▲ " + hits, hits >= k ? "correct" : "visited"),
+        final
+          ? chip(
+              v.answer < 0 ? t("Không thể", "Impossible") : t("Tối thiểu ", "Minimum ") + v.answer,
+              v.answer < 0 ? "invalid" : "best",
+            )
+          : preview
+            ? chip(t("Phí ", "Cost ") + price, "current")
+            : "",
+        !final && line === 33 ? chip(t("Từ #", "From #") + l.start, "visited") : "",
+        !final && [27, 49].includes(line) ? chip(t("Tốt nhất ", "Best ") + l.best, "best") : "",
+      ) +
+      sketch(w, 300, body, t("Đỉnh và đáy trên vòng", "Peaks and valleys on a ring")) +
+      (final && v.answer < 0
+        ? row(chip("k > ⌊n/2⌋", "invalid"))
+        : edge
+          ? row(
+              chip("#" + l.valley + " ↑ #" + l.peak, "current"),
+              line >= 16 ? chip("need = " + l.need) : "",
+              line >= 17 ? chip("Σ " + l.total, "visited") : "",
+            )
+          : ladder
+            ? row(
+                strip(
+                  seq(price + 1).map((j) => a[changed] + Math.sign(b[changed] - a[changed]) * j),
+                  (j) => (j === price ? "best" : j ? "visited" : ""),
+                  " → ",
+                ),
+              )
+            : preview
+              ? row(
+                  ...b.flatMap((val, i) =>
+                    val !== a[i]
+                      ? [
+                          chip(
+                            a[i] + " " + (val > a[i] ? "+" : "−") + " " + Math.abs(a[i] - val) + " = " + val,
+                            "visited",
+                          ),
+                        ]
+                      : [],
+                  ),
+                )
+              : l.dp
+                ? row(
+                    "dp",
+                    strip(l.dp, (i) => (i === l.used ? "current" : "visited")),
+                  )
+                : row(chip("#0 ↔ #" + (n - 1), "visited")))
+    );
   }
 
-  function primeJumps(v,t,predict){
-    const {local:l,final}=v,[a]=v.args;
-    const x=i=>42+64*i,n=a.length;
-    let body="";
-    a.forEach((value,i)=>{
-      const selected=!predict&&i%2===0;
-      const color=selected?final?"best":"correct":predict&&i===0?"current":"";
-      if(i%2===0&&i+2<n&&(!predict||i===0)){
-        body+=stroke(`M${x(i)} 102 q64 -117 128 0`,predict?"current":"correct");
-        body+=mark(x(i+1),32,"+2",predict?"current":"correct",19)+mark(x(i+2),109,"▼",predict?"current":"correct");
+  function primeJumps(v, t, predict) {
+    const { local: l, final } = v,
+      [a] = v.args;
+    const x = (i) => 42 + 64 * i,
+      n = a.length;
+    let body = "";
+    a.forEach((value, i) => {
+      const selected = !predict && i % 2 === 0;
+      const color = selected ? (final ? "best" : "correct") : predict && i === 0 ? "current" : "";
+      if (i % 2 === 0 && i + 2 < n && (!predict || i === 0)) {
+        body += stroke(`M${x(i)} 102 q64 -117 128 0`, predict ? "current" : "correct");
+        body +=
+          mark(x(i + 1), 32, "+2", predict ? "current" : "correct", 19) +
+          mark(x(i + 2), 109, "▼", predict ? "current" : "correct");
       }
-      body+=tile(x(i),139,value,color)+mark(x(i),193,"#"+i,color);
+      body += tile(x(i), 139, value, color) + mark(x(i), 193, "#" + i, color);
     });
-    return row(chip(t("Bước nhảy nhỏ nhất","Smallest jump")+" = 2","current"))+
-     sketch(64*n+20,208,body,t("Bước nhảy theo chỉ số","Jumps between indices"))+
-     (predict?row(chip("0 → 1  ×","invalid"),n>2?chip("0 → 2  ✓","correct"):""):
-       row(chip("⌊"+(l.last??"(n − 1)")+" / 2⌋", "visited"),"→",chip(l.jumps??"?","current"),final?"+ 1 = ":"",final?chip(v.answer,"best"):""));
+    return (
+      row(chip(t("Bước nhảy nhỏ nhất", "Smallest jump") + " = 2", "current")) +
+      sketch(64 * n + 20, 208, body, t("Bước nhảy theo chỉ số", "Jumps between indices")) +
+      (predict
+        ? row(chip("0 → 1  ×", "invalid"), n > 2 ? chip("0 → 2  ✓", "correct") : "")
+        : row(
+            chip("⌊" + (l.last ?? "(n − 1)") + " / 2⌋", "visited"),
+            "→",
+            chip(l.jumps ?? "?", "current"),
+            final ? "+ 1 = " : "",
+            final ? chip(v.answer, "best") : "",
+          ))
+    );
   }
-  const walkers={4132:prefixPlot,4133:mirrorBoard,4134:simultaneous,4135:doors,4136:unions,4137:reversals,4138:peaks,4139:primeJumps};
-
+  const walkers = {
+    4132: prefixPlot,
+    4133: mirrorBoard,
+    4134: simultaneous,
+    4135: doors,
+    4136: unions,
+    4137: reversals,
+    4138: peaks,
+    4139: primeJumps,
+  };
 
   const views = {
-    ...Object.fromEntries(Object.keys(walkers).map(id=>[id,"walkView"])),
+    ...Object.fromEntries(Object.keys(walkers).map((id) => [id, "walkView"])),
     4131: "messageView",
     111: "treeReplayView",
     112: "treeReplayView",
@@ -1895,8 +2246,8 @@ window.lessonScenes = (() => {
     if (id === 150 || id === 155) html = stack({ ...v, iteration }, id, t, final, predict);
     if (id === 157) html = read(v, t);
     if (walkers[id]) {
-      html = walkers[id](v,t,predict);
-      if(v.skipped)html+=row(chip(t("Đã lược bớt bước giữa","Middle steps omitted")));
+      html = walkers[id](v, t, predict);
+      if (v.skipped) html += row(chip(t("Đã lược bớt bước giữa", "Middle steps omitted")));
     }
     if (id === 4131) html = message(v, t, predict);
     if (id === 4130) html = candyQueues(v, t, final);
@@ -2024,9 +2375,16 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
-      if(walkers[id]){
-        const v=trace[f.index].walkView;
-        return (id===4132&&v.swap)||(id===4133&&v.picks)||(id===4138&&v.line===49&&v.local.best===trace.at(-1).walkView.answer&&v.local.dp[v.args[1]]===v.local.best);
+      if (walkers[id]) {
+        const v = trace[f.index].walkView;
+        return (
+          (id === 4132 && v.swap) ||
+          (id === 4133 && v.picks) ||
+          (id === 4138 &&
+            v.line === 49 &&
+            v.local.best === trace.at(-1).walkView.answer &&
+            v.local.dp[v.args[1]] === v.local.best)
+        );
       }
       if (id !== 141 && id !== 142) return false;
       const pointers = view(trace[f.index], id).pointers;
