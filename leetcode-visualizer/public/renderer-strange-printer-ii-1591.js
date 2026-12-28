@@ -38,6 +38,6 @@ function renderStrangePrinterII1591View(step) {
       <svg class="graph" viewBox="0 0 ${graphW} ${graphH}" role="img" aria-label="${t("Đồ thị thứ tự in màu", "Color print order graph")}"><defs><marker id="sp1591-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z"/></marker></defs>${arrows}${nodes}</svg>
     </div>
     <footer class="${v.answer === false ? "bad" : v.answer ? "good" : ""}"><small>${t("IN LẦN LƯỢT", "PRINT ORDER")}</small><div>${output.length ? output.map((color) => `<b style="--chip:${colorOf(color)}">${color}</b>`).join("") : `<i>${v.answer === false ? "↻" : "…"}</i>`}</div></footer>
-    <aside>🖌️ ${t("Ô bị khung che → ô đó in trước", "Covered cell → print it first")}</aside>
+    <aside>🖌️ ${t("Màu bên trong khung được in sau", "Print the covering color last")}</aside>
   </section>`;
 }

@@ -1448,7 +1448,7 @@ function renderCourse1462View(step) {
   const radiusY = n <= 2 ? 0 : height / 2 - 55;
   const positions = new Map();
   for (let id = 0; id < n; id += 1) {
-    const angle = -Math.PI / 2 + 2 * Math.PI * id / Math.max(1, n);
+    const angle = (n===2 ? 0 : -Math.PI / 2) + 2 * Math.PI * id / Math.max(1, n);
     positions.set(id, n === 1
       ? { x: centerX, y: centerY }
       : { x: centerX + radiusX * Math.cos(angle), y: centerY + radiusY * Math.sin(angle) });
@@ -1472,7 +1472,7 @@ function renderCourse1462View(step) {
     const ey = to.y - dy / length * 34;
     const reverse = (v.edges || []).some((edge) => edge.from === toId && edge.to === fromId);
     if (!reverse) return `M ${sx} ${sy} L ${ex} ${ey}`;
-    const bend = fromId < toId ? 22 : -22;
+    const bend = 28;
     const mx = (sx + ex) / 2 - dy / length * bend;
     const my = (sy + ey) / 2 + dx / length * bend;
     return `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;

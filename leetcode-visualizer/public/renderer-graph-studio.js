@@ -2,6 +2,7 @@
 
 window.graphStudio = (() => {
   const examples = {
+    207: [["1-0,2-0,3-1,3-2",{numCourses:4}],["1-0,0-1,3-2",{numCourses:4}],["[]",{numCourses:3}]],
     133: [["1,2;1,4;2,3;3,4",{n:4,start:1}],["1,2;2,3;1,3",{n:3,start:1}],["[]",{n:1,start:1}]],
     913: [["[[2,5],[3],[0,4,5],[1,4,5],[2,3],[0,2,3]]"],["[[1,3],[0],[3],[0,2]]"],["[[2],[2],[0,1]]"]],
     1059: [["0>1,0>2,1>3,2>3"],["0>1,1>2,2>1,2>3"],["0>1,0>2,1>3"]].map(([s])=>[s,{n:4,source:0,destination:3}]),
@@ -13,7 +14,7 @@ window.graphStudio = (() => {
     1591: [["1,1,1,1;1,2,2,1;1,2,2,1"],["1,2;2,1"],["1,1,1;1,2,2;1,2,3"]],
   };
   const fields = {
-    133:"clone133View",913:"hardProblemView",1059:"allPathsDestination1059View",1136:"topologyLessonView",
+    207:"courseSchedule207View",133:"clone133View",913:"hardProblemView",1059:"allPathsDestination1059View",1136:"topologyLessonView",
     1203:"sortItemsGroups1203View",1245:"diameter1245View",1462:"course1462View",1591:"strangePrinterII1591View",
   };
   function identify(step) {
@@ -29,6 +30,24 @@ window.graphStudio = (() => {
   const cache = new WeakMap();
   const tr = language=>(vi,en)=>language==="vi"?vi:en;
 
+  // Horizontally separate prerequisites from their successors. A cycle uses the circular layout.
+  function layers(nodes,edges) {
+    const pending = new Set(nodes), columns = [];
+    while (pending.size) {
+      const ready = [...pending].filter(x=>!edges.some(([a,b])=>b===x && pending.has(a)));
+      if (!ready.length) return {};
+      columns.push(ready);
+      ready.forEach(x=>pending.delete(x));
+    }
+    const points = {};
+    const height = Math.max(165,Math.max(...columns.map(col=>col.length))*72+14);
+    const gap = columns.length<4 ? 132 : 98;
+    columns.forEach((col,i)=>col.forEach((x,j)=>{
+      points[x]=[42+gap*i,height/2+72*(j-(col.length-1)/2)];
+    }));
+    return {points,width:84+gap*(columns.length-1),height};
+  }
+
   // Use the input topology throughout, so moving forward and backward never moves a vertex.
   function board(nodes,edges,{directed=true,tone=()=>"",label=String,path=[],points,width,height,ghost=()=>false}={}) {
     const size = nodes.length;
@@ -36,11 +55,11 @@ window.graphStudio = (() => {
     if (!points) {
       const rx = Math.max(96,size*14), ry = size<3 ? 0 : Math.max(72,size*10);
       width=2*rx+94;
-      height=2*ry+90;
+      height=2*ry+104;
       points={};
       nodes.forEach((x,i)=>{
-        const angle = i*2*Math.PI/size;
-        points[x]=[width/2-(size===1?0:rx*Math.cos(angle)),height/2-ry*Math.sin(angle)];
+        const angle = i*2*Math.PI/size + (size>2?Math.PI/2:0);
+        points[x]=[width/2+(size===1?0:rx*Math.cos(angle)),height/2-ry*Math.sin(angle)];
       });
     }
     const links = edges.map(([a,b])=>{
@@ -48,7 +67,7 @@ window.graphStudio = (() => {
       const hot=path.some((x,i)=>i && (path[i-1]===a && x===b || !directed && path[i-1]===b && x===a));
       const angle=Math.atan2(v-y,u-x);
       const back=directed && edges.some(([i,j])=>i===b && j===a);
-      const bend=back?32:0;
+      const bend=back ? 32 : directed && Math.abs(u-x)>190 && y===v ? -64 : 0;
       const cx=(x+u)/2-bend*Math.sin(angle), cy=(y+v)/2+bend*Math.cos(angle);
       const theta=Math.atan2(v-cy,u-cx);
       const toX=u-24*Math.cos(theta), toY=v-24*Math.sin(theta);
@@ -63,7 +82,7 @@ window.graphStudio = (() => {
       return `<g transform="translate(${a} ${b})" ${tag(tone(x))} opacity="${ghost(x) ? .24 : 1}">
         <circle r="23"/><text y="1" font-size="${text.length>3?15:19}">${text}</text></g>`;
     }).join("");
-    return `<div class="gs-scroll"><svg role="img" viewBox="0 0 ${width} ${height}" style="width:${width*1.2}px;min-width:min(100%,${width}px)">
+    return `<div class="gs-scroll"><svg role="img" viewBox="0 0 ${width} ${height}" style="width:${width*1.2}px;min-width:${width>550?width*.82:0}px;min-height:${height>420?height*.82:0}px">
       ${links}${vertices}</svg></div>`;
   }
 
@@ -74,7 +93,8 @@ window.graphStudio = (() => {
     const frames=[{index:0,kind:"predict"}], seen=new Set(), copies=[],links=[];
     const rows=views.map((v,index)=>{
       let show=false;
-      const row={v,index,final:index===views.length-1};
+      const row={v,index,line:trace[index].codeLines[0],final:index===views.length-1};
+      if (id===207) show=[11,18,22,25,28].includes(trace[index].codeLines[0]);
       if (id===133) {
         if (v.event==="create") copies.push(v.curr);
         if (v.event==="link") links.push([v.curr,v.nei]);
@@ -101,6 +121,9 @@ window.graphStudio = (() => {
       return row;
     });
     const m={id,rows,first,last,frames};
+    if (id===207) m.layout=layers(range(first.n),first.edges.map(e=>[e.from,e.to]));
+    if (id===1059) m.layout=layers(range(first.n),first.edges.map(e=>[e.u,e.v]));
+    if (id===1136) m.layout=layers(range(first.n,1),first.edges);
     if (id===1245) m.layout=td1245Layout(first);
     if (id===1462) m.edges=last.edges.filter(e=>e.kind==="direct").map(e=>[e.from,e.to]);
     cache.set(trace,m);
@@ -148,7 +171,7 @@ window.graphStudio = (() => {
   function paths(m,row,t,quiz) {
     const v=row.v, path=v.failureWitness.length ? v.failureWitness : row.final?v.witness:v.stack;
     const route=v.phase==="branch"?[...path,v.activeEdge.v]:path;
-    const graph=board(range(v.n),v.edges.map(e=>[e.u,e.v]),{path:route,
+    const graph=board(range(v.n),v.edges.map(e=>[e.u,e.v]),{...m.layout,path:route,
       label:x=>x===v.destination?"🏁"+x:x===v.source?"S"+x:String(x),
       tone:x=>v.failureWitness.includes(x)?"invalid":v.color[x]===2 || row.final && x===v.destination && v.answer?"correct":
         route.includes(x)?"current":""});
@@ -158,9 +181,26 @@ window.graphStudio = (() => {
       v.failureWitness.length?pill(reason,"invalid"):row.final?pill("True","best"):"");
   }
 
+  function schedule(m,row,t,quiz) {
+    const v=row.v, e=v.activeEdge, done=v.completed;
+    const graph=board(range(v.n),v.edges.map(x=>[x.from,x.to]),{...m.layout,
+      path:e?[e.from,e.to]:[],
+      tone:x=>v.blocked.includes(x)?"invalid":done.includes(x)?row.final && v.answer?"best":"visited":
+        v.queue.includes(x)?"correct":x===v.activeCourse?"current":"",
+    });
+    if (quiz) return graph+line(t(`Học hết ${v.n} môn được không?`,`Can you finish all ${v.n} courses?`));
+    const progress=line(...range(v.n).map(i=>pill(done.includes(i)?"✓":v.blocked.includes(i)?"×":"·",
+      done.includes(i)?"visited":v.blocked.includes(i)?"invalid":"")),`${done.length} / ${v.n}`);
+    if (row.final) return graph+progress+line(v.answer ? pill("True","best") :
+      pill(t("Môn bị kẹt","Blocked courses")+" · "+v.blocked.join(", ")+" → False","invalid"));
+    if (e) return graph+line(chain([e.from,e.to],"current"),
+      pill(`${v.indegree[e.to]} ${t("điều kiện còn thiếu","unmet prerequisites")}`,v.indegree[e.to]?"visited":"correct"))+progress;
+    return graph+line(t("Sẵn sàng","Ready"),...v.queue.map(x=>pill(x,"correct")),v.queue.length?"":"∅")+progress;
+  }
+
   function terms(m,row,t,quiz) {
-    const v=row.v, done=v.terms.flat(), blocked=v.answer===-1;
-    const graph=board(range(v.n,1),v.edges,{tone:x=>done.includes(x)?"visited":blocked?"invalid":
+    const v=row.v, done=v.terms.flat(), blocked=row.final && v.answer===-1;
+    const graph=board(range(v.n,1),v.edges,{...m.layout,tone:x=>done.includes(x)?"visited":blocked?"invalid":
       v.queue.includes(x)?"correct":""});
     return graph+(quiz?line(t("Cần ít nhất bao nhiêu học kỳ?","Minimum number of terms?")):
       line(...v.terms.map((list,i)=>pill(`${t("Kỳ","Term")} ${i+1} · ${list.join(" + ")}`,"visited")))+
@@ -225,10 +265,10 @@ window.graphStudio = (() => {
     const palette=["#2265bb","#ba4b16","#15816e","#8f45c4","#b32755","#5464cc","#95710e","#246981","#874b3d","#374758"];
     const contains=(box,r,c)=>box && r>=box.top && r<=box.bottom && c>=box.left && c<=box.right;
     function grid(target) {
-      return `<div class="gs-paint" style="--w:${v.w}">${v.grid.map((list,r)=>list.map((x,c)=>{
+      return `<div class="gs-paint" style="--w:${v.w};--h:${v.h}">${v.grid.map((list,r)=>list.map((x,c)=>{
         const value=target?x:v.order.filter(k=>contains(v.boxes[k],r,c)).at(-1);
         const active=target && contains(v.boxes[v.activeColor],r,c);
-        return `<span style="--paint:${value?palette[colors.indexOf(value)]:"var(--gs-paper)"}" class="${active?"gs-outline":""}">${value??""}</span>`;
+        return `<span style="--paint:${value?palette[colors.indexOf(value)]:"var(--gs-panel)"}" class="${active?"gs-outline":""} ${!value?"gs-blank":""}">${value??""}</span>`;
       }).join("")).join("")}</div>`;
     }
     const lastEdge=v.edges.at(-1);
@@ -239,8 +279,9 @@ window.graphStudio = (() => {
           row.final?pill(v.answer?"True":t("Chu trình → False","Cycle → False"),v.answer?"best":"invalid"):""));
   }
 
-  const render={133:clone,913:game,1059:paths,1136:terms,1203:groups,1245:diameter,1462:courses,1591:paint};
+  const render={207:schedule,133:clone,913:game,1059:paths,1136:terms,1203:groups,1245:diameter,1462:courses,1591:paint};
   const goals={
+    207:["A → B nghĩa là học A trước B. Bắt đầu từ môn không có mũi tên đi vào.","A → B means take A before B. Start with courses with no incoming arrows."],
     133:["Lưu bản sao trước khi đi sang đỉnh kề.","Save the copy before visiting neighbors."],
     913:["🐭 vào hang 0 là thắng. 🐱 phải bắt chuột và không được vào hang.","🐭 wins at hole 0. 🐱 must catch the mouse and cannot enter 0."],
     1059:["Đi theo tất cả mũi tên từ S. Chỉ được dừng ở 🏁.","Follow every arrow from S. Only 🏁 is a valid stop."],
@@ -269,7 +310,7 @@ window.graphStudio = (() => {
   function scene(m,row,t,quiz,guess) {
     const menu=`<select data-gs-case="${m.id}" aria-label="${t("Đổi ví dụ","Change example")}">
       <option disabled selected>${t("Đổi ví dụ","Change example")}</option>${examples[m.id].map((_,i)=>`<option value="${i}">${t("Ví dụ","Example")} ${i+1}</option>`).join("")}</select>`;
-    return `<section class="gs-view gs-${m.id}">${menu}${render[m.id](m,row,t,quiz)}${quiz?choices(m,t,guess):""}</section>`;
+    return `<section class="gs-view gs-${m.id}" data-source-line="${row.line}">${menu}${render[m.id](m,row,t,quiz)}${quiz?choices(m,t,guess):""}</section>`;
   }
   function lesson(trace) {
     const m=model(trace);

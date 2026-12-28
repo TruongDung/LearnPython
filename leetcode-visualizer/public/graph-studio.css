@@ -39,3 +39,13 @@
   .gs-line {gap:5px}
   .gs-scroll {max-height:222px}
 }
+
+.gs-blank {border:1px dashed var(--gs-line)}
+.gs-1591 .gs-paint {max-width:min(100%,calc(195px * var(--w) / var(--h)))}
+#vizPanel #vizBody .sp1591-viz .picture rect.bbox {fill:none!important;pointer-events:none}
+#vizPanel #vizBody .sp1591-viz .picture rect.bbox-active {stroke:var(--current-line)!important}
+#vizPanel .s1203-viz .si-graph svg {max-width:100%;height:auto!important}
+#vizPanel #vizBody .sp1591-viz .picture .cell-active circle {fill:none!important}
+.gs-207 .gs-scroll, .gs-1136 .gs-scroll, .gs-1059 .gs-scroll {padding:8px 0}
+.gs-207 .gs-scroll svg, .gs-1136 .gs-scroll svg, .gs-1059 .gs-scroll svg {min-height:165px}
+.gs-133 .gs-scroll svg {min-height:0}

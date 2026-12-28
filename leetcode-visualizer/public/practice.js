@@ -20,6 +20,7 @@ const practiceExamples = {
   ],
   488: [[["WRRBBW","RB"],-1], [["RRGGRR","G"],1], [["RRWWRRBBRR","WB"],2]],
   704: [[[[-1,0,3,5,9,12],2],-1], [[[8],8],0]],
+  207: [[[2,[[0,1],[1,0]]],false], [[3,[]],true], [[3,[[1,0],[2,1]]],true]],
   210: [[[2,[[1,0],[0,1]]],[]], [[3,[]],[0,1,2]], [[3,[[2,1],[1,0]]],[0,1,2]]],
   269: [[[["abc","ab"]],""], [[["z","x","z"]],""], [[["za","zb","ca","cb"]],"zacb"]],
   310: [[[1,[]],[0]], [[4,[[0,1],[1,2],[2,3]]],[1,2]], [[4,[[1,0],[1,2],[1,3]]],[1]]],
@@ -159,7 +160,6 @@ function practiceSpec(problem, run, call, answer) {
   }
   if (id === 108 && typeof args[0] === "string") args[0] = args[0].split(",").map(Number);
   if (id === 141 && args[0]?.__viz_type) args[0].pos = Number(run.params.pos);
-  if (id === 207) args[0] = Number(run.params.numCourses);
   if (id === 510) args[0] = {__viz_type:"parent_tree_ref", value:Number(run.params.p),
     values:run.input.split(",").map(v => v.trim() === "null" ? null : Number(v))};
   if (id === 221) args[0] = args[0].map(row => row.map(String));

@@ -6490,222 +6490,38 @@ function buildSteps1926(input, params) {
   return { maze, entrance: [entranceRow, entranceCol], answer, steps };
 }
 
-/**
- * Generate steps for LeetCode 207: Course Schedule.
- * Topological sort (Kahn's algorithm) — detects cycle.
- * prerequisites[i] = [a, b] means to take a you must first take b (b → a).
- * Returns true if all courses can be finished.
- */
-function buildSteps207(input, params) {
-  const numCourses = params.numCourses || 2;
-  const edgesRaw = String(input).split(",").map((e) => e.trim()).filter((e) => e.length > 0);
-  // Each "a-b" means [a, b] in LeetCode → b is prereq of a (b → a)
-  const pairs = edgesRaw.map((e) => {
-    const parts = e.split("-").map(Number);
-    return [parts[0], parts[1]]; // [course, prereq]
-  });
-  const steps = [];
+const courseCode207 = `from collections import defaultdict, deque
+from typing import List
 
-  const adj = {};
-  const inDeg = {};
-  const courses = Array.from({ length: numCourses }, (_, i) => i);
-  for (const c of courses) { adj[c] = []; inDeg[c] = 0; }
+class Solution:
+    def canFinish(self, numCourses: int, prerequisites: List[List[int]]) -> bool:
+        graph = defaultdict(list)
+        indegree = [0] * numCourses
 
-  const taken = new Set();      // courses already "popped" (green)
-  let queue = [];               // FIFO of in-degree-0 courses
-  let takenCount = 0;
+        for course, prerequisite in prerequisites:
+            graph[prerequisite].append(course)
+            indegree[course] += 1
 
-  const inDegStr = () => courses.map((c) => `${c}:${inDeg[c]}`).join(", ");
-  const queueStr = () => `[${queue.join(", ")}]`;
+        queue = deque(
+            course for course in range(numCourses)
+            if indegree[course] == 0
+        )
 
-  function makeGraph(hlNodes, hlEdges) {
-    const annotations = {};
-    for (const q of queue) annotations[q] = "queue";
-    return {
-      nodes: courses.map((id) => ({ id, dist: inDeg[id] })),
-      edges: pairs.map(([a, b]) => ({ u: b, v: a, w: "" })),
-      hlNodes: hlNodes || [],
-      hlEdges: hlEdges || [],
-      visitedNodes: [...taken],
-      annotations,
-    };
-  }
+        processed_count = 0
 
-  function snap(o) {
-    const vars = [...(o.vars || [])];
-    if (!vars.some((v) => v.name === "queue")) vars.push({ name: "queue", value: queueStr() });
-    steps.push({
-      title: o.title, arr: [],
-      graph: makeGraph(o.hlNodes, o.hlEdges),
-      highlight: [], mark: [], final: o.final || false,
-      codeLines: o.codeLines || [], vars, note: o.note,
-    });
-  }
+        while queue:
+            course = queue.popleft()
+            processed_count += 1
 
-  // ── Intro ────────────────────────────────────────────────────────────
-  snap({
-    title: { vi: "Bài toán", en: "Problem" },
-    codeLines: [5],
-    vars: [
-      { name: "numCourses", value: numCourses },
-      { name: "prerequisites", value: pairs.map(([a, b]) => `[${a},${b}]`).join(", ") || "none" },
-    ],
-    note: {
-      vi:
-        `Có ${numCourses} môn (0..${numCourses - 1}), ${pairs.length} tiên quyết. Mỗi [a, b] = phải học b TRƯỚC a → cạnh b→a.\n` +
-        `Số DƯỚI mỗi nút = in-degree (số môn còn phải học trước nó). Nhãn "queue" = đang trong hàng đợi.\n` +
-        `Kahn's algorithm: cứ học môn nào in-degree = 0, rồi gỡ nó khỏi đồ thị. Học hết → true; kẹt lại → có chu trình → false.`,
-      en:
-        `${numCourses} courses (0..${numCourses - 1}), ${pairs.length} prerequisites. Each [a, b] = take b BEFORE a → edge b→a.\n` +
-        `Number UNDER each node = in-degree (prereqs still needed). "queue" label = currently in the queue.\n` +
-        `Kahn's algorithm: keep taking a course with in-degree 0 and remove it. Finish all → true; stuck → cycle → false.`,
-    },
-  });
+            for next_course in graph[course]:
+                indegree[next_course] -= 1
 
-  // ── Line 6: graph = defaultdict(list) ──────────────────────────────────
-  snap({
-    title: { vi: "line 6: graph = defaultdict(list)", en: "line 6: graph = defaultdict(list)" },
-    codeLines: [6],
-    note: { vi: "Tạo danh sách kề rỗng cho mỗi môn.", en: "Create an empty adjacency list for each course." },
-  });
+                if indegree[next_course] == 0:
+                    queue.append(next_course)
 
-  // ── Line 7: indegree = [0] * numCourses ────────────────────────────────
-  snap({
-    title: { vi: "line 7: indegree = [0] * numCourses", en: "line 7: indegree = [0] * numCourses" },
-    codeLines: [7],
-    vars: [{ name: "indegree", value: inDegStr() }],
-    note: { vi: "Ban đầu mọi môn có in-degree = 0 (chưa đếm tiên quyết).", en: "Initially every course has in-degree 0 (prereqs not counted yet)." },
-  });
+        return processed_count == numCourses`.split("\n");
 
-  // ── Lines 9-11: build graph + in-degree ────────────────────────────────
-  for (const [a, b] of pairs) {
-    snap({
-      title: { vi: `line 9: course, prerequisite = ${a}, ${b}`, en: `line 9: course, prerequisite = ${a}, ${b}` },
-      hlNodes: [a, b], codeLines: [9],
-      note: { vi: `Xét tiên quyết [${a}, ${b}]: phải học ${b} trước ${a}.`, en: `Process prerequisite [${a}, ${b}]: take ${b} before ${a}.` },
-    });
-    adj[b].push(a);
-    snap({
-      title: { vi: `line 10: graph[${b}].append(${a})`, en: `line 10: graph[${b}].append(${a})` },
-      hlNodes: [b, a], hlEdges: [[b, a]], codeLines: [10],
-      vars: [{ name: `graph[${b}]`, value: `[${adj[b].join(", ")}]` }],
-      note: { vi: `Thêm cạnh ${b}→${a} (học xong ${b} thì mở khoá ${a}).`, en: `Add edge ${b}→${a} (finishing ${b} unlocks ${a}).` },
-    });
-    inDeg[a] += 1;
-    snap({
-      title: { vi: `line 11: indegree[${a}] += 1 → ${inDeg[a]}`, en: `line 11: indegree[${a}] += 1 → ${inDeg[a]}` },
-      hlNodes: [a], codeLines: [11],
-      vars: [{ name: "indegree", value: inDegStr() }],
-      note: { vi: `${a} có thêm 1 tiên quyết → indegree[${a}] = ${inDeg[a]}.`, en: `${a} gains one prerequisite → indegree[${a}] = ${inDeg[a]}.` },
-    });
-  }
-
-  // ── Lines 13-16: initialize the zero-indegree queue ────────────────────
-  queue = courses.filter((c) => inDeg[c] === 0);
-  snap({
-    title: { vi: `line 13: queue = ${queueStr()}`, en: `line 13: queue = ${queueStr()}` },
-    hlNodes: [...queue], codeLines: [13],
-    note: {
-      vi: `Đưa mọi môn KHÔNG có tiên quyết (in-degree = 0) vào queue: ${queueStr()}. Đây là các môn học được ngay.`,
-      en: `Enqueue every course with NO prerequisites (in-degree = 0): ${queueStr()}. These can be taken immediately.`,
-    },
-  });
-
-  // ── Line 18: processed_count = 0 ───────────────────────────────────────
-  snap({
-    title: { vi: "line 18: processed_count = 0", en: "line 18: processed_count = 0" },
-    codeLines: [18],
-    vars: [{ name: "processed_count", value: 0 }],
-    note: { vi: "processed_count = số môn đã học xong.", en: "processed_count = number of courses finished." },
-  });
-
-  // ── Lines 20-28: process the queue ─────────────────────────────────────
-  while (queue.length) {
-    snap({
-      title: { vi: "line 20: while queue", en: "line 20: while queue" },
-      codeLines: [20],
-      vars: [{ name: "processed_count", value: takenCount }],
-      note: { vi: `Queue còn ${queue.length} môn → tiếp tục.`, en: `Queue has ${queue.length} course(s) → continue.` },
-    });
-
-    const u = queue.shift();
-    snap({
-      title: { vi: `line 21: course = queue.popleft() = ${u}`, en: `line 21: course = queue.popleft() = ${u}` },
-      hlNodes: [u], codeLines: [21],
-      vars: [{ name: "course", value: u }],
-      note: { vi: `Lấy môn ${u} ở đầu queue ra học.`, en: `Take course ${u} from the front of the queue.` },
-    });
-
-    takenCount += 1;
-    taken.add(u);
-    snap({
-      title: { vi: `line 22: processed_count += 1 → ${takenCount}`, en: `line 22: processed_count += 1 → ${takenCount}` },
-      hlNodes: [u], codeLines: [22],
-      vars: [{ name: "processed_count", value: takenCount }],
-      note: { vi: `Học xong ${u} (tô xanh) → processed_count = ${takenCount}.`, en: `Finished ${u} (green) → processed_count = ${takenCount}.` },
-    });
-
-    snap({
-      title: { vi: `line 24: for next_course in graph[${u}] = [${adj[u].join(", ")}]`, en: `line 24: for next_course in graph[${u}] = [${adj[u].join(", ")}]` },
-      hlNodes: [u], hlEdges: adj[u].map((v) => [u, v]), codeLines: [24],
-      note: { vi: `Gỡ ${u} khỏi đồ thị: duyệt các môn phụ thuộc ${u}.`, en: `Remove ${u} from the graph: iterate the courses depending on ${u}.` },
-    });
-
-    for (const nextCourse of adj[u]) {
-      inDeg[nextCourse] -= 1;
-      snap({
-        title: { vi: `line 25: indegree[${nextCourse}] -= 1 → ${inDeg[nextCourse]}`, en: `line 25: indegree[${nextCourse}] -= 1 → ${inDeg[nextCourse]}` },
-        hlNodes: [nextCourse], hlEdges: [[u, nextCourse]], codeLines: [25],
-        vars: [{ name: "next_course", value: nextCourse }, { name: "indegree", value: inDegStr() }],
-        note: { vi: `${nextCourse} đã thỏa 1 tiên quyết (${u}) → indegree[${nextCourse}] = ${inDeg[nextCourse]}.`, en: `${nextCourse} satisfied one prerequisite (${u}) → indegree[${nextCourse}] = ${inDeg[nextCourse]}.` },
-      });
-      const zero = inDeg[nextCourse] === 0;
-      snap({
-        title: { vi: `line 27: indegree[${nextCourse}] == 0? ${zero}`, en: `line 27: indegree[${nextCourse}] == 0? ${zero}` },
-        hlNodes: [nextCourse], codeLines: [27],
-        vars: [{ name: "next_course", value: nextCourse }],
-        note: {
-          vi: zero ? `${nextCourse} hết tiên quyết → có thể học → line 28.` : `${nextCourse} vẫn còn ${inDeg[nextCourse]} tiên quyết → chưa vào queue.`,
-          en: zero ? `${nextCourse} has no prerequisites left → can be taken → line 28.` : `${nextCourse} still needs ${inDeg[nextCourse]} prerequisite(s) → not enqueued.`,
-        },
-      });
-      if (zero) {
-        queue.push(nextCourse);
-        snap({
-          title: { vi: `line 28: queue.append(${nextCourse})`, en: `line 28: queue.append(${nextCourse})` },
-          hlNodes: [nextCourse], codeLines: [28],
-          note: { vi: `Đưa ${nextCourse} vào queue: ${queueStr()}.`, en: `Enqueue ${nextCourse}: ${queueStr()}.` },
-        });
-      }
-    }
-  }
-
-  // ── Line 30: return processed_count == numCourses ──────────────────────
-  const answer = takenCount === numCourses;
-  const remaining = courses.filter((c) => !taken.has(c));
-  snap({
-    title: { vi: `line 30: return ${takenCount} == ${numCourses} → ${answer}`, en: `line 30: return ${takenCount} == ${numCourses} → ${answer}` },
-    hlNodes: answer ? [] : remaining, codeLines: [30], final: true,
-    vars: [{ name: "processed_count", value: `${takenCount}/${numCourses}` }, { name: "answer", value: answer }],
-    note: {
-      vi: answer
-        ? `Đã học hết ${numCourses} môn → đồ thị không có chu trình → return True.`
-        : `Queue rỗng nhưng mới học ${takenCount}/${numCourses} môn. Còn [${remaining.join(", ")}] kẹt với in-degree > 0 → có CHU TRÌNH → return False.`,
-      en: answer
-        ? `All ${numCourses} courses taken → no cycle → return True.`
-        : `Queue is empty but only ${takenCount}/${numCourses} taken. [${remaining.join(", ")}] are stuck with in-degree > 0 → CYCLE → return False.`,
-    },
-  });
-
-  return { numCourses, edges: edgesRaw, answer, steps };
-}
-
-/**
- * Compact visual trace for LeetCode 207.
- * The base trace above remains for backwards-compatible graph lessons; this
- * one supplies a focused course/queue teaching payload for the current card.
- */
-function buildSteps207Visual(input, params = {}) {
+function parseCourses207(input, params = {}) {
   const config = params || {};
   const rawCourseCount = config.numCourses === undefined || config.numCourses === ""
     ? 4
@@ -6718,7 +6534,7 @@ function buildSteps207Visual(input, params = {}) {
   const pairs = [];
   const seen = new Set();
 
-  if (raw) {
+  if (raw && raw !== "[]") {
     raw.split(",").forEach((part) => {
       const match = part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
       if (!match) {
@@ -6741,244 +6557,37 @@ function buildSteps207Visual(input, params = {}) {
     throw new Error("Use at most 24 prerequisite pairs in the visualizer.");
   }
 
-  const courses = Array.from({ length: numCourses }, (_, index) => index);
-  const adjacency = Array.from({ length: numCourses }, () => []);
-  const indegree = Array(numCourses).fill(0);
-  const queue = [];
+  return [numCourses,pairs];
+}
+
+function buildSteps207Visual(input,params) {
+  const [n,pairs] = parseCourses207(input,params);
+  const {events,answer} = require("./wasm-picture-trace").runTrace({
+    code:courseCode207.join("\n"),method:"canFinish",args:[n,pairs],captureFrames:false,
+  });
+  const edges = pairs.map(([to,from])=>({from,to,status:"waiting"}));
   const completed = [];
-  const edgeStates = new Map(pairs.map(([course, prerequisite]) => [
-    prerequisite + ">" + course,
-    "waiting",
-  ]));
-  const steps = [];
-  let activeCourse = null;
-  let activeEdge = null;
-  let answer = null;
-  const bi = (vi, en) => ({ vi, en });
-  const queueLabel = () => "[" + queue.join(", ") + "]";
-
-  function makeGraph(highlightNodes, highlightEdges) {
-    const annotations = {};
-    queue.forEach((course) => { annotations[course] = "ready"; });
-    return {
-      nodes: courses.map((id) => ({ id, dist: indegree[id] })),
-      edges: pairs.map(([course, prerequisite]) => ({ u: prerequisite, v: course, w: "" })),
-      hlNodes: highlightNodes || [],
-      hlEdges: highlightEdges || [],
-      visitedNodes: [...completed],
-      annotations,
-    };
-  }
-
-  function makeCourseView(phase) {
-    return {
-      n: numCourses,
-      edges: pairs.map(([course, prerequisite]) => ({
-        from: prerequisite,
-        to: course,
-        status: edgeStates.get(prerequisite + ">" + course) || "waiting",
-      })),
-      indegree: [...indegree],
-      queue: [...queue],
-      completed: [...completed],
-      activeCourse,
-      activeEdge: activeEdge ? { ...activeEdge } : null,
-      blocked: answer === false ? courses.filter((course) => !completed.includes(course)) : [],
-      phase: phase || "build",
-      answer,
-    };
-  }
-
-  function snap(options) {
-    const vars = [
-      { name: "ready", value: queueLabel() },
-      { name: "done", value: completed.length + "/" + numCourses },
-      ...(options.vars || []),
-    ];
-    steps.push({
-      title: options.title,
-      note: options.note || bi("", ""),
-      arr: [],
-      graph: makeGraph(options.highlightNodes, options.highlightEdges),
-      courseSchedule207View: makeCourseView(options.phase),
-      highlight: [],
-      mark: [],
-      final: Boolean(options.final),
-      codeLines: options.codeLines || [],
-      vars,
-    });
-  }
-
-  snap({
-    title: bi("Chuẩn bị hàng đợi", "Prepare the queue"),
-    codeLines: [1],
-    phase: "intro",
-    vars: [
-      { name: "n", value: numCourses },
-      { name: "pairs", value: pairs.map(([course, prerequisite]) => "[" + course + "," + prerequisite + "]").join(" ") || "[]" },
-    ],
+  const entry = {line:5,locals:{numCourses:n,prerequisites:pairs}};
+  const steps = [entry,...events].map(({line,locals:l,branch},index)=>{
+    const final = index===events.length;
+    const phase = final ? "done" : line<=7 ? "intro" : line<=11 ? "build" :
+      line<=18 ? "seed" : line===21 || line===22 ? "take" : line===28 ? "enqueue" : "release";
+    const building = line>=9 && line<=11;
+    const releasing = line>=24 && line<=28;
+    const activeEdge = (building || releasing) && branch!==false ? edges.find(e=>
+      e.from===(building?l.prerequisite:l.course) && e.to===(building?l.course:l.next_course)) : null;
+    if (line===10) activeEdge.status="built";
+    if (line===25) activeEdge.status="released";
+    if (line===22) completed.push(l.course);
+    const blocked = final && !answer ? Array.from({length:n},(_,x)=>x).filter(x=>!completed.includes(x)) : [];
+    const title = final ? {vi:"Kết quả",en:"Result"} : {vi:`Dòng ${line}`,en:`Line ${line}`};
+    const vars = Object.entries(l).map(([name,value])=>({name,value:value?.__pairs__?Object.fromEntries(value.__pairs__):value}));
+    return {title,note:{vi:"",en:""},arr:[],highlight:[],mark:[],vars,final,codeLines:[line],
+      courseSchedule207View:{n,edges:edges.map(e=>({...e})),indegree:l.indegree??Array(n).fill(0),
+        queue:l.queue??[],completed:[...completed],activeCourse:phase==="take"?l.course:activeEdge?.to??null,
+        activeEdge:activeEdge?{...activeEdge}:null,blocked,phase,answer:final?answer:null}};
   });
-  snap({
-    title: bi("Solution", "Solution"),
-    codeLines: [2],
-    phase: "intro",
-  });
-  snap({
-    title: bi("canFinish", "canFinish"),
-    codeLines: [3],
-    phase: "intro",
-  });
-  snap({
-    title: bi("Tạo các môn", "Create course lists"),
-    codeLines: [4],
-    phase: "build",
-  });
-  snap({
-    title: bi("Mỗi môn bắt đầu 0", "Each course starts at 0"),
-    codeLines: [5],
-    phase: "build",
-    vars: [{ name: "in", value: "[" + indegree.join(", ") + "]" }],
-  });
-
-  pairs.forEach(([course, prerequisite]) => {
-    activeEdge = { from: prerequisite, to: course };
-    snap({
-      title: bi("C" + prerequisite + " → C" + course, "C" + prerequisite + " → C" + course),
-      codeLines: [6],
-      phase: "build",
-      highlightNodes: [prerequisite, course],
-      highlightEdges: [[prerequisite, course]],
-    });
-    adjacency[prerequisite].push(course);
-    edgeStates.set(prerequisite + ">" + course, "built");
-    snap({
-      title: bi("Nối mũi tên", "Add arrow"),
-      codeLines: [7],
-      phase: "build",
-      highlightNodes: [prerequisite, course],
-      highlightEdges: [[prerequisite, course]],
-    });
-    indegree[course] += 1;
-    snap({
-      title: bi("C" + course + ": in = " + indegree[course], "C" + course + ": in = " + indegree[course]),
-      codeLines: [8],
-      phase: "build",
-      highlightNodes: [course],
-      highlightEdges: [[prerequisite, course]],
-      vars: [{ name: "in", value: "[" + indegree.join(", ") + "]" }],
-    });
-    activeEdge = null;
-  });
-
-  courses.filter((course) => indegree[course] === 0).forEach((course) => queue.push(course));
-  snap({
-    title: bi("Sẵn sàng: " + queueLabel(), "Ready: " + queueLabel()),
-    codeLines: [9],
-    phase: "ready",
-    highlightNodes: [...queue],
-  });
-  snap({
-    title: bi("done = 0", "done = 0"),
-    codeLines: [10],
-    phase: "ready",
-  });
-
-  while (queue.length) {
-    activeCourse = queue[0];
-    snap({
-      title: bi("Còn môn sẵn sàng", "Ready course found"),
-      codeLines: [11],
-      phase: "learn",
-      highlightNodes: [activeCourse],
-    });
-
-    const course = queue.shift();
-    activeCourse = course;
-    snap({
-      title: bi("Lấy C" + course, "Take C" + course),
-      codeLines: [12],
-      phase: "learn",
-      highlightNodes: [course],
-    });
-
-    completed.push(course);
-    snap({
-      title: bi("Học xong C" + course, "Finish C" + course),
-      codeLines: [13],
-      phase: "learn",
-      highlightNodes: [course],
-    });
-
-    if (!adjacency[course].length) {
-      snap({
-        title: bi("C" + course + " không mở môn mới", "C" + course + " unlocks none"),
-        codeLines: [14],
-        phase: "unlock",
-        highlightNodes: [course],
-      });
-    }
-
-    adjacency[course].forEach((nextCourse) => {
-      activeEdge = { from: course, to: nextCourse };
-      edgeStates.set(course + ">" + nextCourse, "active");
-      snap({
-        title: bi("C" + course + " mở C" + nextCourse, "C" + course + " unlocks C" + nextCourse),
-        codeLines: [14],
-        phase: "unlock",
-        highlightNodes: [course, nextCourse],
-        highlightEdges: [[course, nextCourse]],
-      });
-      indegree[nextCourse] -= 1;
-      edgeStates.set(course + ">" + nextCourse, "released");
-      snap({
-        title: bi("C" + nextCourse + ": " + (indegree[nextCourse] + 1) + " → " + indegree[nextCourse], "C" + nextCourse + ": " + (indegree[nextCourse] + 1) + " → " + indegree[nextCourse]),
-        codeLines: [15],
-        phase: "unlock",
-        highlightNodes: [nextCourse],
-        highlightEdges: [[course, nextCourse]],
-        vars: [{ name: "in", value: "[" + indegree.join(", ") + "]" }],
-      });
-      const isReady = indegree[nextCourse] === 0;
-      snap({
-        title: isReady
-          ? bi("C" + nextCourse + " sẵn sàng", "C" + nextCourse + " is ready")
-          : bi("C" + nextCourse + " vẫn chờ", "C" + nextCourse + " still waits"),
-        codeLines: [16],
-        phase: "unlock",
-        highlightNodes: [nextCourse],
-        highlightEdges: [[course, nextCourse]],
-      });
-      if (isReady) {
-        queue.push(nextCourse);
-        snap({
-          title: bi("Đưa C" + nextCourse + " vào hàng", "Queue C" + nextCourse),
-          codeLines: [17],
-          phase: "ready",
-          highlightNodes: [nextCourse],
-        });
-      }
-      activeEdge = null;
-    });
-    activeCourse = null;
-  }
-
-  snap({
-    title: bi("Hàng đợi trống", "Queue is empty"),
-    codeLines: [11],
-    phase: completed.length === numCourses ? "done" : "cycle",
-  });
-  answer = completed.length === numCourses;
-  snap({
-    title: answer
-      ? bi("✓ Học hết " + numCourses + " môn", "✓ All " + numCourses + " courses")
-      : bi("⟳ Còn vòng chờ", "⟳ Waiting cycle remains"),
-    codeLines: [18],
-    phase: answer ? "done" : "cycle",
-    final: true,
-    vars: [{ name: "answer", value: answer }],
-  });
-
-  return { numCourses, prerequisites: pairs, answer, steps };
+  return {numCourses:n,prerequisites:pairs,answer,steps};
 }
 
 /**
@@ -20267,26 +19876,9 @@ module.exports = {
         en: "Each node visited once, each edge decremented once. Memory for adjacency list + in-degree array + queue.",
       },
     },
-    code: [
-      "from collections import deque",
-      "class Solution:",
-      "    def canFinish(self, n, prerequisites):",
-      "        graph = [[] for _ in range(n)]",
-      "        indegree = [0] * n",
-      "        for course, prereq in prerequisites:",
-      "            graph[prereq].append(course)",
-      "            indegree[course] += 1",
-      "        queue = deque(i for i in range(n) if indegree[i] == 0)",
-      "        done = 0",
-      "        while queue:",
-      "            course = queue.popleft()",
-      "            done += 1",
-      "            for nxt in graph[course]:",
-      "                indegree[nxt] -= 1",
-      "                if indegree[nxt] == 0:",
-      "                    queue.append(nxt)",
-      "        return done == n",
-    ],
+    allowEmptyInput: true,
+    code: courseCode207,
+    liveArgs: parseCourses207,
     builder: buildSteps207Visual,
   },
   210: require("./topological-graphs")[210],

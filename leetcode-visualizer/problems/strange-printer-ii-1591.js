@@ -80,7 +80,9 @@ function buildSteps(input) {
       source.startsWith("indegree[other]") ? "edge" : source.startsWith("for color, (top") && branch ?
       "box" : source.startsWith("queue =") ? "ready" : "step";
     const activeColor = final || branch===false && source.startsWith("for ") ? null : l.color ?? null;
-    const activeCell = !l.queue && l.c!=null && activeColor!=null && phase!=="box" ? {r:l.r,c:l.c} : null;
+    const scanning = source.startsWith("for c") || source.startsWith("box") || source.startsWith("if color") ||
+      source.includes("other") || source.startsWith("if other");
+    const activeCell = scanning && l.c!=null && activeColor!=null && phase!=="box" ? {r:l.r,c:l.c} : null;
     const title = final ? bi("Kết quả","Result") : activeColor==null ?
       bi(`Dòng ${line}`,`Line ${line}`) : bi(`Màu ${activeColor}`,`Color ${activeColor}`);
     return {title,note:bi("",""),arr:[],mark:[],highlight:[],codeLines:[line],final,

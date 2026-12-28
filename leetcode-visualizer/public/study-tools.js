@@ -246,6 +246,8 @@ window.studyTools = (() => {
         "One event ends at 20 and the next starts at 20. Are both ever active together?"),
       759: tr("A bận đến 3, B bận đến 5. Nếu ca tiếp theo bắt đầu lúc 7, cả nhóm rảnh từ lúc nào?",
         "A works until 3 and B until 5. The next shift starts at 7. When is everyone free?"),
+      207: tr("Hàng đợi đã trống nhưng vẫn còn môn chưa học. Những môn đó đang chờ nhau thế nào?",
+        "The queue is empty with courses left. Which ones are waiting on each other?"),
       210: tr("Môn nào không còn thiếu điều kiện tiên quyết?", "Which courses have no unmet prerequisites?"),
       269: tr("Ở hai từ kề nhau, cặp chữ khác nhau đầu tiên cho biết gì?", "What does the first differing pair tell us?"),
       310: tr("Sau khi bỏ cùng lúc mọi lá, tâm cây có thay đổi không?", "Does removing all leaves at once change the center?"),
