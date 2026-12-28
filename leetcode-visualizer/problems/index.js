@@ -192,6 +192,8 @@ Object.assign(categories.dp, require('./good-arrays-4150'));
 Object.assign(categories.array, require('./extremum-ratios-4151'));
 Object.assign(categories.dp, require('./switching-decay-4152'));
 Object.assign(categories.math, require('./maximum-level-4153'));
+Object.assign(categories.string, require('./permutation-difference-4154'));
+Object.assign(categories.array, require('./and-gcd-4155'));
 const recent412x = require('./recent-4125-4129');
 for (const problem of Object.values(recent412x)) categories[problem.category.key][problem.id] = problem;
 Object.assign(categories.string, require('./valid-number-65'));

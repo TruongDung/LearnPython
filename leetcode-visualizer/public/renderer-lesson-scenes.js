@@ -73,6 +73,14 @@ window.lessonScenes = (() => {
       "Tăng hoặc giảm từng đơn vị. Ít nhất bao nhiêu lần để có k đỉnh trên vòng?",
       "How many unit changes make at least k peaks on the ring?",
     ],
+    4155: [
+      "Có bao nhiêu đoạn liên tiếp có AND bằng ước chung lớn nhất (GCD)?",
+      "How many contiguous ranges have bitwise AND equal to their greatest common divisor?",
+    ],
+    4154: [
+      "Nối các chữ giống nhau, mỗi ô dùng một lần. Tổng khoảng cách nhỏ nhất là bao nhiêu?",
+      "Match equal letters, using each cell once. What is the smallest sum of index gaps?",
+    ],
     4153: [
       "Mỗi bậc cần đủ số phút ghi trên đó. Bạn lên được cấp nào?",
       "Each step costs the minutes shown on it. Which level can you reach?",
@@ -4216,7 +4224,348 @@ window.lessonScenes = (() => {
     );
   }
 
+  function pairingOptions(example, t) {
+    const { ch, top, bottom } = example;
+    const cost = (reverse) => top.map((a, k) => Math.abs(a - bottom[reverse ? 1 - k : k]));
+    const ordered = cost(false),
+      crossed = cost(true);
+    const sum = (pair) => pair[0] + pair[1];
+    let body = "";
+    for (const reverse of [false, true]) {
+      const mid = reverse ? 335 : 109;
+      const tone = !reverse ? "correct" : sum(ordered) === sum(crossed) ? "visited" : "invalid";
+      const x = (k) => mid + (k === 0 ? -46 : 46);
+      const values = reverse ? crossed : ordered;
+      const title = reverse ? t("Ghép chéo", "Crossed") : t("Theo thứ tự", "In order");
+      body += mark(mid, 18, `${ch} · ${title}`, tone, 16);
+      for (let k = 0; k < 2; k++) {
+        body += stroke(`M${x(k)} 56L${x(reverse ? 1 - k : k)} 96`, tone, reverse);
+        for (const [y, index] of [
+          [45, top[k]],
+          [109, bottom[k]],
+        ]) {
+          body += `<rect x="${x(k) - 34}" y="${y - 15}" width="68" height="30" rx="9" ${state(tone)}/>`;
+          body += mark(x(k), y + 5, index, tone, 15);
+        }
+      }
+      body += mark(mid, 149, `${values.join(" + ")} = ${sum(values)}`, tone, sum(values) > 9999 ? 13 : 17);
+    }
+    return sketch(
+      444,
+      158,
+      body,
+      t("Ghép hai lần xuất hiện của cùng một chữ", "Two ways to pair repeated letters"),
+    );
+  }
+
+  function permutationLinks(v, t, predict) {
+    const { cells, rows, line, i, j, ch, total, distance, complete, n } = v;
+    const firstA = cells[0].a,
+      firstB = cells[0].b;
+    const unit = Math.min(88, 382 / cells.length);
+    const x = (k) => 238 + (k - (cells.length - 1) / 2) * unit;
+    const focus = line === 14 ? "correct" : "current";
+    const size = n > 999 ? 12 : 15;
+    let grid = mark(21, 58, "s", "", 20) + mark(21, 173, "t", "", 20);
+    for (const [k, c] of cells.entries()) {
+      if (c.match == null) continue;
+      const to = c.match - firstB;
+      const tone = complete ? "best" : i === c.a ? focus : "visited";
+      const visible = to >= 0 && to < cells.length;
+      const end = visible ? x(to) : to < 0 ? 45 : 436;
+      const d = `M${x(k)} 73 C${x(k)} 110 ${end} 110 ${end} ${visible ? 145 : 125}`;
+      grid += `<g data-pair="${c.a}-${c.match}" opacity="${i != null && i !== c.a ? 0.48 : 1}">${complete ? `<path d="${d}" fill="none" stroke="var(--ls-bg)" stroke-width="8"/>` : ""}${stroke(d, tone, !visible)}</g>`;
+      if (!visible) grid += mark(end, 139, "…", tone);
+    }
+    for (const [k, c] of cells.entries()) {
+      const sample = predict && v.example;
+      const top =
+        sample && sample.top.includes(c.a)
+          ? "current"
+          : complete
+            ? "best"
+            : i === c.a
+              ? focus
+              : c.match != null
+                ? "visited"
+                : "";
+      const bottom =
+        sample && sample.bottom.includes(c.b)
+          ? "current"
+          : complete
+            ? "best"
+            : j === c.b
+              ? focus
+              : c.used
+                ? "correct"
+                : c.saved
+                  ? "visited"
+                  : "";
+      const width = Math.min(55, unit - 10);
+      grid += mark(x(k), 18, c.a, top, size) + tile(x(k), 52, c.s, top, false, width);
+      grid += tile(x(k), 167, c.t, bottom, false, width) + mark(x(k), 212, c.b, bottom, size);
+    }
+    for (const [start, y] of [
+      [firstA, 18],
+      [firstB, 212],
+    ]) {
+      if (start > 0) grid += mark(26, y, "…");
+      if (start + cells.length < n) grid += mark(437, y, "…");
+    }
+    const chart = sketch(444, 221, grid, t("Ghép vị trí giữa s và t", "Matching positions in s and t"));
+    if (predict) {
+      if (v.example) return chart + pairingOptions(v.example, t);
+      const idx = cells.findIndex((c) => c.t === cells[0].s);
+      return (
+        chart +
+        row(
+          chip("s[0] = " + cells[0].s, "current"),
+          "→",
+          chip(idx < 0 ? "t[?]" : `t[${idx}]`, "visited"),
+          chip("Σ |i − j| = ?"),
+        )
+      );
+    }
+    if (complete) {
+      const costs = cells.map((c) => Math.abs(c.a - c.match));
+      return (
+        chart +
+        row(
+          n > cells.length ? chip(`n = ${n}`) : chip(costs.join(" + "), "visited"),
+          chip(`Σ = ${total}`, "best"),
+        )
+      );
+    }
+
+    let queues = "";
+    const queueOffset = (5 - Math.max(1, ...rows.map((r) => r.items.length))) * 32;
+    rows.forEach(({ letter, items, count }, r) => {
+      const y = 24 + r * 46;
+      const active = letter === ch;
+      const tone = active ? "current" : "visited";
+      queues += mark(30, y + 6, letter, tone, 20) + mark(66, y + 6, "→", tone, 19);
+      if (!count) queues += mark(122, y + 6, "∅", "", 19);
+      items.forEach((value, k) => {
+        const px = 121 + k * 65;
+        const selected = active && (v.loading ? j === value : line === 11 && k === 0);
+        const color = selected ? "current" : "visited";
+        queues += `<g data-queue="${letter}-${value}" ${state(color)}><rect x="${px - 29}" y="${y - 17}" width="58" height="34" rx="9"/>${mark(px, y + 5, value, color, value > 9999 ? 12 : 16)}</g>`;
+      });
+      if (count > items.length) queues += mark(v.loading ? 83 : 426, y + 5, "…");
+    });
+    const waiting = rows.length
+      ? sketch(
+          444,
+          rows.length * 46 + 3,
+          `<g transform="translate(${queueOffset} 0)">${queues}</g>`,
+          t("Vị trí còn chờ trong t", "Unused positions in t"),
+        )
+      : "";
+    let detail = "";
+    if (v.loading) detail = row(chip(`t[${j}] = ${ch}`, "current"), "→", chip(`waiting[${ch}]`, "visited"));
+    else if (v.pairing) {
+      const pair = j == null ? `s[${i}] = ${ch}` : `|${i} − ${j}| = ${distance ?? "?"}`;
+      detail = row(
+        chip(pair, focus),
+        chip(
+          line === 14 ? `${total - distance} + ${distance} = ${total}` : `Σ = ${total}`,
+          line === 14 ? "best" : "visited",
+        ),
+      );
+    } else
+      detail = row(
+        chip(
+          line === 5 ? "waiting = {}" : line === 10 ? "Σ = 0" : t("Đã lưu các vị trí", "Indices stored"),
+          "visited",
+        ),
+      );
+    return chart + detail + waiting;
+  }
+
+  function andGcdTable(v, t) {
+    const { columns, history, n, groups } = v;
+    const rows = v.skipped ? groups.map(([mask, common, size]) => ({ mask, common, size })) : history;
+    const full = columns.length === n;
+    const small = full && columns.every((c) => c.value < 1000);
+    const indexText = t("Đầu → cuối", "Start → end");
+    let table =
+      mark(88, 17, v.skipped ? `R = ${n - 1}` : small ? t("Đoạn", "Range") : indexText, "", 14) +
+      mark(226, 17, "AND", "", 14) +
+      mark(328, 17, "GCD", "", 14) +
+      mark(411, 17, "+", "", 19);
+    rows.forEach(({ lo, hi, right, mask, common, size }, r) => {
+      const py = 45 + r * 36;
+      const valid = mask === common,
+        tone = valid ? "correct" : "invalid";
+      const sizeOf = (value) => Math.min(17, 115 / String(value).length);
+      let shape = "";
+      if (v.skipped) shape = mark(88, py + 5, `× ${size}`, "visited");
+      else if (small) {
+        const unit = Math.min(50, 166 / n);
+        for (const { index, value } of columns) {
+          const cx = 88 + (index - (n - 1) / 2) * unit;
+          const shade = index >= lo && index <= right ? (index < hi ? "current" : tone) : "";
+          shape += `<g ${state(shade)} opacity="${shade ? 1 : 0.2}">
+            <rect x="${cx - unit / 2 + 2}" y="${py - 14}" width="${unit - 4}" height="28" rx="6"/>
+            ${mark(cx, py + 5, value, shade, Math.min(15, ((unit - 6) * 1.4) / String(value).length))}</g>`;
+        }
+      } else {
+        const span = `${lo}${lo === hi ? "" : "…" + hi} → ${right}`;
+        shape = mark(88, py + 5, span, tone, Math.min(15, 235 / span.length));
+      }
+      table += `<g data-result="${r}" ${state(tone)}>${shape}
+        ${mark(226, py + 6, mask, tone, sizeOf(mask))}
+        ${mark(277, py + 6, valid ? "=" : "≠", tone, 18)}
+        ${mark(328, py + 6, common, tone, sizeOf(common))}
+        ${mark(411, py + 6, valid ? "+" + size : "×", tone, Math.min(18, 75 / (String(size).length + 1)))}
+      </g>`;
+    });
+    return sketch(444, 32 + rows.length * 36, table, t("Đối chiếu AND và GCD", "Compare AND with GCD"));
+  }
+
+  function andGcdBits(prev, x, mask, common, t) {
+    const length = Math.max(3, prev.bits.toString(2).length, x.toString(2).length);
+    const ready = mask != null;
+    const unit = Math.min(40, 278 / length);
+    const bits = [prev.bits, x, mask];
+    const digits = bits.map((num) => (num == null ? null : num.toString(2).padStart(length, "0")));
+    let grid = "";
+    for (let r = 0; r < 3; r++) {
+      const py = [19, 59, 109][r];
+      const num = bits[r];
+      const tone = r === 0 ? "visited" : r === 1 ? "current" : ready ? "correct" : "";
+      grid += mark(30, py + 6, ["", "&", "AND"][r], tone, 17);
+      for (let k = 0; k < length; k++) {
+        const cx = 202 + (k - (length - 1) / 2) * unit;
+        const digit = digits[r]?.[k] ?? "?";
+        const kept = digits[2]?.[k] === "1";
+        const color = kept ? "correct" : digit === "1" ? tone : "";
+        const w = unit - 4;
+        if (unit >= 16)
+          grid += `<rect x="${cx - w / 2}" y="${py - 15}" width="${w}" height="30" rx="6" ${state(color)}/>`;
+        grid += mark(cx, py + 5, digit, color, Math.min(17, unit * 1.2));
+      }
+      grid += mark(395, py + 6, num ?? "?", tone, Math.min(18, 125 / String(num).length));
+    }
+    grid += stroke("M48 84H437");
+    const formula = `GCD(${prev.divisor}, ${x}) = ${common ?? "?"}`;
+    const blocks = common != null && Math.max(prev.divisor, x) / common <= 8 && common < 100;
+    grid += mark(222, 157, formula, common == null ? "" : "visited", 17);
+    // The same block size must tile both numbers with no remainder.
+    if (blocks) {
+      const step = Math.min(45, (300 * common) / Math.max(prev.divisor, x));
+      for (const [r, number] of [prev.divisor, x].entries()) {
+        const py = 182 + r * 29;
+        const shade = r === 0 ? "visited" : "current";
+        grid += mark(42, py + 5, `${number} =`, shade, 15);
+        for (let k = 0; k < number / common; k++) {
+          const px = 82 + step * (k + 0.5);
+          grid += `<g data-unit="${common}" ${state(shade)}>
+            <rect x="${px - step / 2 + 2}" y="${py - 11}" width="${step - 4}" height="22" rx="5"/>
+            ${mark(px, py + 5, common, shade, 14)}</g>`;
+        }
+      }
+    }
+    return sketch(
+      444,
+      blocks ? 226 : 166,
+      grid,
+      t("AND theo bit và ước chung lớn nhất", "Bitwise AND and greatest common divisor"),
+    );
+  }
+
+  function andGcd(v, t, predict) {
+    const { columns, line, n, complete, prior, mask, common, checked, accepted, added, size, total, groups } =
+      v;
+    const intro = predict && columns.length >= 2;
+    const right = intro ? 1 : v.right;
+    const lo = intro ? 0 : (v.lo ?? right);
+    const tone = checked ? (accepted ? "correct" : "invalid") : "current";
+    const first = columns[0].index,
+      unit = Math.min(100, 399 / columns.length);
+    const x = (i) => 222 + (i - first - (columns.length - 1) / 2) * unit;
+    const width = Math.min(84, unit - 12);
+    let array = "";
+    for (const { index, value } of columns) {
+      const inside = right != null && index >= lo && index <= right;
+      const color = complete ? "visited" : inside ? (index === right ? "current" : "visited") : "";
+      array += `<g data-index="${index}" opacity="${!complete && right != null && !inside ? 0.46 : 1}">
+        ${mark(x(index), 18, index, color, n > 999 ? 12 : 14)}
+        ${tile(x(index), 52, value, color, false, width)}</g>`;
+    }
+    if (first > 0) array += mark(13, 57, "…");
+    if (columns.at(-1).index < n - 1) array += mark(431, 57, "…");
+    if (!complete && right != null) {
+      const a = x(Math.max(lo, first)) - width / 2,
+        b = x(right) + width / 2;
+      array += stroke(`M${a} 81v7H${b}v-7`, tone, lo < first);
+      if (size > 1) {
+        for (const { index } of columns)
+          if (index >= lo && index <= v.hi)
+            array += `<circle cx="${x(index)}" cy="88" r="4" ${state("current")}/>`;
+      }
+    }
+    const chart = sketch(444, 96, array, t("Đoạn đang xét", "Current range"));
+    if (complete) {
+      const partial = v.skipped || v.history.reduce((sum, r) => sum + r.size, 0) < (n * (n + 1)) / 2;
+      return (
+        chart +
+        row(chip(`Σ = ${total}`, "best"), partial ? chip(t("Các nhóm cuối", "Last groups")) : "") +
+        andGcdTable(v, t)
+      );
+    }
+    const value = columns.find((c) => c.index === right)?.value;
+    if (intro) {
+      const a = columns[0].value;
+      return (
+        chart +
+        andGcdBits({ bits: a, divisor: a }, value, null, null, t) +
+        row(chip("AND = GCD ?", "current"))
+      );
+    }
+    if (size == null) {
+      const saved = groups.map(([a, g, k]) => chip(`(${a}, ${g}) × ${k}`, "visited"));
+      return (
+        chart +
+        row(chip(`Σ = ${total}`, "best")) +
+        (saved.length
+          ? row(chip("(AND, GCD)"), v.groupCount > 4 ? "…" : "", ...saved)
+          : row(chip("AND = GCD ?", "current")))
+      );
+    }
+    const work = prior
+      ? andGcdBits(prior, value, mask, common, t)
+      : row(chip(`AND = ${value}`, "visited"), chip(`GCD = ${value}`, "visited"));
+    const compare = checked ? chip(`${mask} ${accepted ? "=" : "≠"} ${common}`, tone) : "";
+    const count = added ? `${total - size} + ${size} = ${total}` : `Σ = ${total}`;
+    let detail = "";
+    if (line >= 19 && line <= 23) {
+      const [a, g, k] = groups.at(-1);
+      detail =
+        line === 21
+          ? row(
+              chip(`(${a}, ${g})`, "visited"),
+              chip(`${v.previousSize} + ${size} = ${k} ${t("đoạn", "ranges")}`, "correct"),
+            )
+          : line === 23
+            ? row(chip(`(${a}, ${g}) × ${k}`, "visited"))
+            : row(
+                chip(`(${a}, ${g})`, "visited"),
+                line === 19 ? "?" : a === mask && g === common ? "=" : "≠",
+                chip(`(${mask}, ${common})`, "current"),
+              );
+    }
+    return (
+      chart +
+      work +
+      row(compare, checked && !added ? chip(accepted ? `+${size}` : "+0", tone) : "", chip(count, "best")) +
+      detail
+    );
+  }
+
   const walkers = {
+    4155: andGcd,
+    4154: permutationLinks,
     4153: levelStairs,
     4152: switchingHull,
     4151: floorRatios,

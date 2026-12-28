@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 2183,
+  4150, 4151, 4152, 4153, 4154, 4155, 2183,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -1510,4 +1510,168 @@ test("4153 stops at the time limit or level 100 and keeps both rates in sync wit
     [[1], { t: 1001 }],
   ])
     assert.throws(() => p.builder(input, params), RangeError);
+});
+
+test("4154 consumes one index on popleft, then computes the distance before updating the sum", () => {
+  const p = SUPPORTED[4154];
+  const { answer, steps } = p.builder(p.defaultInput);
+  assert.equal(answer, 4);
+  assert.ok(steps.every((s) => s.title?.vi && s.title.en));
+  const views = steps.map((s) => s.walkView);
+  const picks = views.filter((v) => v.line === 12);
+  assert.deepEqual(
+    picks.map((v) => [v.i, v.j, v.distance, v.total]),
+    [
+      [0, 1, null, 0],
+      [1, 0, null, 1],
+      [2, 3, null, 2],
+      [3, 2, null, 3],
+    ],
+  );
+  assert.deepEqual(picks[0].rows.find((r) => r.letter === "a").items, [2]);
+  assert.deepEqual(
+    views.filter((v) => v.line === 13).map((v) => v.distance),
+    [1, 1, 1, 1],
+  );
+  assert.deepEqual(
+    views.filter((v) => v.line === 14).map((v) => v.total),
+    [1, 2, 3, 4],
+  );
+  const board = lesson(steps, 4154);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(render(0), /1 \+ 1 = 2/);
+  assert.match(render(0), /2 \+ 2 = 4/);
+  assert.match(render(2), /data-queue="a-1"/);
+  assert.match(render(-1), /data-pair="3-2"/);
+  assert.match(render(-1), /Σ = 4/);
+});
+
+test("4154 matches exhaustive pairings, including multiple optima", () => {
+  const p = SUPPORTED[4154];
+  assert.equal(check(4154, "abc", { t: "bac" }), 2);
+  assert.equal(check(4154, "aab", { t: "aba" }), 2);
+  assert.equal(check(4154, "aabb", { t: "bbaa" }), 8);
+  assert.equal(check(4154, "a", { t: "a" }), 0);
+  assert.equal(check(4154, "aabbccddeeffgg", { t: "ggffeeddccbbaa" }), 96);
+  for (const [s, t] of [
+    ["", ""],
+    ["a", "bb"],
+    ["abc", "aac"],
+    ["A", "A"],
+  ])
+    assert.throws(() => p.builder(s, { t }), RangeError);
+  const s = "ababaa";
+  for (let a = 0; a < s.length; a++) {
+    for (let b = a + 1; b < s.length; b++) {
+      const t = Array.from(s, (_, i) => (i === a || i === b ? "b" : "a")).join("");
+      function search(i, used) {
+        if (i === s.length) return 0;
+        let best = Infinity;
+        for (let j = 0; j < t.length; j++) {
+          if (s[i] === t[j] && !(used & (1 << j)))
+            best = Math.min(best, Math.abs(i - j) + search(i + 1, used | (1 << j)));
+        }
+        return best;
+      }
+      assert.equal(p.builder(s, { t }).answer, search(0, 0));
+    }
+  }
+});
+
+test("4154 retains the full score and last matches for 500000 characters", () => {
+  const a = "a".repeat(250000),
+    b = "b".repeat(250000);
+  const { steps, answer } = SUPPORTED[4154].builder(a + b, { t: b + a });
+  assert.equal(answer, 125000000000);
+  const end = steps.at(-1).walkView;
+  assert.ok(end.skipped && end.final);
+  assert.equal(end.total, answer);
+  assert.deepEqual(
+    end.cells.map((c) => c.match),
+    [249993, 249994, 249995, 249996, 249997, 249998, 249999],
+  );
+});
+
+test("4155 reveals AND, then GCD, then the verdict on their own Python lines", () => {
+  const p = SUPPORTED[4155];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 4);
+  assert.ok(steps.every((s) => s.title?.vi && s.title.en));
+  const views = steps.map((s) => s.walkView);
+  const byLine = (line) => views.find((v) => v.line === line && v.right === 1);
+  assert.equal(byLine(12).mask, null);
+  assert.equal(byLine(13).mask, 2);
+  assert.equal(byLine(13).common, null);
+  assert.equal(byLine(14).common, 2);
+  assert.equal(byLine(14).checked, false);
+  assert.equal(byLine(16).total, 2);
+  assert.equal(byLine(17).total, 3);
+  assert.deepEqual(
+    views.at(-1).history.map((r) => [r.lo, r.right, r.mask, r.common]),
+    [
+      [0, 0, 2, 2],
+      [1, 1, 6, 6],
+      [0, 1, 2, 2],
+      [2, 2, 3, 3],
+      [1, 2, 2, 3],
+      [0, 2, 2, 1],
+    ],
+  );
+  const board = lesson(steps, 4155);
+  const html = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.match(html(3), /2 = 2/);
+  assert.equal((html(3).match(/data-unit="2"/g) || []).length, 4);
+  assert.match(html(5), /2 ≠ 3/);
+  assert.equal((html(-1).match(/data-result=/g) || []).length, 6);
+});
+
+test("4155 counts every start of merged groups and agrees with enumeration", () => {
+  assert.equal(check(4155, [1, 3, 7]), 5);
+  assert.equal(check(4155, [4, 4, 4]), 6);
+  assert.equal(check(4155, [1000000000, 1000000000]), 3);
+  assert.equal(check(4155, [1]), 1);
+  const p = SUPPORTED[4155];
+  const merged = p
+    .builder([4, 4, 4])
+    .steps.map((s) => s.walkView)
+    .find((v) => v.line === 17 && v.right === 2);
+  assert.deepEqual([merged.lo, merged.hi, merged.size, merged.total], [0, 1, 2, 6]);
+  for (const input of [[], [1, 0], [2.5], [1000000001]]) assert.throws(() => p.builder(input), RangeError);
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  let seed = 4155;
+  for (let sample = 0; sample < 24; sample++) {
+    const nums = Array.from(
+      { length: (sample % 9) + 1 },
+      () => 1 + ((seed = (seed * 16807) % 2147483647) % 16),
+    );
+    let count = 0;
+    for (let right = 0; right < nums.length; right++) {
+      let mask = -1,
+        g = 0;
+      for (let i = right; i >= 0; i--) {
+        mask &= nums[i];
+        g = gcd(g, nums[i]);
+        if (mask === g) count++;
+      }
+    }
+    const { steps, answer } = p.builder(nums);
+    assert.equal(answer, count);
+    for (const { walkView: v } of steps)
+      if (v.line === 25 && v.groupCount <= 4)
+        assert.equal(
+          v.groups.reduce((sum, r) => sum + r[2], 0),
+          v.right + 1,
+        );
+  }
+});
+
+test("4155 keeps the full count for 100000 equal values after a capped trace", () => {
+  const { steps, answer } = SUPPORTED[4155].builder(Array(100000).fill(7));
+  assert.equal(answer, 5000050000);
+  const end = steps.at(-1).walkView;
+  assert.ok(end.skipped && end.final);
+  assert.equal(end.total, answer);
+  assert.deepEqual(end.groups, [[7, 7, 100000]]);
+  const board = lesson(steps, 4155);
+  assert.match(board.board(board.frames.at(-1), null, "en"), /Σ = 5000050000/);
 });

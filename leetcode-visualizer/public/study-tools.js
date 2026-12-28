@@ -247,6 +247,8 @@ window.studyTools = (() => {
       4136: tr("Một lần thay x đổi tất cả các ô nào?", "Which positions change together when you replace x?"),
       4137: tr("Ít lần lật nhất có luôn rẻ nhất không?", "Are the fewest flips always the cheapest?"),
       4138: tr("Hạ ô giữa hai đỉnh có giúp cả hai cùng lúc không?", "Can lowering one valley help both neighbors?"),
+      4155: tr("Khi nối thêm x, những bit 1 nào của AND cũ còn lại?", "When you append x, which 1 bits of the previous AND survive?"),
+      4154: tr("Khi một chữ xuất hiện nhiều lần, ghép lần đầu với vị trí nào trong t?", "When a letter repeats, which position in t should its first occurrence use?"),
       4153: tr("Từ cấp 69 lên 70, bạn dùng fastRate hay slowRate?", "Going from level 69 to 70, do you pay fastRate or slowRate?"),
       4152: tr("Nếu ở cùng hàng 4 lượt, bạn trả phí ở lại bao nhiêu lần và mỗi lần mất bao nhiêu?", "Over four turns in the same row, how many stay fees do you pay and how much is each?"),
       4151: tr("Nếu min là 2, max phải đạt mốc nào để được điểm thứ ba?", "With minimum 2, how high must the maximum reach to earn a third point?"),
