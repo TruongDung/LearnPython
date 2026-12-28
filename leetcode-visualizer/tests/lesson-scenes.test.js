@@ -1675,3 +1675,113 @@ test("4155 keeps the full count for 100000 equal values after a capped trace", (
   const board = lesson(steps, 4155);
   assert.match(board.board(board.frames.at(-1), null, "en"), /Σ = 5000050000/);
 });
+
+test("4156 filters by both endpoints and writes query answers in input order", () => {
+  const p = SUPPORTED[4156];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.deepEqual(answer, [4, 2, 3]);
+  assert.ok(steps.every((s) => s.title?.vi && s.title.en));
+  const views = steps.map((s) => s.walkView);
+  assert.deepEqual(
+    views.filter((v) => v.line === 44).map((v) => [v.q, v.r, v.total, v.excluded]),
+    [
+      [2, 1, 3, 0],
+      [0, 2, 4, 0],
+      [1, 2, 4, 2],
+    ],
+  );
+  assert.deepEqual(
+    views.at(-1).cards.map((c) => c.value),
+    answer,
+  );
+  const board = lesson(steps, 4156);
+  const query = board.frames.find((f) => views[f.index].q === 1 && views[f.index].line === 44);
+  const html = board.board(query, null, "vi");
+  assert.match(html, /data-range="0-1" data-inside="false"/);
+  assert.match(html, /data-range="1-2" data-inside="true"/);
+  assert.match(html, /Q1 \[1,2\] → 2/);
+  assert.doesNotMatch(html, /NaN|undefined/);
+  for (const { walkView: v, vars } of steps) {
+    if (v.nodes.length === 0) continue;
+    const state = Object.fromEntries(vars.map((a) => [a.name, a.value]));
+    for (const node of v.nodes) {
+      assert.equal(node.delta, state.change[node.i]);
+      assert.equal(node.weight, state.weighted[node.i]);
+    }
+  }
+});
+
+test("4156 agrees with direct enumeration for all query slices and repeated queries", () => {
+  const p = SUPPORTED[4156];
+  assert.deepEqual(check(4156, [1, 3, 7], { queries: "[[0,2],[1,2]]" }), [5, 2]);
+  assert.deepEqual(
+    check(4156, [4, 4, 4], {
+      queries: [
+        [0, 2],
+        [1, 1],
+        [1, 2],
+      ],
+    }),
+    [6, 1, 3],
+  );
+  assert.deepEqual(
+    check(4156, [1000000000], {
+      queries: [
+        [0, 0],
+        [0, 0],
+      ],
+    }),
+    [1, 1],
+  );
+  assert.deepEqual(
+    check(4156, [1, 2, 4, 8, 16], {
+      queries: [
+        [0, 0],
+        [1, 1],
+        [0, 4],
+        [2, 4],
+      ],
+    }),
+    [1, 1, 5, 3],
+  );
+  for (const queries of [[], [[1, 0]], [[0, 3]], [[0]], [[0, 1.2]], "[invalid]"])
+    assert.throws(() => p.builder(p.defaultInput, { queries }), RangeError);
+  const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+  let seed = 4156;
+  for (let k = 0; k < 18; k++) {
+    const nums = Array.from({ length: 2 + (k % 9) }, () => 1 + ((seed = (seed * 16807) % 2147483647) % 12));
+    const queries = [],
+      expected = [];
+    for (let left = nums.length - 1; left >= 0; left--) {
+      for (let right = nums.length - 1; right >= left; right--) {
+        queries.push([left, right]);
+        let count = 0;
+        for (let a = left; a <= right; a++) {
+          let mask = -1,
+            divisor = 0;
+          for (let b = a; b <= right; b++) {
+            mask &= nums[b];
+            divisor = gcd(divisor, nums[b]);
+            if (mask === divisor) count++;
+          }
+        }
+        expected.push(count);
+      }
+    }
+    assert.deepEqual(p.builder(nums, { queries }).answer, expected);
+  }
+});
+
+test("4156 preserves large answers when the trace ends before the queries", () => {
+  const n = 100000;
+  const nums = Array(n).fill(7);
+  const queries = Array.from({ length: n }, (_, i) => [i, n - 1]);
+  const { steps, answer } = SUPPORTED[4156].builder(nums, { queries });
+  assert.equal(answer.length, n);
+  assert.equal(answer[0], 5000050000);
+  assert.equal(answer[1], 4999950000);
+  assert.equal(answer.at(-1), 1);
+  const v = steps.at(-1).walkView;
+  assert.ok(v.final && v.skipped);
+  assert.deepEqual(v.allAnswers, answer);
+});
