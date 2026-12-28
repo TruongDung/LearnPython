@@ -20,7 +20,7 @@ const { lesson, debug, supports } = ctx.window.lessonScenes;
 const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
-  4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139,
+  4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 2183,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -403,7 +403,7 @@ test("4137 draws all choices before the first heap pop and connects the winning 
     assert.deepEqual(end.match(/data-flip="\d+"/g), ['data-flip="4"', 'data-flip="2"']);
     assert.equal(end.match(/<path /g).length, 8);
     assert.match(end, /7 \+ 2 = 9/);
-    const i = steps.findIndex(s => s.walkView.line === 18);
+    const i = steps.findIndex((s) => s.walkView.line === 18);
     debug(steps[i], 4137, lang, steps, i);
     assert.equal(host.innerHTML.match(/<path /g).length, 4);
   }
@@ -440,4 +440,213 @@ test("4139 counts the starting index, regardless of the values", () => {
   assert.equal(check(4139, "[100,1]"), 1);
   assert.equal(check(4139, "[8,8,8,8,8]"), 3);
   assert.equal(check(4139, "[12,5,10,13,15,6]"), 3);
+});
+
+test("4140 counts only equal sums at least d apart on the actual Python lines", () => {
+  const p = SUPPORTED[4140];
+  assert.equal(check(4140, [12, 21, 30, 3], { d: 1 }), 6);
+  assert.equal(check(4140, [13, 23, 5, 31], { d: 2 }), 1);
+  assert.equal(check(4140, [5], { d: 1 }), 0);
+  assert.equal(check(4140, [1, 10, 100], { d: 3 }), 0);
+  assert.equal(check(4140, [1000000000, 1, 10, 100, 1000, 1, 1, 1, 1], { d: 8 }), 1);
+  const { answer, steps } = p.builder(p.defaultInput, { d: 2 });
+  assert.equal(answer, 3);
+  const states = (line) => steps.filter((s) => s.codeLines[0] === line).map((s) => s.walkView);
+  assert.deepEqual(
+    states(9).map((v) => v.freq),
+    [{ 4: 1 }, { 4: 1, 5: 1 }, { 4: 1, 5: 2 }],
+  );
+  assert.deepEqual(
+    states(12).map((v) => [v.j, v.matches, v.ans]),
+    [
+      [2, 0, 0],
+      [3, 1, 0],
+      [4, 2, 1],
+    ],
+  );
+  assert.deepEqual(
+    states(13).map((v) => v.ans),
+    [0, 1, 3],
+  );
+  const board = lesson(steps, 4140);
+  const start = board.board(board.frames[0], null, "vi");
+  assert.match(start, /data-pair="1,2" data-study-state="invalid"/);
+  assert.match(start, /data-pair="0,3" data-study-state="correct"/);
+  const end = board.board(board.frames.at(-1), null, "en");
+  assert.deepEqual(end.match(/data-pair="[^"]+"/g), [
+    'data-pair="0,3"',
+    'data-pair="1,4"',
+    'data-pair="2,4"',
+  ]);
+  for (const [input, d] of [
+    [[], 1],
+    [[1, 2], 0],
+    [[1, 2], 3],
+    [[0], 1],
+    [[1e9 + 1], 1],
+    [[1, 2], 1.5],
+  ])
+    assert.throws(() => p.builder(input, { d }), RangeError);
+});
+
+test("4140 bounds the replay but preserves the full count beyond 32 bits", () => {
+  const { answer, steps } = SUPPORTED[4140].builder(Array(100000).fill(99), { d: 1 });
+  assert.equal(answer, 4999950000);
+  assert.ok(steps.at(-1).walkView.skipped);
+  assert.equal(steps.at(-1).walkView.ans, answer);
+  assert.ok(steps.every((step) => step.walkView.columns.length <= 7));
+});
+
+test("4141 links values across a skipped index and updates the correct DP cell", () => {
+  const p = SUPPORTED[4141];
+  assert.equal(check(4141, [1, 4, 6, 10]), 3);
+  assert.equal(check(4141, [4, 4]), 1);
+  assert.equal(check(4141, [1, 2, 1]), 1);
+  assert.equal(check(4141, [10, 7, 2]), 3);
+  const { steps, answer } = p.builder([1, 4, 10, 9, 6]);
+  assert.equal(answer, 4);
+  const table = steps.find((s) => s.walkView.line === 15).walkView.sieve;
+  assert.deepEqual(table, [0, 0, 1, 1, 0, 1, 0, 1, 0, 0]);
+  const hit = steps.findIndex((s) => s.walkView.line === 21 && s.walkView.i === 3 && s.walkView.j === 1);
+  assert.equal(steps[hit].walkView.gap, 5);
+  assert.equal(steps[hit].walkView.valid, true);
+  assert.equal(steps[hit].walkView.columns[3].length, 1);
+  assert.equal(steps[hit + 1].walkView.columns[3].length, 3);
+  const end = steps.at(-1).walkView;
+  assert.deepEqual(
+    end.edges.map((e) => [e.from, e.to, e.gap]),
+    [
+      [0, 1, 3],
+      [1, 3, 5],
+      [3, 4, 3],
+    ],
+  );
+  assert.deepEqual(
+    end.columns.map((c) => c.length),
+    [1, 2, 1, 3, 4],
+  );
+  assert.throws(() => p.builder([1]), RangeError);
+  assert.throws(() => p.builder([1, 10000001]), RangeError);
+});
+
+test("4141 retains a real witness and answer when replay is shortened", () => {
+  const p = SUPPORTED[4141];
+  const { steps, answer } = p.builder(Array.from({ length: 1000 }, (_, i) => 2 * i + 1));
+  assert.equal(answer, 1000);
+  assert.ok(steps.at(-1).walkView.skipped);
+  assert.equal(steps.at(-1).walkView.edges.length, 5);
+  assert.equal(steps.at(-1).walkView.columns.at(-1).length, 1000);
+  assert.equal(p.builder([1, 10000000]).answer, 1);
+});
+
+test("2183 counts earlier GCD groups before inserting duplicates", () => {
+  const p = SUPPORTED[2183];
+  for (const [nums, k] of [
+    [[1, 2, 3, 4, 5], 2],
+    [[1, 2, 3, 4], 5],
+    [[2, 2, 2], 4],
+    [[2, 3, 4, 6], 6],
+    [[6], 1],
+    [[5, 6, 7, 8], 1],
+    [[100000, 100000], 100000],
+  ]) {
+    const input = JSON.stringify([nums, k]);
+    const expected = nums.reduce(
+      (sum, x, i) => sum + nums.slice(0, i).filter((y) => (x * y) % k === 0).length,
+      0,
+    );
+    assert.equal(check(2183, input), expected);
+  }
+  const { steps } = p.builder("[[2,2,2],4]");
+  assert.deepEqual(
+    steps.filter((s) => s.walkView.line === 14).map((s) => [s.walkView.i, s.walkView.count, s.walkView.ans]),
+    [
+      [1, 1, 1],
+      [2, 2, 3],
+    ],
+  );
+  for (const s of steps) {
+    assert.equal(s.catalogLessonView.source, p.code[s.codeLines[0] - 1]);
+    assert.equal(
+      s.walkView.saved.length,
+      s.walkView.groups.reduce((total, [, count]) => total + count, 0),
+    );
+  }
+  const board = lesson(steps, 2183);
+  const html = board.board(board.frames.at(-1), null, "vi");
+  assert.deepEqual(html.match(/data-pair="[^"]+"/g), [
+    'data-pair="0,1"',
+    'data-pair="0,2"',
+    'data-pair="1,2"',
+  ]);
+  assert.throws(() => p.builder("[[1,2],0]"), RangeError);
+  assert.throws(() => p.builder("[[1,0],2]"), RangeError);
+});
+
+test("4142 counts distinct letters per side and keeps searching for the earliest cut", () => {
+  const p = SUPPORTED[4142];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.deepEqual(answer, [2, 1, -1, 0]);
+  assert.deepEqual(check(4142, ["abcba", ["ac", "aa", "bb", "yz"]]), [-1, 0, 1, 0]);
+  assert.deepEqual(check(4142, ["ab", ["ab", "aa", "yz"]]), [0, -1, 0]);
+  const counts = steps.map((s) => s.walkView).filter((v) => v.line === 26);
+  assert.deepEqual(
+    counts.map((v) => [v.query, v.cut, v.left.join(""), v.right.join("")]),
+    [
+      ["ac", 1, "a", "bc"],
+      ["ac", 2, "ab", "bc"],
+      ["ab", 1, "a", "b"],
+      ["ab", 0, "a", "ab"],
+      ["cc", 1, "", "c"],
+      ["cc", 2, "", "c"],
+      ["cc", 3, "", "c"],
+      ["dz", 1, "", ""],
+      ["dz", 0, "", ""],
+    ],
+  );
+  const board = lesson(steps, 4142);
+  const render = (i) => board.board(board.frames[i], null, "vi");
+  assert.match(render(0), /data-side="left" data-count="1"/);
+  assert.match(render(0), /data-side="right" data-count="2"/);
+  assert.match(render(2), /data-cut="2"/);
+  assert.match(render(4), /data-ignored/);
+  assert.match(render(10), /−1/);
+  assert.match(render(12), /0 = 0/);
+  const cached = p.builder(["aaaa", ["aa", "aa"]]).steps.map((s) => s.walkView);
+  assert.deepEqual(
+    cached.filter((v) => v.line === 32).map((v) => v.best),
+    [1, 0],
+  );
+  assert.equal(cached.find((v) => v.line === 15).cut, 0);
+  for (const input of [
+    ["a", ["aa"]],
+    ["ab", ["ba"]],
+    ["ab", ["aaa"]],
+    ["aB", ["az"]],
+    ["aa", []],
+  ])
+    assert.throws(() => p.liveArgs(input), RangeError);
+});
+
+test("4142 matches direct enumeration and preserves all answers on truncated replays", () => {
+  const p = SUPPORTED[4142],
+    queries = ["aa", "ab", "ac", "bb", "bc", "cc", "az", "xz", "zz", "az"];
+  for (const s of ["aa", "bbacabbza", "abcdefghijklmnopqrstuvwxyz", "abbc".repeat(150)]) {
+    const expected = queries.map(([lo, hi]) => {
+      const count = (part) => new Set([...part].filter((c) => lo <= c && c <= hi)).size;
+      for (let i = 0; i < s.length - 1; i++) if (count(s.slice(0, i + 1)) === count(s.slice(i + 1))) return i;
+      return -1;
+    });
+    const { steps, answer } = p.builder([s, queries]);
+    assert.deepEqual(answer, expected);
+    const last = steps.at(-1).walkView;
+    assert.deepEqual(
+      last.list.map((r) => r.result),
+      expected.slice(0, 5),
+    );
+    if (s.length === 600) {
+      assert.ok(last.skipped);
+      assert.ok(steps.length <= 1201);
+    }
+  }
 });

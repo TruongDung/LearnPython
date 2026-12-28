@@ -2434,7 +2434,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     stopPlay();
     warmProblemVisualizationAssets(data.id);
     // Deep links and the roadmap start their own run after loading.
-    if (scrollToEnd && data.id === 4137) {
+    if (scrollToEnd && [2183, 4137, 4140, 4141, 4142].includes(data.id)) {
       await runViz();
       if (sequence !== loadSequence) return false;
       if (!steps.length) jumpToPageEnd();

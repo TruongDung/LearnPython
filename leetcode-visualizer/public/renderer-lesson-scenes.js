@@ -73,6 +73,22 @@ window.lessonScenes = (() => {
       "Tăng hoặc giảm từng đơn vị. Ít nhất bao nhiêu lần để có k đỉnh trên vòng?",
       "How many unit changes make at least k peaks on the ring?",
     ],
+    4142: [
+      "Cắt sau ô nào sớm nhất để hai bên có cùng số chữ khác nhau trong khoảng đã chọn?",
+      "For each letter range, where is the earliest cut with equal distinct counts?",
+    ],
+    4141: [
+      "Có thể bỏ qua số nào để mọi bước nhảy có hiệu nguyên tố? Dãy dài nhất có mấy số?",
+      "Which numbers can you skip to keep every difference prime? How long is the longest subsequence?",
+    ],
+    2183: [
+      "Tích của mỗi cặp nằm trong một ô. Có bao nhiêu ô chia hết cho k?",
+      "Each cell holds a pair product. How many are divisible by k?",
+    ],
+    4140: [
+      "Có bao nhiêu cặp cùng tổng chữ số và cách nhau ít nhất d vị trí?",
+      "How many pairs have equal digit sums and are at least d positions apart?",
+    ],
     4139: [
       "Nếu mỗi lần nhảy một số nguyên tố ô, chọn được nhiều nhất bao nhiêu số?",
       "With prime index gaps, how many values can you pick?",
@@ -2204,7 +2220,537 @@ window.lessonScenes = (() => {
           ))
     );
   }
+
+  function digitPairs(v, t, predict) {
+    const { columns, d, j, line, ans, freq, final, matches } = v;
+    const scanning = j != null,
+      cut = scanning ? j - d : -1;
+    const lookup = matches != null;
+    const sums = new Map(columns.map((c) => [c.index, c.sum]));
+    const width = Math.max(326, columns.length * 78 + 12);
+    const positions = new Map(
+      columns.map(({ index }, p) => [index, width / 2 + (p - (columns.length - 1) / 2) * 78]),
+    );
+    const x = (i) => positions.get(i);
+    const valid = [],
+      near = [];
+    for (const { index: r, sum } of columns) {
+      if (scanning && r !== j) continue;
+      for (const { index: l } of columns) {
+        if (l >= r || sums.get(l) !== sum) continue;
+        (r - l >= d ? valid : near).push([l, r]);
+      }
+    }
+    // A preview contrasts one legal pair with a closer equal-sum pair.
+    // In Debug the count is revealed only once the lookup has executed.
+    const finished = final || (line === 6 && !scanning);
+    const accepted = finished ? valid : scanning ? (lookup ? valid : []) : valid.slice(0, 1);
+    const rejected = finished || (scanning && !lookup) ? [] : near.slice(-1);
+    const paired = new Set(accepted.flat());
+    const tooClose = new Set(rejected.flat());
+    const arcs = [];
+    const link = ([l, r], tone, dashed, label) => {
+      const a = x(l),
+        b = x(r),
+        mid = (a + b) / 2;
+      const depth = 33 + (b - a) / 4;
+      const y = 162,
+        h = y + depth;
+      arcs.push(
+        `<g data-pair="${l},${r}" ${state(tone)}>` +
+          stroke(
+            `M${a} ${y} C${a} ${y + (depth * 4) / 3} ${b} ${y + (depth * 4) / 3} ${b} ${y}`,
+            tone,
+            dashed,
+          ) +
+          (label ? mark(mid, h + 18, label, tone, 15) : "") +
+          "</g>",
+      );
+    };
+    for (const pair of accepted) {
+      link(pair, "correct", false, accepted.length === 1 ? pair[1] - pair[0] + " ≥ " + d + " ✓" : "");
+    }
+    for (const pair of rejected) {
+      const gap = pair[1] - pair[0];
+      const clear = accepted.every(([a, b]) => b - a - gap >= 2 || b < pair[0] || a > pair[1]);
+      link(pair, "invalid", true, clear ? gap + " < " + d + " ×" : "");
+    }
+    if (scanning && !lookup && line >= 7) link([cut, j], "visited", true, "d = " + d);
+    const cells = columns
+      .map(({ index: i, value, sum }, p) => {
+        const active = scanning && i === j;
+        const inserted = scanning && (i < cut || (i === cut && line >= 9));
+        const tone = active
+          ? "current"
+          : paired.has(i)
+            ? "correct"
+            : tooClose.has(i)
+              ? "invalid"
+              : inserted
+                ? "visited"
+                : scanning && i === cut && line >= 7
+                  ? "current"
+                  : "";
+        const label = active ? "j = " + i : scanning && i === cut && line >= 7 ? "i = " + i : "#" + i;
+        const digits = String(value).split("").join("+");
+        return (
+          mark(x(i), 17, label, tone, 14) +
+          tile(x(i), 51, value, tone, active, 66) +
+          mark(
+            x(i),
+            98,
+            digits.length <= 9 ? digits : "Σ",
+            tone,
+            digits.length <= 9 ? Math.min(15, 100 / digits.length) : 15,
+          ) +
+          stroke(`M${x(i)} 106 v9`, tone) +
+          `<circle cx="${x(i)}" cy="139" r="20" ${state(tone)}/>` +
+          mark(x(i), 145, sum, tone, 19) +
+          (p && columns[p - 1].index + 1 < i ? mark(x(i) - 39, 57, "…") : "")
+        );
+      })
+      .join("");
+    const diagram = sketch(
+      width,
+      Math.min(345, 224 + 19.5 * (columns.length - 1)),
+      cells + arcs.join(""),
+      t("Số, tổng chữ số và khoảng cách giữa các chỉ số", "Numbers, digit sums and index gaps"),
+    );
+    const keys = Object.keys(freq);
+    const key = j == null ? null : line >= 11 ? sums.get(j) : sums.get(cut);
+    const visible = keys.filter((s) => Number(s) !== key).slice(0, 2);
+    if (Object.hasOwn(freq, key)) visible.unshift(String(key));
+    const table = row(
+      ...visible.map((s) =>
+        chip("freq[" + s + "] = " + freq[s], Number(s) === key && line >= 11 ? "current" : "visited"),
+      ),
+      visible.length < keys.length ? "…" : keys.length ? "" : "freq = ∅",
+    );
+    const pairs = t(" cặp", ans === 1 ? " pair" : " pairs");
+    const total = lookup
+      ? row(
+          chip(line === 13 ? ans - matches : ans, "visited"),
+          "+",
+          chip(matches, matches ? "correct" : "current"),
+          "=",
+          chip(line === 13 ? ans : "?", "best"),
+        )
+      : "";
+    return (
+      row(
+        chip("j − i ≥ " + d),
+        chip((predict ? "?" : ans) + pairs, final ? "best" : ""),
+        columns.length < v.n ? chip("n = " + v.n) : "",
+      ) +
+      diagram +
+      (scanning
+        ? table + total
+        : finished
+          ? row(
+              ...accepted.slice(0, 6).map(([a, b]) => chip("(" + a + ", " + b + ")", "correct")),
+              ans > Math.min(6, accepted.length)
+                ? "…"
+                : ans === 0
+                  ? chip(t("Không có cặp", "No pairs"), "best")
+                  : "",
+            )
+          : row(chip(t("Σ · Tổng chữ số", "Σ · Digit sum"), "visited")))
+    );
+  }
+
+  function primeDifferences(v, t, predict) {
+    const { columns, edges, line, final, i, j, best, gap, valid, sieve, p } = v;
+    if (line >= 6 && line <= 15) {
+      const cols = Math.min(6, sieve.length),
+        width = Math.max(240, cols * 62 + 10);
+      const finished = line === 15;
+      let body = "";
+      sieve.forEach((flag, k) => {
+        const x = width / 2 + ((k % cols) - (cols - 1) / 2) * 62,
+          y = 36 + Math.floor(k / cols) * 66;
+        const tone = !flag ? "invalid" : p === k ? "current" : finished ? "correct" : "";
+        body += tile(x, y, k, tone);
+        if (!flag) body += stroke(`M${x - 20} ${y + 17}l40 -34`, "invalid");
+      });
+      const header = row(chip(t("Sàng số nguyên tố", "Prime sieve")), chip("0 … " + v.limit, "visited"));
+      const multiples = p != null && line >= 11 && line <= 13;
+      return (
+        header +
+        sketch(
+          width,
+          Math.ceil(sieve.length / cols) * 66 + 6,
+          body,
+          t("Loại các hợp số", "Cross out composites"),
+        ) +
+        (finished
+          ? row(
+              strip(
+                seq(sieve.length).filter((k) => sieve[k]),
+                () => "correct",
+              ),
+              v.limit >= sieve.length ? "…" : "",
+            )
+          : row(
+              p != null ? chip("p = " + p, "current") : "",
+              multiples ? chip(p + "² = " + p * p, "visited") : "",
+              multiples && line >= 12 ? chip("× " + (Math.floor((v.limit - p * p) / p) + 1)) : "",
+            ))
+      );
+    }
+    const width = Math.max(290, columns.length * 82 + 36);
+    const xpos = new Map(
+      columns.map(({ index }, k) => [index, width / 2 + 12 + (k - (columns.length - 1) / 2) * 82]),
+    );
+    const chosen = new Set(edges.flatMap((e) => [e.from, e.to]));
+    if (final && best === 1) chosen.add(columns[0].index);
+    const x = (k) => xpos.get(k);
+    let body = "";
+    for (const edge of edges) {
+      const { from, to, gap: delta, valid: prime, active } = edge;
+      const a = x(from) + 7,
+        b = x(to) - 7;
+      const h = Math.min(95, 43 + (b - a - 68) * 0.2);
+      const tone =
+        prime == null
+          ? "current"
+          : !prime
+            ? "invalid"
+            : final || active || line === 5
+              ? "correct"
+              : "visited";
+      const label = delta == null ? "?" : delta + (prime == null ? "" : prime ? " ✓" : " ×");
+      body +=
+        `<g data-jump="${from},${to}" ${state(tone)}>` +
+        stroke(
+          `M${a} 121 C${a} ${121 - (h * 4) / 3} ${b} ${121 - (h * 4) / 3} ${b} 115`,
+          tone,
+          prime === false,
+        ) +
+        mark(b, 121, "▼", tone, 13) +
+        mark((a + b) / 2, 110 - h, label, tone, Math.min(17, 112 / label.length)) +
+        "</g>";
+    }
+    for (const [pos, col] of columns.entries()) {
+      const { index, value, length } = col;
+      const current = index === i,
+        prev = index === j;
+      const tone = final
+        ? chosen.has(index)
+          ? "best"
+          : ""
+        : current
+          ? "current"
+          : prev
+            ? "visited"
+            : length != null && index < i
+              ? "visited"
+              : "";
+      const tag = (current ? "i = " : prev ? "j = " : "#") + index;
+      body += tile(x(index), 151, value, tone, current, 66) + mark(x(index), 197, tag, tone, 14);
+      if (pos && columns[pos - 1].index + 1 < index) body += mark(x(index) - 41, 155, "…");
+      if (length != null) {
+        const color =
+          final && chosen.has(index) ? "best" : current && line === 22 && length > v.old ? "correct" : tone;
+        body += tile(x(index), 233, length, color, false, 48);
+      }
+    }
+    if (best != null) body += mark(18, 238, "dp", "", 14);
+    const diagram = sketch(
+      width,
+      best == null ? 207 : 266,
+      body,
+      t("Hiệu tuyệt đối giữa các giá trị", "Absolute differences between values"),
+    );
+    const a = columns.find((c) => c.index === i),
+      b = columns.find((c) => c.index === j);
+    const header = row(
+      chip(t("Hiệu tuyệt đối", "Absolute difference")),
+      best != null ? chip(t("Dài nhất ", "Longest ") + best, "best") : "",
+      columns.length < v.n ? chip("n = " + v.n) : "",
+    );
+    if (final) {
+      const path = columns.filter((c) => chosen.has(c.index));
+      return (
+        header +
+        diagram +
+        row(
+          path.length < best ? "…" : "",
+          strip(
+            path.map((c) => c.value),
+            () => "best",
+            " → ",
+          ),
+        )
+      );
+    }
+    if (a && b) {
+      const color = valid == null ? "current" : valid ? "correct" : "invalid";
+      return (
+        header +
+        diagram +
+        row(
+          chip("|" + a.value + " − " + b.value + "|"),
+          "=",
+          chip(gap ?? "?", color),
+          valid == null
+            ? ""
+            : chip(valid ? t("Nguyên tố", "Prime") : t("Không nguyên tố", "Not prime"), color),
+        ) +
+        (line === 22
+          ? row(chip("dp[" + i + "]"), "= max(" + v.old + ", " + b.length + " + 1) =", chip(a.length, "best"))
+          : "")
+      );
+    }
+    return (
+      header +
+      diagram +
+      (predict || line === 5
+        ? row(chip("2, 3, 5, 7, …", "correct"), chip("0, 1, 4, 6, …", "invalid"))
+        : row(chip(t("dp[i] · dài nhất đến i", "dp[i] · longest ending at i"), "visited")))
+    );
+  }
+
+  function divisiblePairs(v, t, predict) {
+    const { nums, k, i, start, n, saved, gcd, group, groups, line, checked, ans, final } = v;
+    const size = nums.length;
+    const pitch = 58,
+      width = Math.max(276, (size + 1) * pitch + 10);
+    const x = (c) => width / 2 + (c - (size - 1) / 2) * pitch + pitch / 2;
+    const y = (r) => 35 + r * 50;
+    const done = final || (line === 9 && i == null);
+    const current = i == null ? -1 : i - start;
+    const active = group != null;
+    let body = mark(x(-1), 38, "×", "", 22);
+    for (let col = 0; col < size; col++) {
+      const topTone = col === current ? "current" : col < saved.length ? "visited" : "";
+      body += tile(x(col), y(0), nums[col], topTone, col === current, 52);
+      const selected = active && saved[col] === group && col < current;
+      body += tile(
+        x(-1),
+        y(col + 1),
+        nums[col],
+        selected ? "current" : col < saved.length ? "visited" : "",
+        false,
+        52,
+      );
+      for (let r = 0; r < size; r++) {
+        const cx = x(col),
+          cy = y(r + 1);
+        if (r >= col) {
+          if (r === col) body += mark(cx, cy + 5, "—", "", 13);
+          continue;
+        }
+        const product = nums[r] * nums[col],
+          good = product % k === 0;
+        const example = predict && r === 0 && col <= 2;
+        const comparing = col === current && active && saved[r] === group;
+        const tested = done || col < saved.length || (col === current && checked.includes(saved[r]));
+        const tone = tested || example ? (good ? "correct" : "invalid") : comparing ? "current" : "";
+        const label = tested || example || comparing ? product : "·";
+        const font = Math.min(18, 70 / String(label).length);
+        body += `<g data-pair="${r + start},${col + start}" ${state(tone)}><rect x="${cx - 24}" y="${cy - 19}" width="48" height="38" rx="10" ${!tone ? 'stroke-dasharray="3 5"' : ""}/>${mark(cx, cy + 5, label, tone, font)}</g>`;
+        if (comparing) body += mark(cx + 15, cy - 8, "●", "current", 10);
+      }
+    }
+    const header = row(
+      chip("k = " + k),
+      chip((predict ? "?" : ans) + t(" cặp", ans === 1 ? " pair" : " pairs"), final ? "best" : "visited"),
+      size < n ? chip("#" + start + " … #" + (start + size - 1)) : "",
+    );
+    const diagram = sketch(
+      width,
+      y(size) + 30,
+      body,
+      t("Tích của từng cặp, mỗi cặp một ô", "Pair products, one cell per pair"),
+    );
+    const list = groups.filter(([g]) => g !== group).slice(-3);
+    if (active) list.unshift([group, v.count]);
+    const bins = groups.length
+      ? row(
+          ...list.map(([g, c]) => chip("gcds[" + g + "] = " + c, g === group ? "current" : "visited")),
+          groups.length > list.length ? "…" : "",
+        )
+      : "";
+    if (predict || done)
+      return (
+        header +
+        diagram +
+        row(chip(t("Chia hết", "Divisible"), "correct"), chip(t("Có dư", "Remainder"), "invalid"))
+      );
+    if (active) {
+      const color = line === 12 ? "current" : (gcd * group) % k === 0 ? "correct" : "invalid";
+      return (
+        header +
+        diagram +
+        bins +
+        row(
+          chip(gcd + " × " + group),
+          "% " + k + " =",
+          chip(line === 12 ? "?" : (gcd * group) % k, color),
+          line === 14 ? chip(ans - v.count + " + " + v.count + " = " + ans, "best") : "",
+        )
+      );
+    }
+    return (
+      header +
+      diagram +
+      bins +
+      (gcd != null ? row(chip("gcd(" + nums[current] + ", " + k + ")"), "=", chip(gcd, "current")) : "")
+    );
+  }
+
+  function balancedSplits(v, t, predict) {
+    const { query, cut, left, right, list, scanning } = v;
+    const range = (q) => (q[0] === q[1] ? q[0] : q[0] + "–" + q[1]);
+    const dim = (ch, q, body) =>
+      ch < q[0] || ch > q[1] ? `<g opacity=".35" data-ignored>${body}</g>` : body;
+    const more = v.total > list.length ? chip("… / " + v.total) : "";
+    if (v.complete) {
+      const rows = list.map(({ q, text, start, result }, i) => {
+        const y = 32 + 52 * i,
+          tone = result < 0 ? "invalid" : "best";
+        const unit = Math.min(48, 280 / text.length);
+        let cells = mark(33, y + 5, range(q), "visited", 16) + mark(390, y + 6, result, tone, 19);
+        for (let j = 0; j < text.length; j++) {
+          const x = 212 + (j - (text.length - 1) / 2) * unit;
+          cells += dim(text[j], q, tile(x, y, text[j], "", false, unit - 10));
+          if (start + j === result) cells += stroke(`M${x + unit / 2} ${y - 23}v46`, tone);
+        }
+        if (start > 0) cells += mark(61, y + 3, "…");
+        if (start + text.length < v.n) cells += mark(362, y + 3, "…");
+        return cells;
+      });
+      return (
+        sketch(
+          424,
+          52 * rows.length + 10,
+          rows.join(""),
+          list.map((r) => range(r.q) + " → " + r.result).join(", "),
+        ) +
+        row(
+          chip("ans"),
+          strip(
+            list.map((r) => r.result),
+            (_, r) => (r < 0 ? "invalid" : "best"),
+          ),
+          more,
+        )
+      );
+    }
+    const unit = Math.min(66, 392 / v.text.length);
+    const x = (i) => 212 + (i - v.start - (v.text.length - 1) / 2) * unit;
+    const focus = v.solved ? "best" : "current";
+    let body = "";
+    for (let j = 0; j < v.text.length; j++) {
+      const i = j + v.start,
+        ch = v.text[j],
+        active = scanning && i === v.cursor;
+      const tone = active ? "current" : scanning && i > (v.cursor ?? -1) ? "" : "visited";
+      const box = tile(x(i), 48, ch, tone, active, Math.min(50, unit - 14));
+      body +=
+        mark(x(i), 16, i, active ? "current" : "", v.n > 9999 ? 12 : 14) +
+        (scanning ? box : dim(ch, query, box));
+      if (v.solved && cut === -1 && j < v.text.length - 1)
+        body += mark(x(i) + unit / 2, 53, "×", "invalid", 18);
+    }
+    if (v.start) body += mark(8, 53, "…");
+    if (v.start + v.text.length < v.n) body += mark(416, 53, "…");
+    if (scanning) {
+      const ch = v.text[v.cursor - v.start];
+      const letter = ch ?? "·";
+      return (
+        sketch(424, 80, body, t("Duyệt chuỗi", "Scan string")) +
+        row(
+          chip(`first[${letter}] = ${v.first?.[ch] ?? "·"}`, v.line === 8 ? "current" : "visited"),
+          chip(`last[${letter}] = ${v.last?.[ch] ?? "·"}`, v.line === 9 ? "current" : "visited"),
+        )
+      );
+    }
+    const queries = row(
+      ...list.map(({ q, at, result }) =>
+        chip(
+          range(q) + (result == null ? "" : " → " + result),
+          result === -1 ? "invalid" : result != null ? "best" : at === v.index ? "current" : "",
+        ),
+      ),
+      more,
+    );
+    const label = t("Khoảng chữ ", "Letter range ") + range(query);
+    if (cut == null || cut < 0) {
+      return (
+        queries +
+        sketch(424, 80, body, label) +
+        (cut === -1
+          ? row(chip(t("Không có điểm cắt", "No balanced split") + " → −1", "invalid"))
+          : row(
+              chip(range(query), "current"),
+              "→",
+              v.letters?.length ? strip(v.letters, () => "visited") : chip(v.letters ? "∅" : "?"),
+              v.lo != null ? chip(`i ∈ [${v.lo}, ${v.hi}]`) : "",
+            ))
+      );
+    }
+    const split = x(cut) + unit / 2;
+    body +=
+      `<g data-cut="${cut}">` +
+      stroke(`M${split} 21v54m-5 -5l5 5 5 -5`, focus) +
+      mark(split, 96, "i = " + cut, focus, 16) +
+      "</g>";
+    const a = left?.length,
+      b = right?.length;
+    const ready = a != null && b != null;
+    const tilt = ready ? Math.sign(a - b) * 16 : 0;
+    const beam = ready && a === b ? "correct" : "";
+    const pan = (side, cx, cy, values) => {
+      const shown = values?.length > 4 ? [...values.slice(0, 3), "+" + (values.length - 3)] : values;
+      const y = cy + 83;
+      let plate =
+        stroke(`M${cx - 70} ${y}l70 -83 70 83`) + stroke(`M${cx - 73} ${y}q73 16 146 0z`, beam || "visited");
+      plate += `<circle cx="${cx}" cy="${cy}" r="5" ${state(beam)}/>`;
+      if (!shown?.length) plate += mark(cx, y - 12, shown ? "∅" : "?", beam, 23);
+      else
+        shown.forEach((ch, j) => {
+          const px = cx + (j - (shown.length - 1) / 2) * 26;
+          plate +=
+            `<circle cx="${px}" cy="${y - 14}" r="12" ${state(beam || "visited")}/>` +
+            mark(px, y - 9, ch, beam || "visited", ch.length === 1 ? 16 : 11);
+        });
+      return `<g data-side="${side}" data-count="${values?.length ?? "?"}">${plate}</g>`;
+    };
+    body +=
+      stroke("M212 126L193 223H231Z M181 223H243") +
+      stroke(`M102 ${126 + tilt}L322 ${126 - tilt}`, beam) +
+      `<circle cx="212" cy="126" r="8" ${state(beam)}/>` +
+      pan("left", 102, 126 + tilt, left) +
+      pan("right", 322, 126 - tilt, right);
+    const compare = `${a ?? "?"} ${!ready ? "·" : a === b ? "=" : a < b ? "<" : ">"} ${b ?? "?"}`;
+    return (
+      queries +
+      sketch(424, 240, body, label + `, i = ${cut}, ${compare}`) +
+      row(
+        chip(compare, beam || "current"),
+        v.solved
+          ? chip("✓  i = " + cut, "best")
+          : predict
+            ? chip(t("Mỗi bên đếm mỗi chữ một lần", "Count each letter once per side"))
+            : ready && a === b && cut === 0
+              ? chip(t("Đã ở điểm cắt đầu tiên", "Already at the first cut"), "correct")
+              : ready && (a < b ? cut < v.hi : cut > v.lo)
+                ? chip(a < b ? t("Sang phải →", "Move right →") : t("← Thử sớm hơn", "← Try earlier"))
+                : "",
+        !v.solved && v.lo != null && v.hi > v.lo ? chip(`i ∈ [${v.lo}, ${v.hi}]`) : "",
+        !v.solved && v.best != null && !(ready && a === b && cut < v.best)
+          ? chip("best = " + v.best, "best")
+          : "",
+      )
+    );
+  }
+
   const walkers = {
+    4142: balancedSplits,
+    2183: divisiblePairs,
+    4141: primeDifferences,
+    4140: digitPairs,
     4132: prefixPlot,
     4133: mirrorBoard,
     4134: simultaneous,

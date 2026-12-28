@@ -8554,7 +8554,7 @@
       "Euclidean Algorithm"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def countPairs(self, nums, k):\n        ans = 0\n        gcds = collections.Counter()\n        for num in nums:\n            gcd_i = math.gcd(num, k)\n            for gcd_j, count in gcds.items():\n                if gcd_i * gcd_j % k == 0:\n                    ans += count\n            gcds[gcd_i] += 1\n        return ans",
+    "code": "from collections import Counter\nfrom math import gcd\n\nclass Solution:\n    def countPairs(self, nums, k):\n        ans = 0\n        gcds = Counter()\n\n        for num in nums:\n            gcd_i = gcd(num, k)\n\n            for gcd_j, count in gcds.items():\n                if gcd_i * gcd_j % k == 0:\n                    ans += count\n\n            gcds[gcd_i] += 1\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null,

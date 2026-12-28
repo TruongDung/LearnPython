@@ -30,4 +30,5 @@ require('./encoded-strings-2060').attachEncodedStrings(lessons[2060]);
 require('./vowels-2063').attachVowels2063(lessons[2063]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
 require('./chess-2056')(lessons[2056]);
+require('./divisible-pairs-2183').attachDivisiblePairs(lessons[2183]);
 module.exports=lessons;

@@ -178,6 +178,9 @@ for (const problem of Object.values(peopleLightsPictures)) {
 Object.assign(categories.math, require('./candy-4130'));
 Object.assign(categories.string, require('./message-4131'));
 for (const p of Object.values(require('./lessons-4132-4139'))) categories[p.category.key][p.id] = p;
+Object.assign(categories.hashmap, require('./digit-pairs-4140'));
+Object.assign(categories.dp, require('./prime-differences-4141'));
+Object.assign(categories['binary-search'], require('./balanced-splits-4142'));
 const recent412x = require('./recent-4125-4129');
 for (const problem of Object.values(recent412x)) categories[problem.category.key][problem.id] = problem;
 Object.assign(categories.string, require('./valid-number-65'));
