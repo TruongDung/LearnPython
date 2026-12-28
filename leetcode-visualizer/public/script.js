@@ -1,4 +1,4 @@
-const PRIMARY_VISUALIZATION_SURFACES = ["bars", "treeView", "gridView", "bfsGridView", "liveVarsView"];
+const PRIMARY_VISUALIZATION_SURFACES = ["bars", "treeView", "gridView", "bfsGridView"];
 
 // Phase 3 keeps the large shared renderer/style chunks out of the initial page.
 // The manifest is grouped by asset to stay compact and is inverted once below.
@@ -749,9 +749,6 @@ const ORDERED_RENDERER_REGISTRY = [
     } },
     { predicate: (step) => Boolean(step.lowerCase709View), surface: "treeView", render: (step) => {
       renderLowerCase709View(step);
-    } },
-    { predicate: (step) => Boolean(step.__live), surface: "liveVarsView", render: (step) => {
-      renderLiveVarsView(step);
     } },
     { predicate: (step) => Boolean(step.vowelSubstrings3306View), surface: "treeView", render: (step) => {
       renderVowelSubstrings3306View(step);
@@ -2158,15 +2155,22 @@ function renderStep() {
     surface: "bars",
     render: renderBars,
   };
-  setPrimaryVisualizationSurface(rendererEntry.surface);
-  rendererEntry.render(step);
-  window.studyColors.apply($(rendererEntry.surface),problemData,step,answerValue);
+  const scene = !learning && window.lessonScenes?.supports(problemData.id, step);
+  const surface = scene ? "treeView" : rendererEntry.surface;
+  setPrimaryVisualizationSurface(surface);
+  if (scene) {
+    const renderDetails = rendererEntry.surface === "treeView" ? rendererEntry.render : null;
+    window.lessonScenes.debug(step, problemData.id, lang, steps, stepIndex, renderDetails);
+  } else {
+    rendererEntry.render(step);
+  }
+  window.studyColors.apply($(surface),problemData,step,answerValue);
   window.studyTools.playback(learning);
 
   // Backtracking problems keep their original board/array/grid above and show
   // the persistent decision tree in parallel underneath. Problem 77 already
   // uses the main tree view as its decision tree, so it does not need this pane.
-  if (step.decisionTree && !step.__live) {
+  if (step.decisionTree) {
     $("decisionTreeView").classList.remove("hidden");
     renderDecisionTree(step);
     window.studyColors.apply($("decisionTreeView"));
@@ -2354,9 +2358,6 @@ function applyAutoTheme() {
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  if (window.monaco && window.monaco.editor) {
-    window.monaco.editor.setTheme(theme === "dark" ? "leetcode-python-dark" : "leetcode-python-light");
-  }
   const moonIcon = $("themeIconMoon");
   const sunIcon = $("themeIconSun");
   if (theme === "dark") {
@@ -2388,11 +2389,7 @@ function updateThemeButtons() {
 }
 
 // =====================================================================
-// ---- Lazy live Python editor shell ----
-// The Monaco/Pyodide integration is parsed only after Edit & run code.
-// =====================================================================
-
-let liveMode = false;
+// Load the Python harness on the first Practice run.
 let liveEditorRuntimePromise = null;
 
 function liveEditorRuntimeAssetNode() {
@@ -2407,11 +2404,11 @@ function liveEditorRuntimeAssetNode() {
 function ensureLiveEditorRuntime() {
   if (liveEditorRuntimePromise) return liveEditorRuntimePromise;
   const sourceAsset = liveEditorRuntimeAssetNode();
-  if (!sourceAsset) return Promise.reject(new Error("Live editor runtime not found"));
+  if (!sourceAsset) return Promise.reject(new Error("Practice runtime not found"));
   liveEditorRuntimePromise = loadProblemVisualizationAsset(sourceAsset)
     .then(() => {
-      if (typeof openLiveEditor !== "function") {
-        throw new Error("Live editor runtime failed to initialize");
+      if (typeof TRACER_PY !== "string") {
+        throw new Error("Practice runtime failed to initialize");
       }
     })
     .catch((error) => {
@@ -2421,25 +2418,8 @@ function ensureLiveEditorRuntime() {
   return liveEditorRuntimePromise;
 }
 
-function resetLiveEditorShell() {
-  $("liveExitBtn").classList.add("hidden");
-  $("liveEditorWrap").classList.add("hidden");
-  $("codePanel").classList.remove("hidden");
-  $("liveEditBtn").classList.toggle("hidden",Boolean(problemData?.liveEditorDisabled));
-  $("codeBlurBtn").classList.remove("hidden");
-  $("liveVarsView").classList.add("hidden");
-  hide("liveError");
-  $("liveStatus").textContent = "";
-}
-
-function resetLiveEditorState() {
-  liveMode = false;
+function resetSnippetVisibility() {
   setCodeSnippetBlurred(readCodeSnippetBlurPreference());
-  if (typeof resetLoadedLiveEditorState === "function") {
-    resetLoadedLiveEditorState();
-    return;
-  }
-  resetLiveEditorShell();
 }
 
 function updateCodeBlurButton() {
@@ -2465,21 +2445,6 @@ function setCodeSnippetBlurred(on, persist = false) {
 
 $("codeBlurBtn") && $("codeBlurBtn").addEventListener("click", () => {
   setCodeSnippetBlurred(!codeSnippetBlurred, true);
-});
-
-$("liveEditBtn") && $("liveEditBtn").addEventListener("click", async () => {
-  const button = $("liveEditBtn");
-  button.disabled = true;
-  button.setAttribute("aria-busy", "true");
-  try {
-    await ensureLiveEditorRuntime();
-    await openLiveEditor();
-  } catch (error) {
-    showError("liveError", (error && error.message) || String(error));
-  } finally {
-    button.disabled = false;
-    button.removeAttribute("aria-busy");
-  }
 });
 
 function renderGoodSubseqView(step) {

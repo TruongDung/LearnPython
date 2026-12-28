@@ -2,6 +2,16 @@
 
 // Extra examples use the function's arguments, not the catalog's text encoding.
 const practiceExamples = {
+  4132: [[[[3,1,4,2],5],[1,2,3,4]], [[[1,2,3],6],[]], [[[2,2,2],4],[]], [[[1,3,3],4],[3,3,1]]],
+  4133: [[[[1,2,1,2]],4], [[[1,2,3]],1], [[[-2,7,-2]],3]],
+  4134: [[[[1,1,2,2],2],[-1,-1,2,2]], [[[1,2,3],1],[0,2,4]]],
+  4135: [[[[[6,12],[3,9]],[1,1]],-1], [[[[1]],[0,0]],1], [[[[10,10]],[0,1]],1]],
+  4136: [[[[1,2,3,4,5]],2], [[[3,4,3]],0], [[[1,1,2,2]],1]],
+  4137: [[[[2,1,0],[2,1],[5,8]],-1], [[[0,1,3,2],[2,3,4],[1,1,9]],12], [[[0],[1],[3]],0]],
+  4138: [[[[2,1,2],1],1], [[[3,7,3],2],-1], [[[2,2,2,2],2],2], [[[1,2],0],0]],
+  4139: [[[[5,20,11]],2], [[[2,3]],1], [[[9,9,9,9,9]],3]],
+  4131: [[["abc#1"],"zab"], [["abc#26"],"abc"], [["b#1 z#25"],"a a"]],
+  4130: [[[9,15],5], [[7,3],0], [[0,12],5], [[100,100],60]],
   1: [[[[3,2,4],6],[1,2]], [[[3,3],6],[0,1]]],
   3: [[["bbbbb"],1], [["pwwkew"],3]],
   5: [[["cbbd"],"bb"], [["a"],"a"]],
@@ -10,6 +20,7 @@ const practiceExamples = {
   53: [[[[-4,-1,-6]],-1], [[[5,4,-1,7,8]],23]],
   70: [[[2],2], [[3],3]],
   121: [[[[7,6,4,3,1]],0], [[[2,4,1]],2]],
+  142: [[[[7,7,7],1],1], [[[1,2],-1],-1], [[[5],0],0], [[[],-1],-1]],
   200: [[[[["1","0"],["0","1"]]],2], [[[["0","0"]]],0]],
   217: [[[[1,2,3]],false], [[[1,1]],true]],
   322: [[[[2],3],-1], [[[1],0],0]],
@@ -47,6 +58,10 @@ const practiceExamples = {
   1203: [[[3,2,[0,1,0],[[],[0],[1]]],[]], [[3,1,[0,0,0],[[],[],[0]]],[0,1,2]]],
   1245: [[[[[0,1],[0,2]]],2], [[[[0,1]]],1]],
   1462: [[[3,[],[[1,2]]],[false]], [[3,[[0,1],[1,2]],[[0,2],[2,0]]],[true,false]]],
+  3964: [
+    [[[0,0,0,0]],2], [[[0,0,0,2,0]],1], [[[1,0,1]],0],
+    [[[0]],1], [[[0,0,0,1,0,0,0,0,0]],3],
+  ],
   1591: [[[[[1,2],[2,1]]],false], [[[[1,1],[2,2]]],true]],
   631: [
     [[[3,"C"],[["set",1,"A",2],["sum",3,"C",["A1","A1:B2"]],["set",2,"B",2],["get",3,"C"]]], [null,4,null,6]],
@@ -167,7 +182,7 @@ function practiceSpec(problem, run, call, answer) {
     args[1] = run.params.values.split(",").map(Number);
     args[2] = run.params.queries.split(",").map(query => query.split("/"));
   }
-  if ([113,501,1382].includes(id) && args[0]?.values) {
+  if ([501,1382].includes(id) && args[0]?.values) {
     const values = args[0].values;
     args[0] = {...args[0],values:values.filter((_,i)=>!i || values[(i-1)>>1] != null)};
   }
@@ -224,6 +239,12 @@ function practiceSpec(problem, run, call, answer) {
 function practiceCall(spec, test) {
   const args = JSON.parse(test.args);
   if (!Array.isArray(args)) throw new Error("Expected a JSON array [...]");
+  if (spec.id === 142) {
+    const [values,pos] = args;
+    if (args.length !== 2 || !Array.isArray(values) || !values.every(Number.isSafeInteger) ||
+        !Number.isInteger(pos) || pos < -1 || pos >= values.length) throw new Error("Expected [values, pos]");
+    return {args:[{__viz_type:"linked_list", values, pos}]};
+  }
   if (spec.id === 843) args[1] = {__viz_type:"master", words:args[0], secret:args[1]};
   spec.types.forEach((type,i) => {
     if (type) args[i] = { ...type, values:args[i] };
@@ -248,6 +269,14 @@ function practiceMatches(id, args, expected, actual, design) {
     return Object.keys(a).length === Object.keys(b).length &&
       Object.keys(a).every(k => Object.hasOwn(b,k) && equal(a[k],b[k]));
   };
+  if (id === 4132) {
+    if (!expected.length) return equal(actual, []);
+    const [nums, k] = args;
+    if (!Array.isArray(actual) || actual.length !== nums.length || !actual.every(Number.isSafeInteger)) return false;
+    const sorted = values => [...values].sort((a,b) => a-b);
+    let prefix = 0;
+    return equal(sorted(nums), sorted(actual)) && actual.every(x => (prefix += x) !== k);
+  }
   if (id === 1203) {
     if (!expected.length) return equal(actual, []);
     const [n,,group,before] = args;
@@ -340,7 +369,12 @@ function createPracticeSession(problem, run, answer) {
   // Some lessons show two Python solutions together without an approach picker.
   const paired = run.params.approach == null && problem.code2?.some(line => /^(class|def) /.test(line));
   let sampleBlock = 1;
-  const editorSource = () => sample ? (sampleBlock === 2 ? problem.code2.join("\n") : spec.source) : code;
+  function editorSource() {
+    if (!sample) return code;
+    if (sampleBlock === 2) return problem.code2.join("\n");
+    const localized = approach === 1 && tr(problem.codeVi, problem.codeEn);
+    return localized ? localized.join("\n") : spec.source;
+  }
 
   async function prepare() {
     const response = await fetch(`/api/problem/${problem.id}/live-args`, {

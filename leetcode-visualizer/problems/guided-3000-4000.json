@@ -61802,10 +61802,12 @@
     "url": "https://leetcode.com/problems/minimum-lights-to-illuminate-a-road",
     "tags": [
       "Array",
-      "Prefix Sum"
+      "Difference Array",
+      "Prefix Sum",
+      "Greedy"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def minLights(self, lights):\n        n = len(lights)\n        d = [0] * n\n        for i, v in enumerate(lights):\n            if v > 0:\n                l = max(0, i - v)\n                r = min(n - 1, i + v)\n                d[l] += 1\n                if r + 1 < n:\n                    d[r + 1] -= 1\n        s = cnt = 0\n        ans = 0\n        for x in d:\n            s += x\n            if s == 0:\n                cnt += 1\n            else:\n                ans += (cnt + 2) // 3\n                cnt = 0\n        ans += (cnt + 2) // 3\n        return ans",
+    "code": "class Solution:\n    def minLights(self, lights: List[int]) -> int:\n        n = len(lights)\n        diff = [0] * (n + 1)\n\n        # Bước 1: Difference Array\n        for i, v in enumerate(lights):\n            if v > 0:\n                left = max(0, i - v)\n                right = min(n - 1, i + v)\n\n                diff[left] += 1\n                diff[right + 1] -= 1\n\n        # Bước 2: Prefix Sum\n        for i in range(1, n):\n            diff[i] += diff[i - 1]\n\n        # Bước 3: Greedy\n        ans = 0\n        i = 0\n\n        while i < n:\n            if diff[i] > 0:\n                i += 1\n            else:\n                ans += 1\n                i += 3\n\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -61825,26 +61827,30 @@
       ]
     ],
     "expected": 2,
-    "guideVi": "Tổng đoạn bằng hiệu hai tổng tiền tố; hai vạch chỉ hai đầu đoạn.",
+    "guideVi": "Đánh dấu vùng sáng rồi cộng dồn diff. Gặp ô sáng thì đi 1 ô, gặp ô tối thì thêm đèn và đi 3 ô.",
     "focus": [
-      "ans",
-      "n",
-      "d",
-      "s"
+      "i",
+      "v",
+      "left",
+      "right",
+      "diff",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
     "engine": "native",
     "classes": [
       "Solution"
     ],
-    "guideEn": "A range sum is the difference of two prefix sums; markers show its boundaries.",
+    "guideEn": "Mark lit intervals and take prefix sums in diff. Advance one cell if lit, or add a lamp and advance three if dark.",
     "scene": {
       "compact": true,
       "debug": true,
       "kind": "prefix",
       "tags": [
         "Array",
-        "Prefix Sum"
+        "Difference Array",
+        "Prefix Sum",
+        "Greedy"
       ]
     },
     "provenance": {

@@ -19,7 +19,7 @@ function fixture(fetch) {
     $:id=>fields[id], hide:noop, show:noop, showError:(id,text)=>errors.push([id,text]),
     t:()=>({errConn:"connection",errRender:"render",errResponse:"invalid JSON",errAsset:"asset"}),
     ensureBaseVisualizationRuntime:noop, ensureSharedVisualizationAssets:noop, ensureProblemVisualizationAssets:noop,
-    stopPlay:noop, shouldUseLineByLineDebug:()=>false, resetBreakpoints:noop, resetLiveEditorState:noop,
+    stopPlay:noop, shouldUseLineByLineDebug:()=>false, resetBreakpoints:noop, resetSnippetVisibility:noop,
     renderCatalogJumpNav:noop, renderCode:noop, renderStep:()=>displays.push(env.answerValue),
     window:{studyTools:{capture:noop},learnMode:{start:noop}},
   });

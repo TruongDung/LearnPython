@@ -66,20 +66,21 @@ test("base renderers live outside the initial shell bundle", () => {
   assert.match(baseRenderers, /function renderDecisionTree\(/);
 });
 
-test("Monaco loader is requested only after the live editor is opened", () => {
-  assert.doesNotMatch(html, /monaco-editor@0\.52\.0\/min\/vs\/loader\.js/);
+test("Debug uses the website theme and only Practice loads the Python runner", () => {
+  const styles = fs.readFileSync(path.join(root,"public/trie-picture-ui.css"), "utf8");
+  const helpers = fs.readFileSync(path.join(root,"public/trie-picture-ui.js"), "utf8");
+  const practice = fs.readFileSync(path.join(root,"public/practice.js"),"utf8");
+  assert.doesNotMatch([html,script,appCore,helpers,liveEditor].join("\n"), /openLiveEditor|liveEditBtn|monaco-editor|data-tp-theme|setupTriePictureCodeTheme/);
+  assert.match(html, /trie-picture-ui\.css[^>]*data-code-snippet/);
+  assert.doesNotMatch(styles, /data-snippet-theme|tp-code-theme/);
+  for (const theme of ["light","dark"]) {
+    assert.ok(styles.includes(`html[data-theme="${theme}"] #vizPanel :is(#codePanel, .ts-python)`));
+  }
   assert.match(html, /<template id="liveEditorScripts" data-live-editor-assets="scripts">[\s\S]*live-editor\.js[\s\S]*<\/template>/);
   assert.doesNotMatch(html.replace(/<template[\s\S]*?<\/template>/g, ""), /live-editor\.js/);
-  assert.doesNotMatch(script, /const TRACER_PY|function ensureMonacoEditor\(/);
   assert.match(script, /function ensureLiveEditorRuntime\(\)/);
-  assert.match(script, /\$\("liveEditBtn"\).*addEventListener\("click", async \(\) =>/);
-  assert.match(script, /await ensureLiveEditorRuntime\(\)/);
-  assert.match(script, /await openLiveEditor\(\)/);
-  assert.match(liveEditor, /const MONACO_LOADER_URL = "https:\/\/cdn\.jsdelivr\.net\/npm\/monaco-editor@0\.52\.0\/min\/vs\/loader\.js"/);
-  assert.match(liveEditor, /const loader = document\.createElement\("script"\)/);
-  assert.match(liveEditor, /loader\.async = true/);
+  assert.match(practice, /await ensureLiveEditorRuntime\(\)/);
   assert.match(liveEditor, /const TRACER_PY = `/);
-  assert.match(liveEditor, /async function openLiveEditor\(\)/);
 });
 
 test("every registry renderer housed in a shared bundle is present in the lazy manifest", () => {

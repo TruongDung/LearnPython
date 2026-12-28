@@ -15,6 +15,7 @@ for(const entry of require('./guided-3000-4000.json')){
  if(/import pandas|pd\.DataFrame/.test(entry.code))lesson.codeLabel={vi:'Python · Pandas · từng bước trên bảng',en:'Python · Pandas · table operations'};
  lesson.liveEditorDisabled=true;
  lesson.sourceLanguage=entry.engine==='javascript'?'javascript':'python';
+ if(entry.id===3964) require("./road-lights-3964")(lesson);
  if(entry.id===3894){
   lesson.statement={
    vi:'Dựa vào số giây còn lại, hãy xác định màu đèn giao thông.',

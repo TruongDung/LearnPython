@@ -12,10 +12,10 @@
 .tp-viz .tp-good { color:var(--tp-good); }
 .tp-viz .tp-bad { color:var(--tp-bad); }
 .tp-words,.tp-actions,.tp-presets,.tp-phases { display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px; }
-.tp-viz button,.tp-code-theme button { border:1px solid var(--tp-border,#718096);border-radius:7px;padding:8px 10px;background:var(--tp-bg,transparent);color:inherit;font:inherit;font-size:14px;cursor:pointer; }
+.tp-viz button { border:1px solid var(--tp-border,#718096);border-radius:7px;padding:8px 10px;background:var(--tp-bg,transparent);color:inherit;font:inherit;font-size:14px;cursor:pointer; }
 .tp-viz button:disabled { opacity:.45;cursor:default; }
 .tp-viz button:hover:enabled { border-color:var(--tp-active);background:var(--tp-soft); }
-.tp-viz button:focus-visible,.tp-code-theme button:focus-visible { outline:3px solid #38bdf8;outline-offset:3px; }
+.tp-viz button:focus-visible { outline:3px solid #38bdf8;outline-offset:3px; }
 .tp-words { padding-bottom:10px;border-bottom:1px solid var(--tp-border); }
 .tp-words button { padding:5px 8px;font-family:monospace; }
 .tp-words small { margin-right:6px;color:var(--tp-muted);font:11px monospace; }
@@ -53,28 +53,21 @@
 .tp-presets { padding-top:10px;border-top:1px solid var(--tp-border); }
 .tp-presets button { font-size:13px;padding:6px 8px; }
 .tp-summary { color:var(--tp-muted);font-size:13px;line-height:1.5; }
-.tp-code-theme { display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-left:auto;font-size:14px; }
-.tp-code-theme button { padding:6px 9px; }
-.tp-code-theme button[aria-pressed="true"] { border-color:#818cf8;background:#6366f122; }
-.viz-split.live-editing .tp-code-theme { display:none; }
 #vizPanel:has(.tp-viz) #stepNote { display:none; }
 #treeView:has(> .tp-viz) { padding:0;border:0;background:transparent; }
 @media(min-width:769px) { .problem-trie-pictures-layout .viz-left { position:sticky;top:20px; } }
 @media(max-width:600px) { .tp-viz { padding:11px; } .tp-head h2 { font-size:22px; } .tp-trie-head { flex-wrap:wrap;gap:5px; } .tp-debug header { flex-wrap:wrap;gap:5px; } }
-#vizPanel[data-snippet-theme="light"] :is(#codePanel, .ts-python) { --code-bg:#f8fafc; --code-text:#1e293b; --code-muted:#64748b; --code-border:#cbd5e1; --code-kw:#7c3aed; --code-builtin:#0e7490; --code-fn:#2563eb; --code-cls:#92400e; --code-str:#15803d; --code-num:#c2410c; --code-active:#b45309; --code-highlight:#ffedd5; color-scheme:light; }
-#vizPanel[data-snippet-theme="dark"] :is(#codePanel, .ts-python) { --code-bg:#101827; --code-text:#e2e8f0; --code-muted:#94a3b8; --code-border:#334155; --code-kw:#c4b5fd; --code-builtin:#67e8f9; --code-fn:#93c5fd; --code-cls:#fcd34d; --code-str:#86efac; --code-num:#fdba74; --code-active:#fdba74; --code-highlight:#713f123d; color-scheme:dark; }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) { background:var(--code-bg); border-color:var(--code-border); color:var(--code-text); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) :is(.code-line,code,code > .active) { color:var(--code-text); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) :is(.ln,.code-section-label,.code-lang-tab,small,.py-comment) { color:var(--code-muted); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .py-kw { color:var(--code-kw); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .py-builtin { color:var(--code-builtin); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .py-fn { color:var(--code-fn); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .py-cls { color:var(--code-cls); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .py-str { color:var(--code-str); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .py-num { color:var(--code-num); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .indent-guide { border-color:var(--code-border); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .code-line.active { background:var(--code-highlight); box-shadow:inset 3px 0 0 var(--code-active); }
-#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .code-line.active .ln,#vizPanel[data-snippet-theme] :is(#codePanel, .ts-python) .code-line.active::before { color:var(--code-active); }
-
-/* Compact icon-only code theme choices. */
-.tp-code-theme button { min-width:34px; min-height:32px; padding:5px 8px; font-size:18px; line-height:1; display:inline-grid; place-items:center; }
+html[data-theme="light"] #vizPanel :is(#codePanel, .ts-python) { --code-bg:#f8fafc; --code-text:#1e293b; --code-muted:#64748b; --code-border:#cbd5e1; --code-kw:#7c3aed; --code-builtin:#0e7490; --code-fn:#2563eb; --code-cls:#92400e; --code-str:#15803d; --code-num:#c2410c; --code-active:#b45309; --code-highlight:#ffedd5; color-scheme:light; }
+html[data-theme="dark"] #vizPanel :is(#codePanel, .ts-python) { --code-bg:#101827; --code-text:#e2e8f0; --code-muted:#94a3b8; --code-border:#334155; --code-kw:#c4b5fd; --code-builtin:#67e8f9; --code-fn:#93c5fd; --code-cls:#fcd34d; --code-str:#86efac; --code-num:#fdba74; --code-active:#fdba74; --code-highlight:#713f123d; color-scheme:dark; }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) { background:var(--code-bg); border-color:var(--code-border); color:var(--code-text); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) :is(.code-line,code,code > .active) { color:var(--code-text); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) :is(.ln,.code-section-label,.code-lang-tab,small,.py-comment) { color:var(--code-muted); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .py-kw { color:var(--code-kw); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .py-builtin { color:var(--code-builtin); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .py-fn { color:var(--code-fn); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .py-cls { color:var(--code-cls); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .py-str { color:var(--code-str); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .py-num { color:var(--code-num); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .indent-guide { border-color:var(--code-border); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .code-line.active { background:var(--code-highlight); box-shadow:inset 3px 0 0 var(--code-active); }
+html[data-theme] #vizPanel :is(#codePanel, .ts-python) .code-line.active .ln,html[data-theme] #vizPanel :is(#codePanel, .ts-python) .code-line.active::before { color:var(--code-active); }

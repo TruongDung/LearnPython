@@ -149,14 +149,8 @@ const I18N = {
     premiumLabel: "LeetCode Premium",
     premiumHidden: "Mô tả LeetCode bị ẩn vì đây là bài Premium.",
     clearRecent: "Xóa",
-    liveEditBtn: "Sửa & chạy code",
     codeBlurBtn: "Ẩn code",
     codeRevealBtn: "Hiện code",
-    liveExitBtn: "Đóng editor",
-    liveRunBtn: "Chạy code của tôi",
-    liveCopyBtn: "Sao chép code",
-    liveClearBtn: "Clear thân hàm",
-    liveResetBtn: "Về code gốc",
     autoTheme: "Tự động",
     backToTop: "Về đầu trang",
     catalogJumpNav: "Đi tới bài hiện tại trong một tag",
@@ -208,14 +202,8 @@ const I18N = {
     premiumLabel: "LeetCode Premium",
     premiumHidden: "LeetCode description hidden because this is a Premium problem.",
     clearRecent: "Clear",
-    liveEditBtn: "Edit & run code",
     codeBlurBtn: "Hide code",
     codeRevealBtn: "Show code",
-    liveExitBtn: "Exit editor",
-    liveRunBtn: "Run my code",
-    liveCopyBtn: "Copy code",
-    liveClearBtn: "Clear body",
-    liveResetBtn: "Reset to original",
     autoTheme: "Auto",
     backToTop: "Back to top",
     catalogJumpNav: "Jump to this problem in a tag",
@@ -252,6 +240,7 @@ function setLang(newLang) {
   renderCategoryTagOptions();
   renderProblemSearchResults();
   renderSearchError();
+  if (steps.length && (problemData?.codeVi || problemData?.codeEn)) renderCode();
   if (steps.length) renderStep();
 }
 
@@ -280,17 +269,6 @@ function applyStaticStrings() {
   }
   const categoryToggle = $("categoryTagToggle");
   if (categoryToggle) categoryToggle.setAttribute("aria-label", t().categoryTagToggle);
-  const liveCopyButton = $("liveCopyBtn");
-  if (liveCopyButton && !liveCopyButton.classList.contains("copied")) {
-    liveCopyButton.setAttribute("aria-label", t().liveCopyBtn);
-    liveCopyButton.title = t().liveCopyBtn;
-  }
-  ["liveRunBtn", "liveClearBtn", "liveResetBtn"].forEach((id) => {
-    const button = $(id);
-    if (!button) return;
-    button.setAttribute("aria-label", t()[id]);
-    button.title = t()[id];
-  });
   const backToTopButton = $("backToTopBtn");
   if (backToTopButton) {
     backToTopButton.setAttribute("aria-label", t().backToTop);
@@ -309,11 +287,6 @@ function applyStaticStrings() {
   if (quickProblemGoButton) {
     quickProblemGoButton.setAttribute("aria-label", t().quickJumpBtn);
     quickProblemGoButton.title = t().quickJumpBtn;
-  }
-  const liveEditButton = $("liveEditBtn");
-  if (liveEditButton) {
-    liveEditButton.setAttribute("aria-label", t().liveEditBtn);
-    liveEditButton.dataset.tooltip = t().liveEditBtn;
   }
   updateCodeBlurButton();
   updateThemeButtons();
@@ -2445,7 +2418,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
       quickProblemInput.setCustomValidity("");
       quickProblemInput.title = t().quickJumpLabel;
     }
-    resetLiveEditorState();
+    resetSnippetVisibility();
     saveRecentProblem(data);
     if (problemChanged) $("extraParams").innerHTML = "";
     renderProblem();
@@ -2614,7 +2587,8 @@ function renderExtraParams() {
 
     if (p.key === "approach") {
       inputEl.addEventListener("change", () => {
-        resetLiveEditorState();
+        // runViz preserves an open Debug panel across approaches.
+        if (!steps.length) resetSnippetVisibility();
         renderComplexity();
         renderApproach();
         if (steps.length) runViz();
@@ -2853,6 +2827,7 @@ async function runViz() {
     if (sequence !== solveSequence) return;
 
     stopPlay();
+    if (id === 115 && window.lessonScenes?.expandRows) data.steps = window.lessonScenes.expandRows(data.steps);
     if (data.chessReplay) data.steps = window.chess2056.expand(data);
     if (data.visitAllReplay) data.steps = visitAllTrace.expand(data);
     steps = !data.chessReplay && !data.visitAllReplay && shouldUseLineByLineDebug()
@@ -2863,13 +2838,13 @@ async function runViz() {
     window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
     const first = data.steps[0];
-    const keepCodeOpen = (first?.visitAll847View || first?.removeKDigits402View ||
+    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.visitAll847View || first?.removeKDigits402View ||
       [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
       window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
       first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View ||
-      [465, 488].includes(first?.catalogLessonView?.id)) &&
+      [465, 488, 3964].includes(first?.catalogLessonView?.id)) &&
       $("vizPanel").dataset.studyMode === "debug" && !codeSnippetBlurred;
-    resetLiveEditorState();
+    resetSnippetVisibility();
     if (keepCodeOpen) setCodeSnippetBlurred(false);
     window.learnMode.start(input, params);
     show("vizPanel");
@@ -3116,7 +3091,6 @@ function renderCode() {
     split.classList.toggle("problem-3331-layout", problemId === 3331);
     split.classList.toggle("problem-trie-pictures-layout", [402, 4041, 847, 4069, 4110, 9012, 1227, 3842, 672, 810, 3545, 2063, 2060, 2255, 1679, 3504, 2104, 3503, 322, 2588, 3500, 532, 533, 3695, 275, 278, 285, 352, 448, 542, 1162, 1489, 1765, 1920, 2036, 2295, 2557, 3732, 3734, 3745, 3752, 3763, 3764, 3767, 3776, 3780, 3781, 3785, 3789, 3796, 3800, 3810, 3816, 3854, 3868, 55, 134, 179, 224, 321, 381, 548, 992, 995, 999, 848, 1844, 3897, 3914, 3919, 3927, 3947, 3974, 3993, 3994, 4000, 4025, 4026, 9003, 9004, 3982, 3983, 3984, 3985, 4016, 4009, 1989, 2021, 2086, 2097, 3561, 2569, 2646, 2681, 2684, 2707, 2712, 2713, 2719, 2741, 2742, 2745, 2746, 2750, 2770, 2771, 2786, 2787, 2801, 2809, 2811, 4125, 4126, 4127, 4128, 4129, 3884, 5, 261, 685, 721, 803, 839, 924, 928, 947, 323, 3015, 3017, 3018, 3112, 3123, 3141, 3235, 3243, 3244, 2503, 2508, 2556, 2596, 2608, 2612, 2662, 2714, 2737, 2814, 2852, 2924, 2959, 2976, 2977, 2998, 673, 691, 712, 714, 718, 727, 730, 750, 764, 2493, 2497, 279, 91, 1639, 1937, 1143, 583, 1682, 72, 638, 639, 651, 656, 1, 11, 15, 16, 18, 26, 80, 205, 208, 217, 219, 383, 588, 917, 1203, 1224, 1268, 1352, 1504, 1526, 1804, 1947, 2354, 2832, 3020, 3045, 3212, 3411, 3799, 4060, 2110, 2143, 2147, 2100, 1494, 1478, 1510, 4053, 2402, 2420, 2403, 2400, 2246, 3812, 9018, 9019].includes(problemId));
   }
-  if (typeof setupTriePictureCodeTheme === "function") setupTriePictureCodeTheme(problemId);
   const localizedCode = problemData && (lang === "vi" ? problemData.codeVi : problemData.codeEn);
   const code = localizedCode || (problemData && problemData.code) || [];
   const sources = [code, ...Array.from({length:6}, (_,i) => problemData?.["code" + (i+2)])];
@@ -3128,7 +3102,7 @@ function renderCode() {
     return;
   }
   panel.classList.remove("hidden");
-  $("codeBlurBtn").classList.toggle("hidden", liveMode);
+  $("codeBlurBtn").classList.remove("hidden");
 
   // ── Language tabs (Python | C#) ──
   if (codeCsharp) {

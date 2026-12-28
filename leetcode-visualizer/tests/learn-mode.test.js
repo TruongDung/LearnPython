@@ -103,7 +103,7 @@ test("Learn walks a real trace, including custom jumps and switching to Debug be
   assert.match(html(), /<code>bab<\/code>/);
   click("reset");
   assert.match(html(), /Bước 1 \/ 8/);
-  context.liveMode = true;
+  context.steps = [];
   assert.equal(context.renderStep(), false);
   assert.equal(panel.header.hidden, true);
   assert.equal(panel.dataset.studyMode, undefined);

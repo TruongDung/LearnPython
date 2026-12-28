@@ -200,13 +200,14 @@ test('visual bounds are strict, live supports 100000 characters, and large linea
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), [inputs[0], '', '', inputs[3]]);
 });
-test('the renderer, responsive source layout and independent code themes are lazily wired without changing other lesson registrations', () => {
+test('the renderer, responsive source layout and shared site theme are lazily wired without changing other lesson registrations', () => {
   const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
   for (const asset of ['adjacent-removals-3561.css', 'renderer-adjacent-removals-3561.js', 'dp-picture-refresh.css', 'trie-picture-ui.css', 'trie-picture-ui.js', 'requested-picture-lessons.css']) assert.match(html, new RegExp(asset.replaceAll('.', '\\.') + '[^>]+data-problem-ids="[^"]*\\b3561\\b'));
-  for (const file of ['app-core.js', 'trie-picture-ui.js']) assert.match(fs.readFileSync(require.resolve('../public/' + file), 'utf8'), /\b3561\b/);
+  assert.match(fs.readFileSync(require.resolve('../public/app-core.js'), 'utf8'), /\b3561\b/);
   const legacy = require('../problems/guided-3000-4000'),
     special = {
       ...require('../problems/stone-removal-game-3360'),
+      ...require('../problems/range-replay-lessons'),
       ...require('../problems/routes-bits-pictures'),
       ...require('../problems/first-matching-3884'),
       3561: p

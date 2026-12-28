@@ -133,11 +133,13 @@ window.learnMode = (() => {
       1943: steps[0]?.sweepStudyView && window.painting1943?.lesson,
       2056: window.chess2056?.lesson,
       4041: window.subsetSum4041?.lesson,
+      3964: window.roadLights3964?.lesson,
       4069: window.tradingSubsequence?.lesson,
       4110: window.tradingSubsequence?.lesson,
       9012: window.vending9012?.lesson,
     };
-    const picture = lessons[problemData.id]?.(steps);
+    const picture = window.lessonScenes?.supports(problemData.id,steps[0])
+      ? window.lessonScenes.lesson(steps,problemData.id) : lessons[problemData.id]?.(steps);
     run = { id: problemData.id, defaultMode, trace: steps, input, inputText:$("arrInput").value, params, twoSum, islands, signal, picture,
       custom: twoSum || Boolean(islands || signal || picture),
       model: learnInputs(problemData, input, params, steps[0]?.catalogLessonView),
@@ -295,7 +297,7 @@ window.learnMode = (() => {
   }
 
   function render() {
-    if (liveMode || run?.trace !== steps || !steps.length) {
+    if (run?.trace !== steps || !steps.length) {
       header.hidden = footer.hidden = true;
       delete panel.dataset.studyMode;
       panel.removeAttribute("data-walk");
@@ -323,7 +325,7 @@ window.learnMode = (() => {
   }
 
   function navigate(action, value, tile) {
-    if (liveMode || run?.trace !== steps) return;
+    if (run?.trace !== steps) return;
     if (mode === "practice" && !["theme","learn","debug","catalog"].includes(action)) return;
     stopPlay();
     if (mode === "practice" && action !== "theme") run.practice.stop();

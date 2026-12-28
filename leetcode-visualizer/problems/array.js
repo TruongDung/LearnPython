@@ -3495,12 +3495,21 @@ function buildSteps136(input) {
   });
   for (let i = 0; i < nums.length; i++) {
     const prev = result;
+    const read = `num = ${nums[i]}`;
+    steps.push({
+      title: {vi:read,en:read}, arr:nums, highlight:[i], codeLines:[4],
+      vars:[{name:"num",value:nums[i]}, {name:"result",value:prev}], note:{vi:"",en:""},
+      bitmaskBasicsView:{problemId:136,mode:"xor-fold",phase:"read",stages,stageIndex:1,rule,width,
+        rows:[row("result",prev),row("num",nums[i])],activeBit:-1,
+        expression:{vi:read,en:read},progress:{current:i,total:nums.length,label:{vi:"Đã đọc",en:"Read"}},
+        trail:[...trail],result:null},
+    });
     result ^= nums[i];
     trail.push({ label: `i=${i}`, value: result, bits: bits(result) });
     steps.push({
       title: { vi: `result ^= ${nums[i]} → ${result}`, en: `result ^= ${nums[i]} → ${result}` },
       arr: [...nums], sub: nums.map((_, x) => `[${x}]`), highlight: [i], mark: [],
-      codeLines: [4, 5],
+      codeLines: [5],
       vars: [{ name: "i", value: i }, { name: "nums[i]", value: nums[i] }, { name: "result", value: result }],
       note: { vi: `${prev} XOR ${nums[i]} = ${result}. Các số xuất hiện lần hai sẽ xóa dấu vết XOR của lần đầu.`, en: `${prev} XOR ${nums[i]} = ${result}. A value's second occurrence removes the XOR trace left by its first.` },
       bitmaskBasicsView: {

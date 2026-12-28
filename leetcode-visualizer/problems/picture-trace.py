@@ -172,6 +172,11 @@ def picture_trace(payload):
                 continue
             values[f'len({name})'] = len(value)
             limit = summaries[name]
+            if isinstance(limit, dict) and 'row' in limit:
+                row = frame.f_locals.get(limit['row'])
+                if isinstance(row, int) and 0 <= row < len(value):
+                    values[f'{name}[{limit["row"]}]'] = encode(value[row])
+                continue
             if limit == 'nonzero':
                 values[name] = {
                     '__sparse__': True,

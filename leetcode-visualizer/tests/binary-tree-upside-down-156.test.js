@@ -9,7 +9,7 @@ const { SUPPORTED } = require('../problems');
 test('156 is registered as a dedicated recursive pointer-rewiring lesson', () => {
   const problem = SUPPORTED[156];
   assert.equal(problem.slug, 'binary-tree-upside-down');
-  assert.equal(problem.debugMode, 'semantic');
+  assert.equal(problem.debugMode, 'line-by-line');
   assert.ok(problem.tags.some(tag => tag.key === 'dfs'));
   assert.equal(problem.approach.length, 3);
 });
@@ -25,10 +25,13 @@ test('156 returns the expected upside-down trees', () => {
 test('156 trace separates descent, base case, preparation, rewiring, and completion', () => {
   const run = SUPPORTED[156].builder('1,2,3,4,5');
   const views = run.steps.map(step => step.upsideDown156View);
-  assert.deepEqual(views.map(view => view.operation), [
-    'explain', 'descend', 'descend', 'base',
-    'prepare', 'rewired', 'prepare', 'rewired', 'done',
+  assert.deepEqual(run.steps.map(step=>step.codeLines), [
+    3,3,3,4,5,6,7,8,9,10,5,6,7,8,9,10,
+  ].map(line=>[line]));
+  assert.deepEqual(views.filter(v=>v.operation==='assign').slice(0,3).map(v=>[v.childLinks,v.parentLinks]),[
+    [[5,null],[4,5]], [[5,2],[4,5]], [[5,2],[null,5]],
   ]);
+  assert.deepEqual(views.filter(v=>v.operation==='prepare').map(v=>v.current),[2,1]);
   assert.deepEqual(views.find(view => view.operation === 'base').stack, [1, 2, 4]);
   assert.deepEqual(views.filter(view => view.operation === 'rewired').map(view => view.pivot), [
     { parent: 2, parentId: 1, left: 4, leftId: 3, right: 5, rightId: 4 },

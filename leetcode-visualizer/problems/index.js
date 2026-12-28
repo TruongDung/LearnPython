@@ -175,6 +175,9 @@ for (const problem of Object.values(peopleLightsPictures)) {
     categories[problem.category.key][problem.id] = problem;
   }
 }
+Object.assign(categories.math, require('./candy-4130'));
+Object.assign(categories.string, require('./message-4131'));
+for (const p of Object.values(require('./lessons-4132-4139'))) categories[p.category.key][p.id] = p;
 const recent412x = require('./recent-4125-4129');
 for (const problem of Object.values(recent412x)) categories[problem.category.key][problem.id] = problem;
 Object.assign(categories.string, require('./valid-number-65'));
@@ -656,6 +659,26 @@ for (const [catKey, mod] of Object.entries(categories)) {
 }
 
 require('./sweep-study-path').registerSweepStudyPath(SUPPORTED, CATEGORY_ORDER);
+
+// Include only techniques shown in the lesson, not every possible alternative solution.
+const differenceArray = { key: "difference-array", vi: "Mảng hiệu", en: "Difference Array" };
+const differenceArrayIds = [
+  // Mark both ends of each range, then accumulate.
+  370, 1094, 1109, 1589, 1674, 1854, 1893, 2237, 2381, 2848, 3009, 3355, 3356, 3529, 3964, 4008,
+  // Sparse coordinates with signed changes.
+  1943, 2015, 2021, 3346, 3347, 3453,
+  // Start immediately, cancel at the far end (including XOR).
+  995, 2772, 3362,
+  // Count the starts of range operations from adjacent differences.
+  1526, 3229,
+  // Four corners, Fenwick trees over differences, and multiplicative differences.
+  2536, 3888, 2916, 3515, 3655,
+];
+for (const id of differenceArrayIds) {
+  const problem = SUPPORTED[id];
+  const tags = problem.tags || [];
+  if (!tags.some(tag => tag.key === differenceArray.key)) problem.tags = [...tags, differenceArray];
+}
 
 for (const { id } of PREFIX_MAX_ROSTER) {
   const problem = SUPPORTED[id];

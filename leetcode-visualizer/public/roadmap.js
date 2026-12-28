@@ -232,7 +232,7 @@ window.roadmap = (() => {
   }
 
   function record(run,mode,position,index) {
-    if (!topicOf(run.id) || liveMode || app.dataset.page === "path") return;
+    if (!topicOf(run.id) || app.dataset.page === "path") return;
     const old = records[run.id];
     if (old?.done) return;
     records[run.id] = {mode,defaultMode:run.defaultMode,position,index,params:run.params,input:run.inputText,time:Date.now()};

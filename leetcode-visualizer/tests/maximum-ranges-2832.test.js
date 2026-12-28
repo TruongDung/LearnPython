@@ -105,11 +105,11 @@ test('2832 rejects duplicates, malformed input and unsupported visual lengths; l
   assert.throws(()=>p.liveArgs([5,5]),/2832/);
 });
 
-test('2832 loads only its own picture assets and opts into independent light/dark code themes', () => {
+test('2832 loads only its own picture assets and uses the shared snippet theme', () => {
   const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
   assert.doesNotMatch(html.replace(/<template[\s\S]*?<\/template>/g,''),/renderer-maximum-ranges-2832|maximum-ranges-2832\.css/);
   assert.match(html,/trie-picture-ui\.js[^>]+data-problem-ids="[^"]*2832/);
   assert.match(html,/maximum-ranges-2832\.css/);assert.match(html,/renderer-maximum-ranges-2832\.js/);
-  assert.match(fs.readFileSync(require.resolve('../public/trie-picture-ui.js'),'utf8'),/2354,2832,3045/);
+  assert.match(fs.readFileSync(require.resolve('../public/app-core.js'),'utf8'),/\b2832\b/);
   assert.equal(p.debugMode,'line-by-line');
 });

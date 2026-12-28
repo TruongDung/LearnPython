@@ -1340,8 +1340,8 @@ function decorateSurroundedRegionsResult(result, marker, codeBlock) {
       phase = line <= 13 ? "border" : line <= 20 ? "spread" : "capture";
       if (line === 12 || line === 19) event = "mark-safe";
       else if (line === 13) event = "border-seeds";
-      else if (line === 23) event = "flip";
-      else if (line === 24) event = "restore-safe";
+      else if (line === 24) event = "flip";
+      else if (line === 26) event = "restore-safe";
     } else {
       phase = line === 3 ? "border" : line >= 20 ? "capture" : "spread";
       if (line >= 14 && line <= 19) event = "border-seeds";
@@ -1413,354 +1413,25 @@ function decorateSurroundedRegionsResult(result, marker, codeBlock) {
   return result;
 }
 
-function buildSteps130Bfs(input) {
-  const result = buildBoundaryFlood(input, {
-    allowed: new Set(["X", "O"]),
-    toValue: String,
-    cellName: "board[row][col]",
-    markValue: "S",
-    enterTitle: text("Bắt đầu solve", "Enter solve"),
-    enterNote: text("Đánh dấu mọi O nối với biên là safe, rồi bắt các O còn lại.", "Mark every border-connected O safe, then capture the remaining O cells."),
-    isSource: (value) => value === "O",
-    boundaryTitle: (row, col, yes) => text(`(${row},${col}) là border O → ${yes}`, `(${row},${col}) is a border O → ${yes}`),
-    boundaryTrueNote: text("Đây là một nguồn safe của multi-source BFS.", "This is a safe source for multi-source BFS."),
-    boundaryFalseNote: text("Không phải border O; bỏ qua ở phase khởi tạo.", "This is not a border O; skip it during initialization."),
-    markTitle: (row, col) => text(`board[${row}][${col}] = 'S'`, `board[${row}][${col}] = 'S'`),
-    markNote: text("Đánh dấu O nối biên là safe trước khi enqueue.", "Mark the border-connected O safe before enqueueing."),
-    visitTitle: (row, col, yes) => text(`Neighbor (${row},${col}) là O → ${yes}`, `Neighbor (${row},${col}) is O → ${yes}`),
-    visitTrueNote: text("O này nối với vùng biên nên cũng safe.", "This O connects to the boundary region, so it is also safe."),
-    visitFalseNote: text("Ngoài biên hoặc không còn là O; bỏ qua.", "Out of bounds or no longer O; skip it."),
-    cell: (value) => {
-      // Show the LIVE board value so 'S' is visible exactly when line 11
-      // (board[row][col] = 'S') runs, instead of masking it back to "O".
-      if (value === "X") return { label: "X", cls: "wall" };
-      if (value === "S") return { label: "S", cls: "path" };
-      return { label: "O", cls: "empty" };
-    },
-    finish: ({ grid, rows, cols, push }) => {
-      for (let row = 0; row < rows; row++) {
-        push(21, text(`Final scan row = ${row}`, `Final scan row = ${row}`), text("Quét lại để capture hoặc restore.", "Scan again to capture or restore."), { vars: [{ name: "row", value: row }] });
-        for (let col = 0; col < cols; col++) {
-          push(22, text(`Final scan (${row},${col})`, `Final scan (${row},${col})`), text("Xét trạng thái cuối của ô.", "Inspect the cell's final state."), { current: [row, col], vars: [{ name: "col", value: col }, { name: "board[row][col]", value: grid[row][col] }] });
-          if (grid[row][col] === "O") {
-            grid[row][col] = "X";
-            push(23, text(`Capture (${row},${col}): O → X`, `Capture (${row},${col}): O → X`), text("O không nối biên bị bao quanh nên đổi thành X.", "A non-border-connected O is surrounded, so flip it to X."), { current: [row, col] });
-          } else if (grid[row][col] === "S") {
-            grid[row][col] = "O";
-            push(24, text(`Restore (${row},${col}): S → O`, `Restore (${row},${col}): S → O`), text("Khôi phục vùng safe về O.", "Restore the safe region to O."), { current: [row, col] });
-          }
-        }
-      }
-      const answer = grid.map((row) => [...row]);
-      push(25, text("return board", "return board"), text("Trả về board sau khi capture.", "Return the captured board."), { final: true, vars: [{ name: "answer", value: answer.map((row) => row.join("")).join(" | ") }] });
-      return answer;
-    },
-    invalidNote: text("Board phải là ma trận chữ nhật chỉ gồm X và O.", "The board must be rectangular and contain only X and O."),
+function traceRegions(input,codeBlock) {
+  const {grid,valid}=parseGrid(input,new Set(["O","X"]));
+  if(!valid)throw new Error("Use a rectangular board of X and O, e.g. XO|OX");
+  const code=codeBlock===1?problems[130].code:problems[130].code2;
+  const trace=require("./wasm-picture-trace").runTrace({
+    code:code.join("\n"),method:"solve",args:[grid],
   });
-  return decorateSurroundedRegionsResult(result, "S", 1);
-}
-
-/**
- * LeetCode 130 Approach 2: Recursive DFS from every border cell.
- * Mark border-connected 'O' as '#' first, then in one final pass flip
- * remaining 'O' → 'X' (captured) and '#' → 'O' (restored / safe).
- *
- * code2 lines (1-indexed):
- *  1  class Solution:
- *  2      def solve(self, board):
- *  3          ROWS, COLS = len(board), len(board[0])
- *  4          def dfs(r, c):
- *  5              if r < 0 or c < 0 or r >= ROWS or c >= COLS:
- *  6                  return
- *  7              if board[r][c] != 'O':
- *  8                  return
- *  9              board[r][c] = '#'
- * 10              dfs(r+1, c)
- * 11              dfs(r-1, c)
- * 12              dfs(r, c+1)
- * 13              dfs(r, c-1)
- * 14          for c in range(COLS):
- * 15              dfs(0, c)
- * 16              dfs(ROWS-1, c)
- * 17          for r in range(ROWS):
- * 18              dfs(r, 0)
- * 19              dfs(r, COLS-1)
- * 20          for r in range(ROWS):
- * 21              for c in range(COLS):
- * 22                  if board[r][c] == 'O':
- * 23                      board[r][c] = 'X'
- * 24                  elif board[r][c] == '#':
- * 25                      board[r][c] = 'O'
- */
-function buildSteps130Dfs(input) {
-  const parsed = parseGrid(input, new Set(["X", "O"]));
-  const original = parsed.grid.map((row) => [...row]);
-  if (!parsed.valid) {
-    return invalidResult(original, text("Board phải là ma trận chữ nhật chỉ gồm X và O.", "The board must be rectangular and contain only X and O."));
-  }
-  const board = original.map((row) => [...row]);
-  const ROWS = board.length;
-  const COLS = board[0].length;
-  const steps = [];
-
-  // Call stack of "dfs(r,c)" frames, mirrors the recursive Python call stack.
-  const callStack = [];
-  const stackText = () => (callStack.length ? callStack.join(" → ") : "∅");
-
-  function makeCells(cur) {
-    return board.map((row, r) => row.map((v, c) => {
-      let cls = v === "X" ? "wall" : v === "#" ? "queued" : "empty";
-      if (cur && cur[0] === r && cur[1] === c) cls = "current";
-      return { label: v, cls };
-    }));
-  }
-
-  function snap(o) {
-    steps.push({
-      title: o.title, arr: [], codeBlock: 2,
-      bfsGrid: { rows: ROWS, cols: COLS, cells: makeCells(o.cur || null) },
-      highlight: [], mark: [], final: o.final || false,
-      codeLines: o.codeLines || [],
-      vars: [
-        ...(o.vars || []),
-        { name: "call stack", value: stackText() },
-        { name: "depth", value: callStack.length },
-      ],
-      note: o.note,
-    });
-  }
-
-  // ── Line 3 ──────────────────────────────────────────────────────────
-  snap({
-    title: { vi: "ROWS, COLS = len(board), len(board[0])", en: "ROWS, COLS = len(board), len(board[0])" },
-    codeLines: [3],
-    vars: [{ name: "ROWS", value: ROWS }, { name: "COLS", value: COLS }],
-    note: {
-      vi: `Board ${ROWS}×${COLS}. Ý tưởng: DFS từ MỌI ô 'O' trên biên, đánh dấu '#' cho các ô an toàn (nối tới biên). Cuối cùng: 'O' còn lại → 'X' (bị bao); '#' → 'O' (khôi phục).`,
-      en: `Board ${ROWS}×${COLS}. Idea: DFS from EVERY border 'O', marking safe (border-connected) cells '#'. Finally: remaining 'O' → 'X' (captured); '#' → 'O' (restored).`,
-    },
+  const rows=grid.length,cols=grid[0].length;
+  const steps=trace.events.map(({line,locals,outer,scope},index)=>{
+    const board=outer.board;
+    const [r,c]=codeBlock===2?[locals.r,locals.c]:
+      line>=17&&line<=20?[locals.next_row,locals.next_col]:[locals.row,locals.col];
+    const cells=board.map((row,i)=>row.map((label,j)=>({label,cls:i===r&&j===c?"current":""})));
+    return {arr:[],codeLines:[line],codeBlock,final:index===trace.events.length-1,
+      bfsGrid:{rows,cols,cells},vars:Object.entries(locals).filter(([k])=>k!=="board")
+        .map(([name,value])=>({name,value,rawValue:value}))};
   });
-
-  function dfs(r, c) {
-    callStack.push(`dfs(${r},${c})`);
-
-    // ── Line 5: boundary guard ───────────────────────────────────────
-    const oob = r < 0 || c < 0 || r >= ROWS || c >= COLS;
-    snap({
-      title: { vi: `dfs(${r},${c}) — line 5: kiểm tra biên`, en: `dfs(${r},${c}) — line 5: boundary check` },
-      cur: oob ? null : [r, c], codeLines: [5],
-      vars: [
-        { name: "r, c", value: `${r}, ${c}` },
-        { name: "out of bounds?", value: oob },
-      ],
-      note: {
-        vi: oob ? `(${r},${c}) nằm NGOÀI board → line 6 return.` : `(${r},${c}) nằm trong board → sang line 7.`,
-        en: oob ? `(${r},${c}) is OUTSIDE the board → line 6 return.` : `(${r},${c}) is inside the board → go to line 7.`,
-      },
-    });
-    if (oob) {
-      snap({
-        title: { vi: "line 6: return (ngoài biên)", en: "line 6: return (out of bounds)" },
-        codeLines: [6],
-        vars: [],
-        note: { vi: "Ô ngoài board, không làm gì cả.", en: "Cell is outside the board, do nothing." },
-      });
-      callStack.pop();
-      return;
-    }
-
-    // ── Line 7: not 'O' guard ────────────────────────────────────────
-    const notO = board[r][c] !== "O";
-    snap({
-      title: { vi: `dfs(${r},${c}) — line 7: board[r][c] != 'O'?`, en: `dfs(${r},${c}) — line 7: board[r][c] != 'O'?` },
-      cur: [r, c], codeLines: [7],
-      vars: [
-        { name: "board[r][c]", value: board[r][c] },
-        { name: "not 'O'?", value: notO },
-      ],
-      note: {
-        vi: notO
-          ? `board[${r}][${c}] = '${board[r][c]}' (là 'X' hoặc đã là '#' — đã thăm) → line 8 return.`
-          : `board[${r}][${c}] = 'O' chưa thăm → sang line 9 để đánh dấu.`,
-        en: notO
-          ? `board[${r}][${c}] = '${board[r][c]}' (either 'X' or already '#' — visited) → line 8 return.`
-          : `board[${r}][${c}] = 'O' unvisited → go to line 9 to mark it.`,
-      },
-    });
-    if (notO) {
-      snap({
-        title: { vi: "line 8: return ('X' hoặc đã thăm)", en: "line 8: return ('X' or already visited)" },
-        cur: [r, c], codeLines: [8],
-        vars: [],
-        note: { vi: "Không phải 'O' chưa thăm — dừng nhánh đệ quy này.", en: "Not an unvisited 'O' — stop this recursive branch." },
-      });
-      callStack.pop();
-      return;
-    }
-
-    // ── Line 9: mark visited in-place ────────────────────────────────
-    const before = board.map((row) => row.join("")).join(" | ");
-    board[r][c] = "#";
-    const after = board.map((row) => row.join("")).join(" | ");
-    snap({
-      title: { vi: `line 9: board[${r}][${c}] = '#'  ⟵ 'O' bị ghi thành '#'`, en: `line 9: board[${r}][${c}] = '#'  ⟵ 'O' overwritten to '#'` },
-      cur: [r, c], codeLines: [9],
-      vars: [
-        { name: "board[r][c] trước", value: "O" },
-        { name: "board[r][c] sau", value: "#" },
-        { name: "board trước", value: before },
-        { name: "board sau", value: after },
-      ],
-      note: {
-        vi: `Đánh dấu (${r},${c}) là AN TOÀN (nối tới biên). '#' đóng vai trò visited-marker, giống 'S' ở cách BFS.\nboard: ${before}  →  ${after}`,
-        en: `Mark (${r},${c}) as SAFE (border-connected). '#' acts as the visited marker, similar to 'S' in the BFS approach.\nboard: ${before}  →  ${after}`,
-      },
-    });
-
-    // ── Lines 10–13: recurse in 4 directions ─────────────────────────
-    const DIRS = [
-      { dr: 1, dc: 0, line: 10, label: "dfs(r+1, c)" },
-      { dr: -1, dc: 0, line: 11, label: "dfs(r-1, c)" },
-      { dr: 0, dc: 1, line: 12, label: "dfs(r, c+1)" },
-      { dr: 0, dc: -1, line: 13, label: "dfs(r, c-1)" },
-    ];
-    for (const { dr, dc, line, label } of DIRS) {
-      const nr = r + dr;
-      const nc = c + dc;
-      snap({
-        title: { vi: `line ${line}: gọi ${label} → dfs(${nr},${nc})`, en: `line ${line}: call ${label} → dfs(${nr},${nc})` },
-        cur: [r, c], codeLines: [line],
-        vars: [{ name: "calling", value: `dfs(${nr},${nc})` }],
-        note: { vi: `Đẩy frame dfs(${nr},${nc}) lên call stack.`, en: `Push frame dfs(${nr},${nc}) onto the call stack.` },
-      });
-      dfs(nr, nc);
-      snap({
-        title: { vi: `line ${line}: ${label} trả về (void) → quay lại dfs(${r},${c})`, en: `line ${line}: ${label} returned (void) → back in dfs(${r},${c})` },
-        cur: [r, c], codeLines: [line],
-        vars: [],
-        note: { vi: `Pop frame khỏi call stack, tiếp tục dfs(${r},${c}).`, en: `Pop the frame off the call stack, resume dfs(${r},${c}).` },
-      });
-    }
-    callStack.pop();
-  }
-
-  // ── Lines 14–16: top/bottom rows ─────────────────────────────────────
-  for (let c = 0; c < COLS; c++) {
-    snap({
-      title: { vi: `line 14: for c in range(COLS) → c = ${c}`, en: `line 14: for c in range(COLS) → c = ${c}` },
-      codeLines: [14],
-      vars: [{ name: "c", value: c }],
-      note: { vi: `Quét cột ${c} cho hàng trên/dưới.`, en: `Scan column ${c} for the top/bottom rows.` },
-    });
-    snap({
-      title: { vi: `line 15: dfs(0, ${c})`, en: `line 15: dfs(0, ${c})` },
-      cur: [0, c], codeLines: [15],
-      vars: [],
-      note: { vi: `Bắt đầu DFS từ hàng TRÊN, cột ${c}.`, en: `Start DFS from the TOP row, column ${c}.` },
-    });
-    dfs(0, c);
-    snap({
-      title: { vi: `line 16: dfs(${ROWS - 1}, ${c})`, en: `line 16: dfs(${ROWS - 1}, ${c})` },
-      cur: [ROWS - 1, c], codeLines: [16],
-      vars: [],
-      note: { vi: `Bắt đầu DFS từ hàng DƯỚI, cột ${c}.`, en: `Start DFS from the BOTTOM row, column ${c}.` },
-    });
-    dfs(ROWS - 1, c);
-  }
-
-  // ── Lines 17–19: left/right cols ──────────────────────────────────────
-  for (let r = 0; r < ROWS; r++) {
-    snap({
-      title: { vi: `line 17: for r in range(ROWS) → r = ${r}`, en: `line 17: for r in range(ROWS) → r = ${r}` },
-      codeLines: [17],
-      vars: [{ name: "r", value: r }],
-      note: { vi: `Quét hàng ${r} cho cột trái/phải.`, en: `Scan row ${r} for the left/right columns.` },
-    });
-    snap({
-      title: { vi: `line 18: dfs(${r}, 0)`, en: `line 18: dfs(${r}, 0)` },
-      cur: [r, 0], codeLines: [18],
-      vars: [],
-      note: { vi: `Bắt đầu DFS từ hàng ${r}, cột TRÁI.`, en: `Start DFS from row ${r}, LEFT column.` },
-    });
-    dfs(r, 0);
-    snap({
-      title: { vi: `line 19: dfs(${r}, ${COLS - 1})`, en: `line 19: dfs(${r}, ${COLS - 1})` },
-      cur: [r, COLS - 1], codeLines: [19],
-      vars: [],
-      note: { vi: `Bắt đầu DFS từ hàng ${r}, cột PHẢI.`, en: `Start DFS from row ${r}, RIGHT column.` },
-    });
-    dfs(r, COLS - 1);
-  }
-
-  // ── Lines 20–25: final pass ───────────────────────────────────────────
-  for (let r = 0; r < ROWS; r++) {
-    snap({
-      title: { vi: `line 20: for r in range(ROWS) → r = ${r}`, en: `line 20: for r in range(ROWS) → r = ${r}` },
-      codeLines: [20],
-      vars: [{ name: "r", value: r }],
-      note: { vi: `Quét hàng ${r} để capture/restore.`, en: `Scan row ${r} to capture/restore.` },
-    });
-    for (let c = 0; c < COLS; c++) {
-      snap({
-        title: { vi: `line 21: for c in range(COLS) → c = ${c}`, en: `line 21: for c in range(COLS) → c = ${c}` },
-        cur: [r, c], codeLines: [21],
-        vars: [{ name: "board[r][c]", value: board[r][c] }],
-        note: { vi: `Xét ô (${r},${c}) = '${board[r][c]}'.`, en: `Inspect cell (${r},${c}) = '${board[r][c]}'.` },
-      });
-      const isO = board[r][c] === "O";
-      snap({
-        title: { vi: `line 22: board[${r}][${c}] == 'O'? → ${isO}`, en: `line 22: board[${r}][${c}] == 'O'? → ${isO}` },
-        cur: [r, c], codeLines: [22],
-        vars: [{ name: "is 'O'?", value: isO }],
-        note: {
-          vi: isO ? `'O' không nối biên → BỊ BAO QUANH → line 23 đổi thành 'X'.` : `Không phải 'O' → kiểm tra '#' ở line 24.`,
-          en: isO ? `'O' is not border-connected → SURROUNDED → line 23 flips it to 'X'.` : `Not 'O' → check '#' at line 24.`,
-        },
-      });
-      if (isO) {
-        board[r][c] = "X";
-        snap({
-          title: { vi: `line 23: board[${r}][${c}] = 'X'  ⟵ 'O' bị bắt`, en: `line 23: board[${r}][${c}] = 'X'  ⟵ 'O' captured` },
-          cur: [r, c], codeLines: [23],
-          vars: [{ name: "board[r][c]", value: "X" }],
-          note: { vi: `Ô (${r},${c}) bị bao quanh hoàn toàn → đổi thành 'X'.`, en: `Cell (${r},${c}) is fully surrounded → flip to 'X'.` },
-        });
-        continue;
-      }
-      const isHash = board[r][c] === "#";
-      snap({
-        title: { vi: `line 24: elif board[${r}][${c}] == '#'? → ${isHash}`, en: `line 24: elif board[${r}][${c}] == '#'? → ${isHash}` },
-        cur: [r, c], codeLines: [24],
-        vars: [{ name: "is '#'?", value: isHash }],
-        note: {
-          vi: isHash ? `'#' (an toàn, nối biên) → line 25 khôi phục thành 'O'.` : `board[${r}][${c}] = '${board[r][c]}' (vẫn là 'X') → không đổi.`,
-          en: isHash ? `'#' (safe, border-connected) → line 25 restores it to 'O'.` : `board[${r}][${c}] = '${board[r][c]}' (still 'X') → unchanged.`,
-        },
-      });
-      if (isHash) {
-        board[r][c] = "O";
-        snap({
-          title: { vi: `line 25: board[${r}][${c}] = 'O'  ⟵ '#' được khôi phục`, en: `line 25: board[${r}][${c}] = 'O'  ⟵ '#' restored` },
-          cur: [r, c], codeLines: [25],
-          vars: [{ name: "board[r][c]", value: "O" }],
-          note: { vi: `Ô (${r},${c}) an toàn → khôi phục lại 'O'.`, en: `Cell (${r},${c}) is safe → restore it to 'O'.` },
-        });
-      }
-    }
-  }
-
-  const answer = board.map((row) => [...row]);
-  snap({
-    title: { vi: "Hoàn tất — board đã được cập nhật in-place", en: "Done — board updated in place" },
-    final: true, codeLines: [22, 23, 24, 25],
-    vars: [{ name: "answer", value: answer.map((row) => row.join("")).join(" | ") }],
-    note: {
-      vi: `Hoàn tất: mọi 'O' bị bao quanh đã thành 'X'; các vùng an toàn được khôi phục về 'O'. (Hàm sửa board in-place, không cần return.)`,
-      en: `Done: every surrounded 'O' became 'X'; safe regions were restored to 'O'. (The function mutates board in place, no return needed.)`,
-    },
-  });
-
-  return decorateSurroundedRegionsResult({ original, answer, steps }, "#", 2);
+  return decorateSurroundedRegionsResult({original:grid,answer:trace.events.at(-1).outer.board,steps},
+    codeBlock===1?"S":"#",codeBlock);
 }
 
 function buildSteps1020(input) {
@@ -2352,8 +2023,10 @@ const problems = {
       "                    queue.append((next_row, next_col))",
       "        for row in range(rows):",
       "            for col in range(cols):",
-      "                if board[row][col] == 'O': board[row][col] = 'X'",
-      "                elif board[row][col] == 'S': board[row][col] = 'O'",
+      "                if board[row][col] == 'O':",
+      "                    board[row][col] = 'X'",
+      "                elif board[row][col] == 'S':",
+      "                    board[row][col] = 'O'",
       "        return board",
     ],
     code2Label: text("Cách 2: DFS đệ quy từ biên", "Approach 2: Recursive DFS from the border"),
@@ -2384,8 +2057,9 @@ const problems = {
       "                elif board[r][c] == '#':",
       "                    board[r][c] = 'O'",
     ],
-    builder: buildSteps130Bfs,
-    builder2: buildSteps130Dfs,
+    debugMode:"line-by-line",
+    builder:input=>traceRegions(input,1),
+    builder2:input=>traceRegions(input,2),
   },
   1020: {
     id: 1020,

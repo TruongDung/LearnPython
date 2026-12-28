@@ -118,7 +118,7 @@ test('visual inputs are bounded and the live Python source handles all 100000-ch
 test('lazy picture assets, code theme, responsive layout and existing registry overrides are preserved', () => {
   const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
   for (const asset of ['hamster-buckets-2086.css', 'renderer-hamster-buckets-2086.js', 'dp-picture-refresh.css', 'trie-picture-ui.css', 'trie-picture-ui.js', 'requested-picture-lessons.css']) assert.match(html, new RegExp(asset.replaceAll('.', '\\.') + '[^>]+data-problem-ids="[^"]*\\b2086\\b'));
-  for (const file of ['app-core.js', 'trie-picture-ui.js']) assert.match(fs.readFileSync(require.resolve('../public/' + file), 'utf8'), /\b2086\b/);
+  assert.match(fs.readFileSync(require.resolve('../public/app-core.js'), 'utf8'), /\b2086\b/);
   assert.match(fs.readFileSync(require.resolve('../public/script.js'), 'utf8'), /renderHamsterBuckets2086\(step\)/);
   assert.match(fs.readFileSync(require.resolve('./guided-2000-3000.test.js'), 'utf8'), /require\('\.\.\/problems\/hamster-buckets-2086'\)/);
   assert.equal(require('../problems').SUPPORTED[2097], require('../problems/valid-arrangement-2097')[2097]);
