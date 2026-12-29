@@ -18,6 +18,10 @@ window.lessonScenes = (() => {
       "u → v nghĩa là u phải đứng trước v. Thứ tự nào cho tổng điểm cao nhất?",
       "Place each arrow’s source before its destination. Which order earns the most points?",
     ],
+    4007: [
+      "Mỗi cột dùng 1 hoặc 2 tấm ván. Dựng được nhiều nhất bao nhiêu cột cao bằng nhau?",
+      "Use one or two planks per column. How many equal-height columns can you build?",
+    ],
     4006: [
       "Có bao nhiêu đoạn từ đầu chuỗi có thể xếp lại để 0 và 1 xen kẽ?",
       "How many prefixes can be rearranged so 0 and 1 alternate?",
@@ -5483,6 +5487,134 @@ window.lessonScenes = (() => {
     return board + gauge + count + detail;
   }
 
+  function fenceBoard(v, t, predict, frame) {
+    const { height, width, groups, parts, added, best, update } = v.fence;
+    const { cx, cy, x, y } = v.locals;
+    const stock = v.args[0];
+    const rejected = v.line === 14 && !v.branch;
+    const activeTone =
+      rejected || (update && !added)
+        ? "invalid"
+        : update || (v.line === 14 && v.branch)
+          ? "correct"
+          : "current";
+    const committed = v.final ? "best" : "visited";
+    const used = new Map();
+    const columns = [];
+    for (const group of groups) {
+      const tone = added && group === groups.at(-1) ? "correct" : committed;
+      for (let i = 0; i < group.count; i++) {
+        columns.push({ parts: group.parts, tone });
+        for (const length of group.parts) used.set(length, (used.get(length) || 0) + 1);
+      }
+    }
+
+    // Keep original plank positions stable. Color only as many copies as this fence uses.
+    const plank = (center, base, w, h, length, tone) => {
+      const font = Math.min(18, ((w - 5) * 1.5) / String(length).length);
+      return `<g ${state(tone)}><rect x="${center - w / 2}" y="${base - h}" width="${w}" height="${h}" rx="5"/>
+         ${h > 45 ? `<circle cx="${center}" cy="${base - h + 9}" r="2" opacity=".7"/><circle cx="${center}" cy="${base - 9}" r="2" opacity=".7"/>` : ""}
+         ${mark(center, base - h / 2 + font * 0.35, length, "", font)}</g>`;
+    };
+    const max = Math.max(...stock);
+    const pitch = Math.max(44, String(max).length * 9);
+    const span = Math.max(430, stock.length * pitch + 12);
+    const tall = predict || height == null;
+    const base = tall ? 164 : 84;
+    const counts = new Map();
+    let rack = stroke(`M6 ${base + 2}H${span - 6}`);
+    stock.forEach((n, i) => {
+      const index = (counts.get(n) || 0) + 1;
+      counts.set(n, index);
+      const taken = index <= (used.get(n) || 0);
+      const active = parts.includes(n) && (!update || taken || !added);
+      const tone = predict ? "" : active ? activeTone : taken ? committed : "";
+      const center = span / 2 + (i - (stock.length - 1) / 2) * pitch;
+      rack += plank(center, base, pitch - 9, Math.max(27, ((base - 8) * n) / max), n, tone);
+    });
+    const input = sketch(span, base + 10, rack, t("Ván ban đầu", "Original planks"));
+    if (predict) {
+      const [a, b] = stock;
+      return (
+        input +
+        row(chip(a, "current"), "→", chip(t("1 cột", "1 column") + " ↑ " + a)) +
+        (b == null
+          ? ""
+          : row(
+              chip(a, "current"),
+              "+",
+              chip(b, "current"),
+              "→",
+              chip(t("1 cột", "1 column") + " ↑ " + (a + b)),
+            ))
+      );
+    }
+    if (height == null)
+      return input + row(...v.locals.cnt.__pairs__.map(([n, c]) => chip(`${n} × ${c}`, "visited")));
+
+    const top = 34,
+      bottom = 178;
+    const gap = Math.max(52, String(max).length * 9);
+    const size = Math.max(430, Math.max(width, 1) * gap + 54);
+    const left = (size - Math.max(width, 1) * gap) / 2;
+    const right = size - left;
+    const tone = v.final ? "best" : "visited";
+    let fence = mark(size / 2, 19, t("Cao", "Height") + " " + height, tone, 17);
+    fence += stroke(`M${left - 12} ${top}H${right + 12}`, tone, true);
+    if (width) {
+      for (const level of [top + 30, bottom - 30])
+        fence += `<rect x="${left - 7}" y="${level - 6}" width="${right - left + 14}" height="12" rx="3"/>`;
+      columns.forEach((col, i) => {
+        let base = bottom;
+        col.parts.forEach((n, j) => {
+          const h =
+            j === col.parts.length - 1
+              ? base - top
+              : Math.max(30, Math.min(bottom - top - 32, ((bottom - top) * n) / height));
+          fence += plank(left + gap * (i + 0.5), base, gap - 6, h, n, col.tone);
+          base -= h + 3;
+        });
+      });
+      fence += stroke(`M${left} 188v9H${right}v-9`, tone);
+    } else {
+      fence += `<rect x="${size / 2 - 23}" y="${top + 3}" width="46" height="141" rx="6" stroke-dasharray="6 6" opacity=".6"/>`;
+      fence += mark(size / 2, 115, rejected || update ? "×" : "?", activeTone, 25);
+    }
+    const label = t("Rộng", "Width") + " " + width;
+    fence += mark(size / 2, 221, label, tone, 19);
+    let detail;
+    if (v.final) {
+      detail = width <= 7
+        ? row(...columns.map((c) => chip(c.parts.join(" + "), "best")))
+        : row(...groups.map((g) => chip(`(${g.parts.join(" + ")}) × ${g.count}`, "best")));
+    } else if (update && frame) {
+      const label = t("cột", added === 1 ? "column" : "columns");
+      detail = math(chip(parts.join(" + "), "current"), "→", chip(`+${added} ${label}`, "correct"));
+    } else if (update) {
+      const gain = v.line === 10 ? cx : v.line === 11 ? `⌊${cx} / 2⌋` : `min(${cx}, ${cy})`;
+      detail = math(
+        chip(parts.join(" + "), "current"),
+        "→",
+        chip(`${width - added} + ${gain} = ${width}`, activeTone),
+      );
+    } else if (parts.length === 2) {
+      detail = row(
+        chip(`x = ${x}`, "current"),
+        chip(`y = ${y}`, "current"),
+        v.line === 14 ? chip(rejected ? t("y ≤ x · bỏ qua", "y ≤ x · skip") : "y > x ✓", activeTone) : "",
+      );
+    } else if (parts.length) detail = row(chip(`x = ${x}`, "current"), chip(`cx = ${cx}`, "visited"));
+    else detail = "";
+    return (
+      input +
+      sketch(size, 232, fence, `${height} ↑ · ${label}`) +
+      detail +
+      (!v.final && best
+        ? row(chip(t("Rộng nhất", "Widest") + ` · ${best.width}  (↑ ${best.height})`, "best"))
+        : "")
+    );
+  }
+
   // Keep the sample grid bounded even when n and k are in the hundreds of thousands.
   // Extra leading ones do not change the product. Python counts the full input.
   function splitExamples(n, k) {
@@ -5869,6 +6001,7 @@ window.lessonScenes = (() => {
     }
     if (id === 4003) html = alternatingGrid(v, t, frame);
     if (id === 3530) html = profitOrder(v, t, predict);
+    if (id === 4007) html = fenceBoard(v, t, predict, frame);
     if (id === 4006) html = prefixBits(v, t, predict);
     if (id === 4005) html = equalArray(v, t, predict);
     if (id === 4004) html = balanceRing(v, t, frame);
@@ -5880,6 +6013,7 @@ window.lessonScenes = (() => {
   }
 
   function important(id, v, line) {
+    if (id === 4007) return v.fence.milestone;
     if (id === 4006) return line === 13 || (line === 12 && !v.branch);
     if (id === 3530) {
       const blocked = line === 16 && !v.mask && v.pre[v.node] !== 0;

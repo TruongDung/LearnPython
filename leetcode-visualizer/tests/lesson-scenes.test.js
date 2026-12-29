@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -2017,4 +2017,48 @@ test("3530 separates the proposed order from committed profit and compares valid
   assert.equal(check(3530,"[]",{score:"[7]"}),7);
   assert.equal(check(3530,"[[2,0],[2,1]]",{score:"[3,3,2]"}),17);
   assert.equal(check(3530,"[[0,1],[1,2],[0,2]]",{score:"[3,2,1]"}),10);
+});
+
+test("4007 builds equal columns only when Python credits them and never reuses a plank", () => {
+  const p = SUPPORTED[4007];
+  for (const [stock, expected] of [
+    [[1, 3, 2, 5, 7, 5, 4, 2, 1], 4],
+    [[2, 3, 7], 1],
+    [[1, 1, 2, 2, 2], 4],
+    [[1000000000], 1],
+    [[4, 4, 4, 4], 4],
+  ]) {
+    const { steps, answer } = p.builder(JSON.stringify(stock));
+    assert.equal(answer, expected);
+    for (const step of steps) {
+      const { locals, fence, line } = step.catalogLessonView;
+      const widths = new Map(locals.width?.__pairs__);
+      assert.equal(fence.width, widths.get(fence.height) ?? 0);
+      assert.equal(fence.best?.width ?? 0, Math.max(0, ...widths.values()));
+      if (fence.added) assert.ok([10, 11, 15].includes(line));
+      const available = [...stock];
+      let columns = 0;
+      for (const { parts, count } of fence.groups) {
+        assert.ok(parts.length === 1 || parts.length === 2);
+        assert.equal(parts.reduce((a, b) => a + b), fence.height);
+        columns += count;
+        for (let i = 0; i < count; i++)
+          for (const part of parts) {
+            const at = available.indexOf(part);
+            assert.notEqual(at, -1);
+            available.splice(at, 1);
+          }
+      }
+      assert.equal(columns, fence.width);
+    }
+    assert.equal(steps.at(-1).catalogLessonView.fence.width, expected);
+    if (stock.length === 9) {
+      const board = lesson(steps, 4007);
+      const widths = board.frames.map(f => steps[f.index].catalogLessonView.fence)
+        .filter(f => f.height === 5 && f.added).map(f => f.width);
+      assert.deepEqual([...widths], [1, 2, 4]);
+      assert.match(board.board(board.frames.at(-1), null, "vi"), /Rộng 4/);
+    }
+  }
+  for (const input of ["[]", "[0]", "[-1]", "[1.1]", "[1000000001]"]) assert.throws(() => p.builder(input));
 });

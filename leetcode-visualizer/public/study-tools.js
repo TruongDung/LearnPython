@@ -242,6 +242,7 @@ window.studyTools = (() => {
       1462: tr("Nếu A → B và B → C, A có cần học trước C không?", "If A → B and B → C, must A precede C?"),
       4000: tr("Cùng tổng chữ số, 91 và 19 khác nhau ở đâu?", "91 and 19 have the same digit sum. What makes one larger?"),
       4003: tr("Nếu chờ một lượt, bạn sẽ đi được hướng nào mà không bị phạt?", "After waiting once, which directions avoid a penalty?"),
+      4007: tr("Để dựng cột cao H, tấm dài x cần ghép với tấm dài bao nhiêu? Nếu hai tấm bằng nhau thì sao?", "At height H, what length pairs with x? What if the two lengths are equal?"),
       4006: tr("Ghép mỗi 0 với một 1. Còn dư mấy ký tự thì vẫn xếp xen kẽ được?", "Pair each 0 with a 1. How many unpaired bits can an alternating string have?"),
       3530: tr("Khi cả hai đỉnh đều có thể chọn, đỉnh nào được lợi hơn nếu xếp muộn một vị trí?", "When two nodes are available, which one gains more by moving one slot later?"),
       4005: tr("Nếu mọi phần tử đều đổi, cần ít nhất mấy phép? Muốn ít hơn, nên thử những đích nào?", "If every value changes, how many operations are needed? Which targets could beat that?"),
