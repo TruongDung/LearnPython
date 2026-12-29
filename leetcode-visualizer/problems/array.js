@@ -7005,7 +7005,7 @@ function buildSteps850(input) {
 }
 
 /** LeetCode 4013: Count Subarrays With Even Odd Ratio II — prefix sums + Fenwick tree. */
-function buildSteps4013(input, params = {}) {
+function buildSteps4013(input, params = { a: 3, b: 2 }) {
   const nums = Array.isArray(input)
     ? input.map(Number)
     : String(input).split(",").map((value) => Number(value.trim())).filter(Number.isFinite);
@@ -11047,7 +11047,7 @@ module.exports = {
       "from bisect import bisect_left",
       "",
       "class Solution:",
-      "    def countRatioSubarrays(self, nums: List[int], a: int, b: int) -> int:",
+      "    def countRatioSubarrays(self, nums, a, b):",
       "        pref = [0]",
       "        for num in nums:",
       "            weight = b if num % 2 == 0 else -a",
@@ -11078,6 +11078,8 @@ module.exports = {
       "            seen += 1",
       "        return ans",
     ],
+    debugMode: "line-by-line",
+    sourceLanguage: "python",
     builder: buildSteps4013,
   },
   850: {

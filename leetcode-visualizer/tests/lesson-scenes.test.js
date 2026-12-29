@@ -22,6 +22,7 @@ const ids = [
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
   4150, 4151, 4152, 4153, 4154, 4155, 4156, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -2061,4 +2062,73 @@ test("4007 builds equal columns only when Python credits them and never reuses a
     }
   }
   for (const input of ["[]", "[0]", "[-1]", "[1.1]", "[1000000001]"]) assert.throws(() => p.builder(input));
+});
+
+test("4008 separates temporary bonuses from spent power", () => {
+  const run = SUPPORTED[4008].builder("[[5,10,15],[[1,2,10],[1,2,5]]]");
+  assert.equal(run.answer, 5);
+  const wins = run.steps.map(s => s.catalogLessonView).filter(v => v.line === 16 && v.locals.mid === 5);
+  assert.deepEqual(wins.map(v => [v.before, v.locals.bonus[v.locals.i], v.locals.power]), [
+    [5, 0, 0], [0, 15, 0], [0, 15, 0],
+  ]);
+  assert.equal(check(4008, "[[7],[[0,0,9]]]"), 0);
+});
+
+test("4010–4014 cover ties, exact ratio boundaries, restart and spare coupons", () => {
+  const pairs = SUPPORTED[4010].builder("[[5,5,5]]");
+  assert.equal(pairs.answer, 1);
+  assert.equal(pairs.steps.at(-1).catalogLessonView.best.j, 1);
+  for (const [nums, a, b, count] of [[[2,2,1],2,1,3], [[2,4],1,1,0], [[1,2,1,2],1,1,7]]) {
+    assert.equal(check(4011, JSON.stringify([nums,a,b])), count);
+    assert.equal(check(4013, nums, {a,b}), count);
+  }
+  assert.deepEqual(check(4012, "[[4,2],[3,6,1]]"), [2,0,2]);
+  assert.equal(check(4014, "[[100,70],[10,40,50]]"), 92);
+});
+
+test("4015–4019 show tree levels, cuts, peak updates, BFS distances and retained indices", () => {
+  assert.equal(check(4015, "[[-1,2,0],[1,1,1]]"), 6);
+  assert.equal(check(4016, "[[1,1],[1,1],[1,1],[1,1]]"), 4);
+  assert.deepEqual(check(4017, "[[0,1,0,1,0],[[1,0,4],[2,1,0],[1,0,4]]]"), [5,3]);
+  assert.equal(check(4018, "[3,[[0,1],[1,2]],[3,2,3]]"), 2);
+  assert.throws(() => SUPPORTED[4018].builder("[3,[[0,1],[1,0]],[1,1,1]]"));
+  const merged = SUPPORTED[4019].builder('["aabca",2]');
+  assert.deepEqual(merged.steps.at(-1).catalogLessonView.removed, [1]);
+  assert.equal(merged.answer, "abca");
+});
+
+test("4020–4023 handle repeated stops, wraparound, block transitions and optimal routes", () => {
+  assert.equal(check(4020, "[3,[2,0,0]]"), 4);
+  assert.equal(check(4021, '["az"]'), 1);
+  assert.equal(check(4021, '["aab"]'), 1);
+  for (const [k, digit] of [[9,9],[10,1],[11,9],[29,0],[30,2],[190,1]]) {
+    assert.equal(check(4022, JSON.stringify([k])), digit);
+  }
+  for (const [input, expected] of [["[6,4,[1,5]]",6],["[8,3,[3,7,1]]",10],["[3,2,[2]]",0]]) {
+    const run = SUPPORTED[4023].builder(input);
+    const route = run.steps.at(-1).catalogLessonView.route;
+    const cost = route.slice(1).reduce((sum,f,i) => sum + Math.abs(f-route[i])*(route.length-1-i),0);
+    assert.equal(cost, expected);
+    assert.equal(run.answer, expected);
+  }
+});
+
+test("4024 follows the Python distance, skips unreachable drones and keeps the earlier tie", () => {
+  const p = SUPPORTED[4024];
+  const input = "[[[2,1,5],[4,4,5],[6,6,8]],[5,5]]";
+  const { steps } = p.builder(input);
+  const board = lesson(steps, 4024);
+  const snapshots = board.frames.map(f => board.board(f, null, "vi"));
+  assert.doesNotMatch(snapshots[0], /★|↔/);
+  assert.ok(snapshots.some(html => html.includes("↔ 3 + ↕ ? = ?")));
+  assert.ok(snapshots.some(html => html.includes("↔ 3 + ↕ 4 = 7") && html.includes("> 5 ×")));
+  assert.ok(snapshots.some(html => html.includes("Bằng nhau") && html.includes("★ #1")));
+  assert.match(snapshots.at(-1), /★ #1/);
+  assert.deepEqual(steps.filter(s => s.codeLines[0] === 16).map(s => s.catalogLessonView.locals.ans), [1]);
+  assert.equal(check(4024, input), 1);
+  assert.equal(check(4024, "[[[4,4,5]],[8,6]]"), -1);
+  assert.equal(check(4024, "[[[-25,-25,100]],[25,25]]"), 0);
+  assert.equal(check(4024, "[[[1,1,3],[1,1,1]],[1,1]]"), 0);
+  assert.throws(() => p.builder("[[[0,1,0]],[1,1]]"));
+  assert.throws(() => p.builder("[[],[1,1]]"));
 });

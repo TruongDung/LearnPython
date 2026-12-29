@@ -2434,7 +2434,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     stopPlay();
     warmProblemVisualizationAssets(data.id);
     // Deep links and the roadmap start their own run after loading.
-    if (scrollToEnd && [2183, 4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 3530, 4137, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150, 4151, 4152, 4153, 4154, 4155, 4156].includes(data.id)) {
+    if (scrollToEnd && [2183, 4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024, 3530, 4137, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150, 4151, 4152, 4153, 4154, 4155, 4156].includes(data.id)) {
       await runViz();
       if (sequence !== loadSequence) return false;
       if (!steps.length) jumpToPageEnd();

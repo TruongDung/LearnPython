@@ -5,6 +5,7 @@ const {attachDeletionReplay}=require('./deletion-4123-replay');const lessons={};
 for(const entry of require('./guided-4000-5000.json')){
  const options={engine:entry.engine,harness:entry.harness,prelude:entry.prelude,method:entry.method,names:entry.names,kinds:entry.kinds,answerKind:entry.returnKind||undefined,difficulty:entry.difficulty,focus:entry.focus,description:entry.description,reference:entry.reference,stateClasses:entry.classes||[],objectClasses:(entry.classes||[]).filter(name=>name!=='Solution'),captureClasses:entry.captureClasses||[],exposeState:true,traceOptions:{maxEvents:entry.maxEvents||12000},teachingMode:'guided',scene:entry.scene||{compact:true,debug:true},guide:entry.guideEn,provenance:entry.provenance};
  if(entry.id===4069)options.traceOptions.maxEvents=20000; // 80 days, 6 lines per pair
+ if(entry.id===4024)options.maxArrayLength=100;
  if(entry.id===4123)options.maxArrayLength=80;
  if(entry.id===4053){options.engine='wasm';options.prelude='';options.maxArrayLength=6;}
  const lesson=defineEasy(entry.id,entry.title,entry.group,entry.sample,entry.expected,entry.code,entry.guideVi,'Xem các vòng lặp và kích thước trạng thái trong code','Không tính lịch sử mô phỏng',options);
@@ -39,6 +40,7 @@ for(const entry of require('./guided-4000-5000.json')){
  if(entry.id===4005) require("./equal-array-4005")(lesson);
  if(entry.id===4006) require("./valid-prefixes-4006")(lesson);
  if(entry.id===4007) require("./widest-fence-4007")(lesson);
+ require("./guided-replays-4008-4024")(lesson);
  if(entry.id===4041) require("./subset-sum-4041")(lesson);
  if(entry.id===4069 || entry.id===4110) require("./trading-subsequence-lessons")(lesson);
  if(entry.id===4053)attachPalindromicReplay(lesson);
