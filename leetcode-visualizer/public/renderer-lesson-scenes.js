@@ -5260,14 +5260,14 @@ window.lessonScenes = (() => {
     const { line, n, edges, score, mask, node, pre, dp, path, event } = v;
     const nodes = seq(n),
       full = (1 << n) - 1,
-      final = line === 24;
-    const inspecting = line >= 13 && line <= 23 && event !== "loop-end";
-    const edgeStep = (line === 4 || line === 5) && event !== "loop-end";
+      final = event === "result";
+    const inspecting = line >= 24 && line <= 33 && event !== "loop-end";
+    const edgeStep = (line === 7 || line === 8) && event !== "loop-end";
     const chosen = (i) => Boolean(mask & (1 << i));
     const missing = (i) => nodes.filter((j) => pre[i] & (1 << j) && !chosen(j));
-    const rejected = inspecting && ((line >= 14 && chosen(node)) || (line >= 16 && missing(node).length > 0));
-    const trial = line >= 18 && line <= 23;
-    const updating = trial && line >= 22;
+    const rejected = inspecting && line >= 26 && missing(node).length > 0;
+    const trial = line >= 29 && line <= 33;
+    const updating = event === "improve";
     const order = path[mask] || [];
     const shown = trial ? [...order, node] : order;
     const bits = (x) => x.toString(2).padStart(n, "0");
@@ -5296,7 +5296,7 @@ window.lessonScenes = (() => {
     let graph = "";
     for (const [a, b] of edges) {
       const watching = edgeStep && a === v.edgeFrom && b === node;
-      const needed = inspecting && line >= 16 && b === node && !chosen(a);
+      const needed = inspecting && line >= 26 && b === node && !chosen(a);
       const tone = watching ? "current" : needed ? "invalid" : chosen(a) ? "visited" : "";
       const [ax, ay] = points[a],
         [bx, by] = points[b];
@@ -5313,7 +5313,7 @@ window.lessonScenes = (() => {
     for (const i of nodes) {
       const [x, y] = points[i];
       let tone = chosen(i) ? "visited" : "";
-      if (line >= 8 && !chosen(i) && !missing(i).length) tone = "correct";
+      if (line >= 12 && !chosen(i) && !missing(i).length) tone = "correct";
       if (edgeStep && (v.edgeFrom === i || node === i)) tone = "current";
       if (inspecting && node === i) tone = rejected ? "invalid" : updating ? "correct" : "current";
       if (final) tone = "best";
@@ -5362,14 +5362,13 @@ window.lessonScenes = (() => {
           chip(label(v.edgeFrom), "current"),
           "→",
           chip(label(node)),
-          line === 5 ? chip(`pre = ${bits(pre[node])}`, "visited") : "",
+          line === 8 ? chip(`pre = ${bits(pre[node])}`, "visited") : "",
         );
-      if (line < 6) return row(t("Điều kiện trước", "Prerequisites"), chip("pre"));
-      if (line === 6 || line === 7) return row(chip(`2^${n} = ${1 << n}`), t("tập đỉnh", "subsets"));
+      if (line < 10) return row(t("Điều kiện trước", "Prerequisites"), chip("pre"));
+      if (line === 10 || line === 11) return row(chip(`2^${n} = ${1 << n}`), t("tập đỉnh", "subsets"));
       if (current < 0)
         return row(chip(bits(mask), "invalid"), t("Chưa có thứ tự hợp lệ", "No valid order yet"));
       if (inspecting && rejected) {
-        if (chosen(node)) return row(chip(label(node), "invalid"), t("Đã chọn", "Already used"));
         return row(
           t("Chọn trước", "Required first"),
           chip(missing(node).map(label).join(", "), "invalid"),
@@ -5377,10 +5376,10 @@ window.lessonScenes = (() => {
           label(node),
         );
       }
-      if (line === 18)
+      if (line === 29)
         return row(chip(bits(mask), "visited"), "+", label(node), "→", chip(bits(v.next), "current"));
-      if (line === 19) return math(order.length + 1, "×", score[node], "=", chip(v.gain, "current"));
-      if (line === 20 || line === 23)
+      if (line === 30) return math(order.length + 1, "×", score[node], "=", chip(v.gain, "current"));
+      if (line === 31)
         return math(
           chip(current, "visited"),
           "+",
@@ -5390,7 +5389,7 @@ window.lessonScenes = (() => {
           "=",
           chip(v.candidate, updating ? "correct" : "current"),
         );
-      if (line === 21 || line === 22)
+      if (line === 32 || line === 33)
         return math(
           chip(v.candidate, "current"),
           v.candidate > v.previous ? ">" : "≤",
@@ -5398,8 +5397,12 @@ window.lessonScenes = (() => {
           "→",
           chip(`dp[${bits(v.next)}] = ${dp[v.next]}`, updating ? "correct" : "visited"),
         );
-      if (line === 14) return row(chip(label(node), "current"), t("Chưa chọn", "Unused"));
-      if (line === 16) return row(chip(label(node), "correct"), t("Đủ điều kiện", "Ready"));
+      if (line === 20 || line === 21)
+        return row(chip("remaining"), chip(bits(v.remaining), "visited"));
+      if (line === 22 || line === 23)
+        return row(chip(bits(v.remaining), "visited"), chip("bit = " + bits(v.bit), "current"));
+      if (line === 24) return row(chip(bits(v.bit), "current"), "→", chip(label(node), "current"));
+      if (line === 26) return row(chip(label(node), "correct"), t("Đủ điều kiện", "Ready"));
       if (inspecting) return row(chip(label(node), "current"), "→", chip(`#${order.length + 1}`));
       return row(chip(`dp[${bits(mask)}] = ${current}`, "visited"));
     }
@@ -6996,7 +6999,10 @@ window.lessonScenes = (() => {
   function view(step, id) {
     const v = step[views[id] || "catalogLessonView"];
     if (!v) return null;
-    if (id === 3530) return { ...v, edgeFrom: step.locals.u, gain: step.locals.gain };
+    if (id === 3530) {
+      const { u, gain, bit, remaining } = step.locals;
+      return { ...v, edgeFrom: u, gain, bit, remaining };
+    }
     if (id === 156) {
       const nodes = step.tree.nodes.map((n) => ({
         id: n.id,
@@ -7060,8 +7066,8 @@ window.lessonScenes = (() => {
     if (id === 4007) return v.fence.milestone;
     if (id === 4006) return line === 13 || (line === 12 && !v.branch);
     if (id === 3530) {
-      const blocked = line === 16 && !v.mask && v.pre[v.node] !== 0;
-      return blocked || line === 20 || line === 23 || (line === 21 && v.candidate <= v.previous);
+      const blocked = line === 26 && !v.mask && v.pre[v.node] !== 0;
+      return blocked || v.event === "candidate" || v.event === "improve" || (line === 32 && v.candidate <= v.previous);
     }
     if (id === 4005) return [9, 14, 17, 19, 21, 23].includes(line);
     if (id === 4004) return [8, 56, 65].includes(line);

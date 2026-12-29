@@ -2006,10 +2006,11 @@ test("3530 separates the proposed order from committed profit and compares valid
   for (const step of run.steps) {
     const v = step.topologyLessonView;
     if (!step.final) assert.equal(v.alternative,undefined);
-    if (v.line===20 || v.line===21) assert.equal(v.dp[v.next],v.previous);
-    if (v.line===22 || v.line===23) assert.equal(v.dp[v.next],v.candidate);
-    if (v.line===23) {
-      const order=step.locals.path[v.next];
+    assert.ok(!Object.hasOwn(step.locals, "path"));
+    if (v.line === 31 || v.line === 32) assert.equal(v.dp[v.next], v.previous);
+    if (v.event === "improve") {
+      assert.equal(v.dp[v.next], v.candidate);
+      const order = v.path[v.next];
       assert.ok(v.edges.every(([a,b])=>!order.includes(b)|| (order.includes(a)&&order.indexOf(a)<order.indexOf(b))));
       assert.equal(order.reduce((sum,id,i)=>sum+(i+1)*v.score[id],0),v.candidate);
     }
