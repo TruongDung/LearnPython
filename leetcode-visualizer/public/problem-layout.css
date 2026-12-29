@@ -93,6 +93,7 @@
   font-variant-ligatures:none; tab-size:4; white-space:pre;
 }
 #vizPanel #vizBody #codePanel::-webkit-scrollbar { display:block; width:9px; height:9px }
+#vizPanel #vizBody #codePanel::-webkit-scrollbar-corner { background:transparent }
 #vizPanel #vizBody #codePanel .code-line {
   display:flex; width:max-content; min-width:100%; max-width:none;
   white-space:pre; font:inherit; padding:0 14px;
