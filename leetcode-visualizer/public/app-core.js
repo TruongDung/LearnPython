@@ -2434,7 +2434,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     stopPlay();
     warmProblemVisualizationAssets(data.id);
     // Deep links and the roadmap start their own run after loading.
-    if (scrollToEnd && [2183, 4137, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150, 4151, 4152, 4153, 4154, 4155, 4156].includes(data.id)) {
+    if (scrollToEnd && [2183, 4000, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4137, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150, 4151, 4152, 4153, 4154, 4155, 4156].includes(data.id)) {
       await runViz();
       if (sequence !== loadSequence) return false;
       if (!steps.length) jumpToPageEnd();
@@ -2843,7 +2843,7 @@ async function runViz() {
     window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
     const first = data.steps[0];
-    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.visitAll847View || first?.removeKDigits402View ||
+    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
       [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
       window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
       first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View ||

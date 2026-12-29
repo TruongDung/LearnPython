@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2183,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
   const tagged = Object.values(SUPPORTED).filter((p) => p.tags?.some((t) => t.key === "difference-array"));
@@ -1784,4 +1784,237 @@ test("4156 preserves large answers when the trace ends before the queries", () =
   const v = steps.at(-1).walkView;
   assert.ok(v.final && v.skipped);
   assert.deepEqual(v.allAnswers, answer);
+});
+
+test("4001 uses one column per time, including ties, gaps and both tails", () => {
+  const p = SUPPORTED[4001];
+  for (const args of [
+    [[[1, 5], [3, 1]], [[2, 2]]],
+    [[[1, 2], [2, 3]], [[1, 7], [8, 1]]],
+    [[], [[5, 3]]],
+    [[[7, 0]], []],
+    [[[1, 5]], [[1000000000, 2]]],
+  ]) {
+    const input = JSON.stringify(args);
+    const { steps, answer } = p.builder(input);
+    const times = [...new Set(args.flat().map(([time]) => time))].sort((a, b) => a - b);
+    assert.deepEqual(answer, times.map(time => [
+      time, args.reduce((s, data) => s + (data.find(([k]) => k >= time)?.[1] ?? 0), 0),
+    ]));
+    const board = lesson(steps, 4001);
+    assert.equal(board.frames.length, times.length + 2);
+    for (const [k, step] of steps.entries()) {
+      debug(step, 4001, "vi", steps, k);
+      const { locals, line } = step.catalogLessonView;
+      assert.ok(host.innerHTML.includes('data-line="' + line + '"'));
+      assert.equal((host.innerHTML.match(/>\?<\/text>/g) || []).length, times.length - (locals.ans?.length || 0));
+      assert.doesNotMatch(host.innerHTML, /undefined|NaN|Infinity/);
+    }
+    for (const [k, frame] of board.frames.slice(1, -1).entries()) {
+      const html = board.board(frame, null, "en");
+      assert.ok(html.includes(">t = " + times[k] + "</b>"));
+      assert.ok(html.includes(">" + answer[k][1] + "</b>"));
+    }
+  }
+  for (const input of ["[[1],[]]", "[[[3,2],[2,1]],[]]", "[null,[]]"]) {
+    assert.throws(() => p.builder(input), /time, value/);
+  }
+});
+
+test("4002 counts even products for all small ordered splits, including the early return", () => {
+  const p = SUPPORTED[4002];
+  for (let n = 1; n <= 9; n++) {
+    const expected = Array(n + 1).fill(0);
+    function visit(left, count, product) {
+      if (!left && product % 2 === 0) expected[count]++;
+      for (let x = 1; x <= left; x++) visit(left - x, count + 1, product * x);
+    }
+    visit(n, 0, 1);
+    for (let k = 1; k <= n; k++) {
+      const { steps, answer } = p.builder(JSON.stringify([n, k]));
+      assert.equal(answer, expected[k], `n=${n}, k=${k}`);
+      const lessonFrames = lesson(steps, 4002).frames;
+      const lines = Array.from(lessonFrames, frame => steps[frame.index].codeLines[0]);
+      assert.deepEqual(lines, (n-k) % 2 ? [5,6,17,18,19,20] : [5,6,17,18,19,22,23,24]);
+      for (const step of steps) {
+        const v = step.catalogLessonView;
+        assert.equal(v.source, p.code[v.line-1]);
+        if (v.line === 15) {
+          const target = v.locals.pairs == null ? "ways" : "odd";
+          assert.equal(v.returned, steps.at(-1).catalogLessonView.locals[target]);
+        }
+      }
+    }
+  }
+});
+
+test("4002 renders the six splits without leaking the answer, and bounds large drawings", () => {
+  const p = SUPPORTED[4002];
+  const {steps} = p.builder("[5,3]");
+  const board = lesson(steps, 4002);
+  const start = board.board(board.frames[0], null, "vi");
+  assert.equal((start.match(/<circle /g) || []).length, 30);
+  assert.doesNotMatch(start, /✓|✕|data-study-state="best"/);
+  const end = board.board(board.frames.at(-1), null, "vi");
+  assert.equal((end.match(/✓/g) || []).length, 3);
+  assert.equal((end.match(/✕/g) || []).length, 3);
+  assert.match(end, /data-study-state="best">3</);
+  assert.equal(check(4002, "[500000,2]"), 249999);
+  assert.equal(check(4002, "[500000,500000]"), 0);
+  for (const input of ["[3,4]", "[1,0]", "[2.5,1]", "[500001,1]"]) {
+    assert.throws(() => p.builder(input), /500000/);
+  }
+});
+
+test("4003 Learn follows the exact parity states, including waits, fees and a single cell", () => {
+  const p = SUPPORTED[4003];
+  for (const [input, answer] of [["0",1], ["5,3;1,4",8], ["0,7;3,2",7], ["8,0,9;7,4,1",12]]) {
+    const run = p.builder(input);
+    assert.equal(run.answer, answer);
+    const route = run.steps.at(-1).floodBatchView.state.route;
+    const board = lesson(run.steps, 4003);
+    const frames = board.frames.slice(1,-1);
+    assert.equal(frames.length, route.length);
+    let total = 1;
+    frames.forEach((frame,i) => {
+      const v = run.steps[frame.index].floodBatchView;
+      assert.deepEqual(frame.trail, route.slice(0,i+1));
+      assert.equal(v.answer, null);
+      assert.ok(i === 0 || frame.index > frames[i-1].index);
+      const [r,c,par] = route[i];
+      if (i) {
+        const [a,b,prev] = route[i-1];
+        const delta = r-a+c-b;
+        assert.equal(par, 1-prev);
+        assert.equal(v.source.line, delta === 0 ? 27 : 23);
+        if (delta !== 0) total += (r+1)*(c+1);
+        if (delta === 0 || (delta > 0) !== Boolean(prev)) total += v.originalGrid[a][b];
+      }
+      assert.equal(v.locals.dist[r][c][par], total);
+      assert.doesNotMatch(board.board(frame,null,"vi"), /undefined|NaN/);
+    });
+    assert.equal(total, answer);
+  }
+});
+
+test("4004 applies only complete transfers, counts reverse edges and keeps balances consistent", () => {
+  const p = SUPPORTED[4004];
+  for (const [input, answer] of [
+    [[-3,-3,5],-1], [[0],0], [[2,-2],2], [[-2,0,2,0],4], [[4,-1,-2],3], [[1,-1,0,1,0,0,-1],3],
+  ]) {
+    const run = p.builder(JSON.stringify([input]));
+    const board = lesson(run.steps,4004);
+    assert.equal(run.answer,answer);
+    let total = 0, reversed = false;
+    const balance = input.slice();
+    for (const {catalogLessonView:v} of run.steps) {
+      const {line,ring:{path,amounts},locals:x} = v;
+      if (line === 64) {
+        for (const {from,to,cost} of path) {
+          assert.ok([1,input.length-1].includes(Math.abs(from-to)));
+          reversed ||= cost < 0;
+          total += cost*x.push_flow;
+          balance[from] -= x.push_flow;
+          balance[to] += x.push_flow;
+        }
+      }
+      if (line === 65) assert.equal(x.total_cost, total);
+      assert.deepEqual(amounts,balance);
+    }
+    if (input.length === 7) assert.ok(reversed);
+    if (answer >= 0) assert.ok(balance.every(x=>x>=0));
+    for(const f of board.frames) assert.doesNotMatch(board.board(f,null,"en"),/undefined|NaN/);
+  }
+});
+
+test("4005 charges rows once, compares complete targets and shows a common multiple if it wins", () => {
+  const p = SUPPORTED[4005];
+  for (const [nums,answer,target] of [
+    [[6,12,8],3,6], [[1,1],0,1], [[1,1,5],2,5], [[2,3,5],3,30],
+    [[7,7,7],0,7], [[6,6,8],2,6], [[5,15,20],2,5], [[8,6,12,12,12,6],4,12],
+  ]) {
+    const run = p.builder(JSON.stringify([nums]));
+    assert.equal(run.answer,answer);
+    const board = lesson(run.steps,4005);
+    const initial = board.board(board.frames[0],null,"vi");
+    assert.doesNotMatch(initial, /data-cost="[012]"|data-study-state="best"/);
+    let tested = 0;
+    for (const [index,step] of run.steps.entries()) {
+      const {line,locals:x,comparison} = step.catalogLessonView;
+      if(line===23) tested++;
+      assert.equal(comparison.scores.length,tested);
+      debug(step,4005,"en",run.steps,index);
+      const rows = [...host.innerHTML.matchAll(/data-cost="([012?])"/g)].map(m=>m[1]);
+      assert.equal(rows.length,nums.length);
+      if([14,17,19,21].includes(line)) {
+        const sum = rows.reduce((total,cost)=>total+(Number(cost)||0),0);
+        assert.equal(sum,x.cost);
+        assert.equal(rows.filter(c=>c!=="?").length,x.i+1);
+      }
+      if(step.final) {
+        const expected = nums.map(x=>x===target ? "0" : x%target===0 || target%x===0 ? "1" : "2");
+        assert.deepEqual(rows,expected);
+        assert.ok(host.innerHTML.includes(">"+target+"</text>"));
+      }
+    }
+    assert.equal(board.board(board.frames[0],null,"vi"),initial);
+  }
+  for (const bad of ["[[]]", "[[0,2]]", "[[-1,3]]", "[[1.1,2]]", "[null]"]) {
+    assert.throws(()=>p.builder(bad),/positive integer/);
+  }
+});
+
+test("4006 moves each bit exactly once and counts only after the Python increment", () => {
+  const p = SUPPORTED[4006];
+  assert.deepEqual(p.liveArgs('["00101"]'),["00101"]);
+  for (const s of ["0","1","00","00101","1110","1010","11000","10".repeat(50)]) {
+    const {steps,answer} = p.builder(s);
+    const board = lesson(steps,4006);
+    const frames = board.frames.slice(1,-1);
+    if (s.length <= 10) assert.equal(frames.length,s.length);
+    let count = 0, diff = 0;
+    for (const step of steps) {
+      const {line,locals:x,branch} = step.catalogLessonView;
+      if (line === 8 || line === 10) diff += s[x.i] === "1" ? 1 : -1;
+      if (line === 13) count++;
+      assert.equal(x.ans,count);
+      assert.equal(x.diff ?? 0,diff);
+      if (line === 12) assert.equal(branch,Math.abs(diff)<=1);
+    }
+    for (const frame of frames) {
+      const {locals:x} = steps[frame.index].catalogLessonView;
+      const html = board.board(frame,null,"vi");
+      const source = [...html.matchAll(/data-bit-source="(\d+)"/g)].map(m=>Number(m[1]));
+      const arranged = source.map(i=>s[i]).join("");
+      assert.deepEqual(source.sort((a,b)=>a-b),Array.from({length:x.i+1},(_,i)=>i));
+      assert.equal(!/(00|11)/.test(arranged),Math.abs(x.diff)<=1);
+    }
+    assert.equal(answer,count);
+  }
+  for (const s of ["","01x","1012","1".repeat(101),"[42]"]) assert.throws(()=>p.builder(s));
+});
+
+test("3530 separates the proposed order from committed profit and compares valid full paths", () => {
+  const p = SUPPORTED[3530];
+  const run = p.builder(p.defaultInput);
+  const board = lesson(run.steps,3530);
+  const end = run.steps.at(-1).topologyLessonView;
+  assert.deepEqual(end.path[7],[0,2,1]);
+  assert.deepEqual(end.alternative,{order:[0,1,2],profit:22});
+  assert.equal(end.dp[7],25);
+  for (const step of run.steps) {
+    const v = step.topologyLessonView;
+    if (!step.final) assert.equal(v.alternative,undefined);
+    if (v.line===20 || v.line===21) assert.equal(v.dp[v.next],v.previous);
+    if (v.line===22 || v.line===23) assert.equal(v.dp[v.next],v.candidate);
+    if (v.line===23) {
+      const order=step.locals.path[v.next];
+      assert.ok(v.edges.every(([a,b])=>!order.includes(b)|| (order.includes(a)&&order.indexOf(a)<order.indexOf(b))));
+      assert.equal(order.reduce((sum,id,i)=>sum+(i+1)*v.score[id],0),v.candidate);
+    }
+  }
+  assert.ok(board.frames.some(frame=>board.board(frame,null,"en").includes("Required first")));
+  assert.equal(check(3530,"[]",{score:"[7]"}),7);
+  assert.equal(check(3530,"[[2,0],[2,1]]",{score:"[3,3,2]"}),17);
+  assert.equal(check(3530,"[[0,1],[1,2],[0,2]]",{score:"[3,2,1]"}),10);
 });

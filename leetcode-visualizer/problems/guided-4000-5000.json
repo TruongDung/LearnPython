@@ -98,7 +98,7 @@
       "Combinatorics"
     ],
     "difficulty": "medium",
-    "code": "MX = 5 * 10 ** 5 + 1\nMOD = 10 ** 9 + 7\nf = [1] * MX\ng = [1] * MX\nfor i in range(1, MX):\n    f[i] = f[i - 1] * i % MOD\n    g[i] = pow(f[i], MOD - 2, MOD)\n\ndef comb(n, k):\n    return f[n] * g[k] * g[n - k] % MOD\n\nclass Solution:\n\n    def countValidSequences(self, n, k):\n        ans = comb(n - 1, k - 1)\n        if (n + k) % 2 == 0:\n            ans = (ans - comb((n + k) // 2 - 1, k - 1)) % MOD\n        return ans",
+    "code": "from functools import reduce\n\nclass Solution:\n    def countValidSequences(self, n, k):\n        mod = 10**9 + 7\n        cuts = k - 1\n\n        mul = lambda x, y: x * y % mod\n        denom = reduce(mul, range(1, k), 1)\n        inverse = pow(denom, mod - 2, mod)\n\n        def split(total):\n            gaps = range(total - cuts, total)\n            top = reduce(mul, gaps, 1)\n            return top * inverse % mod\n\n        ways = split(n)\n        extra = n - k\n        if extra % 2:\n            return ways\n\n        pairs = extra // 2\n        odd = split(k + pairs)\n        return (ways - odd) % mod",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -118,10 +118,10 @@
     "expected": 3,
     "guideVi": "Đếm mọi cách chia tổng rồi trừ các dãy toàn số lẻ.",
     "focus": [
-      "ans",
-      "MX",
-      "MOD",
-      "f"
+      "ways",
+      "cuts",
+      "pairs",
+      "odd"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -139,7 +139,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4002.Count%20Valid%20Sequences/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Rewrote the modular combination calculation to trace the two counts without full factorial tables.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/count-valid-sequences"
@@ -214,7 +214,7 @@
       "Number Theory"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, nums):\n        if all(value==1 for value in nums):\n            return 0\n        answer=len(nums)\n        for target in set(nums):\n            if target==1:\n                continue\n            cost=0\n            for value in nums:\n                if value!=target:\n                    cost+=1 if value%target==0 or target%value==0 else 2\n            answer=min(answer,cost)\n        return answer\n",
+    "code": "class Solution:\n    def run(self, nums):\n        if all(x == 1 for x in nums):\n            return 0\n\n        best = len(nums)\n        for target in sorted(set(nums)):\n            if target == 1:\n                continue\n\n            cost = 0\n            for i, value in enumerate(nums):\n                if value == target:\n                    continue\n\n                if value % target == 0:\n                    cost += 1\n                elif target % value == 0:\n                    cost += 1\n                else:\n                    cost += 2\n\n            best = min(best, cost)\n\n        return best",
     "license": "local",
     "method": "run",
     "names": [
@@ -232,8 +232,10 @@
     ],
     "expected": 3,
     "focus": [
-      "answer",
-      "cost"
+      "target",
+      "value",
+      "cost",
+      "best"
     ],
     "kinds": [
       null
@@ -267,7 +269,7 @@
       "Counting"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def countValidPrefixes(self, s):\n        ans = t = 0\n        for c in s:\n            t += 1 if c == '1' else -1\n            ans += 1 if abs(t) <= 1 else 0\n        return ans",
+    "code": "class Solution:\n    def countValidPrefixes(self, s: str) -> int:\n        ans = 0\n        diff = 0\n\n        for i, bit in enumerate(s):\n            if bit == \"1\":\n                diff += 1\n            else:\n                diff -= 1\n\n            if abs(diff) <= 1:\n                ans += 1\n\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -285,7 +287,9 @@
     "guideVi": "Tiền tố xếp xen kẽ được khi hai số đếm lệch tối đa một.",
     "focus": [
       "ans",
-      "t"
+      "diff",
+      "i",
+      "bit"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -303,7 +307,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4006.Count%20Valid%20Prefixes/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Expanded the counter updates and validity test for statement-level visualization.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/count-valid-prefixes"
@@ -319,7 +323,7 @@
       "Enumeration"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def maximumWidth(self, planks):\n        cnt = Counter(planks)\n        ans = 0\n        t = defaultdict(int)\n        for x, v1 in cnt.items():\n            t[x] += v1\n            t[x * 2] += v1 // 2\n            for y, v2 in cnt.items():\n                if y > x:\n                    t[x + y] += min(v1, v2)\n        return max(t.values())",
+    "code": "from collections import Counter, defaultdict\n\n\nclass Solution:\n    def maximumWidth(self, planks):\n        cnt = Counter(planks)\n        width = defaultdict(int)\n\n        for x, cx in cnt.items():\n            width[x] += cx\n            width[2 * x] += cx // 2\n\n            for y, cy in cnt.items():\n                if y > x:\n                    width[x + y] += min(cx, cy)\n\n        return max(width.values())",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -346,9 +350,11 @@
     "expected": 4,
     "guideVi": "Thử từng chiều cao và ghép các cặp ván có tổng phù hợp.",
     "focus": [
-      "ans",
-      "cnt",
-      "t"
+      "x",
+      "cx",
+      "y",
+      "cy",
+      "width"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -366,7 +372,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4007.Widest%20Possible%20Fence/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Explicit imports, descriptive names, removed unused variable, executable tracing harness.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/widest-possible-fence"

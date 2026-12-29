@@ -102,6 +102,7 @@ window.learnMode = (() => {
       ? islandsLesson(steps) : null;
     const signal = problemData.id === 3894 && window.traffic3894;
     const lessons = {
+      4000: steps[0]?.digitSum4000View && window.digitSumLesson4000,
       207: steps[0]?.courseSchedule207View && window.graphStudio?.lesson,
       210: steps[0]?.topoView && window.topoGraphs?.lesson,
       269: steps[0]?.topoView && window.topoGraphs?.lesson,

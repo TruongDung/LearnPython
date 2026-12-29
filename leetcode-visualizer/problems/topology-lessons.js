@@ -51,10 +51,13 @@ class Solution:
                 continue
             pos = mask.bit_count() + 1
             for v in range(n):
-                if mask & (1 << v) or (mask & pre[v]) != pre[v]:
+                if mask & (1 << v):
+                    continue
+                if (mask & pre[v]) != pre[v]:
                     continue
                 nxt = mask | (1 << v)
-                candidate = dp[mask] + pos * score[v]
+                gain = pos * score[v]
+                candidate = dp[mask] + gain
                 if candidate > dp[nxt]:
                     dp[nxt] = candidate
                     path[nxt] = path[mask] + [v]
@@ -205,19 +208,42 @@ function parse3530(input, p = {}) {
 function build3530(input, p) {
   const [n, edges, score] = parse3530(input, p), s = { n, edges, score };
   const { steps, emit: record } = recorder(3530, { n, edges, score }, () => ({ mask: s.mask ?? 0, node: s.v ?? null, pre: s.pre ?? [], dp: s.dp ?? [], path: { [s.mask ?? 0]: s.path?.[s.mask ?? 0] ?? [], [(1 << n) - 1]: s.path?.at(-1) ?? [] }, pos: s.pos ?? null, next: s.nxt ?? null, candidate: s.candidate ?? null }));
-  const emit = (line, event, final = false) => record(line, s, event, {}, 'maxProfit', final);
-  s.pre = Array(n).fill(0); emit(3); for (const [u, v] of edges) { Object.assign(s, { u, v }); emit(4); s.pre[v] |= 1 << u; emit(5); } emit(4);
+  let previous = null, alternative = null;
+  const emit = (line, event, final = false) => {
+    const extra = {line};
+    if (line >= 18 && line <= 23) extra.previous = previous;
+    if (final) extra.alternative = alternative;
+    record(line, s, event, extra, 'maxProfit', final);
+  };
+  s.pre = Array(n).fill(0); emit(3); for (const [u, v] of edges) { Object.assign(s, { u, v }); emit(4); s.pre[v] |= 1 << u; emit(5); } emit(4, 'loop-end');
   s.dp = Array(1 << n).fill(-1); emit(6); s.path = Array.from({ length: 1 << n }, () => []); emit(7); s.dp[0] = 0; emit(8);
   for (s.mask = 0; s.mask < 1 << n; s.mask++) {
     emit(9); emit(10); if (s.dp[s.mask] < 0) { emit(11); continue; }
     s.pos = s.mask.toString(2).split('1').length; emit(12);
     for (s.v = 0; s.v < n; s.v++) {
-      emit(13); const blocked = (s.mask & 1 << s.v) || (s.mask & s.pre[s.v]) !== s.pre[s.v]; emit(14);
-      if (blocked) { emit(15); continue; }
-      s.nxt = s.mask | 1 << s.v; emit(16); s.candidate = s.dp[s.mask] + s.pos * score[s.v]; emit(17, 'candidate'); emit(18);
-      if (s.candidate > s.dp[s.nxt]) { s.dp[s.nxt] = s.candidate; emit(19, 'improve'); s.path[s.nxt] = [...s.path[s.mask], s.v]; emit(20, 'path'); }
-    } s.v = n - 1; emit(13);
-  } s.mask = (1 << n) - 1; emit(9); emit(21, 'result', true);
+      emit(13);
+      emit(14);
+      if (s.mask & (1 << s.v)) { emit(15); continue; }
+      emit(16);
+      if ((s.mask & s.pre[s.v]) !== s.pre[s.v]) { emit(17); continue; }
+      s.nxt = s.mask | 1 << s.v;
+      previous = s.dp[s.nxt];
+      emit(18);
+      s.gain = s.pos * score[s.v]; emit(19);
+      s.candidate = s.dp[s.mask] + s.gain; emit(20, 'candidate'); emit(21);
+      // Keep a completed competing order for the final visual comparison.
+      if (s.nxt === (1 << n) - 1 && previous >= 0) {
+        const other = s.candidate > previous
+          ? { order: s.path[s.nxt], profit: previous }
+          : { order: [...s.path[s.mask], s.v], profit: s.candidate };
+        if (!alternative || other.profit > alternative.profit) alternative = other;
+      }
+      if (s.candidate > s.dp[s.nxt]) {
+        s.dp[s.nxt] = s.candidate; emit(22, 'improve');
+        s.path[s.nxt] = [...s.path[s.mask], s.v]; emit(23, 'path');
+      }
+    } s.v = n - 1; emit(13, 'loop-end');
+  } s.mask = (1 << n) - 1; emit(9, 'loop-end'); emit(24, 'result', true);
   return { original: edges, n, answer: s.dp.at(-1), steps };
 }
 
