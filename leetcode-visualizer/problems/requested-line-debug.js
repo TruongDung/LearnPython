@@ -566,6 +566,37 @@ module.exports = function createRequestedLineDebug({
     let allVideos = null;
     let answer = null;
     let processed = 0;
+    const locals = {};
+    const titles = {
+      import: label("Nạp defaultdict", "Import defaultdict"),
+      call: label("Đọc hai nhật ký", "Read two logs"),
+      "per-day-init": label("Tạo hai bảng theo ngày", "Create the daily maps"),
+      "all-videos-init": label("Tạo bảng video", "Create the video map"),
+      "day-loop": label("Chọn ngày", "Select day"),
+      "record-loop": label("Đọc lượt xem", "Read a view"),
+      "per-day-add": label("Lưu theo ngày", "Add to the daily set"),
+      "union-add": label("Gộp video", "Merge videos"),
+      "records-end": label("Hết lượt xem trong ngày", "End of daily log"),
+      "days-end": label("Đã đọc cả hai ngày", "Both days read"),
+      "answer-init": label("Tạo danh sách kết quả", "Initialize results"),
+      "user-loop": label("Xét từng khách", "Select customer"),
+      "check-days": label("Đủ hai ngày?", "Both days?"),
+      "check-distinct": label("Đủ hai video khác nhau?", "Two or more distinct videos?"),
+      "loyal-check": label("Đạt cả hai điều kiện?", "Both checks passed?"),
+      "answer-append": label("Thêm vào kết quả", "Append to results"),
+      "users-end": label("Đã xét hết khách", "All customers checked"),
+      return: label("Trả kết quả", "Return results"),
+    };
+
+    // Python compares Unicode code points, including names outside the BMP.
+    const compareNames = (a,b) => {
+      const left=Array.from(a), right=Array.from(b);
+      for(let i=0;i<Math.min(left.length,right.length);i++) {
+        const delta=left[i].codePointAt(0)-right[i].codePointAt(0);
+        if(delta) return delta;
+      }
+      return left.length-right.length;
+    };
 
     const ensure = (map, user) => {
       if (!map.has(user)) map.set(user, new Set());
@@ -574,7 +605,7 @@ module.exports = function createRequestedLineDebug({
     const userRows = () => {
       if (!allVideos || !perDay) return [];
       const knownUsers = new Set([...perDay[0].keys(), ...perDay[1].keys(), ...allVideos.keys()]);
-      return [...knownUsers].sort((a, b) => compareText(a, b)).map((user) => {
+      return [...knownUsers].sort(compareNames).map((user) => {
         const day1 = [...(perDay[0].get(user) || [])].sort();
         const day2 = [...(perDay[1].get(user) || [])].sort();
         const union = [...(allVideos.get(user) || [])].sort();
@@ -597,21 +628,21 @@ module.exports = function createRequestedLineDebug({
     function emit(line, operation, options = {}) {
       const users = userRows();
       const visibleAnswer = answer ? [...answer] : [];
+      const title = titles[operation];
       steps.push({
-        title: options.title || label(`Dòng ${line}: ${operation}`, `Line ${line}: ${operation}`),
+        title: label(`Dòng ${line} · ${title.vi}`, `Line ${line} · ${title.en}`),
         arr: [],
         highlight: [],
         mark: [],
         final: Boolean(options.final),
         codeLines: [line],
-        vars: [
-          { name: "operation", value: operation },
-          { name: "processed", value: `${processed}/${records.length}` },
-          { name: "user", value: options.activeUser || "—" },
-          { name: "answer", value: answer ? `[${answer.join(", ")}]` : "—" },
-        ],
+        debugLine: line,
+        vars: Object.entries(locals).map(([name,value]) => ({name,value})),
         note: options.note || label("Set và answer chỉ thay đổi ở đúng dòng đang được tô sáng.", "Sets and answer change only on their highlighted lines."),
         loyal9014View: {
+          line,
+          source: CODE_9014[line - 1],
+          duplicate: options.duplicate ?? null,
           phase: options.phase || "state",
           operation,
           records: records.map((record, index) => ({
@@ -637,28 +668,40 @@ module.exports = function createRequestedLineDebug({
 
     let recordIndex = 0;
     for (let day = 0; day < days.length; day++) {
+      locals.day = day;
       emit(5, "day-loop", { phase: "ingest", activeDay: day, note: label(`Bắt đầu đọc day ${day + 1}.`, `Begin reading day ${day + 1}.`) });
       for (const [user, video] of days[day]) {
+        Object.assign(locals, {user, video});
         emit(6, "record-loop", { phase: "ingest", activeDay: day, activeUser: user, recordIndex });
-        ensure(perDay[day], user).add(video);
-        emit(7, "per-day-add", { phase: "ingest", activeDay: day, activeUser: user, recordIndex, note: label(`Thêm ${video} vào Set riêng của ${user} ở day ${day + 1}.`, `Add ${video} to ${user}'s day-${day + 1} set.`) });
-        ensure(allVideos, user).add(video);
+        const daily = ensure(perDay[day], user);
+        const repeatToday = daily.has(video);
+        daily.add(video);
+        emit(7, "per-day-add", { phase: "ingest", activeDay: day, activeUser: user, recordIndex, duplicate: repeatToday });
+        const combined = ensure(allVideos, user);
+        const duplicate = combined.has(video);
+        combined.add(video);
         processed = recordIndex + 1;
-        emit(8, "union-add", { phase: "ingest", activeDay: day, activeUser: user, recordIndex, note: label(`Union của ${user} hiện có ${allVideos.get(user).size} video distinct.`, `${user}'s union now has ${allVideos.get(user).size} distinct video(s).`) });
+        emit(8, "union-add", { phase: "ingest", activeDay: day, activeUser: user, recordIndex, duplicate });
         recordIndex++;
       }
+      emit(6, "records-end", { phase: "ingest", activeDay: day });
     }
+    emit(5, "days-end", { phase: "ingest" });
 
     answer = [];
+    locals.answer = [];
     emit(9, "answer-init", { phase: "evaluate" });
-    const users = [...allVideos.keys()].sort((a, b) => compareText(a, b));
+    const users = [...allVideos.keys()].sort(compareNames);
     for (const user of users) {
+      locals.user = user;
       evaluations.set(user, { state: "checking" });
       emit(10, "user-loop", { phase: "evaluate", activeUser: user });
       const presentBoth = perDay[0].has(user) && perDay[1].has(user);
+      locals.present_both = presentBoth;
       evaluations.set(user, { ...evaluations.get(user), presentBoth });
       emit(11, "check-days", { phase: "evaluate", activeUser: user, note: presentBoth ? label(`${user} có mặt ở cả hai ngày.`, `${user} appears on both days.`) : label(`${user} thiếu ít nhất một ngày.`, `${user} is missing at least one day.`) });
       const enoughVideos = allVideos.get(user).size >= 2;
+      locals.enough_videos = enoughVideos;
       evaluations.set(user, { ...evaluations.get(user), enoughVideos });
       emit(12, "check-distinct", { phase: "evaluate", activeUser: user, note: label(`${user} có ${allVideos.get(user).size} video distinct.`, `${user} has ${allVideos.get(user).size} distinct video(s).`) });
       const qualifies = presentBoth && enoughVideos;
@@ -671,10 +714,12 @@ module.exports = function createRequestedLineDebug({
       emit(13, "loyal-check", { phase: "evaluate", activeUser: user });
       if (qualifies) {
         answer.push(user);
+        locals.answer = [...answer];
         emit(14, "answer-append", { phase: "evaluate", activeUser: user, note: label(`Thêm ${user}; answer tăng đúng tại dòng này.`, `Append ${user}; answer grows on this line only.`) });
       }
     }
 
+    emit(10, "users-end", { phase: "evaluate" });
     emit(15, "return", { phase: "done", final: true, note: label(`Trả [${answer.join(", ")}].`, `Return [${answer.join(", ")}].`) });
     return { original: days, answer: [...answer], steps };
   }

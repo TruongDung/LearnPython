@@ -334,56 +334,188 @@ function renderSquare9013View(step) {
 }
 
 // ─── #9014: loyal customers ─────────────────────────────────────────────────
-function renderLoyal9014View(step) {
-  const view = step.loyal9014View || {};
-  const vi = lang === "vi";
-  const operation = view.operation || view.phase;
-  const phaseIndex = view.phase === "init" ? 0 : view.phase === "ingest" ? 1 : view.phase === "evaluate" ? 2 : 3;
-  const allRecords = view.records || [];
-  const allUsers = view.users || [];
-  const activeRow = allUsers.find((row) => row.user === view.activeUser);
-  const answer = Array.isArray(view.answer) ? view.answer : [];
-  const operations = {
-    import: ["Nạp thư viện", "Import"], call: ["Nhận hai daily logs", "Read two daily logs"], "per-day-init": ["Tạo Set cho từng ngày", "Initialize daily sets"], "all-videos-init": ["Tạo tập video distinct", "Initialize distinct video sets"],
-    "day-loop": ["Đọc ngày tiếp theo", "Read next day"], "record-loop": ["Đọc record", "Read record"], "per-day-add": ["Thêm video vào Set của ngày", "Add video to daily set"], "union-add": ["Thêm video vào union Set", "Add video to union set"],
-    "answer-init": ["Tạo kết quả", "Initialize result"], "user-loop": ["Xét user", "Evaluate user"], "check-days": ["Kiểm tra cả hai ngày", "Check both days"], "check-distinct": ["Kiểm tra video distinct", "Check distinct videos"],
-    "loyal-check": ["Xác định loyal customer", "Decide loyal customer"], "answer-append": ["Thêm user vào answer", "Add user to answer"], return: ["Trả loyal customers", "Return loyal customers"],
-  };
-  const dayColumn = (day) => {
-    const records = allRecords.filter((record) => record.day === day);
-    const done = records.filter((record) => record.state === "done").length;
-    const currentIndex = view.current?.day === day ? records.findIndex((record) => record.index === view.current.index) : -1;
-    const start = Math.max(0, Math.min(currentIndex < 0 ? Math.max(0, done - 3) : currentIndex - 1, records.length - 3));
-    const recordHtml = (record) => {
-      const active = record.day === view.current?.day && record.index === view.current?.index;
-      return `<article class="rv-loyal-record${active ? " active" : ""}${record.state === "done" ? " done" : ""}"><small>#${record.index + 1}</small><b>${requestedVizEsc(record.user)}</b><span>→</span><em>${requestedVizEsc(record.video)}</em></article>`;
+const loyal9014 = (() => {
+  const examples = [
+    ["ann:A,ann:B,bob:A||ann:B,ann:C,cam:D", "Hai ngày", "Two days", "3"],
+    ["ann:A,ann:A||ann:A", "Xem lại", "Replay", "A + A"],
+    ["ann:A,ann:B||bob:C,bob:D", "Khác ngày", "Different days", "ann ≠ bob"],
+    ["ann:A,bob:C,cam:D||ann:B,bob:D,cam:D", "Nhiều khách", "Several customers", "3"],
+  ];
+  const esc = requestedVizEsc;
+  const tr = language => (vi,en) => language === "vi" ? vi : en;
+  const play = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2L14 8 4 14Z"/></svg>';
+  const calendar = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="16" height="14" rx="3"/><path d="M2 9h16M6 2v4m8-4v4"/></svg>';
+  const mark = value => value == null ? "·" : value ? "✓" : "×";
+  const tone = value => value == null ? "" : value ? "lc-pass" : "lc-fail";
+  const person = name => `<span class="lc-person"><i aria-hidden="true">${esc(Array.from(name)[0].toUpperCase())}</i><b>${esc(name)}</b></span>`;
+
+  function menu(v,t) {
+    const input = [0,1].map(day=>v.records.filter(r=>r.day===day).map(r=>r.user+":"+r.video).join(",")).join("||");
+    const selected = examples.findIndex(([sample])=>input===sample);
+    return `<select data-lc9014-example aria-label="${t("Ví dụ","Examples")}">
+      ${selected<0?`<option disabled hidden selected>${t("Tùy chỉnh","Custom")}</option>`:""}
+      ${examples.map(([,vi,en,preview],i)=>`<option value="${i}" data-preview="${preview==='3'?t('3 khách','3 users'):preview}" ${selected===i?'selected':''}>${t(vi,en)}</option>`).join("")}
+    </select>`;
+  }
+
+  function logs(v,t,colors) {
+    const dayColumn = day => {
+      const rows = v.records.filter(r=>r.day===day);
+      const active = v.current?.day===day ? v.current.index : -1;
+      const count = rows.filter(r=>r.state==="done").length;
+      const start = Math.max(0,Math.min(active<0?count-4:active-1,rows.length-4));
+      const draw = r => `<div class="rv-loyal-record ${r.index===active?'active':r.state} ${r.video.length>3||r.user.length>8?'lc-long':''}">
+        ${person(r.user)}${colors(r.video)}<b>${r.index===active?"←":r.state==="done"?"✓":""}</b></div>`;
+      const more = rows.length>4 ? `<details><summary>${t("Tất cả","All")} · ${rows.length}</summary>${rows.map(draw).join("")}</details>`:"";
+      return `<section class="lc-day ${v.activeDay===day?'lc-focus':''}">
+        <header>${calendar} ${t("Ngày","Day")} ${day+1}<small>${count}/${rows.length}</small></header>
+        ${rows.slice(start,start+4).map(draw).join("")}${more}</section>`;
     };
-    return `<section class="rv-loyal-day${view.activeDay === day ? " active" : ""}"><header><b>${vi ? "NGÀY" : "DAY"} ${day + 1}</b><span>${done}/${records.length}</span></header><div>${records.slice(start, start + 3).map(recordHtml).join("")}</div>${records.length > 3 ? `<details><summary>${vi ? "Xem đủ" : "View all"} ${records.length} records</summary>${records.map(recordHtml).join("")}</details>` : ""}</section>`;
-  };
-  const videoChips = (videos) => videos.map((video) => `<span class="${view.current?.video === video ? "current" : ""}">${requestedVizEsc(video)}</span>`).join("") || `<em>∅</em>`;
-  const videoSet = (label, videos, focus) => `<section class="rv-loyal-set${focus ? " focus" : ""}"><header><small>${label}</small><b>${videos.length}</b></header><div class="rv-loyal-videos">${videoChips(videos.slice(0, 8))}</div>${videos.length > 8 ? `<details><summary>+${videos.length - 8} videos</summary><div class="rv-loyal-videos">${videoChips(videos.slice(8))}</div></details>` : ""}</section>`;
-  const statusText = (value) => value === true ? "PASS" : value === false ? "FAIL" : vi ? "CHƯA XÉT" : "PENDING";
-  const condition = (label, value, detail, focus) => `<div class="rv-loyal-condition${focus ? " focus" : ""}"><div><b>${label}</b><small>${detail}</small></div><span class="${value === true ? "pass" : value === false ? "fail" : "pending"}">${statusText(value)}</span></div>`;
-  const reasonText = (row) => row.reason === "missing-day" ? (vi ? "Thiếu ít nhất một ngày" : "Missing at least one day") : row.reason === "needs-two-distinct" ? (vi ? "Chưa đủ 2 video distinct" : "Fewer than 2 distinct videos") : row.qualifies === true ? (vi ? "Đạt cả hai điều kiện" : "Both conditions passed") : (vi ? "Chưa kết luận" : "Not decided yet");
-  const userCard = (row, focused) => `<article class="rv-loyal-user${focused ? " active" : ""}"><header><b>${requestedVizEsc(row.user)}</b><span class="${row.qualifies === true ? "pass" : row.qualifies === false ? "fail" : "pending"}">${row.qualifies === true ? "LOYAL" : row.qualifies === false ? (vi ? "KHÔNG ĐẠT" : "NOT LOYAL") : vi ? "ĐANG XÉT" : "IN PROGRESS"}</span></header>
-    <div class="rv-loyal-sets">${videoSet(vi ? "Ngày 1" : "Day 1", row.day1 || [], focused && operation === "per-day-add" && view.activeDay === 0)}${videoSet(vi ? "Ngày 2" : "Day 2", row.day2 || [], focused && operation === "per-day-add" && view.activeDay === 1)}${videoSet("Union distinct", row.union || [], focused && operation === "union-add")}</div>
-    <div class="rv-loyal-checks">${condition(vi ? "Có mặt cả hai ngày" : "Present on both days", row.presentBoth, `day1: ${row.day1.length} · day2: ${row.day2.length}`, focused && operation === "check-days")}${condition(vi ? "Ít nhất 2 video distinct" : "At least 2 distinct videos", row.distinctEnough, `|union| = ${row.distinctCount}`, focused && operation === "check-distinct")}
-      <div class="rv-loyal-decision${focused && operation === "loyal-check" ? " focus" : ""}"><small>${vi ? "Kết luận" : "Decision"}</small><b>${reasonText(row)}</b></div></div></article>`;
-  const activeCard = activeRow ? userCard(activeRow, true) : `<div class="rv-loyal-idle">${view.phase === "evaluate" ? (vi ? "Sẵn sàng kiểm tra từng user." : "Ready to evaluate each user.") : (vi ? "User và các Set xuất hiện khi bắt đầu xử lý record." : "User sets appear when records are processed.")}</div>`;
-  const answerChips = (users) => users.map((user) => `<span class="${operation === "answer-append" && user === view.activeUser ? "current" : ""}"><b>${requestedVizEsc(user)}</b></span>`).join("") || `<em>${vi ? "Chưa có loyal customer" : "No loyal customers yet"}</em>`;
-  const answerPanel = `<section class="rv-panel rv-loyal-answer${operation === "answer-append" ? " focus" : ""}${view.phase === "done" ? " done" : ""}"><header><h4>${view.phase === "done" ? (vi ? "Loyal customers cuối cùng" : "Final loyal customers") : (vi ? "Đã thêm vào answer" : "Appended to answer")}</h4><b>${answer.length}</b></header><div class="rv-loyal-answer-users">${answerChips(answer.slice(0, 8))}</div>${answer.length > 8 ? `<details><summary>+${answer.length - 8} users</summary><div class="rv-loyal-answer-users">${answerChips(answer.slice(8))}</div></details>` : ""}</section>`;
-  const reviewed = allUsers.filter((row) => row.qualifies !== null && row.qualifies !== undefined);
-  const review = `<details class="rv-loyal-review"><summary>${vi ? "Xem các user đã kiểm tra" : "View evaluated users"} · ${reviewed.length}</summary><div>${reviewed.map((row) => userCard(row, false)).join("")}</div></details>`;
-  requestedVizSet(`<div class="rv-loyal-9014 phase-${requestedVizEsc(view.phase || "init")}">
-    ${requestedVizPhases(vi ? ["Đọc logs", "Cập nhật Set", "Kiểm tra", "Kết quả"] : ["Read logs", "Update sets", "Evaluate", "Results"], phaseIndex)}
-    <div class="rv-action-banner"><small>${vi ? "DÒNG" : "LINE"} ${step.codeLines?.[0] || "—"}</small><b>${requestedVizEsc(operations[operation]?.[vi ? 0 : 1] || operation)}</b></div>
-    <div class="rv-loyal-summary"><span><small>${vi ? "Đã đọc" : "Processed"}</small><b>${view.processed || 0}<em> / ${allRecords.length}</em></b></span><span><small>Users</small><b>${allUsers.length}</b></span><span><small>Loyal</small><b>${answer.length}</b></span><span><small>${vi ? "Ngày đang đọc" : "Current day"}</small><b>${Number.isInteger(view.activeDay) ? view.activeDay + 1 : "—"}</b></span></div>
-    ${phaseIndex < 2 ? `<section class="rv-panel rv-loyal-logs"><h4>${vi ? "Hai daily logs" : "Two daily logs"}</h4><div class="rv-loyal-days">${dayColumn(0)}${dayColumn(1)}</div></section>` : ""}
-    ${view.current ? `<div class="rv-loyal-current"><small>${vi ? "Record hiện tại" : "Current record"} · ${vi ? "ngày" : "day"} ${view.current.day + 1} · #${view.current.index + 1}</small><b>${requestedVizEsc(view.current.user)} <span>→</span> ${requestedVizEsc(view.current.video)}</b><code>${operation === "per-day-add" ? `day${view.current.day + 1}.add(${requestedVizEsc(view.current.video)})` : operation === "union-add" ? `union.add(${requestedVizEsc(view.current.video)})` : vi ? "Chưa cập nhật Set tại dòng này" : "No set update on this instruction"}</code></div>` : ""}
-    ${view.phase !== "done" ? activeCard : ""}
-    ${phaseIndex >= 2 ? `${answerPanel}${reviewed.length ? review : ""}` : ""}
-    <footer class="rv-loyal-rule"><b>${vi ? "Cả hai ngày AND distinct ≥ 2" : "Both days AND distinct ≥ 2"}</b><span>${vi ? "Video lặp chỉ được đếm một lần trong Set." : "Repeated videos count once in a set."}</span></footer></div>`,
-  vi ? "Lọc khách trung thành từ hai daily logs" : "Filter loyal customers from two daily logs", "group");
+    return `<div class="rv-loyal-logs">${dayColumn(0)}${dayColumn(1)}</div>`;
+  }
+
+  function result(answer,t,done) {
+    const chip = name=>`<span class="lc-pass">✓ ${esc(name)}</span>`;
+    return `<div class="rv-loyal-answer ${done?'done':''}">
+      <b>${done?t("Khách trung thành","Loyal customers"):"answer"}</b>
+      ${answer.length?answer.slice(0,8).map(chip).join(""):'<code>[]</code>'}
+      ${answer.length>8?`<details><summary>+${answer.length-8} ${t("khách","users")}</summary>${answer.slice(8).map(chip).join("")}</details>`:""}
+    </div>`;
+  }
+
+  function review(row,t,colors,active=false) {
+    const check = (ok,content)=>`<span class="lc-test ${tone(ok)}">${content}<b>${mark(ok)}</b></span>`;
+    const days = [row.day1,row.day2].map((videos,i)=>
+      `<span class="lc-stamp ${videos.length?'lc-seen':''}" aria-label="${t('Ngày','Day')} ${i+1}">${videos.length?i+1:'–'}</span>`).join("");
+    return `<div class="lc-row ${active?'lc-focus':''}">
+      ${person(row.user)}${check(row.presentBoth,days)}
+      ${check(row.distinctEnough,`<span class="lc-chips">${row.union.map(video=>colors(video)).join("")}</span>`)}
+      <strong class="lc-verdict ${tone(row.qualifies)}">${mark(row.qualifies)}</strong></div>`;
+  }
+
+  function table(rows,v,t,colors) {
+    const draw = row=>review(row,t,colors,v.activeUser===row.user);
+    const index = rows.findIndex(r=>r.user===v.activeUser);
+    const start = Math.max(0,Math.min(index-1,rows.length-5));
+    return `<div class="lc-review">
+      <div class="lc-row lc-head"><span>${t("Khách","User")}</span><span>${calendar} 2/2</span><span>${play} ≥ 2</span><span>✓</span></div>
+      ${rows.slice(start,start+5).map(draw).join("")}
+      ${rows.length>5?`<details><summary>${t("Tất cả","All")} · ${rows.length}</summary>${rows.map(draw).join("")}</details>`:""}
+    </div>`;
+  }
+
+  function merge(v,t,colors) {
+    const row = v.users.find(item=>item.user===v.activeUser);
+    const sets=[row?.day1||[],row?.day2||[],row?.union||[]];
+    const target=v.operation==="per-day-add"?v.activeDay:v.operation==="union-add"?2:-1;
+    const boxes=sets.map((set,i)=>{
+      const title=i===2?t("Không trùng","Distinct"):t("Ngày ","Day ")+(i+1);
+      return `<section class="lc-set ${target===i?'lc-focus':''}">
+        <header>${title}<small>${set.length}</small></header>
+        <div class="lc-chips">${set.map(video=>colors(video,target===i&&video===v.current?.video)).join("")||"∅"}</div>
+      </section>`;
+    });
+    const delta=v.duplicate===null?"":v.duplicate?
+      `<b class="lc-repeat">↻ ${t("Đã có","Repeat")} · +0</b>`:'<b class="lc-new">+1</b>';
+    return `<div class="lc-transfer">${person(v.activeUser)} → ${colors(v.current.video)} ${delta}</div>
+      <div class="lc-merge">${boxes[0]}<b>∪</b>${boxes[1]}<b>→</b>${boxes[2]}</div>`;
+  }
+
+  function prediction(v,t,choice,colors) {
+    const users=[...new Set(v.records.map(r=>r.user))];
+    const names=users.map((name,i)=>`<button type="button" data-picture-move="${i}" aria-pressed="${choice===i}">${person(name)}</button>`);
+    const buttons=names.slice(0,6).join("")+(users.length>6?`<details ${choice>=6?"open":""}><summary>+${users.length-6}</summary>${names.slice(6).join("")}</details>`:"");
+    let feedback="";
+    if(choice!==null) {
+      const user=users[choice];
+      const views=day=>v.records.filter(r=>r.user===user&&r.day===day).map(r=>r.video);
+      const day1=views(0),day2=views(1),union=[...new Set([...day1,...day2])];
+      const presentBoth=!!day1.length&&!!day2.length,distinctEnough=union.length>=2;
+      feedback=table([{user,day1,day2,union,presentBoth,distinctEnough,qualifies:presentBoth&&distinctEnough}],v,t,colors);
+    }
+    return `<div class="lc-choices">${buttons}</div><div aria-live="polite">${feedback}</div>`;
+  }
+
+  function board(step,language,predict=false,choice=null) {
+    const v=step.loyal9014View,t=tr(language),op=v.operation;
+    const palette=[...new Set(v.records.map(r=>r.video))];
+    const colors=(video,focus=false)=>`<span class="lc-film lc-c${palette.indexOf(video)%5} ${focus?'lc-hot':''}">${play}${esc(video)}</span>`;
+    const done=v.phase==="done",evaluating=v.phase==="evaluate";
+    let content;
+    if(predict) content=logs(v,t,colors)+prediction(v,t,choice,colors);
+    else if(done||evaluating) {
+      content=table(v.users,v,t,colors)+result(v.answer,t,done);
+    } else {
+      const slots=v.line>=3?`<div class="lc-merge lc-init">
+        <code>per_day[0]</code><b>∪</b><code>per_day[1]</code><b>→</b><code>${v.line>=4?"all_videos":"…"}</code></div>`:"";
+      content=logs(v,t,colors)+(v.current?merge(v,t,colors):slots);
+    }
+    const heading=predict?t("Chọn một khách để kiểm tra","Pick a customer to check"):
+      step.title[language].split(" · ").at(-1);
+    return `<section class="rv-loyal-9014" data-source-line="${v.line}" data-op="${op}">
+      <header class="lc-top">${menu(v,t)}<strong>${esc(heading)}</strong></header>${content}</section>`;
+  }
+
+  function lesson(trace) {
+    let choice=null;
+    const frames=[{index:0,kind:"predict"}];
+    const hits=trace.filter(s=>s.loyal9014View.operation==="union-add");
+    const checks=trace.filter(s=>s.loyal9014View.operation==="loyal-check");
+    // Limit long logs to representative events without changing the Debug trace.
+    const first = op => trace.find(s=>s.loyal9014View.operation===op);
+    const selected=new Set([
+      first("per-day-add"),...hits.slice(0,8),hits.at(-1),
+      hits.find(s=>s.loyal9014View.duplicate),hits.find(s=>s.loyal9014View.activeDay===1),
+      first("check-days"),first("check-distinct"),...checks.slice(0,4),checks.at(-1),
+    ]);
+    const seen=new Set();
+    trace.forEach((step,index)=>{
+      const v=step.loyal9014View;
+      if(v.operation==="loyal-check") {
+        const reason=v.users.find(row=>row.user===v.activeUser).reason;
+        if(!seen.has(reason)) { seen.add(reason);selected.add(step); }
+      }
+      if(step.final||selected.has(step)||(v.operation==="answer-append"&&selected.has(trace[index-1]))) {
+        frames.push({index,kind:step.final?"result":"walk"});
+      }
+    });
+    return {frames,snapToMilestones:true,
+      goal:t=>t("Ai xem cả hai ngày và xem ít nhất 2 video khác nhau?","Who watched on both days and saw at least 2 different videos?"),
+      board:(frame,guess,language)=>board(trace[frame.index],language,frame.kind==="predict",choice),
+      move(value){choice=Number(value);},reset(){choice=null;},
+    };
+  }
+
+  // Reuse the visible sets for Debug watches without sending the maps twice.
+  function addWatches(steps) {
+    for (const {loyal9014View: view, vars} of steps) {
+      if (view.line < 3) continue;
+      const map = key => Object.fromEntries(view.users.filter(row=>row[key].length).map(row=>[row.user,row[key]]));
+      const watch = (name,rawValue) => {
+        const full = JSON.stringify(rawValue);
+        const size = keys=>view.users.reduce((n,row)=>n+row[keys].length,0);
+        const count = name==="per_day" ? size("day1")+size("day2") : size("union");
+        vars.push({name,rawValue,value:full.length<=65?rawValue:`{…} · ${count} ▶`});
+      };
+      watch("per_day",[map("day1"),map("day2")]);
+      if (view.line >= 4) watch("all_videos",map("union"));
+    }
+  }
+
+  if(typeof document!=="undefined") {
+    document.getElementById?.("vizPanel")?.addEventListener?.("change",event=>{
+      if(!event.target.matches("[data-lc9014-example]")) return;
+      stopPlay();
+      $("arrInput").value=examples[Number(event.target.value)][0];
+      runViz();
+    });
+  }
+  return {lesson,board,addWatches};
+})();
+if(typeof window!=="undefined") window.loyal9014=loyal9014;
+
+function renderLoyal9014View(step) {
+  $("treeView").innerHTML=loyal9014.board(step,lang);
 }
 
 // ─── #9015: interval sweep line ─────────────────────────────────────────────

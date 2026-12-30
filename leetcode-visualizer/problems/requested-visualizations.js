@@ -1145,10 +1145,12 @@ module.exports = {
   },
   9014: {
     ...INTERVIEW[9014],
+    statement: label("Tìm khách xem cả hai ngày và xem ít nhất 2 video khác nhau.", "Find customers who watched on both days and saw at least two different videos."),
+    inputLabel: label("khách:video, … || khách:video, …", "user:video, … || user:video, …"),
     approach: [
-      label("Hai per-day map trả lời user có xuất hiện ở cả ngày 1 và ngày 2 hay không.", "Two per-day maps tell whether a user appears on both day 1 and day 2."),
-      label("Một union set theo user đếm video distinct qua cả hai ngày và tự loại record lặp.", "One union set per user counts distinct videos across both days and removes duplicate records."),
-      label("Bảng đánh giá hiển thị riêng từng điều kiện PASS/FAIL; file lớn có thể hash-partition theo user.", "The evaluation table shows every PASS/FAIL condition; huge files can be hash-partitioned by user."),
+      label("Gom video theo khách và ngày.", "Group videos by customer and day."),
+      label("Gộp hai ngày, mỗi video chỉ tính một lần.", "Merge both days and count each video once."),
+      label("Giữ khách có mặt cả hai ngày và có ít nhất 2 video.", "Keep customers with both days and at least two distinct videos."),
     ],
     code: [
       "from collections import defaultdict",
