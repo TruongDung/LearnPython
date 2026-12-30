@@ -2806,6 +2806,7 @@ async function runViz() {
 
     stopPlay();
     if (id === 115 && window.lessonScenes?.expandRows) data.steps = window.lessonScenes.expandRows(data.steps);
+    if (data.steps?.[0]?.loyal9014View) window.loyal9014?.addWatches(data.steps);
     if (data.chessReplay) data.steps = window.chess2056.expand(data);
     if (data.visitAllReplay) data.steps = visitAllTrace.expand(data);
     steps = !data.chessReplay && !data.visitAllReplay && shouldUseLineByLineDebug()
@@ -2819,8 +2820,8 @@ async function runViz() {
     const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
       [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
       window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
-      first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View ||
-      [465, 488, 3964].includes(first?.catalogLessonView?.id)) &&
+      first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View || first?.square9013View || first?.loyal9014View ||
+      [465, 488, 2208, 2330, 2530, 3035, 3055, 3066, 3964].includes(first?.catalogLessonView?.id)) &&
       $("vizPanel").dataset.studyMode === "debug" && !codeSnippetBlurred;
     resetSnippetVisibility();
     if (keepCodeOpen) setCodeSnippetBlurred(false);
@@ -2865,9 +2866,10 @@ $("playBtn").addEventListener("click", togglePlay);
 // ---- Keyboard navigation ----
 document.addEventListener("keydown", (e) => {
   if (e.target.closest?.("#studyDrawer, #debugSeek") || (e.key === " " && e.target.closest?.("button"))) return;
-  // Preserve the expected page-navigation behavior for Home and End. The
-  // visualization still exposes dedicated first/last step buttons (⏮/⏭).
   const tag = (e.target.tagName || "").toLowerCase();
+  // The picker owns Space, arrow keys and Home/End while it has focus.
+  if (e.key !== "F10" && (tag === "select" || tag === "option")) return;
+  // Preserve page navigation outside form controls.
   if ((e.key === "Home" || e.key === "End") && tag !== "input" && tag !== "textarea") {
     e.preventDefault();
     if (e.key === "Home") {
@@ -2971,6 +2973,12 @@ function highlightPython(line, language = "python") {
     { type: "op", re: /^[^\w\s'"]+/ },
   ];
 
+  if (language === "sql") {
+    patterns.unshift(
+      { type: "kw", re: /^(?:WITH|AS|SELECT|OVER|PARTITION|BY|ORDER|DESC|FROM|WHERE)\b/i },
+      { type: "builtin", re: /^(?:RANK|COUNT|CEIL)\b/i }
+    );
+  }
   if (language === "javascript" || language === "csharp") {
     patterns.unshift(
       { type: "comment", re: /^\/\/.*$/ },

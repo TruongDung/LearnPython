@@ -7,12 +7,15 @@ const vm = require("node:vm");
 const {SUPPORTED} = require("../problems");
 
 const host = {addEventListener(){},querySelector(){return null;}};
-const context = vm.createContext({window:{},document:{getElementById:()=>host}});
+let fields = {};
+const context = vm.createContext({window:{},document:{getElementById:id=>fields[id] || host}});
 for (const name of ["tree-diameter-1245","graph-studio","design-excel-631"]) {
   vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-"+name+".js"),"utf8"),context);
 }
 
 function check(id,input,params,answer) {
+  fields={arrInput:{value:Array.isArray(input) && Array.isArray(input[0]) ? JSON.stringify(input) : String(input)}};
+  for (const [key,value] of Object.entries(params)) fields["param-"+key]={value:String(value)};
   const problem=SUPPORTED[id], result=problem.builder(input,params);
   if (answer!==undefined) assert.deepEqual(result.answer,answer);
   assert.equal(problem.debugMode,"line-by-line");
@@ -52,6 +55,7 @@ test("Learn milestones stay attached to Python lines for all ten lessons",()=>{
     const {lesson,board}=check(id,p.defaultInput,params);
     const initial=board();
     assert.match(initial,/data-picture-move/);
+    assert.match(initial,/<option value="0" data-preview="[^"]+" selected>/);
     lesson.move(id===631?"A1":"0");
     assert.notEqual(board(),initial);
     lesson.reset();
@@ -61,12 +65,13 @@ test("Learn milestones stay attached to Python lines for all ten lessons",()=>{
 
 test("207 and 1136 distinguish parallel courses, an empty queue and cycles",()=>{
   const cycle=check(207,"1-0,0-1,3-2",{numCourses:4},false);
+  assert.match(cycle.board(-1),/<option value="1" data-preview="1-0,0-1,3-2" selected>/);
   assert.deepEqual(cycle.steps.at(-1).courseSchedule207View.blocked,[0,1]);
   assert.match(cycle.board(-1),/Blocked courses/);
   const run=check(207,"1-0,2-0,3-1,3-2",{numCourses:4},true);
   const changes=run.steps.filter(x=>x.codeLines[0]===25);
   assert.deepEqual(changes.map(x=>x.courseSchedule207View.indegree[x.courseSchedule207View.activeEdge.to]),[0,0,1,0]);
-  check(207,"[]",{numCourses:2},true);
+  assert.match(check(207,"[]",{numCourses:2},true).board(),/<option disabled hidden selected>Custom/);
   const parallel=check(1136,"1-3,2-3",{n:3},2);
   assert.doesNotMatch(parallel.board(1),/data-study-state="invalid"/);
   assert.match(parallel.board(-1),/1 \+ 2/);

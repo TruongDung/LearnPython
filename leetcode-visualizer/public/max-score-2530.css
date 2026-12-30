@@ -1,0 +1,59 @@
+#treeView:has(>.ms2530) { min-width:0; padding:0; border:none; background:transparent; overflow:visible }
+#vizPanel:has(.ms2530) :is(.viz-right,.viz-left) { min-width:0 }
+#vizPanel:has(.ms2530) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
+#vizPanel:has(.ms2530) #learnFooter:not([hidden]) { position:static }
+#learnHeader:has(.ms2530) .ts-python { max-height:none; overflow-y:hidden }
+#learnHeader:has(.ms2530) .ts-progress:has(i:nth-child(25)) { gap:1px }
+.ms2530 {
+  --paper:#151e34; --ink:#eef5ff; --soft:#b5c7e4; --edge:#455879; --blue:#90c0ff;
+  --bar:#648fe0; --ok:#48dcb4; --gold:#ffcd6f;
+  display:grid; gap:12px; padding:14px; border:1px solid var(--edge); border-radius:15px;
+  color:var(--ink); background:var(--paper); font:500 14px/1.4 system-ui,sans-serif;
+  container-type:inline-size; min-width:0; text-align:left; font-variant-numeric:tabular-nums
+}
+[data-theme="light"] .ms2530 {
+  --paper:#f8faff; --ink:#173258; --soft:#526783; --edge:#c7d7eb; --blue:#145abd;
+  --bar:#5283d5; --ok:#008468; --gold:#a85700
+}
+.ms2530 * { box-sizing:border-box; min-width:0 }
+.ms2530 :is(.ms-head,.ms-flow,.ms-heap) { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.ms2530 .ms-head { justify-content:space-between; color:var(--soft) }
+.ms2530 .ms-head strong { color:var(--gold); font:700 20px monospace }
+.ms2530 select { appearance:auto; font:600 13px system-ui; color:var(--blue); background:var(--paper); border:1px solid var(--edge); border-radius:8px; padding:6px; width:auto; cursor:pointer }
+.ms2530 .ms-chart { display:flex; gap:6px; position:relative; overflow-x:auto; scrollbar-width:thin; padding:3px }
+.ms2530 .ms-chart .ms-bar {
+  display:grid; grid-template:auto 110px auto / minmax(0,1fr); justify-items:center; align-items:center;
+  flex:1 0 64px; gap:6px; padding:8px 3px; border-radius:10px; font:700 16px monospace;
+  background:color-mix(in srgb,var(--bar) 6%,transparent); border:1px solid transparent; color:var(--ink);
+  white-space:normal; overflow-wrap:anywhere; text-align:center
+}
+.ms2530 .ms-chart button.ms-bar { cursor:pointer }
+.ms2530 .ms-chart button.ms-bar:hover { border-color:var(--blue) }
+.ms2530 .ms-chart .ms-bar.pick { border-color:var(--ok); color:var(--ok); background:color-mix(in srgb,var(--ok) 8%,transparent) }
+.ms2530 .ms-chart .ms-bar.retry { border-color:var(--gold) }
+.ms2530 .ms-bar small { font:500 12px monospace; color:var(--soft) }
+.ms2530 .ms-well { width:min(70%,85px); height:100%; position:relative }
+.ms2530 .ms-well i { position:absolute; inset:auto 0 0; border-radius:5px 5px 2px 2px; min-height:2px }
+.ms2530 .ms-old { border:1px dashed var(--edge); background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--bar) 20%,transparent) 0 4px,transparent 4px 8px) }
+.ms2530 .ms-now { background:var(--bar) }
+.ms2530 .pick .ms-now { background:var(--ok) }
+.ms2530 .ms-eq { padding:10px 5px; background:color-mix(in srgb,var(--blue) 9%,transparent); border-radius:9px; text-align:center; font-weight:650; color:var(--blue); overflow-wrap:anywhere }
+.ms2530 .ms-flow { justify-content:center; font:700 16px monospace }
+.ms2530 .ms-flow span { padding:6px 12px; border-radius:8px; color:var(--gold); background:color-mix(in srgb,currentColor 10%,transparent) }
+.ms2530 .ms-flow span:last-child { color:var(--ok) }
+.ms2530 .ms-heap { border-top:1px solid var(--edge); padding-top:10px; font:600 13px monospace }
+.ms2530 .ms-heap div { display:flex; gap:4px; overflow-x:auto; scrollbar-width:thin; flex:1; min-height:30px; align-items:center }
+.ms2530 .ms-heap b { flex:none; padding:5px 8px; border:1px solid var(--edge); border-radius:6px }
+.ms2530 .ms-heap .ms-root { color:var(--blue); border-color:currentColor }
+@container (max-width:410px) {
+  .ms2530 .ms-chart { gap:3px; padding:1px }
+  .ms2530 .ms-chart .ms-bar { flex-basis:42px; font-size:13px; padding:6px 1px; grid-template-rows:auto 90px auto }
+  .ms2530 .ms-head,.ms2530 select,.ms2530 .ms-heap { font-size:12px }
+  .ms2530 .ms-heap b { padding:4px }
+  .ms2530 .ms-head strong,.ms2530 .ms-flow { font-size:15px }
+}
+@media(max-width:600px) {
+  .ms2530 { padding:9px }
+  body:has(.ms2530) .viz-right { order:-1 }
+  body:has(.ms2530) .vars-panel { position:static }
+}

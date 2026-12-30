@@ -9,8 +9,8 @@ const rk402Number = raw => raw.replace(/^0+/,"") || "0";
 function rk402Examples(v,t) {
   return `<label class="rk402-examples">${t("Ví dụ","Examples")}
     <select data-rk402-preset>
-      <option disabled ${RK402_CASES.some(([n,k])=>n===v.num && k===v.initialK)?"":"selected"}>${t("Tự nhập","Custom")}</option>
-      ${RK402_CASES.map(([n,k,vi,en],i)=>`<option value="${i}" ${n===v.num && k===v.initialK?"selected":""}>${n} · k=${k} · ${t(vi,en)}</option>`).join("")}
+      <option disabled hidden ${RK402_CASES.some(([n,k])=>n===v.num && k===v.initialK)?"":"selected"}>${t("Tự nhập","Custom")}</option>
+      ${RK402_CASES.map(([n,k,vi,en],i)=>`<option value="${i}" data-preview="${n} · k=${k}" ${n===v.num && k===v.initialK?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select></label>`;
 }
 

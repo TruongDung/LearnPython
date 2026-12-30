@@ -41,3 +41,27 @@ test('the compact form precedes the idea and hints and loads before deferred ren
   assert.match(html, /id="arrInput"[\s\S]*id="extraParams"[\s\S]*id="runBtn"[\s\S]*id="approachBox"[\s\S]*id="problemHint"/);
   assert.match(html, /src="problem-hints\.js\?[\s\S]*src="app-core\.js\?/);
 });
+
+test('menu navigation leaves playback alone while F10 still advances the trace', () => {
+  const source = fs.readFileSync(require.resolve('../public/app-core.js'),'utf8');
+  const keys = source.slice(source.indexOf('// ---- Keyboard navigation'), source.indexOf('function togglePlay()'));
+  const panel = {classList:{contains:()=>false}, dataset:{studyMode:'debug'}};
+  const clicks = [];
+  let handle;
+  vm.runInNewContext(keys, {
+    document:{addEventListener:(_,fn)=>{handle=fn;}},
+    steps:[{},{}],
+    $:id=>id==='vizPanel'?panel:{click:()=>clicks.push(id)},
+  });
+  const press = (tagName,key)=>handle({target:{tagName},key,preventDefault(){clicks.push(key);}});
+  for (const mode of ['learn','debug']) {
+    panel.dataset.studyMode=mode;
+    for (const tag of ['SELECT','OPTION']) {
+      for (const key of ['ArrowLeft','ArrowRight','Home','End',' ']) press(tag,key);
+    }
+  }
+  assert.deepEqual(clicks,[]);
+  press('SELECT','F10');
+  press('DIV','ArrowRight');
+  assert.deepEqual(clicks,['F10','nextBtn','ArrowRight','nextBtn']);
+});

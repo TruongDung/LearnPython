@@ -6,7 +6,7 @@ const {test}=require('node:test');
 const problem=require('../problems').SUPPORTED[9013];
 
 test('9013 every executed line and non-callable local matches recursive CPython',()=>{
- const inputs=[1,2,7,14,15,16];
+ const inputs=Array.from({length:16},(_,i)=>i+1);
  const python=`import sys,json
 data=json.load(sys.stdin)
 ns={}
@@ -85,5 +85,47 @@ test('9013 square pictures partition the sum into the two number colors and pres
    }
   }
   assert.equal(JSON.stringify(run),before);
+ }
+});
+
+test('9013 Learn follows real graph, branch and backtrack steps in either language',()=>{
+ const ctx=vm.createContext({window:{}});
+ vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-square-arrangement-9013.js'),'utf8'),ctx);
+ for(let n=1;n<=16;n++){
+  const {steps,answer}=problem.builder([n]);
+  const lesson=ctx.window.square9013.lesson(steps);
+  const {frames}=lesson;
+  assert.equal(frames[0].index,0);
+  assert.equal(frames.at(-1).index,steps.length-1);
+  assert.ok(frames.length<=24);
+  assert.equal(frames.some(f=>steps[f.index].debugLine===23),!answer.length);
+  for(const language of ['en','vi']){
+   const draw=frame=>lesson.board(frame,null,language);
+   for(const [i,frame] of frames.entries()){
+    if(i) assert.ok(frame.index>frames[i-1].index);
+    const s=steps[frame.index],html=draw(frame);
+    assert.ok(html.includes(`data-source-line="${s.codeLines[0]}"`));
+    assert.doesNotMatch(html,/undefined|NaN|Infinity|object Object/);
+    if(i){
+     const nodes=[...html.matchAll(/data-node="(\d+)"/g)].map(m=>+m[1]);
+     assert.equal(new Set(nodes).size,n);
+     assert.equal((html.match(/<line class="sq-edge /g)||[]).length,s.square9013View.edges.length);
+    }
+   }
+   const initial=draw(frames[0]);
+   if(n>=3){
+    lesson.move('try-2');
+    assert.match(draw(frames[0]),/class="empty"/);
+    lesson.move('try-3');
+    assert.match(draw(frames[0]),/2 × 2 ✓/);
+   }
+   if(answer.length>1){
+    lesson.move('link-1');
+    assert.match(draw(frames.at(-1)),/3 × 3 ✓/);
+   }
+   if(n===14) assert.equal((draw(frames.at(-1)).match(/sq-dot removed/g)||[]).length,3);
+   lesson.reset();
+   assert.equal(draw(frames[0]),initial);
+  }
  }
 });

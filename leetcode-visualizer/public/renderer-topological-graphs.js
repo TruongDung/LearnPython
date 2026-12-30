@@ -153,9 +153,10 @@ window.topoGraphs = (() => {
     const [a,b] = m.args;
     const input = m.id === 444 || m.id === 269 ? a.join(",") : b.map(x=>x.join("-")).join(",") || "[]";
     const param = m.id === 444 ? b.map(x=>x.join(",")).join("; ") : m.id === 269 ? null : a;
+    const preset = presets[m.id].findIndex(([value,p])=>input===value && p===param);
     return `<select data-tg-case="${m.id}" aria-label="${t("Ví dụ","Example")}">
-      <option disabled>${t("Tùy chỉnh","Custom")}</option>
-      ${presets[m.id].map(([value,p,vi,en],i)=>`<option value="${i}" ${input===value && p===param?"selected":""}>${t(vi,en)}</option>`).join("")}
+      <option disabled hidden ${preset<0?"selected":""}>${t("Tùy chỉnh","Custom")}</option>
+      ${presets[m.id].map(([value,p,vi,en],i)=>`<option value="${i}" data-preview="${m.id===444?p:value}" ${i===preset?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select>`;
   }
 

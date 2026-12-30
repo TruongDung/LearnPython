@@ -156,7 +156,8 @@ test("every catalog entry and selectable approach can open the shared lesson in 
         assert.match(html(), /data-action="guess"/);
         assert.match(html(), /class="learn-picture"/, String(problem.id));
         assert.doesNotMatch(html(), /<h2[^>]*>What will the result/i, String(problem.id));
-        assert.ok(html().includes(problem.sourceLanguage === "javascript" ? "JavaScript" : "Python"), String(problem.id));
+        const label = { javascript: "JavaScript", sql: "SQL" }[problem.sourceLanguage] || "Python";
+        assert.ok(html().includes("Show " + label) || html().includes("Xem " + label), String(problem.id));
       }
       click("next");
       assert.ok(html().includes("Idea"));

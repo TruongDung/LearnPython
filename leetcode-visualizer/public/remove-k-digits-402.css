@@ -34,7 +34,7 @@
   border:1px solid var(--state-line,var(--rk-line)); border-radius:50%; font:700 16px/1 system-ui;
   display:grid; place-items:center; width:20px; height:20px;
 }
-#vizPanel .rk402-viz :is(button,select,.rk402-digit,.rk402-slot,.rk402-action b,.rk402-preview b) {
+#vizPanel .rk402-viz :is(button,.rk402-digit,.rk402-slot,.rk402-action b,.rk402-preview b) {
   border:1px solid var(--state-line,var(--rk-line)); background:var(--state-bg,var(--rk-bg)); color:var(--state-ink,var(--rk-text));
   border-radius:10px; padding:7px 11px; font:600 14px/1.4 system-ui;
 }

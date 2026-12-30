@@ -617,10 +617,12 @@ class Solution:
         heapq.heapify(heap)
         for operation in range(k):
             value = -heapq.heappop(heap)
-            remaining = value-value//2
-            heapq.heappush(heap,-remaining)
+            removed = value // 2
+            remaining = value - removed
+            heapq.heappush(heap, -remaining)
         return -sum(heap)
-`,'Mỗi lần bỏ floor(pile/2) nên đống lớn nhất cho mức giảm lớn nhất. Max-heap dùng số âm lấy đống đó nhanh rồi đẩy lượng còn lại trở vào.','O(n+k log n)','O(n)');
+`,'Lấy đống lớn nhất, bỏ nửa làm tròn xuống rồi đưa phần còn lại vào heap.','O(n + k log n)','O(n)',{vi:'Giảm số đá bằng heap',guide:'Take the largest pile, remove half rounded down and push the rest back.',focus:['heap','value','removed','remaining']});
+require('./remove-stones-1962').attachRemoveStones1962(lessons[1962]);
 add(1964,'Find the Longest Valid Obstacle Course at Each Position','dp',[[1,2,3,2]],[1,2,3,3],`
 class Solution:
     def longestObstacleCourseAtEachPosition(self, obstacles):

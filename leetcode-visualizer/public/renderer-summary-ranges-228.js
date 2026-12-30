@@ -56,8 +56,8 @@ window.summaryRanges228 = (() => {
   function examples(nums,t) {
     const selected = presets.findIndex(([values])=>String(values)===String(nums));
     return `<select data-sr-case aria-label="${t("Đổi ví dụ","Change example")}">
-      ${selected < 0 ? `<option selected disabled>${t("Tùy chỉnh","Custom")}</option>` : ""}
-      ${presets.map(([,vi,en],i)=>`<option value="${i}" ${i===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${selected < 0 ? `<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>` : ""}
+      ${presets.map(([input,vi,en],i)=>`<option value="${i}" data-preview="[${input.join(",")}]" ${i===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select>`;
   }
 

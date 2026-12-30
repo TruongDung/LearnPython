@@ -73,8 +73,9 @@ window.roadLights3964 = (() => {
         const tone=(marker??focus)===i?"current":done?(x?"correct":"invalid"):x?"visited":"";
         return `<span ${state(tone)}>${done?x:signed(x)}</span>`;
       }).join("")}</div>`:"";
-    const menu=`<select data-road-case aria-label="${t("Ví dụ","Example")}"><option disabled>${t("Tùy chỉnh","Custom")}</option>${examples.map(([a,vi,en],i)=>
-      `<option value="${i}" ${a.join()===lights.join()?"selected":""}>${t(vi,en)}</option>`).join("")}</select>`;
+    const preset = examples.findIndex(([a])=>a.join()===lights.join());
+    const menu=`<select data-road-case aria-label="${t("Ví dụ","Example")}"><option disabled hidden ${preset<0?"selected":""}>${t("Tùy chỉnh","Custom")}</option>${examples.map(([a,vi,en],i)=>
+      `<option value="${i}" data-preview="${a.join("")}" ${i===preset?"selected":""}>${t(vi,en)}</option>`).join("")}</select>`;
     let status="";
     if (trial) {
       const size=trial.picks.size;
