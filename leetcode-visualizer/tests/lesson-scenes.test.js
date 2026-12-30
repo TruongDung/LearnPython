@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2333,4 +2333,57 @@ test("2058 excludes endpoints, equal neighbors and single critical points", () =
     const expected = gaps.length ? [Math.min(...gaps), Math.max(...gaps)] : [-1, -1];
     assert.deepEqual(p.builder(nums).answer, expected);
   }
+});
+
+test("2059 separates equal results from different operations and preserves queue order", () => {
+  const p = SUPPORTED[2059];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 2);
+  const views = steps.map((s) => s.numberBfs2059View);
+  for (const step of steps) {
+    assert.equal(step.source.text, p.code[step.codeLines[0] - 1]);
+    const v = step.numberBfs2059View;
+    if (v.incoming) assert.equal(v.incoming.value, v.current);
+    if (v.phase === "candidate") assert.equal(v.candidate.status, "checking");
+  }
+  const first = views.find((v) => v.phase === "moves-end");
+  assert.deepEqual(
+    first.moves.map((m) => [m.op, m.value, m.status]),
+    [
+      ["+", 4, "queued"],
+      ["−", 0, "queued"],
+      ["^", 0, "seen"],
+    ],
+  );
+  assert.deepEqual(first.queue, [
+    { value: 4, depth: 1 },
+    { value: 0, depth: 1 },
+  ]);
+  assert.deepEqual(
+    views.at(-1).path.map((e) => e.value),
+    [2, 0, 12],
+  );
+  const board = lesson(steps, 2059);
+  assert.match(
+    board.goal((vi, en) => en),
+    /2 to 12/,
+  );
+  const result = board.board(board.frames.at(-1), null, "en");
+  assert.match(result, /− 2/);
+  assert.match(result, /\+ 12/);
+  assert.doesNotMatch(result, /omitted/);
+});
+test("2059 handles XOR, external goals, no moves and truncated traces", () => {
+  assert.equal(check(2059, [5], { start: 3, goal: 6 }), 1);
+  assert.equal(check(2059, [0], { start: 1, goal: 1 }), 0);
+  assert.equal(check(2059, [0], { start: 1, goal: 2 }), -1);
+  assert.equal(check(2059, [3, 5, 7], { start: 0, goal: -4 }), 2);
+  assert.equal(check(2059, [1000], { start: 1000, goal: 2000 }), 1);
+  const long = SUPPORTED[2059].builder([1], { start: 0, goal: 85 });
+  const last = long.steps.at(-1).numberBfs2059View;
+  assert.equal(last.omitted, true);
+  assert.equal(last.path.length, 86);
+  assert.equal(last.path.at(-1).value, 85);
+  const board = lesson(long.steps, 2059);
+  assert.match(board.board(board.frames.at(-1), null, "en"), /Intermediate steps omitted/);
 });

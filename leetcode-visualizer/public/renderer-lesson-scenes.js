@@ -33,6 +33,10 @@ window.lessonScenes = (() => {
     4021:["Xoay trái hoặc tăng một chữ, z quay về a. Cần ít nhất mấy bước để đối xứng?","Rotate left or increment a letter, wrapping z to a. How few steps make a palindrome?"],
     4022:["Các khối số lần lượt tăng rồi giảm. Chữ số thứ k, đếm từ 1, là gì?","Number blocks alternate direction. Which digit is at position k, counting from 1?"],
     4023:["Mỗi yêu cầu đang chờ mất 1 điểm mỗi giây. Nên đi tầng nào trước để tổng phạt nhỏ nhất?","Each waiting request costs one point per second. Which route minimizes the total penalty?"],
+    2059: [
+      "Dùng +, − hoặc XOR với một số trong nums. Ít nhất mấy bước để đi từ {start} đến {goal}?",
+      "Using +, − or XOR with a number in nums, how few steps take you from {start} to {goal}?",
+    ],
     2058: [
       "Giữa các đỉnh và đáy, khoảng cách ngắn nhất và dài nhất là bao nhiêu bước?",
       "How many links separate the nearest and farthest pairs of peaks or valleys?",
@@ -6376,6 +6380,120 @@ window.lessonScenes = (() => {
     );
   }
 
+  function numberBfsBoard(v, t, predict) {
+    const { start, goal, nums, numCount, num, current, distance, moves, queue, queueSize, path, answer } = v;
+    const label = (op, n) => `${op === "^" ? "XOR" : op} ${n < 0 ? "(" + n + ")" : n}`;
+    const depth = (d) => t("Tầng ", "Level ") + d;
+    const skipped = v.omitted ? row(chip(t("Đã lược bớt bước giữa", "Intermediate steps omitted"))) : "";
+    if (answer === -1) {
+      const body =
+        tile(69, 65, start, "visited", false, 102) +
+        stroke("M126 65H209M251 65H334", "invalid", true) +
+        mark(230, 73, "×", "invalid", 32) +
+        tile(391, 65, goal, "invalid", false, 102);
+      return (
+        skipped +
+        sketch(460, 128, body, t("Không tới được đích", "Goal unreachable"), 0) +
+        math(chip(t("Hàng đợi trống", "Queue empty"), "invalid"), "→", chip(-1, "best"))
+      );
+    }
+    if (answer !== null) {
+      const long = path.some((p) => Math.abs(p.num) > 9999 || Math.abs(p.value) > 9999);
+      const space = long ? 246 : 165,
+        box = long ? 108 : 72;
+      const width = box + 48 + space * answer;
+      let body = "";
+      path.forEach(({ value, op, num }, i) => {
+        const x = 24 + box / 2 + space * i;
+        if (i) {
+          const end = x - box / 2 - 7;
+          body += stroke(`M${x - space + box / 2 + 7} 94H${end}m-8 -6l8 6 -8 6`, "correct");
+          const text = label(op, num);
+          body += mark(
+            x - space / 2,
+            78,
+            text,
+            "correct",
+            Math.min(17, ((space - box - 12) * 1.45) / text.length),
+          );
+        }
+        body +=
+          mark(x, 40, depth(i), "", 16) + tile(x, 94, value, i === answer ? "best" : "visited", false, box);
+      });
+      return (
+        skipped +
+        sketch(width, 153, body, path.map((p) => p.value).join(" → "), answer <= 2 ? 0 : undefined) +
+        math(
+          t("Ít nhất", "Minimum"),
+          chip(answer, "best"),
+          t("phép tính", answer === 1 ? "operation" : "operations"),
+        )
+      );
+    }
+
+    const x = current ?? start,
+      d = distance ?? 0;
+    const selected = predict ? nums[0] : num;
+    const header = row(
+      "nums",
+      ...nums.map((n) => chip(n, n === selected ? "current" : "")),
+      numCount > nums.length ? "…" : "",
+      t("Đích", "Goal"),
+      chip(goal, "best"),
+    );
+    const colors = {
+      outside: "invalid",
+      seen: "visited",
+      new: "correct",
+      discovered: "visited",
+      queued: "visited",
+      goal: "best",
+    };
+    const captions = {
+      outside: t("× Ngoài đoạn", "× Out of range"),
+      seen: t("↺ Đã gặp", "↺ Seen"),
+      new: t("✓ Mới", "✓ New"),
+      discovered: t("✓ Đã lưu", "✓ Saved"),
+      queued: t("✓ Đã xếp hàng", "✓ Queued"),
+      goal: t("★ Đích", "★ Goal"),
+      checking: "",
+      "not-goal": t("Chưa tới đích", "Not goal"),
+    };
+    let body = tile(222, 36, x, "current", true, 80) + mark(325, 42, depth(d), "current", 17);
+    if (v.incoming) {
+      const { from, op, num } = v.incoming;
+      const text = `${from} ${label(op, num)}`;
+      body += mark(72, 42, text, "visited", Math.min(17, 188 / text.length));
+      body += stroke("M142 36H174m-7 -5l7 5 -7 5", "visited");
+    }
+    const preview = selected === null ? [] : [x + selected, x - selected, x ^ selected];
+    ["+", "−", "^"].forEach((op, i) => {
+      const move = moves[i];
+      const cx = 74 + i * 148;
+      const tone = move ? colors[move.status] || "current" : "";
+      const caption = move ? captions[move.status] : "";
+      const text = selected === null ? (op === "^" ? "XOR" : op) : label(op, selected);
+      const result = move?.value ?? (predict ? preview[i] : "?");
+      body += stroke(`M222 61V78H${cx}V151m-6 -8l6 8 6 -8`, tone, !move);
+      body += `<g ${state(tone)}><rect x="${cx - 60}" y="94" width="120" height="34" rx="10"/>
+        ${mark(cx, 117, text, "", Math.min(18, 160 / text.length))}</g>`;
+      body += tile(cx, 180, result, tone, false, 106) + mark(cx, 228, caption, tone, 15);
+    });
+    const graph = sketch(444, 237, body, `${x} → ${goal} · ${moves.map((m) => m.value).join(", ")}`, 0);
+    if (predict) return header + graph;
+    const items = [];
+    queue.forEach(({ value, depth: level }, i) => {
+      if (!i || level !== queue[i - 1].depth) items.push(chip(depth(level)));
+      items.push(chip(value, "visited"));
+    });
+    if (queueSize > queue.length) items.push(chip("+" + (queueSize - queue.length)));
+    return (
+      header +
+      graph +
+      (queueSize === null ? "" : row(t("Hàng đợi", "Queue"), ...(items.length ? items : [chip("∅")])))
+    );
+  }
+
   function criticalBoard(v, t, predict, locals) {
     const { values, line, branch, current, points, closest, minDistance, maxDistance, answer } = v;
     const { a, b, c, peak, valley, gap } = locals;
@@ -7075,6 +7193,7 @@ window.lessonScenes = (() => {
     4021: rotationBoard,
     4022: digitBoard,
     4023: liftBoard,
+    2059: numberBfsBoard,
     2057: equalIndexBoard,
     2053: distinctBoard,
     4024: droneBoard,
@@ -7101,6 +7220,7 @@ window.lessonScenes = (() => {
     4021: (v, l) => l === 13 || l === 15,
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
+    2059: (v) => v.phase === "pop" || v.phase === "moves-end" || (v.phase === "goal-check" && v.candidate.status === "goal"),
     2058: (v, l) => [13, 15, 18, 27].includes(l),
     2057: (v, l) => l === 5,
     2055: (v, l) => (l === 9 && v.branch) || [7, 10, 11, 14, 19].includes(l),
@@ -7537,6 +7657,7 @@ window.lessonScenes = (() => {
 
   const views = {
     ...Object.fromEntries(Object.keys(walkers).map((id) => [id, "walkView"])),
+    2059: "numberBfs2059View",
     2058: "criticalPoints2058View",
     2054: "twoEvents2054View",
     4013: "evenOddRatioView",
@@ -7808,7 +7929,9 @@ window.lessonScenes = (() => {
             )
           : id === 2053
             ? t(...prompt[id]).replace("{k}", view(trace[0], id).args[1])
-            : t(...prompt[id]),
+            : id === 2059
+              ? t(...prompt[id]).replace("{start}", view(trace[0], id).start).replace("{goal}", view(trace[0], id).goal)
+              : t(...prompt[id]),
       board: (f, guess, lang) =>
         draw(trace[f.index], id, translation(lang), f.kind === "predict", iterations[f.index], f),
     };
