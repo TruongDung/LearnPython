@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2386,4 +2386,56 @@ test("2059 handles XOR, external goals, no moves and truncated traces", () => {
   assert.equal(last.path.at(-1).value, 85);
   const board = lesson(long.steps, 2059);
   assert.match(board.board(board.frames.at(-1), null, "en"), /Intermediate steps omitted/);
+});
+
+test("2061 keeps the room fixed and separates a clean cell from a repeated heading", () => {
+  const p = SUPPORTED[2061];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 7);
+  const views = steps.map((s) => s.catalogLessonView);
+  const clean = new Set(),
+    seen = new Set();
+  for (const [index, v] of views.entries()) {
+    const { r, c, d, cleaned = [], seen: states = [] } = v.locals;
+    assert.equal(v.source, p.code[v.line - 1]);
+    assert.deepEqual(v.args[0], JSON.parse(p.defaultInput)[0]);
+    if (v.line === 9) assert.equal(v.branch, !seen.has([r, c, d].join()));
+    if (v.line === 10) seen.add([r, c, d].join());
+    if (v.line === 11) clean.add([r, c].join());
+    if (v.line === 20) {
+      const prev = views[index - 1].locals;
+      assert.deepEqual([r, c, d], [prev.r, prev.c, (prev.d + 1) % 4]);
+    }
+    assert.equal(states.length, seen.size);
+    assert.equal(cleaned.length, clean.size);
+  }
+  assert.ok(views.at(-2).robot.repeated);
+  assert.equal(views.filter((v) => v.robot.fresh).length, 7);
+  assert.equal(views.filter((v) => v.robot.arrival && !v.robot.fresh).length, 2);
+  assert.deepEqual(views.at(-1).robot.corners, [
+    [0, 0],
+    [0, 2],
+    [2, 2],
+    [2, 0],
+  ]);
+  const board = lesson(steps, 2061);
+  const render = (f) => board.board(f, null, "en");
+  assert.ok(board.frames.some((f) => render(f).includes("+0")));
+  assert.match(render(board.frames.at(-1)), /Repeat \(2, 2\) ↓/);
+  assert.equal(new Set(board.frames.map((f) => render(f).match(/viewBox="[^"]+"/)[0])).size, 1);
+});
+test("2061 turns in place when boxed in and never counts revisits twice", () => {
+  const p = SUPPORTED[2061];
+  const trapped = p.builder("[[[0]]]");
+  assert.deepEqual(
+    trapped.steps.filter((s) => s.codeLines[0] === 20).map((s) => s.catalogLessonView.locals.d),
+    [1, 2, 3, 0],
+  );
+  assert.equal(check(2061, "[[[0]]]"), 1);
+  assert.equal(check(2061, "[[[0,1],[1,0]]]"), 1);
+  assert.equal(check(2061, "[[[0,0,0,0]]]"), 4);
+  assert.equal(check(2061, "[[[0,1,0],[0,0,0],[1,0,0]]]"), 2);
+  assert.equal(check(2061, "[[[0,0,0],[0,0,0],[0,0,0]]]"), 8);
+  for (const invalid of ["[[]]", "[[[1]]]", "[[[0,0],[0]]]", "[[[0,2]]]"])
+    assert.throws(() => p.builder(invalid), /2061/);
 });

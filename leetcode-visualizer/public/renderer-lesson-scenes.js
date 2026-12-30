@@ -33,6 +33,10 @@ window.lessonScenes = (() => {
     4021:["Xoay trái hoặc tăng một chữ, z quay về a. Cần ít nhất mấy bước để đối xứng?","Rotate left or increment a letter, wrapping z to a. How few steps make a palindrome?"],
     4022:["Các khối số lần lượt tăng rồi giảm. Chữ số thứ k, đếm từ 1, là gì?","Number blocks alternate direction. Which digit is at position k, counting from 1?"],
     4023:["Mỗi yêu cầu đang chờ mất 1 điểm mỗi giây. Nên đi tầng nào trước để tổng phạt nhỏ nhất?","Each waiting request costs one point per second. Which route minimizes the total penalty?"],
+    2061: [
+      "Robot đi thẳng, gặp vật cản thì rẽ phải. Robot dọn được bao nhiêu ô khác nhau?",
+      "The robot turns right when blocked. How many different cells does it clean before repeating its route?",
+    ],
     2059: [
       "Dùng +, − hoặc XOR với một số trong nums. Ít nhất mấy bước để đi từ {start} đến {goal}?",
       "Using +, − or XOR with a number in nums, how few steps take you from {start} to {goal}?",
@@ -6380,6 +6384,106 @@ window.lessonScenes = (() => {
     );
   }
 
+  function cleaningRobotBoard(v, t, predict) {
+    const {
+      line,
+      branch,
+      final,
+      robot,
+      args: [room],
+      locals,
+    } = v;
+    const { r = 0, c = 0, d = 0, cleaned = [], nr, nc, inside } = locals;
+    const facing = ["→", "↓", "←", "↑"];
+    const checking = line === 14 || line === 15 || line === 17;
+    const turn = line === 20;
+    const blocked = (line === 15 && !inside) || (line === 17 && !branch) || turn;
+    const stop = robot.repeated || final;
+    const m = room.length,
+      n = room[0].length;
+    const unit = Math.max(52, Math.min(92, Math.floor(270 / Math.max(m, n))));
+    const x = (j) => 28 + unit * (j + 0.5),
+      y = (i) => 28 + unit * (i + 0.5);
+    const cleared = new Set(cleaned.map(([i, j]) => i * n + j));
+    let body = "",
+      marks = "";
+    for (let j = 0; j < n; j++) body += mark(x(j), 18, j, "", 14);
+    room.forEach((row, i) => {
+      body += mark(12, y(i) + 5, i, "", 14);
+      row.forEach((wall, j) => {
+        const here = i === r && j === c;
+        const done = cleared.has(i * n + j);
+        const hit = blocked && nr === i && nc === j;
+        const tone = hit
+          ? "invalid"
+          : here
+            ? final
+              ? "best"
+              : robot.fresh
+                ? "correct"
+                : "current"
+            : done
+              ? "visited"
+              : "";
+        body += `<g transform="translate(${x(j)} ${y(i)}) scale(${unit / 90})" ${state(tone)}>
+          <rect x="-42" y="-42" width="84" height="84" rx="12"/>
+          ${
+            wall
+              ? `<rect x="-33" y="-31" width="66" height="62" rx="7" style="fill:var(--state-line,var(--ls-line));opacity:.42"/>
+            <path d="M-33 -10H33M-33 10H33M0 -31V-10M-17 -10V10M17 -10V10M0 10V31" fill="none" stroke="var(--ls-bg)" stroke-width="4"/>`
+              : ""
+          }
+        </g>`;
+        if (done && !here)
+          marks += `<g transform="translate(${x(j)} ${y(i)}) scale(${unit / 90})" ${state("visited")}>
+          <circle r="14"/>${stroke("M-6 0l4 4 9 -9", "visited")}</g>`;
+      });
+    });
+    const route = [...robot.corners, [r, c]];
+    body += stroke("M" + route.map(([i, j]) => `${x(j)} ${y(i)}`).join("L"), "visited", true) + marks;
+
+    // The room stays fixed. Only the robot and its forward sensor rotate.
+    const heading = 90 * d;
+    const tone = final ? "best" : "current";
+    body += `<g data-ls-focus transform="translate(${x(c)} ${y(r)}) scale(${unit / 90})">
+      <g ${state(tone)} transform="rotate(${heading})">
+        <path d="M-17 -20h24M-17 20h24" stroke="var(--state-ink)" stroke-linecap="round" stroke-width="8"/>
+        <circle r="24" style="fill:var(--state-line);stroke:var(--state-ink);stroke-width:1.5"/>
+        <circle r="18" style="fill:var(--state-bg);stroke:none"/>
+        <path d="M-10 0H10M2 -8L10 0 2 8" stroke="var(--state-ink)" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M22 -8L32 0 22 8Z" fill="var(--state-ink)"/>
+      </g>`;
+    if (blocked || checking) {
+      const before = turn ? (d + 3) % 4 : d;
+      body += `<g transform="rotate(${90 * before})">`;
+      if (blocked) body += stroke("M41 -19V19", "invalid");
+      else if (line === 17) body += stroke("M37 0H77m-10 -9 10 9 -10 9", "correct");
+      else body += stroke("M36 0H44", "current", true);
+      if (turn) body += stroke("M34 1A34 34 0 0 1 1 34m7 -8 -7 8 9 4", "current");
+      body += "</g>";
+    }
+    body += "</g>";
+    const position = `(${r}, ${c}) ${facing[d]}`;
+    const grid = sketch(
+      unit * n + 42,
+      unit * m + 42,
+      body,
+      `Robot ${position} · ${cleaned.length} ${t("ô sạch", "clean cells")}`,
+      n <= 5 ? 0 : undefined,
+    );
+    const count = chip(cleaned.length, final ? "best" : robot.fresh ? "correct" : "visited");
+    if (predict)
+      return grid + math(chip("→", "current"), t("Bị chặn", "Blocked"), chip("↷ 90°", "current"));
+    let action = chip(position, "current");
+    if (stop) action = chip(t("↻ Lặp ", "↻ Repeat ") + position, "best");
+    else if (turn) action = chip(`${facing[(d + 3) % 4]} ↷ ${facing[d]}`, "current");
+    else if (blocked) action = chip(inside ? t("× Vật cản", "× Obstacle") : t("× Tường", "× Wall"), "invalid");
+    else if (checking) action = chip(`${facing[d]} (${nr}, ${nc})`, line === 17 ? "correct" : "current");
+    else if (line === 11)
+      action = robot.fresh ? chip("+1", "correct") : chip(t("Đã sạch · +0", "Clean · +0"), "visited");
+    return grid + math(action, t("Đã dọn", "Cleaned"), count);
+  }
+
   function numberBfsBoard(v, t, predict) {
     const { start, goal, nums, numCount, num, current, distance, moves, queue, queueSize, path, answer } = v;
     const label = (op, n) => `${op === "^" ? "XOR" : op} ${n < 0 ? "(" + n + ")" : n}`;
@@ -7193,6 +7297,7 @@ window.lessonScenes = (() => {
     4021: rotationBoard,
     4022: digitBoard,
     4023: liftBoard,
+    2061: cleaningRobotBoard,
     2059: numberBfsBoard,
     2057: equalIndexBoard,
     2053: distinctBoard,
@@ -7220,6 +7325,7 @@ window.lessonScenes = (() => {
     4021: (v, l) => l === 13 || l === 15,
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
+    2061: (v, l) => v.robot.arrival || l === 20,
     2059: (v) => v.phase === "pop" || v.phase === "moves-end" || (v.phase === "goal-check" && v.candidate.status === "goal"),
     2058: (v, l) => [13, 15, 18, 27].includes(l),
     2057: (v, l) => l === 5,

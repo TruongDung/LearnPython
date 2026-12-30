@@ -2835,7 +2835,7 @@
       "Simulation"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def numberOfCleanRooms(self, room):\n        DIRS = ((0, 1), (1, 0), (0, -1), (-1, 0))\n        m = len(room)\n        n = len(room[0])\n        ans = 1\n        i = 0\n        j = 0\n        state = 0\n        seen = {(i, j, state)}\n        room[i][j] = 2\n        while True:\n            x = i + DIRS[state][0]\n            y = j + DIRS[state][1]\n            if x < 0 or x == m or y < 0 or (y == n) or (room[x][y] == 1):\n                state = (state + 1) % 4\n            else:\n                if room[x][y] == 0:\n                    ans += 1\n                    room[x][y] = 2\n                i = x\n                j = y\n            if (x, y, state) in seen:\n                return ans\n            seen.add((x, y, state))",
+    "code": "class Solution:\n    def numberOfCleanRooms(self, room):\n        m, n = len(room), len(room[0])\n        dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]\n        r = c = d = 0\n        seen = set()\n        cleaned = set()\n\n        while (r, c, d) not in seen:\n            seen.add((r, c, d))\n            cleaned.add((r, c))\n\n            dr, dc = dirs[d]\n            nr, nc = r + dr, c + dc\n            inside = 0 <= nr < m and 0 <= nc < n\n\n            if inside and room[nr][nc] == 0:\n                r, c = nr, nc\n            else:\n                d = (d + 1) % 4\n\n        return len(cleaned)",
     "license": "MIT",
     "kinds": [
       null
@@ -2866,12 +2866,13 @@
       ]
     ],
     "expected": 7,
-    "guideVi": "Theo dõi các ô theo đúng thứ tự xử lý. Ô vàng là vị trí đang xét; ô xanh vừa thay đổi. So giá trị trước và sau để thấy một thao tác đóng góp gì vào đáp án.",
+    "guideVi": "Đếm mỗi ô một lần. Dừng khi robot trở lại cùng ô với cùng hướng.",
     "focus": [
-      "ans",
-      "DIRS",
-      "m",
-      "n"
+      "r",
+      "c",
+      "d",
+      "cleaned",
+      "seen"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -2882,7 +2883,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Separated visited positions from position-direction states and traced each turn in place."
     }
   },
   {
