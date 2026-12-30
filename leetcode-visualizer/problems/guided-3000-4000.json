@@ -1970,7 +1970,7 @@
       "Sorting"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def maxPalindromesAfterOperations(self, words):\n        ans = 0\n        count = collections.Counter(''.join(words))\n        pairs = sum((value // 2 for value in count.values()))\n        for length in sorted((len(word) for word in words)):\n            needPairs = length // 2\n            if pairs < needPairs:\n                return ans\n            ans += 1\n            pairs -= needPairs\n        return ans",
+    "code": "class Solution:\n\n    def maxPalindromesAfterOperations(self, words):\n        from collections import Counter\n        count = Counter(\"\".join(words))\n        pairs = sum(n // 2 for n in count.values())\n        lengths = sorted(map(len, words))\n        ans = 0\n        for size in lengths:\n            need = size // 2\n            if pairs < need:\n                break\n            pairs -= need\n            ans += 1\n        return ans",
     "license": "MIT",
     "kinds": [
       null
@@ -1989,18 +1989,20 @@
       ]
     ],
     "expected": 3,
-    "guideVi": "So các lựa chọn hợp lệ ở bước hiện tại; theo dõi phần kết quả đã chốt.",
+    "guideVi": "Ghép mỗi cặp chữ giống nhau vào hai vị trí đối xứng. Làm từ ngắn trước, để chữ giữa sau cùng.",
     "focus": [
-      "ans",
       "count",
-      "pairs"
+      "pairs",
+      "lengths",
+      "need",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nimport numpy as np\nfrom operator import xor,or_,and_\n",
     "engine": "native",
     "classes": [
       "Solution"
     ],
-    "guideEn": "Compare currently valid choices; follow the committed part of the result.",
+    "guideEn": "Put equal letters in mirrored slots. Fill shorter words first and save the centers for last.",
     "scene": {
       "compact": true,
       "debug": true,
@@ -3368,21 +3370,19 @@
       "Database"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                definitions=[chr(34)+column+chr(34)+\" \"+kind for column,kind in _table_schemas.get(name,{}).items()]\n                connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = [['T', 'WITH\\n    T AS (\\n        SELECT\\n            *,\\n            RANK() OVER (\\n                PARTITION BY state\\n                ORDER BY fraud_score DESC\\n            ) AS rk\\n        FROM Fraud\\n    ) SELECT * FROM T']]\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = 'WITH\\n    T AS (\\n        SELECT\\n            *,\\n            RANK() OVER (\\n                PARTITION BY state\\n                ORDER BY fraud_score DESC\\n            ) AS rk\\n        FROM Fraud\\n    )\\nSELECT policy_id, state, fraud_score\\nFROM T\\nWHERE rk = 1\\nORDER BY 2, 3 DESC, 1;'\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
+    "code": "class Solution:\n    def run(self, tables):\n        db = _sql_connection()\n        db.execute(\"CREATE TABLE Fraud(policy_id INTEGER, state TEXT, fraud_score NUMERIC)\")\n        data = [(r[\"policy_id\"], r[\"state\"], r[\"fraud_score\"]) for r in tables[\"Fraud\"]]\n        db.executemany(\"INSERT INTO Fraud VALUES (?, ?, ?)\", data)\n        ranked = [dict(r) for r in db.execute(_rank_sql)]\n        result = [dict(r) for r in db.execute(_answer_sql)]\n        db.close()\n        return result",
     "license": "CC-BY-SA-4.0",
     "method": "run",
     "names": [
       "tables"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\nimport sqlite3,datetime,calendar\ndef _sql_connection():\n    connection=sqlite3.connect(':memory:')\n    connection.row_factory=sqlite3.Row\n    def parsed(value):\n        return datetime.datetime.fromisoformat(str(value))\n    functions={\n        'CONCAT':(-1,lambda *values: ''.join(str(v) for v in values)),\n        'CONCAT_WS':(-1,lambda separator,*values: separator.join(str(v) for v in values if v is not None)),\n        'IF':(3,lambda c,a,b:a if c else b),\n        'YEAR':(1,lambda d:parsed(d).year), 'MONTH':(1,lambda d:parsed(d).month),\n        'DAY':(1,lambda d:parsed(d).day), 'DAYOFMONTH':(1,lambda d:parsed(d).day),\n        'HOUR':(1,lambda d:parsed(d).hour),\n        'WEEKDAY':(1,lambda d:parsed(d).weekday()), 'DAYOFWEEK':(1,lambda d:(parsed(d).weekday()+1)%7+1),\n        'DATEDIFF':(2,lambda a,b:(parsed(a).date()-parsed(b).date()).days),\n        'TIMESTAMPDIFF':(3,lambda unit,a,b:int((parsed(b)-parsed(a)).total_seconds()/{'SECOND':1,'MINUTE':60,'HOUR':3600,'DAY':86400}[unit])),\n        'DATE_FORMAT':(2,lambda d,f:parsed(d).strftime(f.replace('%i','%M'))),\n        'DATE_ADD':(3,lambda d,n,unit:(parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'DATE_SUB':(3,lambda d,n,unit:(parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'GREATEST':(-1,lambda *a:max(a)), 'LEAST':(-1,lambda *a:min(a)),\n        'FLOOR':(1,math.floor),'CEIL':(1,math.ceil),'CEILING':(1,math.ceil),\n        'LEFT':(2,lambda s,n:s[:n]),'RIGHT':(2,lambda s,n:s[-n:]),\n        'REGEXP':(2,lambda pattern,value:bool(re.search(pattern,str(value))))\n    }\n    for name,(arity,function) in functions.items():\n        connection.create_function(name,arity,lambda *args,_fn=function,_name=name: None if _name not in ('IF','CONCAT_WS') and any(arg is None for arg in args) else _fn(*args))\n\n    connection.create_function('MOD',2,math.fmod)\n    connection.create_function('TIME_TO_SEC',1,lambda value: sum(float(part)*factor for part,factor in zip(str(value).split(':'),(3600,60,1))))\n    connection.create_function('TIMEDIFF',2,lambda a,b: str(datetime.timedelta(seconds=(parsed(a)-parsed(b)).total_seconds())))\n    class BitAnd:\n        def __init__(self): self.value=None\n        def step(self,value):\n            if value is not None: self.value=int(value) if self.value is None else self.value&int(value)\n        def finalize(self): return self.value\n    class BitOr:\n        def __init__(self): self.value=0\n        def step(self,value):\n            if value is not None: self.value|=int(value)\n        def finalize(self): return self.value\n    connection.create_aggregate('BIT_AND',1,BitAnd)\n    connection.create_aggregate('BIT_OR',1,BitOr)\n    return connection\n\nimport numpy as np\nfrom operator import xor,or_,and_\n\n_table_schemas={'Fraud': {'policy_id': 'NUMERIC', 'state': 'TEXT', 'fraud_score': 'NUMERIC'}}\n",
-    "reference": "# Write your MySQL query statement below\nWITH\n    T AS (\n        SELECT\n            *,\n            RANK() OVER (\n                PARTITION BY state\n                ORDER BY fraud_score DESC\n            ) AS rk\n        FROM Fraud\n    )\nSELECT policy_id, state, fraud_score\nFROM T\nWHERE rk = 1\nORDER BY 2, 3 DESC, 1;",
-    "guideVi": "Lọc, nối và nhóm các hàng; bảng giữa là trạng thái đang tính.",
+    "reference": "WITH ranked AS (\n    SELECT policy_id, state, fraud_score,\n        RANK() OVER (\n            PARTITION BY state\n            ORDER BY fraud_score DESC\n        ) AS rk,\n        COUNT(*) OVER (PARTITION BY state) AS n\n    FROM Fraud\n)\nSELECT policy_id, state, fraud_score\nFROM ranked\nWHERE rk <= CEIL(n * 0.05)\nORDER BY state, fraud_score DESC, policy_id;",
+    "guideVi": "Xếp hạng riêng theo bang. Giữ top 5% và các hàng đồng hạng ở ngưỡng.",
     "description": "Executes a SQLite adaptation of the reference SQL query; CTE snapshots are actual query results.",
     "focus": [
-      "intermediate",
-      "rows",
-      "result",
-      "stage"
+      "ranked",
+      "result"
     ],
     "group": "sql",
     "sample": [
@@ -3490,7 +3490,7 @@
     "classes": [
       "Solution"
     ],
-    "guideEn": "Filter, join, and group rows; intermediate tables show the current computation.",
+    "guideEn": "Rank within each state. Keep the top 5% including ties at the cutoff.",
     "scene": {
       "compact": true,
       "debug": true,

@@ -133,6 +133,9 @@ window.learnMode = (() => {
       994: steps[0]?.rottingOrangesView && window.orangesLesson,
       1943: steps[0]?.sweepStudyView && window.painting1943?.lesson,
       2056: window.chess2056?.lesson,
+      2530: steps[0]?.score2530View && window.score2530?.lesson,
+      3035: steps[0]?.pairs3035View && window.pairs3035?.lesson,
+      3055: steps[0]?.fraud3055View && window.fraud3055?.lesson,
       2208: steps[0]?.halve2208View && window.halve2208?.lesson,
       4041: window.subsetSum4041?.lesson,
       3964: window.roadLights3964?.lesson,
@@ -236,10 +239,10 @@ window.learnMode = (() => {
     return `<div class="lm-summary" aria-live="polite"><span>${esc(explanation || "")}</span>${delta}</div>`;
   }
 
-  function snippet(step, source, js) {
+  function snippet(step, source, language) {
     const lines = new Set(step.codeLines || []);
     return `<pre class="ts-python"><code>${source.map((line, i) =>
-      `<span${window.snippetGroupStart?.(source,i) ? " data-group-start" : ""} class="${lines.has(i + 1) ? "active" : ""}"><small>${i + 1}</small>${window.renderCodeLineHtml?.(line,js ? "javascript" : "python") ?? highlightPython(line)}</span>`).join("")}</code></pre>`;
+      `<span${window.snippetGroupStart?.(source,i) ? " data-group-start" : ""} class="${lines.has(i + 1) ? "active" : ""}"><small>${i + 1}</small>${window.renderCodeLineHtml?.(line,language) ?? highlightPython(line)}</span>`).join("")}</code></pre>`;
   }
 
   function lesson() {
@@ -256,7 +259,7 @@ window.learnMode = (() => {
       guide.source = problemGuide(problemData, step.codeBlock || 1, lang).source;
       if (!guide.source.length) guide.source = problemData.code;
     }
-    const js = problemData.sourceLanguage === "javascript";
+    const language = problemData.sourceLanguage || "python";
     // Catalog statements often contain only the title and input limits.
     const statement = problemData.premium ? "" : String(pick(problemData.statement) || "")
       .split(/(?<=\.)\s+(?:Nhập |Enter )|Nhập các tham số theo thứ tự|Enter arguments in order|JavaScript thực thi thật|Executes a SQLite adaptation/)[0].trim();
@@ -269,14 +272,14 @@ window.learnMode = (() => {
     const phase = last ? tr("Kết quả", "Result") : position === 0 ? tr("Dự đoán", "Predict")
       : position === 1 ? tr("Ý tưởng", "Idea") : tr("Minh họa", "Walkthrough");
     const codeButton = guide.source.length ? `<button data-action="code" aria-expanded="${showCode}">${icon("code")}
-      ${showCode ? tr("Ẩn", "Hide") : tr("Xem", "Show")} ${js ? "JavaScript" : "Python"}</button>` : "";
+      ${showCode ? tr("Ẩn", "Hide") : tr("Xem", "Show")} ${language === "sql" ? "SQL" : language === "javascript" ? "JavaScript" : "Python"}</button>` : "";
     header.innerHTML = toolbar() + `<div class="ts-main">
       ${walk ? "" : `<div class="ts-goal">${goal} ${edit}</div>`}
       <div class="ts-progress" aria-hidden="true">${run.frames.map((_, i) => `<i class="${i <= position ? "filled" : ""}"></i>`).join("")}</div>
       <div class="ts-meta"><strong>${tr("Bước", "Step")} ${position + 1} / ${run.frames.length}${run.custom ? "" : " · " + phase}</strong>
         ${codeButton}</div>
       ${content(frame, step, guide)}
-      ${showCode ? snippet(step, guide.source, js) : ""}
+      ${showCode ? snippet(step, guide.source, language) : ""}
     </div>`;
     footer.innerHTML = `<div class="ts-actions">
       <button data-action="prev" ${position === 0 ? "disabled" : ""}>${icon("prev")} ${tr("Quay lại", "Back")}</button>

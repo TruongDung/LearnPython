@@ -24506,7 +24506,7 @@
       "Heap (Priority Queue)"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def maxKelements(self, nums, k):\n        ans = 0\n        maxHeap = [-num for num in nums]\n        heapq.heapify(maxHeap)\n        for _ in range(k):\n            num = -heapq.heappop(maxHeap)\n            ans += num\n            heapq.heappush(maxHeap, -math.ceil(num / 3))\n        return ans",
+    "code": "class Solution:\n\n    def maxKelements(self, nums, k):\n        import heapq\n        score = 0\n        heap = [-x for x in nums]\n        heapq.heapify(heap)\n        for turn in range(k):\n            largest = -heapq.heappop(heap)\n            score += largest\n            third = (largest + 2) // 3\n            heapq.heappush(heap, -third)\n        return score",
     "license": "MIT",
     "kinds": [
       null,
@@ -24530,11 +24530,12 @@
       5
     ],
     "expected": 50,
-    "guideVi": "Tại mỗi bước, so các ứng viên còn hợp lệ rồi chốt lựa chọn tốt nhất theo quy tắc trong code. Theo dõi tài nguyên còn lại và phần kết quả đã cố định.",
+    "guideVi": "Lấy số lớn nhất để cộng điểm, rồi đưa một phần ba làm tròn lên vào heap.",
     "focus": [
-      "ans",
-      "maxHeap",
-      "num"
+      "score",
+      "heap",
+      "largest",
+      "third"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",

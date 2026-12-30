@@ -6,6 +6,10 @@ const ideas={};
 for(const entry of require('./guided-3000-4000.json')){
  const options={engine:entry.engine,harness:entry.harness,prelude:entry.prelude,method:entry.method,names:entry.names,kinds:entry.kinds,answerKind:entry.returnKind||undefined,difficulty:entry.difficulty,focus:entry.focus,description:entry.description,reference:entry.reference,stateClasses:entry.classes||[],objectClasses:(entry.classes||[]).filter(name=>name!=='Solution'),captureClasses:entry.captureClasses||[],exposeState:true,traceOptions:{maxEvents:entry.maxEvents||12000,summarizeLocals:entry.summarizeLocals||{}},teachingMode:'guided',scene:entry.scene||{compact:true,debug:true},guide:entry.guideEn,provenance:entry.provenance};
  if(entry.id===3948||entry.id===3962){options.engine='wasm';options.prelude=entry.id===3962?'from math import inf':'';options.maxArrayLength=entry.id===3948?60:12;}
+ if(entry.id===3055){
+  const cte=entry.reference.split('\n)\n')[0]+'\n)';
+  options.prelude+='\n_rank_sql = '+JSON.stringify(cte+' SELECT * FROM ranked')+'\n_answer_sql = '+JSON.stringify(entry.reference);
+ }
  const lesson=defineEasy(entry.id,entry.title,entry.group,entry.sample,entry.expected,entry.code,ideas[entry.id]||entry.guideVi,'Xem các vòng lặp và kích thước trạng thái trong code','Không tính lịch sử mô phỏng',options);
  if(entry.engine==='javascript'){
   lesson.codeLabel={vi:'JavaScript · chạy thật · đồng hồ ảo',en:'JavaScript · actual execution · virtual clock'};
@@ -89,4 +93,6 @@ const { attachPalindrome } = require('./palindrome-3503');
 for (const id of [3503,3504]) attachPalindrome(lessons[id]);
 require('./min-deletion-3545').attachMinDeletion3545(lessons[3545]);
 require('./toggle-light-bulbs-3842').attachToggleLightBulbs3842(lessons[3842]);
+require('./fraud-rank-3055')(lessons[3055]);
+require('./palindrome-pairs-3035')(lessons[3035]);
 module.exports=lessons;

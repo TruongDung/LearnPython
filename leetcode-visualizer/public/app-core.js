@@ -2820,7 +2820,7 @@ async function runViz() {
       [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
       window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
       first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View ||
-      [465, 488, 2208, 3964].includes(first?.catalogLessonView?.id)) &&
+      [465, 488, 2208, 2530, 3035, 3055, 3964].includes(first?.catalogLessonView?.id)) &&
       $("vizPanel").dataset.studyMode === "debug" && !codeSnippetBlurred;
     resetSnippetVisibility();
     if (keepCodeOpen) setCodeSnippetBlurred(false);
@@ -2971,6 +2971,12 @@ function highlightPython(line, language = "python") {
     { type: "op", re: /^[^\w\s'"]+/ },
   ];
 
+  if (language === "sql") {
+    patterns.unshift(
+      { type: "kw", re: /^(?:WITH|AS|SELECT|OVER|PARTITION|BY|ORDER|DESC|FROM|WHERE)\b/i },
+      { type: "builtin", re: /^(?:RANK|COUNT|CEIL)\b/i }
+    );
+  }
   if (language === "javascript" || language === "csharp") {
     patterns.unshift(
       { type: "comment", re: /^\/\/.*$/ },

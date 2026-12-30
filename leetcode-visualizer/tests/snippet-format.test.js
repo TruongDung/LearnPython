@@ -62,7 +62,7 @@ for label, before, after in json.load(sys.stdin):
     if signature(before) != signature(after):
         raise ValueError(label)
 `;
-  const result = spawnSync(process.env.PYTHON || "python3", ["-W", "ignore", "-c", check], {
+  const result = spawnSync(process.env.PYTHON || "python3", ["-X", "utf8", "-W", "ignore", "-c", check], {
     input: JSON.stringify(changed), encoding: "utf8",
   });
   assert.equal(result.status, 0, result.error?.message || result.stderr);
