@@ -95,4 +95,5 @@ require('./min-deletion-3545').attachMinDeletion3545(lessons[3545]);
 require('./toggle-light-bulbs-3842').attachToggleLightBulbs3842(lessons[3842]);
 require('./fraud-rank-3055')(lessons[3055]);
 require('./palindrome-pairs-3035')(lessons[3035]);
+require('./merge-3066')(lessons[3066]);
 module.exports=lessons;

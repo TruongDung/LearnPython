@@ -134,6 +134,8 @@ window.learnMode = (() => {
       1943: steps[0]?.sweepStudyView && window.painting1943?.lesson,
       2056: window.chess2056?.lesson,
       2530: steps[0]?.score2530View && window.score2530?.lesson,
+      2330: steps[0]?.mirror2330View && window.mirror2330?.lesson,
+      3066: steps[0]?.merge3066View && window.merge3066?.lesson,
       3035: steps[0]?.pairs3035View && window.pairs3035?.lesson,
       3055: steps[0]?.fraud3055View && window.fraud3055?.lesson,
       2208: steps[0]?.halve2208View && window.halve2208?.lesson,

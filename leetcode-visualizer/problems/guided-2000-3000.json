@@ -15315,7 +15315,7 @@
       "String"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def makePalindrome(self, s):\n        change = 0\n        l = 0\n        r = len(s) - 1\n        while l < r:\n            if s[l] != s[r]:\n                change += 1\n                if change > 2:\n                    return bool(False)\n            l += 1\n            r -= 1\n        return bool(True)",
+    "code": "class Solution:\n\n    def makePalindrome(self, s):\n        changes = 0\n        left = 0\n        right = len(s) - 1\n        while left < right:\n            if s[left] != s[right]:\n                changes += 1\n                if changes > 2:\n                    return False\n            left += 1\n            right -= 1\n        return True",
     "license": "MIT",
     "kinds": [
       null
@@ -15330,11 +15330,11 @@
       "abcdba"
     ],
     "expected": true,
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
+    "guideVi": "So hai chữ ở hai đầu. Mỗi cặp lệch cần đổi một chữ. Dừng ở cặp lệch thứ ba.",
     "focus": [
-      "change",
-      "l",
-      "r"
+      "left",
+      "right",
+      "changes"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
