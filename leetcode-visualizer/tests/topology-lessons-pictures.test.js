@@ -32,11 +32,12 @@ test('all six lessons match CPython after EVERY highlighted line, including recu
   const python=process.env.PYTHON||'python';
   const script=String.raw`import sys,json,types,re
 from collections import deque
+from array import array
 payload=json.load(sys.stdin)
 output=[]
 def normal(v):
     if isinstance(v,re.Match): return v.group(0)
-    if isinstance(v,(list,tuple,deque)): return [normal(x) for x in v]
+    if isinstance(v,(list,tuple,deque,array)): return [normal(x) for x in v]
     if isinstance(v,dict): return {str(k):normal(x) for k,x in v.items()}
     return v
 for case in payload:

@@ -111,26 +111,18 @@ test('56 renders every phase in English and Vietnamese without invalid bar coord
   }
 });
 
-test('the code toolbar can blur and reveal the #56 snippet beside Edit & run code', () => {
+test('the shared Debug toolbar can hide and reveal #56 without an editor', () => {
   const html = readFrontendIndex();
-  const css = readFrontendStyles();
   const script = readFrontendJavaScript();
-  const editButton = html.indexOf('id="liveEditBtn"');
-  const blurButton = html.indexOf('id="codeBlurBtn"');
-
-  assert.ok(editButton >= 0 && blurButton > editButton);
-  assert.match(html.slice(editButton, blurButton + 80), /liveEditBtn[\s\S]*codeBlurBtn/);
-  assert.match(html.slice(editButton, blurButton), /code-toolbar-icon-btn[\s\S]*<svg/);
-  assert.match(html.slice(blurButton, blurButton + 1400), /code-blur-off-icon[\s\S]*code-blur-on-icon/);
-  assert.match(html.slice(editButton, blurButton + 180), /data-tooltip="Edit &amp; run code"[\s\S]*data-tooltip="Reveal code"/);
-  assert.match(html.slice(blurButton, blurButton + 1800), /aria-pressed="true"[\s\S]*class="code-panel is-blurred"/);
-  assert.match(css, /\.code-toolbar-icon-btn:hover::after[\s\S]*visibility:\s*visible/);
-  assert.match(css, /\.code-panel\.is-blurred[\s\S]*filter:\s*blur\(5px\)/);
+  assert.doesNotMatch(html, /liveEditBtn|liveEditorWrap|code-mode-bar/);
+  assert.match(html, /id="codeBlurBtn"[^>]*aria-controls="codePanel"/);
+  assert.match(html, /id="codePanel" class="code-panel is-blurred"/);
+  assert.match(script, /button\.setAttribute\("aria-expanded", String\(!codeSnippetBlurred\)\)/);
   assert.match(script, /codeBlurBtn[\s\S]*setCodeSnippetBlurred\(!codeSnippetBlurred, true\)/);
   assert.match(script, /let codeSnippetBlurred = true/);
   assert.match(script, /CODE_SNIPPET_BLURRED_KEY = "leetcodeCodeSnippetBlurred"/);
   assert.match(script, /function readCodeSnippetBlurPreference\(\)[\s\S]*localStorage\.getItem\(CODE_SNIPPET_BLURRED_KEY\)/);
-  assert.match(script, /function resetLiveEditorState\(\)[\s\S]*setCodeSnippetBlurred\(readCodeSnippetBlurPreference\(\)\)/);
+  assert.match(script, /function resetSnippetVisibility\(\)[\s\S]*setCodeSnippetBlurred\(readCodeSnippetBlurPreference\(\)\)/);
   assert.match(script, /if \(persist\) localStorage\.setItem\(CODE_SNIPPET_BLURRED_KEY, String\(codeSnippetBlurred\)\)/);
   assert.match(script, /aria-pressed/);
 });

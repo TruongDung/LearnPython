@@ -10,9 +10,9 @@ function expected(actual,reference,message){
   else if(typeof reference==='number')assert.ok(Math.abs(actual-reference)<1e-7,`${message}: ${actual} != ${reference}`);
   else assert.deepEqual(actual,reference,message);
 }
-test('281 missing lessons are registered and every ID from 500 through 1000 is available',()=>{
-  const {SUPPORTED}=require('../problems');assert.equal(Object.keys(lessons).length,281);
-  assert.deepEqual(groups.map(g=>Object.keys(require('../problems/easy-'+g)).length),[60,57,51,60,53]);
+test('282 lessons are registered and every ID from 500 through 1000 is available',()=>{
+  const {SUPPORTED}=require('../problems');assert.equal(Object.keys(lessons).length,282);
+  assert.deepEqual(groups.map(g=>Object.keys(require('../problems/easy-'+g)).length),[60,57,51,61,53]);
   for(let id=500;id<=1000;id++)assert.equal(typeof SUPPORTED[id]?.builder,'function',`Missing #${id}`);
   for(const p of Object.values(lessons)){
     const dedicated = require('../problems/k-empty-slots-683')[p.id] || require('../problems/sequence-choice-pictures')[p.id] || require('../problems/dp-picture-refresh')[p.id];

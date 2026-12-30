@@ -120,24 +120,24 @@ function build632(input) {
   heap.sort((a, b) => a[0] - b[0]);
   let currentMax = Math.max(...heap.map(entry => entry[0])), best = null, current = [heap[0][0], currentMax], popped = null;
   const snap = (phase, line, extra = {}) => emit(steps, { id: 632, kind: 'range', lists, heap, selected, currentMax, current, popped, bestRange: best, history, phase, line, ...extra });
-  snap('setup', 3, { lines: [3, 4] });
+  snap('setup', 3, { lines: [3, 4, 5] });
   while (heap.length) {
     const [low, row, index] = heap.shift(); popped = [low, row, index]; current = [low, currentMax];
-    snap('pop', 6, { focusRow: row });
+    snap('pop', 7, { focusRow: row });
     const improved = !best || currentMax - low < best[1] - best[0] || (currentMax - low === best[1] - best[0] && low < best[0]);
     if (improved) best = [...current];
     history.push({ range: [...current], selected: [...selected], improved });
-    snap(improved ? 'best' : 'keep', 7, { focusRow: row });
-    if (index + 1 === lists[row].length) { snap('stop', 8, { focusRow: row }); break; }
+    snap(improved ? 'best' : 'keep', 8, { focusRow: row });
+    if (index + 1 === lists[row].length) { snap('stop', 9, { focusRow: row }); break; }
     const next = lists[row][index + 1]; currentMax = Math.max(currentMax, next);
     selected[row] = index + 1;
     current = [Math.min(...selected.map((col, r) => lists[r][col])), currentMax];
-    snap('advance', 9, { focusRow: row, next: [next, row, index + 1] });
+    snap('advance', 10, { focusRow: row, next: [next, row, index + 1] });
     heap.push([next, row, index + 1]); heap.sort((a, b) => a[0] - b[0]);
     current = [heap[0][0], currentMax]; popped = null;
-    snap('add', 10, { focusRow: row });
+    snap('add', 11, { focusRow: row });
   }
-  snap('result', 11, { final: true });
+  snap('result', 12, { final: true });
   return { original: lists, answer: best, steps };
 }
 

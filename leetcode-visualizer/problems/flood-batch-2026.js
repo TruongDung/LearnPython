@@ -50,6 +50,17 @@ function classify(source,record){
  if(/\+=|-=/.test(source))return 'count';if(/nxt =|nc_cost =|wait_cost =/.test(source))return 'candidate';return 'step';
 }
 const key=p=>p.join(','),equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const parityTitles = [
+  [9, bi('Khởi tạo chi phí', 'Initialize costs')],
+  [13, bi('Chọn trạng thái rẻ nhất', 'Choose the cheapest state')],
+  [14, bi('Đã đến đích?', 'At the goal?')],
+  [15, bi('Chi phí nhỏ nhất', 'Minimum cost')],
+  [18, bi('Xét ô bên cạnh', 'Check a neighbor')],
+  [21, bi('Tính phí di chuyển', 'Price the move')],
+  [24, bi('So sánh chi phí', 'Compare costs')],
+  [28, bi('Thử đứng chờ', 'Try waiting')],
+  [29, bi('Chi phí nhỏ nhất', 'Minimum cost')],
+];
 function buildViews(id,args,trace){
  const gridIndex=id===4003?2:[529,1034,1992,2658,711,1559,407,675,1284].includes(id)?0:null,originalGrid=gridIndex===null?null:args[gridIndex];
  let owners=originalGrid?.map(row=>row.map(()=>0)),group=0,formsGroup=0,canonicalGroup=0,waterAt=originalGrid?.map(row=>row.map(()=>0)),surfaceAt=clone(originalGrid),settled=originalGrid?.map(row=>row.map(()=>false));
@@ -84,6 +95,14 @@ function buildViews(id,args,trace){
   const final=index===trace.events.length-1,watch=record.frames.length>1?Object.keys(record.locals).filter(k=>!['parent','graph','grid','forest','dist','heightMap','mat','penalty'].includes(k)).slice(0,6):watches[id];
   const step={arr:[],codeLines:[record.line],codeBlock:1,final,title:bi(final?'Kết quả':`L${record.line} · ${event}`,final?'Result':`L${record.line} · ${event}`),note:bi('',''),vars:watch.map(name=>({name,value:Object.hasOwn(record.locals,name)?record.locals[name]:'—'})),
    floodBatchView:{id,kind:kinds[IDs.indexOf(id)],event,source:{line:record.line,text:source,timing:'after'},scope:record.scope,locals:record.locals,outer:record.outer,frames:record.frames,branch:record.branch,returning:record.returning,returned:record.returned,input:args,originalGrid,active:coordinate,neighbor,state,answer:final?trace.answer:null,done:final}};
+  if (id === 4003) {
+    step.vars = Object.entries(record.locals)
+      .filter(([name]) => name !== 'penalty' && name !== 'self')
+      .map(([name, value]) => ({name, value, rawValue: value}));
+    const line = record.line;
+    const title = parityTitles.find(([last]) => line <= last)[1];
+    step.title = bi(`Dòng ${line} · ${title.vi}`, `Line ${line} · ${title.en}`);
+  }
   if(id===407){const heap=(x.heap??[]).map(([height,r,c])=>({height,wall:height,r,c})),d=waterDecision,compatEvent=final?'done':source.includes('heappop')?'pop-lowest-wall':source.startsWith('water +=')?(x.trapped>0?'trap-neighbor':'raise-boundary'):'init';step.trapRain2View={rows:originalGrid.length,cols:originalGrid[0].length,heightMap:originalGrid,visited:x.visited??originalGrid.map(row=>row.map(()=>false)),settled:state.settled,processed:state.settled,settledCount:state.settled.flat().filter(Boolean).length,visitedCount:(x.visited??[]).flat().filter(Boolean).length,processedCount:state.settled.flat().filter(Boolean).length,heapSize:heap.length,heap,frontier:heap,waterAt:state.waterAt,surfaceAt:state.surfaceAt,total:x.water??0,event:compatEvent,phase:final?'done':compatEvent==='pop-lowest-wall'?'pop':'init',popped:coordinate?{r:coordinate[0],c:coordinate[1]}:null,neighbor:neighbor?{r:neighbor[0],c:neighbor[1]}:null,wall:d?.wall??null,cellHeight:d?.ground??null,trapped:d?.trapped??0,newWall:d?.newHeight??null};}
   return step;
  });
@@ -97,6 +116,7 @@ for(const id of IDs){
  const entry={...(base??fresh),code:sources[id],debugMode:'line-by-line',pictureBatch:true,approach:[bi(text[id],text[id])],liveArgs:(input,params)=>argsFor(id,input,params),builder(input,params={}){const args=argsFor(id,input,params);return buildViews(id,args,runTrace({code:sources[id].join('\n'),method,args}));}};
  if(id===529){entry.difficulty='medium';entry.extraParams=[param('sr','click row',3),param('sc','click col',0)];}
  if(id===1034)entry.extraParams=[param('row','row',1),param('col','col',1),param('color','color',3)];
+ if(id===4003){entry.approach=base.approach;entry.sourceLanguage="python";}
  exported[id]=entry;
 }
 module.exports=exported;

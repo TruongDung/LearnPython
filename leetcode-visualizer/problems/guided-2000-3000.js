@@ -7,6 +7,7 @@ for(const entry of require('./guided-2000-3000.json')){
  const options={engine:entry.engine,harness:entry.harness,prelude:entry.prelude,method:entry.method,names:entry.names,kinds:entry.kinds,answerKind:entry.returnKind||undefined,difficulty:entry.difficulty,focus:entry.focus,description:entry.description,reference:entry.reference,stateClasses:entry.classes||[],objectClasses:(entry.classes||[]).filter(name=>name!=='Solution'),captureClasses:entry.captureClasses||[],exposeState:true,traceOptions:{maxEvents:entry.maxEvents||12000},teachingMode:'guided',provenance:entry.provenance};
  if(entry.id===2234){options.engine='wasm';options.prelude='from bisect import bisect_right';options.maxArrayLength=12;options.scene={compact:true,debug:true,kind:'gardens'};options.guide='Complete gardens closest to target, then raise the minimum of the remaining gardens.';}
  if(entry.id===2076){options.scene={compact:true,debug:true,kind:'restricted-friends'};}
+ if(entry.id===2255)options.maxArrayLength=100;
  const lesson=defineEasy(entry.id,entry.title,entry.group,entry.sample,entry.expected,entry.code,ideas[entry.id]||entry.guideVi,'Xem các vòng lặp và kích thước trạng thái trong code','Không tính lịch sử mô phỏng',options);
  if(entry.engine==='javascript'){
   lesson.codeLabel={vi:'JavaScript · chạy thật · đồng hồ ảo',en:'JavaScript · actual execution · virtual clock'};
@@ -24,4 +25,14 @@ require('./array-lookup-pictures').attachReplacement(lessons[2295]);
 require('./budget-range-2557').attachBudgetRange(lessons[2557]);
 require('./alternating-subarray-2036').attachAlternatingSubarray(lessons[2036]);
 require('./beautiful-subarrays-2588').attachBeautifulSubarrays(lessons[2588]);
+require('./count-prefixes-2255').attachCountPrefixes(lessons[2255]);
+require('./encoded-strings-2060').attachEncodedStrings(lessons[2060]);
+require("./cleaning-robot-2061")(lessons[2061]);
+require('./vowels-2063').attachVowels2063(lessons[2063]);
+require('./appeal-2262').attachAppeal2262(lessons[2262]);
+require("./kth-distinct-2053")(lessons[2053]);
+require("./plates-between-candles-2055")(lessons[2055]);
+require('./chess-2056')(lessons[2056]);
+require("./smallest-equal-2057")(lessons[2057]);
+require('./divisible-pairs-2183').attachDivisiblePairs(lessons[2183]);
 module.exports=lessons;

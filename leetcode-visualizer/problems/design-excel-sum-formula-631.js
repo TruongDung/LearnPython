@@ -3,36 +3,58 @@
 const bi = (vi, en) => ({ vi, en });
 const COLS = "ABCDEFGH";
 
-const CODE = [
-  "class Excel:",
-  "    def __init__(self, H, W):",
-  "        self.values = {}",
-  "        self.formulas = {}",
-  "        self.users = defaultdict(set)",
-  "    def set(self, r, c, v):",
-  "        cell = (r, c)",
-  "        self.values[cell] = v",
-  "        if cell in self.formulas:",
-  "            for src in self.formulas[cell]: self.users[src].remove(cell)",
-  "            del self.formulas[cell]",
-  "    def get(self, r, c):",
-  "        return self.evaluate((r, c))",
-  "    def sum(self, r, c, numbers):",
-  "        cell = (r, c)",
-  "        formula = Counter(expand(numbers))",
-  "        for src in self.formulas.get(cell, {}): self.users[src].remove(cell)",
-  "        self.formulas[cell] = formula",
-  "        for src in formula: self.users[src].add(cell)",
-  "        return self.evaluate(cell)",
-  "    def evaluate(self, cell, memo=None):",
-  "        if memo is None: memo = {}",
-  "        if cell in memo: return memo[cell]",
-  "        if cell not in self.formulas:",
-  "            memo[cell] = self.values.get(cell, 0)",
-  "            return memo[cell]",
-  "        memo[cell] = sum(n * self.evaluate(src, memo) for src, n in self.formulas[cell].items())",
-  "        return memo[cell]",
-];
+const { runTrace } = require("./wasm-picture-trace");
+
+const CODE = `from collections import Counter
+
+
+class Excel:
+    def __init__(self, height, width):
+        self.values = {}
+        self.formulas = {}
+
+    def set(self, row, column, val):
+        cell = column + str(row)
+        self.formulas.pop(cell, None)
+        self.values[cell] = val
+
+    def get(self, row, column):
+        cell = column + str(row)
+        return self.evaluate(cell, {})
+
+    def sum(self, row, column, numbers):
+        cell = column + str(row)
+        counts = Counter()
+
+        for ref in numbers:
+            first, _, last = ref.partition(":")
+            last = last or first
+            top = int(first[1:])
+            bottom = int(last[1:])
+
+            for r in range(top, bottom + 1):
+                for c in range(ord(first[0]), ord(last[0]) + 1):
+                    src = chr(c) + str(r)
+                    counts[src] += 1
+
+        self.formulas[cell] = counts
+        return self.evaluate(cell, {})
+
+    def evaluate(self, cell, memo):
+        if cell in memo:
+            return memo[cell]
+
+        if cell not in self.formulas:
+            memo[cell] = self.values.get(cell, 0)
+            return memo[cell]
+
+        total = 0
+        for src, count in self.formulas[cell].items():
+            value = self.evaluate(src, memo)
+            total += value * count
+
+        memo[cell] = total
+        return total`.split("\n");
 
 function parseCell(text, height, width) {
   const match = /^([A-H])([1-8])$/i.exec(String(text).trim());
@@ -59,21 +81,35 @@ function parseRef(text, height, width) {
 function parseOperations(input, height, width) {
   if (Array.isArray(input)) input = input.join(";");
   if (typeof input !== "string" || !input.trim()) throw new RangeError("#631: Enter operations separated by ;.");
+  const dependencies = new Map();
   const operations = input.split(";").map((part) => part.trim()).filter(Boolean).map((text) => {
     let match = /^set\s*\(\s*([A-H]\d+)\s*,\s*(-?\d+)\s*\)$/i.exec(text);
-    if (match) return { type: "set", cell: parseCell(match[1], height, width), value: Number(match[2]), text };
+    if (match) {
+      const cell = parseCell(match[1],height,width);
+      const value = Number(match[2]);
+      if (!Number.isSafeInteger(value)) throw new RangeError("#631: SET needs a safe integer.");
+      dependencies.delete(cell);
+      return {type:"set",cell,value,text};
+    }
     match = /^get\s*\(\s*([A-H]\d+)\s*\)$/i.exec(text);
     if (match) return { type: "get", cell: parseCell(match[1], height, width), text };
     match = /^sum\s*\(\s*([A-H]\d+)\s*,\s*(.+)\)$/i.exec(text);
     if (match) {
       const cell = parseCell(match[1], height, width);
-      const refs = match[2].split(",").flatMap((ref) => parseRef(ref, height, width));
-      if (!refs.length) throw new RangeError("#631: Sum needs at least one source cell or range.");
+      const ranges = match[2].split(",").map(ref=>parseRef(ref,height,width));
+      // Validate the current dependency graph before running recursive Python.
+      const pending = new Set(ranges.flat());
+      dependencies.set(cell,[...pending]);
+      for (const src of pending) {
+        if (src===cell) throw new RangeError(`#631: Circular formula at ${cell}.`);
+        for (const next of dependencies.get(src) || []) pending.add(next);
+      }
+      const refs = ranges.map(range=>range.length===1 ? range[0] : `${range[0]}:${range.at(-1)}`);
       return { type: "sum", cell, refs, text };
     }
     throw new RangeError(`#631: Invalid operation: ${text}. Use Set(A1,2), Sum(B1,A1:A2), or Get(B1).`);
   });
-  if (operations.length > 12) throw new RangeError("#631: Use at most 12 operations for a readable trace.");
+  if (!operations.length || operations.length > 12) throw new RangeError("#631: Use 1–12 operations for a readable trace.");
   return operations;
 }
 
@@ -83,116 +119,61 @@ function parseInput(input, params = {}) {
   const width = COLS.indexOf(widthRaw) + 1;
   const operationsInput = input && typeof input === "object" && !Array.isArray(input)
     ? (input.operations ?? input.ops ?? "") : input;
-  if (!Number.isInteger(height) || height < 1 || height > 8 || width < 1 || width > 8) {
+  if (!Number.isInteger(height) || height < 1 || height > 8 || widthRaw.length !== 1 || width < 1 || width > 8) {
     throw new RangeError("#631: Set H from 1–8 and W to a column letter A–H.");
   }
   return { height, width, operations: parseOperations(operationsInput, height, width) };
 }
 
-function buildSteps(input, params = {}) {
-  const { height, width, operations } = parseInput(input, params);
-  const values = new Map(); const formulas = new Map(); const users = new Map();
-  const steps = []; const outputs = [];
-  let currentOp = null; let activeCell = null; let sourceCells = []; let answer = null;
+function design({height, width, operations}) {
+  return {
+    className: "Excel", constructorArgs: [height, COLS[width-1]],
+    operations: operations.map(({type,cell,value,refs}) => {
+      const args = [Number(cell.slice(1)),cell[0]];
+      if (type === "set") args.push(value);
+      if (type === "sum") args.push(refs);
+      return {name:type,args};
+    }),
+  };
+}
 
-  function evaluate(cell, stack = []) {
-    if (stack.includes(cell)) throw new RangeError(`#631: Circular formula at ${cell}.`);
-    const formula = formulas.get(cell);
-    if (!formula) return values.get(cell) ?? 0;
-    return [...formula].reduce((total, [source, count]) => total + count * evaluate(source, [...stack, cell]), 0);
-  }
-
-  function affected(start) {
-    const result = new Set(); const queue = [start];
-    while (queue.length) {
-      const cell = queue.shift();
-      for (const next of users.get(cell) || []) if (!result.has(next)) { result.add(next); queue.push(next); }
-    }
-    return [...result];
-  }
-
-  function emit(line, phase) {
-    const allCells = [];
-    const memo = new Map();
-    for (let r = 1; r <= height; r++) for (let c = 0; c < width; c++) {
-      const cell = `${COLS[c]}${r}`;
-      allCells.push({ cell, value: evaluate(cell, [], memo), stored: values.get(cell) ?? null, formula: [...(formulas.get(cell) || [])].map(([ref, count]) => ({ ref, count })) });
-    }
-    const edges = [];
-    formulas.forEach((formula, to) => formula.forEach((count, from) => edges.push({ from, to, count })));
-    steps.push({
-      title: bi(phase === "init" ? "Bảng trống" : currentOp ? `${currentOp.type.toUpperCase()} · ${currentOp.cell}` : "Excel",
-        phase === "init" ? "Empty sheet" : currentOp ? `${currentOp.type.toUpperCase()} · ${currentOp.cell}` : "Excel"),
-      note: bi("", ""), arr: [], highlight: [], mark: [], codeLines: [line], final: false,
-      vars: [{ name: "cell", value: activeCell || "—" }, { name: "value", value: activeCell ? evaluate(activeCell) : "—" }, { name: "refs", value: sourceCells.join(",") || "—" }],
-      excel631View: {
-        height, width, cols: [...COLS.slice(0, width)], rows: Array.from({ length: height }, (_, i) => i + 1),
-        cells: allCells, edges, currentOp: currentOp ? { ...currentOp, refs: currentOp.refs ? [...currentOp.refs] : undefined } : null,
-        activeCell, sourceCells: [...sourceCells], affected: activeCell ? affected(activeCell) : [],
-        phase, answer, outputs: [...outputs],
-      },
-    });
-  }
-
-  emit(1, "init"); emit(2, "init"); emit(3, "init"); emit(4, "init"); emit(5, "init");
-  function traceEvaluate(cell, memo = new Map()) {
-    const formula = formulas.get(cell);
-    activeCell = cell; emit(21, "evaluate"); emit(22, "evaluate"); emit(23, "evaluate");
-    if (memo.has(cell)) return memo.get(cell);
-    emit(24, "evaluate");
-    if (!formula) {
-      memo.set(cell, values.get(cell) ?? 0); emit(25, "value"); emit(26, "value");
-      return memo.get(cell);
-    }
-    let total = 0;
-    for (const [source, count] of formula) {
-      sourceCells = [source]; emit(27, "formula");
-      total += count * traceEvaluate(source, memo);
-    }
-    memo.set(cell, total);
-    activeCell = cell; sourceCells = [...formula.keys()]; emit(27, "formula"); emit(28, "evaluate");
-    return memo.get(cell);
-  }
-
-  for (const operation of operations) {
-    currentOp = operation; activeCell = operation.cell; sourceCells = operation.refs || [];
-    if (operation.type === "set") {
-      emit(6, "set"); emit(7, "set");
-      values.set(operation.cell, operation.value); emit(8, "set");
-      const old = formulas.get(operation.cell);
-      emit(9, "set");
-      if (old) {
-        for (const source of old.keys()) {
-          emit(10, "unlink");
-          users.get(source)?.delete(operation.cell);
-        }
-        formulas.delete(operation.cell); emit(11, "set");
-      }
-      answer = null;
-    } else if (operation.type === "get") {
-      emit(12, "get"); emit(13, "get");
-      answer = traceEvaluate(operation.cell, new Map()); outputs.push({ type: "get", cell: operation.cell, value: answer });
-    } else {
-      emit(14, "sum"); emit(15, "sum");
-      const formula = new Map(); operation.refs.forEach((ref) => formula.set(ref, (formula.get(ref) || 0) + 1));
-      sourceCells = operation.refs; emit(16, "sum");
-      const old = formulas.get(operation.cell);
-      if (old) for (const source of old.keys()) { emit(17, "unlink"); users.get(source)?.delete(operation.cell); }
-      formulas.set(operation.cell, formula); emit(18, "sum");
-      for (const source of formula.keys()) {
-        if (!users.has(source)) users.set(source, new Set());
-        users.get(source).add(operation.cell); sourceCells = [source]; emit(19, "link");
-      }
-      sourceCells = operation.refs; emit(20, "sum");
-      answer = traceEvaluate(operation.cell, new Map()); outputs.push({ type: "sum", cell: operation.cell, value: answer });
-    }
-  }
-  if (steps.length) steps[steps.length - 1].final = true;
-  return { original: operations.map((op) => op.text), answer: outputs, steps };
+function buildSteps(input,params) {
+  const sheet = parseInput(input,params);
+  const live = design(sheet);
+  const {events} = runTrace({
+    code: CODE.join("\n")+"\n\nSolution = Excel",
+    constructorArgs: live.constructorArgs, method: "get", args: [],
+    calls: live.operations.map(({name,args})=>({method:name,args})),
+    captureFrames: false, maxEvents: 12000, failOnTruncate: true,
+  });
+  const outputs = [], stack = [];
+  let current = -1;
+  const steps = events.map((event,index) => {
+    const {line,scope,locals,returning,returned,branch} = event;
+    const source = CODE[line-1].trim();
+    if (source === "cell = column + str(row)") current++;
+    const op = sheet.operations[current];
+    if (source === "if cell in memo:") stack.push(locals.cell);
+    const complete = returning && ["sum","get","set"].includes(scope);
+    if (complete && scope !== "set") outputs.push({type:scope,cell:op.cell,value:returned});
+    const view = {
+      current, line, scope, source, branch, returning, complete, stack:[...stack],
+      ...(index===0 ? {sheet} : {}), ...(returning ? {returned} : {}),
+    };
+    if (scope==="evaluate" && returning) stack.pop();
+    const vars = Object.entries(locals).filter(([key])=>key!=="_").map(([name,value])=>({name,value}));
+    if (returning && returned!=null) vars.push({name:"return",value:returned});
+    const title = op ? op.text : `Excel(${sheet.height}, "${live.constructorArgs[1]}")`;
+    return {
+      title:bi(title,title), note:bi("",""), vars, excel631View:view,
+      codeLines:[line], arr:[], mark:[], highlight:[], final:index===events.length-1,
+    };
+  });
+  return {original:sheet.operations.map(op=>op.text),answer:outputs,steps};
 }
 
 module.exports = { 631: {
-  id: 631, slug: "design-excel-sum-formula", difficulty: "hard", category: { key: "design", vi: "Thiết kế cấu trúc dữ liệu", en: "Design" },
+  id: 631, premium: true, slug: "design-excel-sum-formula", difficulty: "hard", category: { key: "design", vi: "Thiết kế cấu trúc dữ liệu", en: "Design" },
   tags: [{ key: "design", vi: "Thiết kế", en: "Design" }, { key: "hash-table", vi: "Bảng băm", en: "Hash Table" }, { key: "graph", vi: "Đồ thị phụ thuộc", en: "Dependency Graph" }],
   title: bi("Design Excel Sum Formula", "Design Excel Sum Formula"), titleVi: bi("Thiết kế công thức SUM trong Excel", "Design Excel SUM formulas"),
   statement: bi("Đặt giá trị vào ô, cộng các ô tham chiếu và xem công thức cập nhật.", "Set cell values, sum referenced cells, and watch formulas update."),
@@ -200,7 +181,7 @@ module.exports = { 631: {
   inputLabel: bi("lệnh cách nhau bằng ;", "operations separated by ;"),
   extraParams: [{ key: "H", type: "number", label: bi("H · số hàng (1–8)", "H · rows (1–8)"), default: 4, min: 1, max: 8 }, { key: "W", type: "string", label: bi("W · cột cuối (A–H)", "W · last column (A–H)"), default: "D" }],
   debugMode: "line-by-line",
-  approach: [bi("Ô thường lưu số; ô SUM lưu các tham chiếu.", "Literal cells store numbers; SUM cells store references."), bi("Đọc công thức đệ quy nên đổi ô nguồn sẽ cập nhật kết quả.", "Recursive evaluation makes formulas reflect source changes.")],
-  complexity: { time: "O(cells + references)", space: "O(cells + references)", note: bi("Bộ nhớ đệm tránh tính lại ô phụ thuộc; lưới tối đa 8×8.", "Memoization avoids recalculating dependencies; the sheet is limited to 8×8.") },
-  code: CODE, builder: buildSteps, liveArgs: (input, params) => [parseInput(input, params)],
+  approach: [bi("SET lưu số. SUM lưu địa chỉ ô.", "SET stores a value. SUM stores references."), bi("GET đọc lại từng ô nguồn và nhân với số lần xuất hiện.", "GET reads each source and multiplies by its count.")],
+  complexity: { time: "O(cells + references)", space: "O(cells + references)", note: bi("Mỗi lần đọc chỉ tính mỗi ô một lần. Bảng tối đa 8×8.", "Each read evaluates a cell once. The sheet supports up to 8×8.") },
+  code: CODE, builder: buildSteps, prepareLiveDesign: (input, params) => design(parseInput(input, params)),
 } };

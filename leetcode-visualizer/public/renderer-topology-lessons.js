@@ -58,7 +58,7 @@ function renderTopologyLessonPictures(step) {
     if (v.id === 1136) {
       const done = v.terms.flat(), current = v.current;
       label = final ? v.answer===-1 ? '↻ '+t('Còn môn bị khóa','Courses remain locked') : `✓ ${v.answer} ${t('học kỳ','semesters')}` : `🎓 ${t('Mở khóa môn học','Unlock courses')}`;
-      body = panel('🎓 '+t('Học trước → học sau','Prerequisite → course'),graphView({node:u=>({cls:done.includes(u)?'green':v.queue.includes(u)?'blue':'',info:`in: ${v.indegree[u]??'—'}`}),edge:(a,b)=>s.u===a&&s.v===b?'amber':done.includes(a)?'green':''})) +
+      body = panel('🎓 '+t('Học trước → học sau','Prerequisite → course'),graphView({node:u=>({cls:done.includes(u)?'green':v.queue.includes(u)?'blue':'',info:`in: ${v.indegree[u]??'—'}`}),edge:(a,b)=>[7,8,18,19,20].includes(step.codeLines[0])&&s.u===a&&s.v===b?'amber':done.includes(a)?'green':''})) +
         panel('📅 '+t('Các học kỳ','Semesters'),`<div class="tl-terms">${v.terms.map((term,i)=>`<article><small>${t('Kỳ','Term')} ${i+1}</small>${chips(term,'green')}</article>`).join('')||'∅'}</div>`) +
         panel('→ queue · '+t('chờ tới lượt','waiting'),chips(v.queue,'blue')) +
         `<div class="tl-stats">${badge(`${s.count??0}/${v.n}`,'green',t('đã học','studied'))}${badge(num(s.size),'',t('số môn đầu kỳ','term batch'))}${badge(num(current),'amber',t('đang xét','current'))}</div>`;

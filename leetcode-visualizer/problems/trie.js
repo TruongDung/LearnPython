@@ -4298,7 +4298,7 @@ module.exports = {
     inputLabel: { vi: "Từ điển (phẩy ngăn cách)", en: "Dictionary words (comma separated)" },
     extraParams: [{ key: "search", type: "string", label: { vi: "Từ cần tìm (phẩy ngăn cách)", en: "Words to search (comma separated)" }, default: "hello,hhllo" }],
     complexity: { time: "O(N·L²)", space: "O(N·L)", note: { vi: "Mỗi search duyệt Trie sâu L, thử thay 1 ký tự nên O(26·L) = O(L²). Bộ nhớ O(N·L) cho Trie.", en: "Each search traverses depth L, trying one swap → O(26·L). Memory O(N·L) for the Trie." } },
-    code: ["class MagicDictionary:", "    def __init__(self):", "        self.root = {}", "    def buildDict(self, words):", "        for w in words:", "            node = self.root", "            for ch in w:", "                node = node.setdefault(ch, {})", "            node['$'] = True", "    def search(self, word):", "        def dfs(node, i, misses):", "            if i == len(word):", "                return '$' in node and misses == 1", "            for ch in node:", "                if ch == '$': continue", "                dfs(node[ch], i+1, misses+(ch!=word[i]))", "            return False", "        return dfs(self.root, 0, 0)"],
+    code: ["class MagicDictionary:", "    def __init__(self):", "        self.root = {}", "    def buildDict(self, words):", "        for w in words:", "            node = self.root", "            for ch in w:", "                node = node.setdefault(ch, {})", "            node['$'] = True", "    def search(self, word):", "        def dfs(node, i, misses):", "            if i == len(word):", "                return '$' in node and misses == 1", "            for ch in node:", "                if ch == '$': continue", "                if misses <= 1 and dfs(node[ch], i+1, misses+(ch!=word[i])): return True", "            return False", "        return dfs(self.root, 0, 0)"],
     builder: buildSteps676,
   },
   1268: {
@@ -5330,7 +5330,7 @@ function buildSteps720(input) {
     steps.push({ title: opts.title, arr: [], tree: { nodes }, highlight: [], mark: [], codeLines: [opts.line], vars: [{ name: "best", value: best || "''" }, ...(opts.vars || [])], note: opts.note, final: Boolean(opts.final) });
   }
 
-  snapshot({ title: { vi: "Khởi tạo Trie", en: "Initialize Trie" }, line: 2, highlight: [root.id], vars: [{ name: "words", value: `[${words.join(", ")}]` }], note: { vi: "Chèn mọi word vào Trie. Vòng xanh ở node nghĩa là prefix đó tự nó là một word hợp lệ.", en: "Insert every word into the Trie. A green terminal ring means that prefix is itself a valid word." } });
+  snapshot({ title: { vi: "Khởi tạo Trie", en: "Initialize Trie" }, line: 3, highlight: [root.id], vars: [{ name: "words", value: `[${words.join(", ")}]` }], note: { vi: "Chèn mọi word vào Trie. Vòng xanh ở node nghĩa là prefix đó tự nó là một word hợp lệ.", en: "Insert every word into the Trie. A green terminal ring means that prefix is itself a valid word." } });
   for (const word of words) {
     let node = root;
     const path = [root.id];
@@ -5340,33 +5340,33 @@ function buildSteps720(input) {
       path.push(node.id);
     }
     node.isWord = true;
-    snapshot({ title: { vi: `Chèn và đánh dấu word "${word}"`, en: `Insert and mark word "${word}"` }, line: 7, highlight: path, vars: [{ name: "insert", value: word }, { name: "terminal", value: "isWord = True" }], note: { vi: `Đánh dấu node cuối của "${word}". Chỉ các node terminal mới cho phép DFS đi tiếp xuống con của chúng.`, en: `Mark the terminal node of "${word}". Only terminal nodes permit DFS to continue to their children.` } });
+    snapshot({ title: { vi: `Chèn và đánh dấu word "${word}"`, en: `Insert and mark word "${word}"` }, line: 8, highlight: path, vars: [{ name: "insert", value: word }, { name: "terminal", value: "isWord = True" }], note: { vi: `Đánh dấu node cuối của "${word}". Chỉ các node terminal mới cho phép DFS đi tiếp xuống con của chúng.`, en: `Mark the terminal node of "${word}". Only terminal nodes permit DFS to continue to their children.` } });
   }
 
-  snapshot({ title: { vi: "Bắt đầu DFS từ root", en: "Start DFS at root" }, line: 16, highlight: [root.id], vars: [{ name: "rule", value: "chỉ đi từ node isWord=True sang child" }], note: { vi: "Root được xem là prefix rỗng hợp lệ. Từ đây, chỉ được đi vào child nếu child.isWord=True để bảo đảm mọi prefix của candidate đều tồn tại.", en: "Root is the valid empty prefix. From here, enter a child only when child.isWord=True, ensuring every candidate prefix exists." } });
+  snapshot({ title: { vi: "Bắt đầu DFS từ root", en: "Start DFS at root" }, line: 18, highlight: [root.id], vars: [{ name: "rule", value: "chỉ đi từ node isWord=True sang child" }], note: { vi: "Root được xem là prefix rỗng hợp lệ. Từ đây, chỉ được đi vào child nếu child.isWord=True để bảo đảm mọi prefix của candidate đều tồn tại.", en: "Root is the valid empty prefix. From here, enter a child only when child.isWord=True, ensuring every candidate prefix exists." } });
   function dfs(node, word, path) {
     for (const ch of Object.keys(node.children).sort()) {
       const child = node.children[ch];
       const candidate = word + ch;
       const candidatePath = [...path, child.id];
       if (!child.isWord) {
-        snapshot({ title: { vi: `Không đi vào "${candidate}" — chưa là word`, en: `Do not enter "${candidate}" — not a word yet` }, line: 14, highlight: path, pruned: [child.id], vars: [{ name: "candidate", value: candidate }, { name: "decision", value: "prune: missing prefix word" }], note: { vi: `"${candidate}" chưa được đánh dấu isWord. Nếu đi tiếp, candidate sẽ thiếu một prefix, nên prune cả nhánh này.`, en: `"${candidate}" is not marked isWord. Continuing would create a candidate with a missing prefix, so prune this branch.` } });
+        snapshot({ title: { vi: `Không đi vào "${candidate}" — chưa là word`, en: `Do not enter "${candidate}" — not a word yet` }, line: 16, highlight: path, pruned: [child.id], vars: [{ name: "candidate", value: candidate }, { name: "decision", value: "prune: missing prefix word" }], note: { vi: `"${candidate}" chưa được đánh dấu isWord. Nếu đi tiếp, candidate sẽ thiếu một prefix, nên prune cả nhánh này.`, en: `"${candidate}" is not marked isWord. Continuing would create a candidate with a missing prefix, so prune this branch.` } });
         continue;
       }
       const shouldUpdate = candidate.length > best.length || (candidate.length === best.length && candidate < best);
-      snapshot({ title: { vi: `Candidate hợp lệ: "${candidate}"`, en: `Valid candidate: "${candidate}"` }, line: 14, highlight: candidatePath, vars: [{ name: "candidate", value: candidate }, { name: "all prefixes valid", value: "True" }, { name: "comparison", value: `${candidate.length} vs ${best.length}` }], note: { vi: `Node "${candidate}" là word và mọi ancestor đã đi qua cũng là word → candidate hợp lệ. So sánh độ dài, rồi từ điển nếu hòa.`, en: `Node "${candidate}" is a word and every visited ancestor is a word → candidate is valid. Compare length, then lexicographic order on a tie.` } });
+      snapshot({ title: { vi: `Candidate hợp lệ: "${candidate}"`, en: `Valid candidate: "${candidate}"` }, line: 16, highlight: candidatePath, vars: [{ name: "candidate", value: candidate }, { name: "all prefixes valid", value: "True" }, { name: "comparison", value: `${candidate.length} vs ${best.length}` }], note: { vi: `Node "${candidate}" là word và mọi ancestor đã đi qua cũng là word → candidate hợp lệ. So sánh độ dài, rồi từ điển nếu hòa.`, en: `Node "${candidate}" is a word and every visited ancestor is a word → candidate is valid. Compare length, then lexicographic order on a tie.` } });
       if (shouldUpdate) {
         const previous = best || "''";
         best = candidate;
-        snapshot({ title: { vi: `Cập nhật best: "${previous}" → "${best}"`, en: `Update best: "${previous}" → "${best}"` }, line: 11, highlight: candidatePath, vars: [{ name: "candidate", value: candidate }, { name: "best updated", value: best }], note: { vi: `"${candidate}" dài hơn best cũ, hoặc cùng độ dài nhưng đứng trước theo từ điển.`, en: `"${candidate}" is longer than the old best, or equally long but lexicographically earlier.` } });
+        snapshot({ title: { vi: `Cập nhật best: "${previous}" → "${best}"`, en: `Update best: "${previous}" → "${best}"` }, line: 13, highlight: candidatePath, vars: [{ name: "candidate", value: candidate }, { name: "best updated", value: best }], note: { vi: `"${candidate}" dài hơn best cũ, hoặc cùng độ dài nhưng đứng trước theo từ điển.`, en: `"${candidate}" is longer than the old best, or equally long but lexicographically earlier.` } });
       } else {
-        snapshot({ title: { vi: `Giữ best "${best}"`, en: `Keep best "${best}"` }, line: 10, highlight: candidatePath, vars: [{ name: "candidate", value: candidate }, { name: "best kept", value: best }], note: { vi: `"${candidate}" không thắng theo độ dài / tie-break từ điển, nên best không đổi.`, en: `"${candidate}" does not win the length / lexicographic tie-break, so best stays unchanged.` } });
+        snapshot({ title: { vi: `Giữ best "${best}"`, en: `Keep best "${best}"` }, line: 12, highlight: candidatePath, vars: [{ name: "candidate", value: candidate }, { name: "best kept", value: best }], note: { vi: `"${candidate}" không thắng theo độ dài / tie-break từ điển, nên best không đổi.`, en: `"${candidate}" does not win the length / lexicographic tie-break, so best stays unchanged.` } });
       }
       dfs(child, candidate, candidatePath);
     }
   }
   dfs(root, "", [root.id]);
-  snapshot({ title: { vi: `return "${best}"`, en: `return "${best}"` }, line: 17, highlight: [], vars: [{ name: "longest buildable word", value: best || "''" }], note: { vi: `Kết quả là "${best}": mọi prefix của nó đều là word trong Trie.`, en: `The result is "${best}": every prefix of it is a word in the Trie.` }, final: true });
+  snapshot({ title: { vi: `return "${best}"`, en: `return "${best}"` }, line: 19, highlight: [], vars: [{ name: "longest buildable word", value: best || "''" }], note: { vi: `Kết quả là "${best}": mọi prefix của nó đều là word trong Trie.`, en: `The result is "${best}": every prefix of it is a word in the Trie.` }, final: true });
   return { words, answer: best, steps };
 }
 
@@ -5388,6 +5388,6 @@ module.exports[720] = {
     { vi: "Cập nhật best nếu candidate dài hơn, hoặc cùng độ dài nhưng nhỏ hơn theo thứ tự từ điển.", en: "Update best if a candidate is longer, or equally long but lexicographically smaller." },
   ],
   complexity: { time: "O(T)", space: "O(T)", note: { vi: "T là tổng số ký tự của mọi word. Xây Trie và DFS mỗi node tối đa một lần.", en: "T is the total number of characters across words. Building the Trie and DFS visit each node at most once." } },
-  code: ["class Solution:", "    def longestWord(self, words):", "        root = {}; end = '#'", "        for word in words:", "            node = root", "            for ch in word:", "                node = node.setdefault(ch, {})", "            node[end] = True", "        best = ''", "        def dfs(node, word):", "            if len(word) > len(best) or (len(word) == len(best) and word < best):", "                best = word", "            for ch in sorted(key for key in node if key != end):", "                child = node[ch]", "                if end in child:", "                    dfs(child, word + ch)", "        dfs(root, '')", "        return best"],
+  code: ["class Solution:", "    def longestWord(self, words):", "        root = {}; end = '#'", "        for word in words:", "            node = root", "            for ch in word:", "                node = node.setdefault(ch, {})", "            node[end] = True", "        best = ''", "        def dfs(node, word):", "            nonlocal best", "            if len(word) > len(best) or (len(word) == len(best) and word < best):", "                best = word", "            for ch in sorted(key for key in node if key != end):", "                child = node[ch]", "                if end in child:", "                    dfs(child, word + ch)", "        dfs(root, '')", "        return best"],
   builder: buildSteps720,
 };

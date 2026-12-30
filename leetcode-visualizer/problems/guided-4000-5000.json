@@ -98,7 +98,7 @@
       "Combinatorics"
     ],
     "difficulty": "medium",
-    "code": "MX = 5 * 10 ** 5 + 1\nMOD = 10 ** 9 + 7\nf = [1] * MX\ng = [1] * MX\nfor i in range(1, MX):\n    f[i] = f[i - 1] * i % MOD\n    g[i] = pow(f[i], MOD - 2, MOD)\n\ndef comb(n, k):\n    return f[n] * g[k] * g[n - k] % MOD\n\nclass Solution:\n\n    def countValidSequences(self, n, k):\n        ans = comb(n - 1, k - 1)\n        if (n + k) % 2 == 0:\n            ans = (ans - comb((n + k) // 2 - 1, k - 1)) % MOD\n        return ans",
+    "code": "from functools import reduce\n\nclass Solution:\n    def countValidSequences(self, n, k):\n        mod = 10**9 + 7\n        cuts = k - 1\n\n        mul = lambda x, y: x * y % mod\n        denom = reduce(mul, range(1, k), 1)\n        inverse = pow(denom, mod - 2, mod)\n\n        def split(total):\n            gaps = range(total - cuts, total)\n            top = reduce(mul, gaps, 1)\n            return top * inverse % mod\n\n        ways = split(n)\n        extra = n - k\n        if extra % 2:\n            return ways\n\n        pairs = extra // 2\n        odd = split(k + pairs)\n        return (ways - odd) % mod",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -118,10 +118,10 @@
     "expected": 3,
     "guideVi": "Đếm mọi cách chia tổng rồi trừ các dãy toàn số lẻ.",
     "focus": [
-      "ans",
-      "MX",
-      "MOD",
-      "f"
+      "ways",
+      "cuts",
+      "pairs",
+      "odd"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -139,7 +139,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4002.Count%20Valid%20Sequences/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Rewrote the modular combination calculation to trace the two counts without full factorial tables.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/count-valid-sequences"
@@ -214,7 +214,7 @@
       "Number Theory"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, nums):\n        if all(value==1 for value in nums):\n            return 0\n        answer=len(nums)\n        for target in set(nums):\n            if target==1:\n                continue\n            cost=0\n            for value in nums:\n                if value!=target:\n                    cost+=1 if value%target==0 or target%value==0 else 2\n            answer=min(answer,cost)\n        return answer\n",
+    "code": "class Solution:\n    def run(self, nums):\n        if all(x == 1 for x in nums):\n            return 0\n\n        best = len(nums)\n        for target in sorted(set(nums)):\n            if target == 1:\n                continue\n\n            cost = 0\n            for i, value in enumerate(nums):\n                if value == target:\n                    continue\n\n                if value % target == 0:\n                    cost += 1\n                elif target % value == 0:\n                    cost += 1\n                else:\n                    cost += 2\n\n            best = min(best, cost)\n\n        return best",
     "license": "local",
     "method": "run",
     "names": [
@@ -232,8 +232,10 @@
     ],
     "expected": 3,
     "focus": [
-      "answer",
-      "cost"
+      "target",
+      "value",
+      "cost",
+      "best"
     ],
     "kinds": [
       null
@@ -267,7 +269,7 @@
       "Counting"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def countValidPrefixes(self, s):\n        ans = t = 0\n        for c in s:\n            t += 1 if c == '1' else -1\n            ans += 1 if abs(t) <= 1 else 0\n        return ans",
+    "code": "class Solution:\n    def countValidPrefixes(self, s: str) -> int:\n        ans = 0\n        diff = 0\n\n        for i, bit in enumerate(s):\n            if bit == \"1\":\n                diff += 1\n            else:\n                diff -= 1\n\n            if abs(diff) <= 1:\n                ans += 1\n\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -285,7 +287,9 @@
     "guideVi": "Tiền tố xếp xen kẽ được khi hai số đếm lệch tối đa một.",
     "focus": [
       "ans",
-      "t"
+      "diff",
+      "i",
+      "bit"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -303,7 +307,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4006.Count%20Valid%20Prefixes/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Expanded the counter updates and validity test for statement-level visualization.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/count-valid-prefixes"
@@ -319,7 +323,7 @@
       "Enumeration"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def maximumWidth(self, planks):\n        cnt = Counter(planks)\n        ans = 0\n        t = defaultdict(int)\n        for x, v1 in cnt.items():\n            t[x] += v1\n            t[x * 2] += v1 // 2\n            for y, v2 in cnt.items():\n                if y > x:\n                    t[x + y] += min(v1, v2)\n        return max(t.values())",
+    "code": "from collections import Counter, defaultdict\n\n\nclass Solution:\n    def maximumWidth(self, planks):\n        cnt = Counter(planks)\n        width = defaultdict(int)\n\n        for x, cx in cnt.items():\n            width[x] += cx\n            width[2 * x] += cx // 2\n\n            for y, cy in cnt.items():\n                if y > x:\n                    width[x + y] += min(cx, cy)\n\n        return max(width.values())",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -346,9 +350,11 @@
     "expected": 4,
     "guideVi": "Thử từng chiều cao và ghép các cặp ván có tổng phù hợp.",
     "focus": [
-      "ans",
-      "cnt",
-      "t"
+      "x",
+      "cx",
+      "y",
+      "cy",
+      "width"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -366,7 +372,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4007.Widest%20Possible%20Fence/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Explicit imports, descriptive names, removed unused variable, executable tracing harness.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/widest-possible-fence"
@@ -382,7 +388,7 @@
       "Prefix Sum"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def minInitialStrength(self, monsters, boosts):\n\n        def check(v):\n            bonus = 0\n            for a, b in zip(monsters, d):\n                bonus += b\n                if v + bonus < a:\n                    return bool(False)\n                v -= a\n                v = max(v, 0)\n            return bool(True)\n        n = len(monsters)\n        d = [0] * (n + 1)\n        for l, r, v in boosts:\n            d[l] += v\n            d[r + 1] -= v\n        l, r = (0, 10 ** 15)\n        while l < r:\n            mid = l + r >> 1\n            if check(mid):\n                r = mid\n            else:\n                l = mid + 1\n        return l",
+    "code": "class Solution:\n    def minInitialStrength(self, monsters, boosts):\n        n = len(monsters)\n        bonus = [0] * (n + 1)\n        for left, right, value in boosts:\n            bonus[left] += value\n            bonus[right + 1] -= value\n\n        for i in range(1, n):\n            bonus[i] += bonus[i - 1]\n\n        def wins(power):\n            for i, cost in enumerate(monsters):\n                if power + bonus[i] < cost:\n                    return False\n                power = max(0, power - cost)\n            return True\n\n        lo, hi = 0, sum(monsters)\n        while lo <= hi:\n            mid = (lo + hi) // 2\n            if wins(mid):\n                hi = mid - 1\n            else:\n                lo = mid + 1\n        return lo",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -412,9 +418,9 @@
     "expected": 30,
     "guideVi": "Sức mạnh giảm sau mỗi quái; tăng tạm chỉ giúp qua điều kiện chiến đấu.",
     "focus": [
-      "n",
-      "d",
-      "l"
+      "power",
+      "bonus",
+      "mid"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -432,7 +438,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4008.Minimum%20Initial%20Strength%20to%20Defeat%20All%20Monsters/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/minimum-initial-strength-to-defeat-all-monsters"
@@ -511,7 +517,7 @@
       "Number Theory"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def maxPairStrength(self, nums):\n        n = len(nums)\n        ans = 0\n        for i in range(n):\n            for j in range(i + 1, n):\n                x = nums[i] * nums[j] // gcd(nums[i], nums[j]) ** 2\n                ans = max(ans, x)\n        return ans",
+    "code": "from math import gcd\n\n\nclass Solution:\n    def maxPairStrength(self, nums):\n        best = 0\n\n        for i in range(len(nums) - 1):\n            for j in range(i + 1, len(nums)):\n                g = gcd(nums[i], nums[j])\n                left = nums[i] // g\n                right = nums[j] // g\n                score = left * right\n                best = max(best, score)\n\n        return best",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -524,17 +530,17 @@
     "group": "array",
     "sample": [
       [
-        2,
-        3,
-        5
+        4,
+        6,
+        8
       ]
     ],
-    "expected": 15,
+    "expected": 12,
     "guideVi": "Chia hai số cho ƯCLN rồi so tích còn lại.",
     "focus": [
-      "ans",
-      "n",
-      "x"
+      "g",
+      "score",
+      "best"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -552,7 +558,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4010.Maximize%20Pair%20Strength%20Using%20GCD/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/maximize-pair-strength-using-gcd"
@@ -570,7 +576,7 @@
       "Merge Sort"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def countRatioSubarrays(self, nums, a, b):\n        ans = 0\n        n = len(nums)\n        for i in range(n):\n            y = 0\n            for j in range(i, n):\n                y += nums[j] % 2\n                x = j - i + 1 - y\n                if y and x / y <= a / b:\n                    ans += 1\n        return ans",
+    "code": "class Solution:\n    def countRatioSubarrays(self, nums, a, b):\n        ans = 0\n\n        for i in range(len(nums)):\n            odd = 0\n            for j in range(i, len(nums)):\n                odd += nums[j] % 2\n                even = j - i + 1 - odd\n\n                if odd > 0 and even * b <= odd * a:\n                    ans += 1\n\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -598,9 +604,9 @@
     "expected": 7,
     "guideVi": "Đếm chẵn và lẻ rồi nhân chéo để so tỉ lệ.",
     "focus": [
-      "ans",
-      "n",
-      "y"
+      "even",
+      "odd",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -618,7 +624,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4011.Count%20Subarrays%20With%20Even%20Odd%20Ratio%20I/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/count-subarrays-with-even-odd-ratio-i"
@@ -633,7 +639,7 @@
       "Prefix Sum"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def countTasks(self, tasks, shifts):\n        m, n = (len(tasks), len(shifts))\n        s = list(accumulate(tasks, initial=0))\n        ans = [0] * n\n        i = cur = 0\n        for j in range(n):\n            if shifts[j] < tasks[i] - cur:\n                cur += shifts[j]\n                ans[j] = m - i\n            else:\n                t = shifts[j] - (tasks[i] - cur)\n                if t >= s[-1] - s[i + 1]:\n                    i = cur = 0\n                else:\n                    l, r = (i + 1, m)\n                    while l < r:\n                        mid = l + r >> 1\n                        if t < s[mid + 1] - s[i + 1]:\n                            r = mid\n                        else:\n                            l = mid + 1\n                    cur = t - (s[l] - s[i + 1])\n                    i = l\n                    ans[j] = m - i\n        return ans",
+    "code": "class Solution:\n    def countTasks(self, tasks, shifts):\n        prefix = [0]\n        for duration in tasks:\n            prefix.append(prefix[-1] + duration)\n\n        drelvanito = tasks, shifts\n        done = 0\n        ans = []\n        for hours in shifts:\n            done += hours\n            if done >= prefix[-1]:\n                ans.append(0)\n                done = 0\n                continue\n\n            lo, hi = 0, len(tasks)\n            while lo < hi:\n                mid = (lo + hi) // 2\n                if prefix[mid + 1] <= done:\n                    lo = mid + 1\n                else:\n                    hi = mid\n            ans.append(len(tasks) - lo)\n\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -665,10 +671,9 @@
     ],
     "guideVi": "Mỗi ca tiêu thụ công việc còn lại theo thứ tự.",
     "focus": [
-      "ans",
-      "m",
-      "n",
-      "s"
+      "prefix",
+      "done",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -686,7 +691,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4012.Count%20of%20Unfinished%20Tasks%20After%20Each%20Shift/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/count-of-unfinished-tasks-after-each-shift"
@@ -697,7 +702,7 @@
     "url": "https://leetcode.com/problems/minimum-total-price-after-applying-discounts",
     "tags": [],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def minPrice(self, prices, discounts):\n        prices.sort()\n        discounts.sort()\n        i, j = (len(prices) - 1, len(discounts) - 1)\n        ans = 0\n        while i >= 0 and j >= 0:\n            ans += prices[i] * (100 - discounts[j]) / 100\n            i -= 1\n            j -= 1\n        while i >= 0:\n            ans += prices[i]\n            i -= 1\n        return ans",
+    "code": "class Solution:\n    def minPrice(self, prices, discounts):\n        prices.sort(reverse=True)\n        discounts.sort(reverse=True)\n\n        total = 0\n        for i, price in enumerate(prices):\n            rate = discounts[i] if i < len(discounts) else 0\n            cost = price * (100 - rate)\n            total += cost\n\n        return total / 100",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -724,9 +729,9 @@
     "expected": 32.5,
     "guideVi": "Ghép giảm giá lớn nhất với giá lớn nhất.",
     "focus": [
-      "ans",
-      "i",
-      "j"
+      "rate",
+      "cost",
+      "total"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -744,7 +749,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4014.Minimum%20Total%20Price%20After%20Applying%20Discounts/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/minimum-total-price-after-applying-discounts"
@@ -759,7 +764,7 @@
       "Array"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def weightedSum(self, parent, nums):\n        n = len(nums)\n        g = [[] for _ in range(n)]\n        for i in range(1, n):\n            g[parent[i]].append(i)\n        ans = 0\n        q = [0]\n        d = 0\n        while q:\n            d += 1\n            nq = []\n            for i in q:\n                ans += nums[i] * (1 - d)\n                nq.extend(g[i])\n            q = nq\n        ans += d * sum(nums)\n        return ans",
+    "code": "class Solution:\n    def weightedSum(self, parent, nums):\n        children = [[] for _ in nums]\n        for i in range(1, len(nums)):\n            children[parent[i]].append(i)\n\n        level = [0]\n        sums = []\n        while level:\n            total = 0\n            following = []\n            for node in level:\n                total += nums[node]\n                following.extend(children[node])\n            sums.append(total)\n            level = following\n\n        ans = 0\n        for weight, total in enumerate(reversed(sums), 1):\n            ans += weight * total\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -793,10 +798,9 @@
     "expected": 37,
     "guideVi": "Node càng gần gốc càng được nhân trọng số lớn.",
     "focus": [
-      "ans",
-      "q",
-      "n",
-      "g"
+      "level",
+      "sums",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
@@ -814,7 +818,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4015.Weighted%20Sum%20of%20a%20Tree/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/weighted-sum-of-a-tree"
@@ -902,7 +906,7 @@
       "Divide and Conquer"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, nums, queries):\n        answer=[]\n        for query in queries:\n            if query[0]==2:\n                _,index,value=query\n                nums[index]=value\n                continue\n            _,left,right=query\n            count=0\n            for start in range(left,right+1):\n                contains_peak=False\n                for end in range(start+2,right+1):\n                    center=end-1\n                    contains_peak|=nums[center]>nums[center-1] and nums[center]>nums[center+1]\n                    count+=contains_peak\n            answer.append(count)\n        return answer\n",
+    "code": "class Solution:\n    def run(self, nums, queries):\n        answer = []\n        for kind, left, right in queries:\n            if kind == 2:\n                nums[left] = right\n                continue\n\n            count = 0\n            last = left\n            for i in range(left + 1, right):\n                if nums[i - 1] < nums[i] > nums[i + 1]:\n                    last = i\n                count += last - left\n\n            answer.append(count)\n        return answer",
     "license": "local",
     "method": "run",
     "names": [
@@ -942,11 +946,9 @@
       0
     ],
     "focus": [
-      "answer",
-      "count",
-      "left",
-      "right",
-      "_"
+      "i",
+      "last",
+      "count"
     ],
     "kinds": [
       null,
@@ -983,7 +985,7 @@
       "Sorting"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, n, edges, group):\n        graph=[[] for _ in range(n)]\n        for u,v in edges:\n            graph[u].append(v)\n            graph[v].append(u)\n        answer=0\n        for start in range(n):\n            queue=deque([(start,-1,0)])\n            while queue:\n                node,parent,distance=queue.popleft()\n                if node>start and group[node]==group[start]:\n                    answer+=distance\n                for child in graph[node]:\n                    if child!=parent:\n                        queue.append((child,node,distance+1))\n        return answer\n",
+    "code": "from collections import deque\n\n\nclass Solution:\n    def run(self, n, edges, group):\n        graph = [[] for _ in range(n)]\n        for u, v in edges:\n            graph[u].append(v)\n            graph[v].append(u)\n\n        answer = 0\n        for start in range(n):\n            queue = deque([(start, -1, 0)])\n            while queue:\n                node, parent, distance = queue.popleft()\n                if node > start and group[node] == group[start]:\n                    answer += distance\n\n                for child in graph[node]:\n                    if child != parent:\n                        queue.append((child, node, distance + 1))\n        return answer",
     "license": "local",
     "method": "run",
     "names": [
@@ -1054,7 +1056,7 @@
       "String"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def mergeCharacters(self, s, k):\n        last = {}\n        ans = []\n        for c in s:\n            cur = len(ans)\n            if c in last and cur - last[c] <= k:\n                continue\n            ans.append(c)\n            last[c] = cur\n        return ''.join(ans)",
+    "code": "class Solution:\n    def mergeCharacters(self, s, k):\n        last = {}\n        ans = []\n\n        for i, c in enumerate(s):\n            cur = len(ans)\n            if c in last and cur - last[c] <= k:\n                continue\n\n            ans.append(c)\n            last[c] = cur\n\n        return \"\".join(ans)",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -1094,7 +1096,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4019.Merge%20Close%20Characters%20II/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/merge-close-characters-ii"
@@ -1108,7 +1110,7 @@
       "Simulation"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n    def elevatorRequests(self, n, requests):\n        position=0\n        answer=0\n        for floor in requests:\n            distance=abs(floor-position)\n            answer+=distance\n            position=floor\n        return answer\n",
+    "code": "class Solution:\n    def elevatorRequests(self, n, requests):\n        position = 0\n        answer = 0\n\n        for floor in requests:\n            distance = abs(floor - position)\n            answer += distance\n            position = floor\n\n        return answer",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -1149,7 +1151,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4020.Elevator%20Requests%20I/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Adapted for line-by-line replay with named intermediate values and explicit imports.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/elevator-requests-i"
@@ -1164,7 +1166,7 @@
       "Enumeration"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def minOperations(self, s):\n        n = len(s)\n        ans = inf\n        for k in range(n):\n            t = k\n            i, j = (0, n - 1)\n            while i < j:\n                x = ord(s[(i + k) % n]) - ord('a')\n                y = ord(s[(j + k) % n]) - ord('a')\n                d = abs(x - y)\n                t += min(d, 26 - d)\n                i, j = (i + 1, j - 1)\n            ans = min(ans, t)\n        return ans",
+    "code": "class Solution:\n\n    def minOperations(self, s):\n        n = len(s)\n        ans = float('inf')\n        for k in range(n):\n            t = k\n            i, j = (0, n - 1)\n            while i < j:\n                x = ord(s[(i + k) % n]) - ord('a')\n                y = ord(s[(j + k) % n]) - ord('a')\n                d = abs(x - y)\n                t += min(d, 26 - d)\n                i, j = (i + 1, j - 1)\n            ans = min(ans, t)\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null
@@ -1227,9 +1229,9 @@
     "returnKind": null,
     "group": "search",
     "sample": [
-      4
+      15
     ],
-    "expected": 4,
+    "expected": 7,
     "guideVi": "Bỏ qua từng khối số trước khi tìm chữ số tại vị trí k.",
     "focus": [
       "k",
@@ -1267,7 +1269,7 @@
       "Sorting"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, n, start, requests):\n        points=sorted(set(requests)|{start})\n        origin=points.index(start)\n        @cache\n        def visit(left,right,side):\n            remaining=len(points)-(right-left+1)\n            if not remaining:\n                return 0\n            position=points[left if side==0 else right]\n            best=inf\n            if left:\n                travel=position-points[left-1]\n                best=min(best,travel*remaining+visit(left-1,right,0))\n            if right+1<len(points):\n                travel=points[right+1]-position\n                best=min(best,travel*remaining+visit(left,right+1,1))\n            return best\n        return visit(origin,origin,0)\n",
+    "code": "from functools import cache\n\n\nclass Solution:\n    def run(self, n, start, requests):\n        points = sorted(set(requests) | {start})\n        origin = points.index(start)\n\n        @cache\n        def visit(left, right, side):\n            remaining = len(points) - (right - left + 1)\n            if not remaining:\n                return 0\n\n            position = points[left if side == 0 else right]\n            best = float(\"inf\")\n            if left > 0:\n                travel = position - points[left - 1]\n                cost = travel * remaining\n                best = min(best, cost + visit(left - 1, right, 0))\n\n            if right + 1 < len(points):\n                travel = points[right + 1] - position\n                cost = travel * remaining\n                best = min(best, cost + visit(left, right + 1, 1))\n            return best\n\n        return visit(origin, origin, 0)",
     "license": "local",
     "method": "run",
     "names": [
@@ -1288,9 +1290,9 @@
     ],
     "expected": 6,
     "focus": [
-      "points",
-      "origin",
-      "remaining"
+      "remaining",
+      "cost",
+      "best"
     ],
     "kinds": [
       null,
@@ -1326,7 +1328,7 @@
       "Enumeration"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def nearestDrone(self, drones, target):\n        ans = -1\n        mn = inf\n        tx, ty = target\n        for i, (x, y, r) in enumerate(drones):\n            d = abs(x - tx) + abs(y - ty)\n            if d <= r and mn > d:\n                ans = i\n                mn = d\n        return ans",
+    "code": "class Solution:\n    def nearestDrone(self, drones, target):\n        tx, ty = target\n        ans = -1\n        best = float(\"inf\")\n\n        for i, (x, y, reach) in enumerate(drones):\n            dx = abs(x - tx)\n            dy = abs(y - ty)\n            distance = dx + dy\n\n            if distance > reach:\n                continue\n\n            if distance < best:\n                ans = i\n                best = distance\n\n        return ans",
     "license": "CC-BY-SA-4.0",
     "kinds": [
       null,
@@ -1358,18 +1360,20 @@
       ]
     ],
     "expected": 1,
-    "guideVi": "Vẽ khoảng cách Manhattan và chọn mục tiêu gần nhất còn trong tầm.",
+    "guideVi": "Vẽ khoảng cách Manhattan và chọn drone gần nhất có thể đến đích.",
     "focus": [
-      "ans",
-      "mn",
-      "tx"
+      "i",
+      "reach",
+      "distance",
+      "best",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n\nfrom operator import xor, or_, and_\n",
     "engine": "native",
     "classes": [
       "Solution"
     ],
-    "guideEn": "Compare Manhattan distances and choose the nearest reachable target.",
+    "guideEn": "Compare Manhattan distances and choose the nearest drone that can reach the target.",
     "scene": {
       "compact": true,
       "debug": true,
@@ -1380,7 +1384,7 @@
       "source": "https://github.com/doocs/leetcode/blob/776cc2e543ada8140b27977f863a6328af2207c6/solution/4000-4099/4024.Nearest%20Available%20Drone/README_EN.md",
       "license": "CC-BY-SA-4.0",
       "authors": "doocs/leetcode contributors",
-      "modifications": "Normalized annotations; executable tracing harness; expanded elevator loop; corrected magical-pairs entrypoint.",
+      "modifications": "Separated Manhattan distance, range check and tie handling for line-by-line replay.",
       "referenceTree": "776cc2e543ada8140b27977f863a6328af2207c6"
     },
     "reference": "https://leetcode.com/problems/nearest-available-drone"
@@ -3547,7 +3551,7 @@
       "Dynamic Programming"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n    def run(self, prices, cooldown, costs):\n        n=len(prices)\n        dp=[0]*(n+1)\n        for buy in range(n-1,-1,-1):\n            dp[buy]=dp[buy+1]\n            for sell in range(buy+1,n):\n                next_buy=min(n,sell+cooldown+1)\n                profit=prices[sell]-prices[buy]-costs[sell-buy]\n                dp[buy]=max(dp[buy],profit+dp[next_buy])\n        return dp[0]\n",
+    "code": "class Solution:\n    def run(self, prices, cooldown, costs):\n        n = len(prices)\n        dp = [0] * (n + 1)\n\n        for buy in range(n - 1, -1, -1):\n            dp[buy] = dp[buy + 1]\n            for sell in range(buy + 1, n):\n                fee = costs[sell - buy]\n                next_buy = min(n, sell + cooldown + 1)\n                profit = prices[sell] - prices[buy] - fee\n                total = profit + dp[next_buy]\n                dp[buy] = max(dp[buy], total)\n\n        return dp[0]\n",
     "license": "local",
     "method": "run",
     "names": [
@@ -6038,7 +6042,7 @@
       3
     ],
     "expected": 4,
-    "guideVi": "Nối hai phần tử khi tổng phần dư của chúng bằng không.",
+    "guideVi": "Với số dư x, tìm số dư (k − x) % k đã gặp để nối vào dãy.",
     "focus": [
       "ans",
       "f",

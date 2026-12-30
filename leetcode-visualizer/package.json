@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "audit:live": "node tests/build-live-audit-cases.js | python tests/audit_live_runner.py",
+    "audit:practice": "node tests/audit-practice.js",
     "setup:visualizations": "node scripts/setup-visualizations.js"
   },
   "dependencies": {
@@ -13,6 +14,7 @@
     "@babel/parser": "^7.29.15",
     "@babel/traverse": "^7.29.15",
     "@babel/types": "^7.29.15",
+    "@lezer/python": "1.1.22",
     "compression": "^1.8.2",
     "express": "^4.19.2",
     "pyodide": "0.26.4",

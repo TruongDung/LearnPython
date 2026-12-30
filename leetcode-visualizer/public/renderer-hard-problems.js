@@ -665,7 +665,11 @@
             ? `<section class="safe913-transition" aria-label="${escape(ui("Truyền kết quả ngược từ trạng thái con về trạng thái cha", "Propagate the child result backward to its parent"))}">${stateCard(parent, "parent")}<em>${game.event === "winning-move" ? "✓" : game.event === "forced-loss" ? "×" : game.event === "prune-move" ? "−1" : "↩"}</em>${stateCard(child, "child")}</section>`
             : child ? `<section class="safe913-transition single">${stateCard(child, "child")}</section>` : "";
 
-        const tableRows = isRecord(view.table) ? boundedArray(view.table.rows, LIMITS.rows) : [];
+        const tableRows = isRecord(view.table) ? boundedArray(view.table.rows, LIMITS.rows) :
+            Array.from({length:nodeCount}, (_,mouse)=>({cells:Array.from({length:2*(nodeCount-1)},(_,i)=>{
+                const k = mouse*2*(nodeCount-1)+i;
+                return {value:`${["○","🐭","🐱"][game.colors[k]]} ${game.degrees[k]}`};
+            })}));
         const matrix = (turn) => {
             const columns = Math.max(1, nodeCount - 1);
             const header = Array.from({ length: columns }, (_, index) => `<span class="axis cat-axis">🐱${index + 1}</span>`).join("");

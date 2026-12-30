@@ -1,0 +1,51 @@
+#vizPanel[data-study-mode="learn"]:has(.gs-view) {--lesson-offset:12px;margin-bottom:max(14px,100svh - 796px)}
+#treeView:has(> .gs-view) {padding:0;background:none;border:0}
+.gs-view {
+  --gs-paper:#11192f;--gs-panel:#202d4e;--gs-line:#7487ac;--gs-ink:#eef3ff;
+  width:100%;max-width:670px;min-width:0;margin:6px auto;text-align:center;color:var(--gs-ink);
+  font:550 15px/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+[data-theme="light"] .gs-view {--gs-paper:#f5f8ff;--gs-panel:white;--gs-line:#8297bd;--gs-ink:#192748}
+.gs-view * {box-sizing:border-box}
+.gs-line {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;margin:9px auto}
+.gs-view :is(b,select,button,.gs-group) {
+  background:var(--state-bg,var(--gs-panel));color:var(--state-ink,var(--gs-ink));
+  border:1px solid var(--state-line,var(--gs-line));border-radius:10px;
+  font:inherit;font-weight:650;padding:5px 10px;
+}
+.gs-view :is(select,button) {width:auto;height:auto;box-shadow:none;cursor:pointer;appearance:auto;min-height:36px}
+.gs-view select {font-size:14px;margin-bottom:6px}
+.gs-view button {min-width:66px;font-size:17px}
+.gs-view button:is(:focus-visible,:hover) {outline:2px solid var(--visited-line);outline-offset:2px}
+.gs-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gs-pair>div {border-radius:12px;padding:6px;background:var(--gs-paper);min-width:0}
+.gs-scroll {overflow:auto;max-height:268px;border-radius:13px;background:var(--gs-paper);margin:2px auto;overscroll-behavior:contain}
+.gs-scroll svg {display:block;max-width:100%;max-height:268px;margin:auto}
+.gs-link {color:var(--gs-line)}
+.gs-link.gs-hot {color:var(--current-line)}
+.gs-view circle {fill:var(--state-bg,var(--gs-panel));stroke:var(--state-line,var(--gs-line));stroke-width:2.5}
+.gs-view text {font-family:system-ui,sans-serif;font-weight:750;fill:var(--state-ink,var(--gs-ink));text-anchor:middle;dominant-baseline:central}
+.gs-view .gs-group {background:var(--gs-paper);border-style:dashed}
+.gs-group .gs-line {margin:4px auto}
+.gs-paint {display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:3px;margin:10px auto;max-width:min(100%,calc(220px*var(--w)/var(--h,4)))}
+.gs-paint span {background:var(--paint);display:grid;place-items:center;aspect-ratio:1;border-radius:6px;font:bold clamp(10px,1.65vw,17px)/1 system-ui;color:white}
+.gs-outline {outline:2px solid var(--current-line);outline-offset:-3px}
+@media(max-width:550px) {
+  .gs-view {font-size:14px}
+  .gs-pair {gap:5px}
+  .gs-pair>div {padding:4px}
+  .gs-view .gs-group {padding:4px 6px}
+  .gs-view b {padding:4px 7px}
+  .gs-line {gap:5px}
+  .gs-scroll {max-height:222px}
+}
+
+.gs-blank {border:1px dashed var(--gs-line)}
+.gs-1591 .gs-paint {max-width:min(100%,calc(195px * var(--w) / var(--h)))}
+#vizPanel #vizBody .sp1591-viz .picture rect.bbox {fill:none!important;pointer-events:none}
+#vizPanel #vizBody .sp1591-viz .picture rect.bbox-active {stroke:var(--current-line)!important}
+#vizPanel .s1203-viz .si-graph svg {max-width:100%;height:auto!important}
+#vizPanel #vizBody .sp1591-viz .picture .cell-active circle {fill:none!important}
+.gs-207 .gs-scroll, .gs-1136 .gs-scroll, .gs-1059 .gs-scroll {padding:8px 0}
+.gs-207 .gs-scroll svg, .gs-1136 .gs-scroll svg, .gs-1059 .gs-scroll svg {min-height:165px}
+.gs-133 .gs-scroll svg {min-height:0}

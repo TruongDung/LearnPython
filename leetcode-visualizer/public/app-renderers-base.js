@@ -1,15 +1,47 @@
+function renderTraceValues(host, step) {
+  const row = document.createElement("div");
+  row.className = "trace-values";
+  const entries = step.vars.length > 1 ? [step.vars[0],step.vars.at(-1)] : step.vars;
+  entries.forEach((entry,i) => {
+    const tile = document.createElement("div");
+    tile.dataset.studyState = step.final ? "correct" : i ? "visited" : "current";
+    const label = document.createElement("small");
+    label.textContent = pick(entry.name);
+    const value = document.createElement("code");
+    value.textContent = formatVarValue(entry.value);
+    tile.append(label,value);
+    row.append(tile);
+  });
+  host.replaceChildren(row);
+}
+
 // ---- Bar chart renderer (array visualization) ----
 function renderBars(step) {
   const maxVal = Math.max(...steps.flatMap((s) => (s.arr || []).map((v) => Math.abs(v))), 1);
   const barsEl = $("bars");
   barsEl.innerHTML = "";
 
+  // Text-only traces (e.g. prefixes and anagram groups) have no numeric bars.
+  // Show one active value and its accumulated state instead of a blank chart.
+  if (!step.arr.length && step.vars?.length) {
+    renderTraceValues(barsEl, step);
+    return;
+  }
+
+  const windows = step.subarray689View;
+  const candidate = windows?.candidate;
+  const starts = candidate ? [candidate.first, candidate.middle, candidate.third] : [windows?.active];
   step.arr.forEach((val, i) => {
     const marked = (step.mark || []).includes(i);
     const highlighted = (step.highlight || []).includes(i);
 
     const bar = document.createElement("div");
     bar.className = "bar" + (marked ? " final" : highlighted ? " highlight" : "");
+    if (windows) {
+      const includes = start => start >= 0 && start <= i && i < start + windows.k;
+      if (starts.some(includes)) bar.dataset.studyState = "current";
+      else if (windows.answer?.some(includes)) bar.dataset.studyState = "best";
+    }
 
     const col = document.createElement("div");
     col.className = "col";
@@ -1856,7 +1888,7 @@ function renderBstIteratorView(step) {
     <section class="bsti-rule"><strong>BST ITERATOR</strong><code>TOP = ${view.nextValue === null ? "None" : escapeHtml(view.nextValue)}</code><span>${vi ? "TOP luôn là node nhỏ nhất chưa được trả về" : "TOP is always the smallest node not returned yet"}</span></section>
     <section class="bsti-stage"><div><small>${vi ? "PHA" : "PHASE"}</small><strong>${escapeHtml(stage)}</strong></div><div><small>OPERATION</small><strong>${escapeHtml(operation)}</strong></div><code>${escapeHtml(action)}</code></section>
     <div class="bsti-layout">
-      <section class="bsti-tree-card"><header><strong>${vi ? "CÂY BST" : "BST"}</strong><span>${vi ? "cam = đang xét · xanh = đã return · nhãn STACK/TOP = đang chờ" : "amber = current · green = returned · STACK/TOP labels = waiting"}</span></header><div id="bstiTree" class="bsti-tree"></div></section>
+      <section class="bsti-tree-card"><header><strong>${vi ? "CÂY BST" : "BST"}</strong><span>${vi ? "vàng = đang xét · xanh = đã return · nhãn STACK/TOP = đang chờ" : "yellow = current · green = returned · STACK/TOP labels = waiting"}</span></header><div id="bstiTree" class="bsti-tree"></div></section>
       <aside class="bsti-side">
         <section class="bsti-stack-card"><header><strong>ITERATOR STACK</strong><span>${vi ? "TOP ở trên · pop trước" : "TOP above · popped first"}</span></header><div class="bsti-stack-shell"><b>TOP</b><div>${stackHtml}</div><b>BOTTOM</b></div><footer><code>${escapeHtml(stackArray)}</code><span>bottom → top</span></footer></section>
         ${view.popped ? `<section class="bsti-popped"><span>${vi ? "VỪA POP" : "POPPED"}</span><strong>${escapeHtml(view.popped.value)}</strong><code>${escapeHtml(transitionText)}</code></section>` : ""}
@@ -1866,7 +1898,7 @@ function renderBstIteratorView(step) {
       </aside>
     </div>
     <section class="bsti-emitted"><header><strong>${vi ? "INORDER ĐÃ RETURN" : "EMITTED INORDER"}</strong><span>${vi ? "chỉ gồm kết quả next(), không gồm boolean" : "next() values only; booleans excluded"}</span></header><div>${emittedHtml}</div></section>
-    <section class="bsti-operations"><header><strong>OPERATIONS</strong><span>${vi ? "xanh = xong · cam = hiện tại" : "green = done · amber = active"}</span></header><div>${operationsHtml}</div></section>
+    <section class="bsti-operations"><header><strong>OPERATIONS</strong><span>${vi ? "xanh = xong · vàng = hiện tại" : "green = done · yellow = active"}</span></header><div>${operationsHtml}</div></section>
   </section>`;
   renderTree(step, "bstiTree");
 }
@@ -1949,7 +1981,7 @@ function renderInsufficient1080View(step) {
     <section class="is1080-rule"><div><small>${vi ? "QUYẾT ĐỊNH Ở LÁ" : "LEAF DECISION"}</small><code>path_sum ≥ limit ? KEEP : PRUNE</code></div><i>→</i><div><small>${vi ? "QUYẾT ĐỊNH Ở NODE CHA" : "PARENT DECISION"}</small><code>left OR right ? KEEP : PRUNE</code></div></section>
     <section class="is1080-summary"><div><small>LIMIT</small><strong>${escapeHtml(view.limit)}</strong></div><div><small>${vi ? "NODE HIỆN TẠI" : "CURRENT NODE"}</small><strong>${view.currentValue === null || view.currentValue === undefined ? "—" : escapeHtml(view.currentValue)}</strong></div><div><small>PATH SUM</small><strong>${view.pathSum === null || view.pathSum === undefined ? "—" : escapeHtml(view.pathSum)}</strong></div><div><small>${vi ? "ĐÃ QUYẾT ĐỊNH" : "DECIDED"}</small><strong>${decided}/${totalNodes}</strong></div><div class="keep"><small>KEEP</small><strong>${keptCount}</strong></div><div class="prune"><small>PRUNE</small><strong>${prunedCount}</strong></div></section>
     <div class="is1080-layout">
-      <section class="is1080-tree-card"><header><strong>${vi ? "CÂY GỐC — KHÔNG LÀM NODE BIẾN MẤT GIỮA CHỪNG" : "ORIGINAL TREE — NODES STAY VISIBLE WHILE DECIDING"}</strong><span>${vi ? "cam = hiện tại · xanh = giữ · đỏ = cắt" : "orange = current · green = keep · red = prune"}</span></header><div id="is1080Tree" class="is1080-tree"></div><footer><span><i class="current"></i>${vi ? "đang xét" : "current"}</span><span><i class="keep"></i>keep</span><span><i class="prune"></i>prune</span><span><i class="waiting"></i>${vi ? "chưa quyết định" : "undecided"}</span></footer></section>
+      <section class="is1080-tree-card"><header><strong>${vi ? "CÂY GỐC — KHÔNG LÀM NODE BIẾN MẤT GIỮA CHỪNG" : "ORIGINAL TREE — NODES STAY VISIBLE WHILE DECIDING"}</strong><span>${vi ? "vàng = hiện tại · xanh = giữ · đỏ = cắt" : "yellow = current · green = keep · red = prune"}</span></header><div id="is1080Tree" class="is1080-tree"></div><footer><span><i class="current"></i>${vi ? "đang xét" : "current"}</span><span><i class="keep"></i>keep</span><span><i class="prune"></i>prune</span><span><i class="waiting"></i>${vi ? "chưa quyết định" : "undecided"}</span></footer></section>
       <aside class="is1080-side">
         <section class="is1080-path"><header><strong>${vi ? "ĐƯỜNG ROOT → NODE HIỆN TẠI" : "ROOT → CURRENT NODE PATH"}</strong><span>${vi ? "Σ nằm dưới mỗi node" : "Σ is shown under each node"}</span></header><div>${currentPath}</div></section>
         <section class="is1080-decision ${decisionClass}"><small>${escapeHtml(decisionLabel)}</small><code>${escapeHtml(decisionFormula)}</code><p>${escapeHtml(decisionText)}</p></section>
@@ -2008,7 +2040,7 @@ function renderUnivalue250View(step) {
     <div class="uv250-phases">${phases}</div>
     ${checksHtml}
     <div class="uv250-layout">
-      <section class="uv250-tree-card"><header><strong>${vi ? "CÂY VÀ KẾT LUẬN TỪNG SUBTREE" : "TREE AND EACH SUBTREE'S VERDICT"}</strong><span>${vi ? "cam = current · xanh = UNI · đỏ = không UNI" : "amber = current · green = UNI · red = not UNI"}</span></header><div id="uv250Tree" class="uv250-tree"></div></section>
+      <section class="uv250-tree-card"><header><strong>${vi ? "CÂY VÀ KẾT LUẬN TỪNG SUBTREE" : "TREE AND EACH SUBTREE'S VERDICT"}</strong><span>${vi ? "vàng = current · xanh = UNI · đỏ = không UNI" : "yellow = current · green = UNI · red = not UNI"}</span></header><div id="uv250Tree" class="uv250-tree"></div></section>
       <aside class="uv250-side">
         <section class="uv250-count ${countChanged ? "changed" : ""}"><small>COUNT</small><strong>${escapeHtml(view.countAfter || 0)}</strong><span>${countChanged ? `+1 (${view.countBefore} → ${view.countAfter})` : (vi ? "không đổi ở bước này" : "unchanged in this step")}</span></section>
         <section class="uv250-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "frame cuối đang chạy" : "last frame is active"}</span></header><div>${stackHtml}</div></section>
@@ -2077,7 +2109,7 @@ function renderLongestConsecutive298View(step) {
     <div class="lc298-phases">${phases}</div>
     <section class="lc298-rule"><strong>${vi ? "ĐIỀU KIỆN DUY NHẤT" : "THE ONE CONDITION"}</strong><code>node.val == parent_val + 1</code><span>${vi ? "đúng: length + 1 · sai: reset về 1" : "true: length + 1 · false: reset to 1"}</span></section>
     <div class="lc298-layout">
-      <section class="lc298-tree-card"><header><strong>${vi ? "CÂY + CHUỖI TỐT NHẤT" : "TREE + BEST CHAIN"}</strong><span>${vi ? "cam = current · tím = parent · xanh = best" : "amber = current · purple = parent · green = best"}</span></header><div id="lc298Tree" class="lc298-tree"></div></section>
+      <section class="lc298-tree-card"><header><strong>${vi ? "CÂY + CHUỖI TỐT NHẤT" : "TREE + BEST CHAIN"}</strong><span>${vi ? "vàng = current · tím = tốt nhất" : "yellow = current · purple = best"}</span></header><div id="lc298Tree" class="lc298-tree"></div></section>
       <aside class="lc298-side">
         <section class="lc298-values"><div><small>parent_val</small><strong>${escapeHtml(numberText(parent && parent.value))}</strong></div><div><small>node.val</small><strong>${escapeHtml(numberText(current && current.value))}</strong></div><div><small>${vi ? "cần bằng" : "expected"}</small><strong>${escapeHtml(numberText(view.expectedValue))}</strong></div></section>
         <section class="lc298-relation ${relationClass}"><small>${escapeHtml(relationTitle)}</small><strong>${escapeHtml(relationDetail)}</strong><span>${vi ? "state chỉ đi từ cha xuống con" : "state only flows from parent to child"}</span></section>
@@ -2139,7 +2171,7 @@ function renderVerticalOrder314View(step) {
     <div class="vo314-phases">${phases}</div>
     <section class="vo314-rule"><strong>${vi ? "QUY TẮC CỘT" : "COLUMN RULE"}</strong><div><span>LEFT</span><code>col − 1</code></div><div><span>ROOT</span><code>col = 0</code></div><div><span>RIGHT</span><code>col + 1</code></div><em>${vi ? "BFS giữ đúng thứ tự trên ↓ dưới, rồi trái → phải khi cùng hàng." : "BFS preserves top ↓ bottom, then left → right on the same row."}</em></section>
     <div class="vo314-layout">
-      <section class="vo314-tree-card"><header><strong>${vi ? "CÂY + NHÃN CỘT" : "TREE + COLUMN LABELS"}</strong><span>${vi ? "cam = current · xanh = trong queue" : "amber = current · blue = queued"}</span></header><div id="vo314Tree" class="vo314-tree"></div></section>
+      <section class="vo314-tree-card"><header><strong>${vi ? "CÂY + NHÃN CỘT" : "TREE + COLUMN LABELS"}</strong><span>${vi ? "vàng = current · xanh = trong queue" : "yellow = current · blue = queued"}</span></header><div id="vo314Tree" class="vo314-tree"></div></section>
       <aside class="vo314-side">
         <section class="vo314-current"><div><small>CURRENT</small><strong>${escapeHtml(currentValue)}</strong></div><div><small>ROW</small><strong>${escapeHtml(currentRow)}</strong></div><div><small>COLUMN</small><strong>${escapeHtml(currentCol)}</strong></div></section>
         <section class="vo314-bounds"><header><strong>${vi ? "BIÊN CỘT" : "COLUMN BOUNDS"}</strong><span>${vi ? "để đọc trái → phải" : "for left → right output"}</span></header><div><code>min_col</code><b>${escapeHtml(String(view.minCol ?? 0))}</b><i>…</i><b>${escapeHtml(String(view.maxCol ?? 0))}</b><code>max_col</code></div></section>
@@ -2210,7 +2242,7 @@ function renderUpsideDown156View(step) {
     <section class="ud156-rule"><b>${vi ? "NHỚ 1 CÂU" : "ONE RULE"}</b><strong>${vi ? "Đi xuống bằng cạnh trái, đổi cạnh khi quay lui." : "Descend through left edges; rewire while unwinding."}</strong></section>
     ${rotationHtml}
     <div class="ud156-layout">
-      <section class="ud156-tree-panel"><header><strong>${escapeHtml(treeHeading)}</strong><span>${vi ? "cam = đang đổi · xanh = đã gắn vào cây mới" : "amber = changing · green = attached to the new tree"}</span></header><div id="ud156Tree" class="ud156-tree"></div></section>
+      <section class="ud156-tree-panel"><header><strong>${escapeHtml(treeHeading)}</strong><span>${vi ? "vàng = đang đổi · xanh = đã gắn vào cây mới" : "yellow = changing · green = attached to the new tree"}</span></header><div id="ud156Tree" class="ud156-tree"></div></section>
       <aside class="ud156-side">
         <section class="ud156-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "đi trái →, quay lui ←" : "descend →, unwind ←"}</span></header><div>${stackHtml}</div></section>
         <section class="ud156-progress"><small>${vi ? "CHA ĐÃ LẬT" : "ROTATED PARENTS"}</small><strong>${rotated.length ? rotated.join(" → ") : "—"}</strong><span>${vi ? `${rotated.length} phép lật hoàn tất` : `${rotated.length} rotations complete`}</span></section>
@@ -2387,7 +2419,7 @@ function renderTree(step, targetId = "treeView") {
     target.innerHTML = `<div class="ps112-viz">
       <section class="ps112-rule"><strong>${vi ? "ĐIỀU KIỆN TRUE" : "TRUE CONDITION"}</strong><code>leaf and remaining == 0</code><span>${vi ? "Không phải lá thì phải tiếp tục DFS. `or` dừng sớm khi nhánh trái là True." : "A non-leaf must keep searching. `or` short-circuits once the left branch is True."}</span></section>
       <div class="ps112-layout">
-        <section class="ps112-tree-card"><header><strong>${vi ? "CÂY VÀ KẾT QUẢ CÁC LỜI GỌI" : "TREE AND CALL RESULTS"}</strong><span>${vi ? "cam = đang chạy · xanh = True · đỏ = False" : "amber = running · green = True · red = False"}</span></header><div id="ps112Tree" class="ps112-tree"></div></section>
+        <section class="ps112-tree-card"><header><strong>${vi ? "CÂY VÀ KẾT QUẢ CÁC LỜI GỌI" : "TREE AND CALL RESULTS"}</strong><span>${vi ? "vàng = đang chạy · xanh = True · đỏ = False" : "yellow = running · green = True · red = False"}</span></header><div id="ps112Tree" class="ps112-tree"></div></section>
         <aside class="ps112-side">
           <section class="ps112-phase"><span>${vi ? "PHA HIỆN TẠI" : "CURRENT PHASE"}</span><strong>${escapeHtml(phase)}</strong><small>${view.current ? `${vi ? "node" : "node"} ${view.current.value}` : "—"}</small></section>
           <section class="ps112-state"><div><span>target</span><strong>${escapeHtml(view.target === undefined ? "—" : view.target)}</strong></div><div><span>remaining</span><strong>${escapeHtml(remaining)}</strong></div><div><span>${vi ? "trạng thái" : "state"}</span><strong>${escapeHtml(leafDecision)}</strong></div></section>
@@ -2449,7 +2481,7 @@ function renderTree(step, targetId = "treeView") {
         <span>${vi ? "Base case: None → 0 · lá → 1 · tính hậu tự từ dưới lên" : "Base case: None → 0 · leaf → 1 · postorder, bottom-up"}</span>
       </section>
       <div class="md104-layout">
-        <section class="md104-tree-card"><header><strong>${vi ? "CÂY VÀ GIÁ TRỊ ĐÃ TRẢ" : "TREE AND RETURNED VALUES"}</strong><span>${vi ? "cam = lời gọi hiện tại · xanh = đã return" : "amber = active call · green = returned"}</span></header><div id="md104Tree" class="md104-tree"></div></section>
+        <section class="md104-tree-card"><header><strong>${vi ? "CÂY VÀ GIÁ TRỊ ĐÃ TRẢ" : "TREE AND RETURNED VALUES"}</strong><span>${vi ? "vàng = lời gọi hiện tại · xanh = đã return" : "yellow = active call · green = returned"}</span></header><div id="md104Tree" class="md104-tree"></div></section>
         <aside class="md104-side">
           <section class="md104-phase"><span>${vi ? "PHA HIỆN TẠI" : "CURRENT PHASE"}</span><strong>${escapeHtml(phase)}</strong><small>${escapeHtml(currentText)}</small></section>
           <section class="md104-call"><span>${vi ? "LỜI GỌI TIẾP THEO" : "NEXT CALL"}</span><strong>${escapeHtml(nextText)}</strong></section>
@@ -2464,6 +2496,10 @@ function renderTree(step, targetId = "treeView") {
     return;
   }
   const nodes = step.tree.nodes;
+  if (targetId === "treeView" && !nodes.length && step.vars?.length) {
+    renderTraceValues($(targetId), step);
+    return;
+  }
   const arrowId = `tree-arrow-${String(targetId).replace(/[^a-zA-Z0-9_-]/g, "-")}`;
   const treeAnnotations = step.tree.annotations || {}; // { nodeId: "label" | { label, kind } }
   const annotationItems = (annotation) => {
@@ -3110,7 +3146,7 @@ function renderBfsLevelView(step) {
     <div class="bl-phases">${phases}</div>
     <section class="bl-action ${status}"><span><small>${vi ? "BƯỚC HIỆN TẠI" : "CURRENT STEP"}</small><strong>${escapeHtml(pick(step.title))}</strong></span><em>${escapeHtml(String(view.event || "BFS").replaceAll("-", " "))}</em></section>
     <div class="bl-layout">
-      <section class="bl-tree-panel"><header><strong>${vi ? "CÂY · MỖI HÀNG LÀ MỘT LEVEL" : "TREE · EACH ROW IS ONE LEVEL"}</strong><span>${vi ? "cam = đang xét · xanh = đã xử lý" : "amber = current · green = processed"}</span></header><div id="bfsLevelTree" class="bl-tree"></div></section>
+      <section class="bl-tree-panel"><header><strong>${vi ? "CÂY · MỖI HÀNG LÀ MỘT LEVEL" : "TREE · EACH ROW IS ONE LEVEL"}</strong><span>${vi ? "vàng = đang xét · xanh = đã xử lý" : "yellow = current · green = processed"}</span></header><div id="bfsLevelTree" class="bl-tree"></div></section>
       <section class="bl-board"><header><strong>${vi ? "BẢNG THEO TẦNG" : "LEVEL BOARD"}</strong><span>${vi ? "đọc từ trái sang phải" : "read left to right"}</span></header><div class="bl-rows">${rowHtml}</div></section>
     </div>
     <section class="bl-queue"><header><strong>${escapeHtml(view.queueTitle ? text(view.queueTitle) : "QUEUE")}</strong><span>${escapeHtml(view.queueNote ? text(view.queueNote) : (vi ? "front được lấy ra trước" : "front is removed first"))}</span></header><div>${queueHtml}</div></section>
@@ -3183,7 +3219,7 @@ function renderRootLeafNumber129View(step) {
     <section class="rln129-rule"><span><small>${vi ? "QUY TẮC NỐI DIGIT" : "APPEND-DIGIT RULE"}</small><strong>current = current × 10 + node.val</strong></span><code>49 → 49 × 10 + 5 = 495</code></section>
     <section class="rln129-action ${tone}"><span><small>${escapeHtml(String(view.event || "dfs").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>${vi ? "Tổng lá" : "Leaf total"}: ${escapeHtml(view.leafTotal ?? 0)}</em></section>
     <div class="rln129-layout">
-      <section class="rln129-tree-card"><header><strong>${vi ? "CÂY · PATH ROOT → CURRENT" : "TREE · ROOT → CURRENT PATH"}</strong><span>${vi ? "cam = current · xanh = path / lá xong" : "amber = current · green = path / completed leaf"}</span></header><div id="rln129Tree" class="rln129-tree"></div></section>
+      <section class="rln129-tree-card"><header><strong>${vi ? "CÂY · PATH ROOT → CURRENT" : "TREE · ROOT → CURRENT PATH"}</strong><span>${vi ? "vàng = current · xanh = path / lá xong" : "yellow = current · green = path / completed leaf"}</span></header><div id="rln129Tree" class="rln129-tree"></div></section>
       <aside class="rln129-side">
         <section class="rln129-stats"><div><small>${vi ? "SỐ TỪ CHA" : "INCOMING"}</small><strong>${escapeHtml(view.incoming ?? "—")}</strong></div><div><small>DIGIT</small><strong>${escapeHtml(view.digit ?? "—")}</strong></div><div><small>CURRENT</small><strong>${escapeHtml(view.number ?? "—")}</strong></div><div><small>${vi ? "TỔNG LÁ" : "LEAF TOTAL"}</small><strong>${escapeHtml(view.leafTotal ?? 0)}</strong></div></section>
         ${formulaHtml}
@@ -3279,7 +3315,7 @@ function renderSmallestLeaf988View(step) {
       </aside>
     </div>
     ${comparisonHtml}
-    <section class="sl988-candidates"><header><strong>${vi ? "CÁC CHUỖI LEAF → ROOT ĐÃ XÉT" : "CHECKED LEAF → ROOT STRINGS"}</strong><span>${vi ? "viền xanh = best hiện tại" : "green border = current best"}</span></header><div>${candidatesHtml}</div></section>
+    <section class="sl988-candidates"><header><strong>${vi ? "CÁC CHUỖI LEAF → ROOT ĐÃ XÉT" : "CHECKED LEAF → ROOT STRINGS"}</strong><span>${vi ? "viền tím = best hiện tại" : "purple border = current best"}</span></header><div>${candidatesHtml}</div></section>
   </section>`;
 
   if (step.tree && Array.isArray(step.tree.nodes) && step.tree.nodes.length) renderTree(step, "sl988Tree");
@@ -3350,7 +3386,7 @@ function renderPseudoPalindrome1457View(step) {
     <section class="pp1457-rule"><span><small>${vi ? "KHI ĐI QUA DIGIT" : "WHEN VISITING A DIGIT"}</small><strong>mask ^= 1 &lt;&lt; digit</strong></span><b>→</b><span><small>${vi ? "CHỈ TẠI NODE LÁ" : "ONLY AT A LEAF"}</small><strong>mask &amp; (mask − 1) == 0</strong></span></section>
     <section class="pp1457-action ${tone}"><span><small>${escapeHtml(String(view.event || "dfs").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>${vi ? "Path hợp lệ" : "Valid paths"}: ${escapeHtml(view.acceptedTotal || 0)}</em></section>
     <div class="pp1457-layout">
-      <section class="pp1457-tree-card"><header><strong>${vi ? "CÂY · PATH ROOT → CURRENT" : "TREE · ROOT → CURRENT PATH"}</strong><span>${vi ? "cam = current · xanh = path đang xét" : "amber = current · blue = active path"}</span></header><div id="pp1457Tree" class="pp1457-tree"></div></section>
+      <section class="pp1457-tree-card"><header><strong>${vi ? "CÂY · PATH ROOT → CURRENT" : "TREE · ROOT → CURRENT PATH"}</strong><span>${vi ? "vàng = current · xanh = path đang xét" : "yellow = current · blue = active path"}</span></header><div id="pp1457Tree" class="pp1457-tree"></div></section>
       <aside class="pp1457-side">
         <section class="pp1457-stats"><div><small>DIGIT</small><strong>${escapeHtml(view.current?.value ?? "—")}</strong></div><div><small>MASK</small><strong>${escapeHtml(view.mask ?? 0)}</strong></div><div><small>BINARY</small><strong>${escapeHtml(view.binaryMask ?? "0000000000")}</strong></div><div><small>${vi ? "SỐ DIGIT LẺ" : "ODD DIGITS"}</small><strong>${escapeHtml(view.oddCount ?? 0)}</strong></div></section>
         <section class="pp1457-parity"><header><strong>${vi ? "BẢNG CHẴN / LẺ TRÊN PATH" : "PATH PARITY BOARD"}</strong><span>${oddDigits.length ? `${vi ? "đang lẻ" : "odd now"}: ${escapeHtml(oddDigits.join(", "))}` : (vi ? "mọi count đều chẵn" : "all counts are even")}</span></header><div>${parityHtml}</div></section>
@@ -3454,7 +3490,7 @@ function renderUnivaluePath687View(step) {
     <section class="uv687-rule"><span><small>${vi ? "NỐI MỖI TAY" : "EXTEND EACH ARM"}</small><strong>child.val == node.val ? child_gain + 1 : 0</strong></span><b>→</b><span><small>${vi ? "HAI KẾT QUẢ KHÁC NHAU" : "TWO DIFFERENT RESULTS"}</small><strong>best ← left + right · return max(left, right)</strong></span></section>
     <section class="uv687-action ${tone}"><span><small>${escapeHtml(String(view.event || "dfs").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>BEST: ${escapeHtml(view.best || 0)} ${vi ? "cạnh" : "edges"}</em></section>
     <div class="uv687-layout">
-      <section class="uv687-tree-card"><header><strong>${vi ? "CÂY · POSTORDER TỪ DƯỚI LÊN" : "TREE · BOTTOM-UP POSTORDER"}</strong><span>${step.final ? `${vi ? "path tốt nhất" : "best path"}: ${escapeHtml(bestPathText)}` : (vi ? "cam = current · xanh dương = call path" : "amber = current · blue = call path")}</span></header><div id="uv687Tree" class="uv687-tree"></div></section>
+      <section class="uv687-tree-card"><header><strong>${vi ? "CÂY · POSTORDER TỪ DƯỚI LÊN" : "TREE · BOTTOM-UP POSTORDER"}</strong><span>${step.final ? `${vi ? "path tốt nhất" : "best path"}: ${escapeHtml(bestPathText)}` : (vi ? "vàng = current · xanh dương = call path" : "yellow = current · blue = call path")}</span></header><div id="uv687Tree" class="uv687-tree"></div></section>
       <aside class="uv687-side">
         <section class="uv687-stats"><div><small>NODE</small><strong>${escapeHtml(view.current?.value ?? "—")}</strong></div><div><small>LEFT RAW</small><strong>${escapeHtml(view.leftRaw ?? "—")}</strong></div><div><small>RIGHT RAW</small><strong>${escapeHtml(view.rightRaw ?? "—")}</strong></div><div><small>BEST</small><strong>${escapeHtml(view.best || 0)}</strong></div></section>
         <div class="uv687-gates">${edgeGate("left", view.left, view.leftArrow)}${edgeGate("right", view.right, view.rightArrow)}</div>
@@ -3561,7 +3597,7 @@ function renderLongestZigzag1372View(step) {
     <section class="zz1372-rule"><span><small>${vi ? "ĐI TRÁI TRƯỚC" : "START LEFT"}</small><strong>go_left = 1 + left_child.go_right</strong></span><b>⇄</b><span><small>${vi ? "ĐI PHẢI TRƯỚC" : "START RIGHT"}</small><strong>go_right = 1 + right_child.go_left</strong></span></section>
     <section class="zz1372-action ${tone}"><span><small>${escapeHtml(String(view.event || "dfs").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>BEST: ${escapeHtml(view.best || 0)} ${vi ? "cạnh" : "edges"}</em></section>
     <div class="zz1372-layout">
-      <section class="zz1372-tree-card"><header><strong>${vi ? "CÂY · POSTORDER TỪ DƯỚI LÊN" : "TREE · BOTTOM-UP POSTORDER"}</strong><span>${step.final ? (vi ? "xanh lá = best path" : "green = best path") : (vi ? "cam = current · xanh dương = call path" : "amber = current · blue = call path")}</span></header><div id="zz1372Tree" class="zz1372-tree"></div></section>
+      <section class="zz1372-tree-card"><header><strong>${vi ? "CÂY · POSTORDER TỪ DƯỚI LÊN" : "TREE · BOTTOM-UP POSTORDER"}</strong><span>${step.final ? (vi ? "tím = best path" : "purple = best path") : (vi ? "vàng = current · xanh dương = call path" : "yellow = current · blue = call path")}</span></header><div id="zz1372Tree" class="zz1372-tree"></div></section>
       <aside class="zz1372-side">
         <section class="zz1372-stats"><div><small>NODE</small><strong>${escapeHtml(view.current?.value ?? "—")}</strong></div><div><small>GO LEFT</small><strong>${escapeHtml(view.goLeft ?? "—")}</strong></div><div><small>GO RIGHT</small><strong>${escapeHtml(view.goRight ?? "—")}</strong></div><div><small>BEST</small><strong>${escapeHtml(view.best || 0)}</strong></div></section>
         <section class="zz1372-stack"><header><strong>CALL STACK</strong><span>${vi ? "frame cuối đang chạy" : "last frame is active"}</span></header><ol>${stackHtml}</ol></section>
@@ -3653,7 +3689,7 @@ function renderLca236View(step) {
     <section class="lca236-rule"><span><small>BASE / TARGET</small><strong>None → None · p/q → itself</strong></span><b>→</b><span><small>${vi ? "SAU HAI LỜI GỌI" : "AFTER BOTH CALLS"}</small><strong>both → node · one → bubble · none → None</strong></span></section>
     <section class="lca236-action ${tone}"><span><small>${escapeHtml(String(view.event || "dfs").replaceAll("-", " ").toUpperCase())}</small><strong>${escapeHtml(text(step.title))}</strong></span><em>${escapeHtml(decisionLabels[view.event === "done" ? "done" : view.decision] || view.decision || "waiting")}</em></section>
     <div class="lca236-layout">
-      <section class="lca236-tree-card"><header><strong>${vi ? "CÂY VÀ TÍN HIỆU RETURN" : "TREE AND RETURN SIGNALS"}</strong><span>${step.final ? (vi ? "xanh lá = hai route từ LCA" : "green = both routes from LCA") : (vi ? "cam = current · P/Q luôn được gắn nhãn" : "amber = current · P/Q stay labeled")}</span></header><div id="lca236Tree" class="lca236-tree"></div></section>
+      <section class="lca236-tree-card"><header><strong>${vi ? "CÂY VÀ TÍN HIỆU RETURN" : "TREE AND RETURN SIGNALS"}</strong><span>${step.final ? (vi ? "xanh lá = hai route từ LCA" : "green = both routes from LCA") : (vi ? "vàng = current · P/Q luôn được gắn nhãn" : "yellow = current · P/Q stay labeled")}</span></header><div id="lca236Tree" class="lca236-tree"></div></section>
       <aside class="lca236-side">
         <section class="lca236-targets"><div class="p"><small>P</small><strong>${escapeHtml(view.p?.value ?? "—")}</strong></div><div class="q"><small>Q</small><strong>${escapeHtml(view.q?.value ?? "—")}</strong></div><div><small>CURRENT</small><strong>${escapeHtml(view.current?.value ?? "—")}</strong></div><div class="answer"><small>LCA</small><strong>${escapeHtml(view.lca?.value ?? "—")}</strong></div></section>
         <section class="lca236-returns"><header><strong>${vi ? "KẾT QUẢ TRỞ VỀ NODE HIỆN TẠI" : "RESULTS RETURNED TO THE CURRENT NODE"}</strong><span>${vi ? "None = không thấy target" : "None = no target found"}</span></header><div><span><small>LEFT</small><strong>${escapeHtml(leftValue)}</strong></span><b>+</b><span><small>RIGHT</small><strong>${escapeHtml(rightValue)}</strong></span><b>→</b><span class="result"><small>RETURN</small><strong>${escapeHtml(returnValue)}</strong></span></div></section>

@@ -1,0 +1,123 @@
+#vizPanel[data-study-mode="learn"]:has(.x8) {--lesson-offset:10px}
+.x8 {
+  --x-ink:#edf2ff; --x-muted:#b4c1d9; --x-card:#202940; --x-line:#41516c;
+  --x-mono:ui-monospace,monospace;
+  width:100%; max-width:660px; min-width:0; margin:10px auto;
+  color:var(--x-ink); font-size:14px; text-align:center; container-type:inline-size;
+}
+[data-theme="light"] .x8 {
+  --x-ink:#192844; --x-muted:#526582; --x-card:#f7f9ff; --x-line:#ccd9ec;
+}
+.x8 :is(.x8-match,.x8-actions,.x8-presets,.x8-strip,.x8-formula,.x8-conditions,.x8-rule,.x8-chalk) {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px;
+}
+.x8 .x8-player {
+  display:flex; align-items:center; justify-content:center; gap:10px; text-align:left;
+  border-radius:14px; border:1px solid var(--x-line); background:var(--x-card);
+  width:calc(50% - 5px); padding:8px; line-height:1.4;
+}
+.x8 .x8-player svg {width:clamp(36px,10cqi,50px)}
+.x8 .x8-player b {font-size:17px}
+.x8 .x8-player small {display:block; font-size:13px}
+.x8 .x8-slate {
+  position:relative; margin:12px 0; padding:16px 10px; border:7px solid #bc8756;
+  background:linear-gradient(#ffffff08 1px, transparent 1px) center/24px 24px,
+    linear-gradient(90deg,#ffffff08 1px,transparent 1px) center/24px 24px,
+    radial-gradient(ellipse at top,#25574e,#143a36);
+  box-shadow:inset 0 0 0 2px #48231270,inset 0 3px 9px #09231f,0 3px 0 #885932;
+  color:#f4fffd; border-radius:10px;
+}
+.x8 .x8-slate::after {
+  content:""; position:absolute; bottom:2px; right:20px; width:28px; height:5px; border-radius:1px;
+  background:#fbfbec; box-shadow:-35px 0 #f3cf84;
+}
+.x8 .x8-chalk {min-height:84px; max-height:215px; overflow:auto; padding:6px}
+#vizPanel .x8 button {
+  padding:7px 12px; background:var(--x-card); color:var(--x-ink);
+  border:1px solid var(--x-line); border-radius:9px; cursor:pointer; line-height:1.35;
+  font-family:inherit; font-size:13px; font-weight:600; white-space:nowrap; min-height:34px;
+}
+#vizPanel .x8 button:is(:hover,:focus-visible):enabled {border-color:var(--current-line); box-shadow:0 0 0 2px var(--current-line)}
+#vizPanel .x8 button.x8-tile {
+  background:#ffffff0d; border:2px solid #ffffffa8; color:white;
+  min-width:clamp(46px,12cqi,68px); height:clamp(50px,12cqi,68px);
+  font:600 clamp(21px,5cqi,31px)/1 var(--x-mono); padding:0 9px;
+}
+#vizPanel .x8 button.x8-tile:disabled {opacity:1; cursor:default}
+#vizPanel .x8 button.x8-tile:hover:enabled {background:#ffffff22; color:#ffed94}
+.x8 .x8-fold {font:600 clamp(15px,4cqi,21px)/1.6 var(--x-mono); margin-top:6px}
+.x8 .x8-fold i {opacity:.65}
+.x8 .x8-caption {font-weight:600; font-size:clamp(14px,3cqi,17px); line-height:1.45; text-wrap:balance; margin:16px 0 10px}
+#vizPanel .x8 [data-xor-move="reply"],#vizPanel .x8 button[aria-pressed=true] {
+  background:var(--visited-bg); color:var(--visited-ink); border-color:var(--visited-line);
+}
+.x8 .x8-presets {margin-top:18px; border-top:1px solid var(--x-line); padding-top:12px; gap:6px}
+.x8 .x8-presets small,.x8 .x8-formula small {font-size:13px; color:var(--x-muted)}
+#vizPanel .x8 .x8-presets button {font:600 12px var(--x-mono); padding:5px 8px; min-height:31px}
+.x8 .x8-strip {gap:5px}
+.x8 .x8-strip span {
+  display:grid; min-width:clamp(32px,10cqi,56px); border:1px solid var(--x-line);
+  padding:4px 6px; border-radius:9px; background:var(--x-card);
+}
+.x8 .x8-strip small {font:12px var(--x-mono)}
+.x8 .x8-strip b {font:700 clamp(16px,4cqi,21px)/1.4 var(--x-mono)}
+.x8 .x8-formula {margin:18px auto 12px; font-size:clamp(17px,5cqi,24px)}
+.x8 .x8-scroll {overflow-x:auto; padding:10px 0}
+.x8 .x8-matrix {width:max-content; margin:auto; font:600 14px var(--x-mono)}
+.x8 .x8-bits {
+  display:grid; align-items:center; grid-template-columns:76px repeat(var(--bits),clamp(23px,7cqi,40px)) 54px;
+  gap:4px; margin:5px 0;
+}
+.x8 .x8-bits span {text-align:left}
+.x8 .x8-bits strong {text-align:right}
+.x8 .x8-bits b {
+  font-size:19px; line-height:2; border-radius:7px; border:1px dashed var(--x-line); background:var(--x-card);
+}
+.x8 .x8-bits b[data-bit="0"] {opacity:.72}
+.x8 .x8-bits b[data-bit="1"] {border-style:solid}
+.x8 .x8-bits:nth-child(3) {border-top:2px solid var(--x-line); padding-top:7px}
+.x8 .x8-rule {gap:5px; margin-top:8px}
+.x8 .x8-rule span {font:600 13px var(--x-mono); background:var(--x-card); color:var(--x-muted); padding:7px; border-radius:6px}
+.x8 .x8-conditions {margin:14px 0}
+.x8 .x8-turns {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; margin:6px 0 14px;
+}
+.x8 .x8-turns span {
+  display:grid; gap:4px; font:12px var(--x-mono); padding:7px; border:1px solid; border-radius:8px;
+}
+.x8 .x8-turns b {font-size:14px}
+.x8 .x8-turns s {text-decoration-thickness:2px}
+.x8 .x8-conditions span {border-radius:8px; border:1px solid; padding:8px; font:600 14px var(--x-mono)}
+.x8 .x8-verdict .x8-player {margin:0 auto 12px; min-width:145px; max-width:220px}
+.x8 .x8-verdict strong {font:700 18px var(--x-mono); color:var(--best-ink)}
+#vizPanel .x8 [data-study-state],
+#vizPanel .x8 button.x8-tile[data-study-state] {
+  color:var(--state-ink); background:var(--state-bg); border-color:var(--state-line);
+}
+@container (max-width:420px) {
+  .x8 .x8-player {padding:6px 3px; gap:6px}
+  .x8 .x8-player small {font-size:12px}
+  .x8 .x8-slate {padding:8px 2px 12px}
+  .x8 .x8-chalk {min-height:66px}
+  .x8 .x8-presets {margin-top:12px; padding-top:9px}
+  .x8 .x8-rule {display:grid; grid-template-columns:1fr 1fr}
+  .x8 .x8-conditions span {padding:6px; font-size:12px}
+}
+@container (max-width:575px) {
+  .x8 .x8-matrix[data-wide=true] .x8-bits {
+    grid-template-columns:68px repeat(var(--bits),clamp(12px,calc((100cqi - 85px)/var(--bits)),24px));
+    gap:1px; font-size:12px;
+  }
+  .x8 .x8-matrix[data-wide=true] .x8-bits b {font-size:13px; border-radius:4px}
+  .x8 .x8-matrix[data-wide=true] .x8-bits strong {display:none}
+}
+@media (max-width:540px) {
+  #learnHeader:has(.x8) .ts-goal {font-size:13px; line-height:1.4; margin:2px 0}
+  #learnHeader:has(.x8) .ts-progress {margin-top:8px}
+  #vizPanel:has(.x8) #learnFooter .ts-actions {margin-top:6px}
+  .x8 .x8-verdict .x8-caption {margin:8px auto; font-size:13px}
+  .x8 .x8-conditions {margin:9px 0}
+  .x8 .x8-presets {gap:4px}
+  .x8 .x8-presets small {display:none}
+  #vizPanel .x8 .x8-presets button {padding:6px 3px; flex:auto}
+}

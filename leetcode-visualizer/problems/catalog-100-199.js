@@ -63,28 +63,7 @@ class Solution:
             twos = (twos ^ value) & ~ones
         return ones
 `,{time:"O(n)",space:"O(1)",description:"Track each bit count modulo three using the ones and twos masks."});
-add(142,"Linked List Cycle II","list",[[3,2,0,-4],1],1,`
-class Solution:
-    def detectCycle(self, values, pos):
-        assert -1 <= pos < len(values) or (not values and pos == -1)
-        nodes = [ListNode(v) for v in values]
-        for i in range(len(nodes) - 1):
-            nodes[i].next = nodes[i + 1]
-        if nodes and pos >= 0:
-            nodes[-1].next = nodes[pos]
-        head = nodes[0] if nodes else None
-        slow = fast = head
-        while fast and fast.next:
-            slow = slow.next
-            fast = fast.next.next
-            if slow is fast:
-                slow = head
-                while slow is not fast:
-                    slow = slow.next
-                    fast = fast.next
-                return nodes.index(slow)
-        return -1
-`,{time:"O(n)",space:"O(1) algorithm; O(n) input fixture",description:"Floyd's two pointers locate the cycle entry. The fixture builds the cycle at pos; output is its index, or -1."});
+lessons[142] = require("./cycle-entry-142");
 add(147,"Insertion Sort List","list",[[4,2,1,3]],[1,2,3,4],`
 class Solution:
     def insertionSortList(self, head):

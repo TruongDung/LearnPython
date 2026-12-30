@@ -32,7 +32,7 @@ function problemVisualizationAssetNodes(problemId) {
   const suffix = new RegExp(`-${id}\\.(?:css|js)(?:[?#]|$)`);
   return [...document.querySelectorAll("template[data-problem-assets]")]
     .flatMap((template) => [...template.content.querySelectorAll("link[href], script[src]")])
-    .filter((asset) => suffix.test(asset.getAttribute("href") || asset.getAttribute("src") || "")
+    .filter((asset) => asset.hasAttribute("data-code-snippet") || suffix.test(asset.getAttribute("href") || asset.getAttribute("src") || "")
       || (asset.getAttribute("data-problem-ids") || "").split(/\s+/).includes(String(id)));
 }
 
@@ -57,7 +57,8 @@ function loadProblemVisualizationAsset(sourceAsset) {
     asset.addEventListener("load", resolve, { once: true });
     asset.addEventListener("error", () => {
       problemVisualizationAssetPromises.delete(url);
-      reject(new Error(`Failed to load visualization asset: ${url}`));
+      asset.remove();
+      reject(Object.assign(new Error(`Failed to load visualization asset: ${url}`), { lessonError: "errAsset" }));
     }, { once: true });
     document.head.appendChild(asset);
   });
@@ -139,20 +140,17 @@ const I18N = {
     errEmptyId: "Vui lòng nhập số bài.",
     errLoad: "Không tải được bài.",
     unsupportedProblem: (id) => `Bài ${id} chưa được hỗ trợ.`,
-    errConn: "Lỗi kết nối tới server.",
+    errConn: "Không kết nối được với máy chủ sau 2 lần thử.",
+    errResponse: "Máy chủ trả về dữ liệu không hợp lệ.",
+    errAsset: "Không tải được tệp minh họa. Hãy tải lại trang.",
+    errRender: "Đã nhận dữ liệu nhưng không hiển thị được bài.",
     errArr: "Nhập các số nguyên dương, cách nhau bởi dấu phẩy. VD: 2,2,1,2,1",
     errSolve: "Không xử lý được.",
     premiumLabel: "LeetCode Premium",
     premiumHidden: "Mô tả LeetCode bị ẩn vì đây là bài Premium.",
     clearRecent: "Xóa",
-    liveEditBtn: "Sửa & chạy code",
-    codeBlurBtn: "Làm mờ code",
+    codeBlurBtn: "Ẩn code",
     codeRevealBtn: "Hiện code",
-    liveExitBtn: "Đóng editor",
-    liveRunBtn: "Chạy code của tôi",
-    liveCopyBtn: "Sao chép code",
-    liveClearBtn: "Clear thân hàm",
-    liveResetBtn: "Về code gốc",
     autoTheme: "Tự động",
     backToTop: "Về đầu trang",
     catalogJumpNav: "Đi tới bài hiện tại trong một tag",
@@ -195,20 +193,17 @@ const I18N = {
     errEmptyId: "Please enter a problem number.",
     errLoad: "Could not load the problem.",
     unsupportedProblem: (id) => `Problem ${id} is not supported yet.`,
-    errConn: "Connection error to server.",
+    errConn: "Could not reach the server after two attempts.",
+    errResponse: "The server returned an invalid response.",
+    errAsset: "Could not load the visualization files. Reload the page.",
+    errRender: "The data arrived, but the lesson could not be displayed.",
     errArr: "Enter positive integers separated by commas. E.g. 2,2,1,2,1",
     errSolve: "Could not process the request.",
     premiumLabel: "LeetCode Premium",
     premiumHidden: "LeetCode description hidden because this is a Premium problem.",
     clearRecent: "Clear",
-    liveEditBtn: "Edit & run code",
-    codeBlurBtn: "Blur code",
-    codeRevealBtn: "Reveal code",
-    liveExitBtn: "Exit editor",
-    liveRunBtn: "Run my code",
-    liveCopyBtn: "Copy code",
-    liveClearBtn: "Clear body",
-    liveResetBtn: "Reset to original",
+    codeBlurBtn: "Hide code",
+    codeRevealBtn: "Show code",
     autoTheme: "Auto",
     backToTop: "Back to top",
     catalogJumpNav: "Jump to this problem in a tag",
@@ -223,11 +218,17 @@ const t = () => I18N[lang];
 
 // ---- Language switching ----
 document.querySelectorAll(".lang-btn").forEach((btn) => {
-  btn.addEventListener("click", () => setLang(btn.dataset.lang));
+  btn.addEventListener("click", () => {
+    setLang(btn.dataset.lang);
+    const url = new URL(location.href);
+    url.searchParams.set("lang", lang);
+    history.replaceState(history.state, "", url);
+  });
 });
 
 function setLang(newLang) {
   lang = newLang;
+  window.roadmap?.languageChanged();
   document.documentElement.lang = newLang;
   document.querySelectorAll(".lang-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.lang === newLang);
@@ -239,6 +240,7 @@ function setLang(newLang) {
   renderCategoryTagOptions();
   renderProblemSearchResults();
   renderSearchError();
+  if (steps.length && (problemData?.codeVi || problemData?.codeEn)) renderCode();
   if (steps.length) renderStep();
 }
 
@@ -267,17 +269,6 @@ function applyStaticStrings() {
   }
   const categoryToggle = $("categoryTagToggle");
   if (categoryToggle) categoryToggle.setAttribute("aria-label", t().categoryTagToggle);
-  const liveCopyButton = $("liveCopyBtn");
-  if (liveCopyButton && !liveCopyButton.classList.contains("copied")) {
-    liveCopyButton.setAttribute("aria-label", t().liveCopyBtn);
-    liveCopyButton.title = t().liveCopyBtn;
-  }
-  ["liveRunBtn", "liveClearBtn", "liveResetBtn"].forEach((id) => {
-    const button = $(id);
-    if (!button) return;
-    button.setAttribute("aria-label", t()[id]);
-    button.title = t()[id];
-  });
   const backToTopButton = $("backToTopBtn");
   if (backToTopButton) {
     backToTopButton.setAttribute("aria-label", t().backToTop);
@@ -296,11 +287,6 @@ function applyStaticStrings() {
   if (quickProblemGoButton) {
     quickProblemGoButton.setAttribute("aria-label", t().quickJumpBtn);
     quickProblemGoButton.title = t().quickJumpBtn;
-  }
-  const liveEditButton = $("liveEditBtn");
-  if (liveEditButton) {
-    liveEditButton.setAttribute("aria-label", t().liveEditBtn);
-    liveEditButton.dataset.tooltip = t().liveEditBtn;
   }
   updateCodeBlurButton();
   updateThemeButtons();
@@ -370,17 +356,18 @@ $("clearRecentBtn").addEventListener("click", () => {
 // ---- Problem catalog grouped by algorithm ----
 async function loadCatalog() {
   try {
-    const res = await fetch("/api/problems");
-    const data = await res.json();
+    const { res, data } = await requestLesson("/api/problems");
     if (res.ok) {
       catalogData = data.groups;
+      window.roadmap?.setCatalog(catalogData);
       renderCatalog();
       renderCategoryTagOptions();
       renderProblemSearchResults();
     }
   } catch (err) {
-    // ignore error, user can still enter problem number manually
+    console.error("Problem library", err);
   }
+  if (!catalogData) window.roadmap?.setCatalog([]);
 }
 
 function renderCatalog() {
@@ -1905,7 +1892,6 @@ function renderCatalog() {
     mountGroup();
   });
   renderCatalogJumpNav();
-  updateCatalogTagMarkerPositions();
 }
 
 function setCatalogGroupExpanded(groupEl, expanded) {
@@ -1921,6 +1907,7 @@ function setCatalogGroupExpanded(groupEl, expanded) {
 }
 
 function openCatalogGroupExclusively(groupKey, { scroll = false } = {}) {
+  window.roadmap?.showLibrary();
   activeCatalogGroupKey = groupKey || null;
   renderCatalog();
 
@@ -2248,7 +2235,8 @@ function renderCatalogJumpNav() {
     quickProblemInput.value = currentProblemId || "";
   }
 
-  catalogGroupsForCurrentProblem().forEach((group) => {
+  const keys = new Set(problemAlgorithmTags().map(tag => tag.key));
+  catalogGroupsForCurrentProblem().filter(group => !keys.has(group.key)).forEach((group) => {
     const label = String(pick(group));
     const button = document.createElement("button");
     button.type = "button";
@@ -2268,108 +2256,12 @@ function renderCatalogJumpNav() {
     button.addEventListener("click", () => jumpToCatalogGroup(group.key));
     nav.appendChild(button);
   });
-  renderCatalogTagMarkers();
   updateBackToTopButton();
 }
-
-function catalogTagMarkerLabel(group) {
-  const parts = String(group.key || pick(group) || "").split(/[^a-z0-9]+/i).filter(Boolean);
-  if (parts.length > 1) return parts.map((part) => part[0]).join("").slice(0, 3).toUpperCase();
-  return (parts[0] || "?").slice(0, 3).toUpperCase();
-}
-
-function renderCatalogTagMarkers() {
-  const nav = $("catalogTagMarkers");
-  if (!nav) return;
-  nav.replaceChildren();
-  const groups = catalogGroupsForCurrentProblem();
-  nav.hidden = groups.length === 0;
-  if (!groups.length) return;
-
-  nav.setAttribute("aria-label", lang === "vi" ? "Đi đến tag của bài hiện tại" : "Jump to a current problem tag");
-  groups.forEach((group) => {
-    const label = String(pick(group));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `catalog-tag-marker${group.key === "dp" ? " is-dp" : ""}${activeCatalogJumpKey === group.key ? " is-active" : ""}`;
-    button.dataset.groupKey = group.key;
-    button.textContent = catalogTagMarkerLabel(group);
-    button.setAttribute("aria-label", t().jumpToTag(label, currentProblemId));
-    button.title = label;
-    button.addEventListener("click", () => group.key === "dp" ? jumpToDpCategory() : jumpToCatalogGroup(group.key));
-    nav.appendChild(button);
-  });
-  updateCatalogTagMarkerPositions();
-}
-
-function jumpToDpCategory() {
-  if (!(catalogData || []).some(group => group.key === "dp")) return;
-  if (normalizeProblemSearch(problemSearchQuery)) {
-    problemSearchQuery = "";
-    $("problemKeyword").value = "";
-    renderProblemSearchResults();
-  }
-  activeCatalogJumpKey = "dp";
-  // Open and measure in the same event: no intermediate paint or animated scroll.
-  if (activeCatalogGroupKey !== "dp") openCatalogGroupExclusively("dp");
-  else renderCatalogJumpNav();
-  const group = document.querySelector('#catalog .cat-group[data-group-key="dp"]');
-  if (!group) return;
-  window.scrollTo({ top: Math.max(0, group.getBoundingClientRect().top + window.scrollY - 12), behavior: "instant" });
-  updateCatalogTagMarkerPositions();
-  updateBackToTopButton();
-}
-
-function updateCatalogTagMarkerPositions() {
-  const nav = $("catalogTagMarkers");
-  if (!nav || nav.hidden) return;
-  const markers = [...nav.querySelectorAll(".catalog-tag-marker")];
-  const catalog = $("catalog");
-  const catalogHidden = catalog.classList.contains("hidden");
-  const height = window.innerHeight;
-  const markerSize = 38;
-  const topInset = 48;
-  const bottomInset = 48;
-  const maxTop = Math.max(topInset, height - bottomInset - markerSize);
-  const range = Math.max(1, document.documentElement.scrollHeight - height);
-  const groups = catalogGroupsForCurrentProblem();
-  const candidates = markers.map((marker, index) => {
-    const group = groups.find((item) => item.key === marker.dataset.groupKey);
-    const element = [...document.querySelectorAll("#catalog .cat-group")]
-      .find((item) => item.dataset.groupKey === marker.dataset.groupKey);
-    let desiredTop;
-    if (catalogHidden || !element || element.getBoundingClientRect().height === 0) {
-      const progress = markers.length < 2 ? 0 : index / (markers.length - 1);
-      desiredTop = topInset + progress * (maxTop - topInset);
-    } else {
-      const documentTop = element.getBoundingClientRect().top + window.scrollY - 12;
-      const progress = Math.max(0, Math.min(1, documentTop / range));
-      desiredTop = topInset + progress * (maxTop - topInset);
-    }
-    return { marker, key: group?.key || marker.dataset.groupKey, desiredTop };
-  }).sort((a, b) => a.desiredTop - b.desiredTop);
-
-  let previousTop = topInset - markerSize - 4;
-  candidates.forEach((candidate) => {
-    const top = Math.max(candidate.desiredTop, previousTop + markerSize + 4);
-    candidate.marker.style.top = `${Math.round(Math.min(top, maxTop))}px`;
-    previousTop = top;
-  });
-  const overflow = previousTop - maxTop;
-  if (overflow > 0) {
-    candidates.forEach((candidate) => {
-      candidate.marker.style.top = `${Math.max(topInset, Math.round(Number.parseFloat(candidate.marker.style.top) - overflow))}px`;
-    });
-  }
-}
-
-window.addEventListener("resize", updateCatalogTagMarkerPositions, { passive: true });
-// Opening categories, running a visualization, and text reflow change page length.
-const catalogTagMarkerObserver = new ResizeObserver(updateCatalogTagMarkerPositions);
-catalogTagMarkerObserver.observe(document.body);
 
 function jumpToCatalogGroup(groupKey) {
   if (!currentProblemId) return;
+  $("studyDrawer").close();
   if (normalizeProblemSearch(problemSearchQuery)) {
     problemSearchQuery = "";
     $("problemKeyword").value = "";
@@ -2381,10 +2273,6 @@ function jumpToCatalogGroup(groupKey) {
   $("catalogJumpNav")?.querySelectorAll(".catalog-jump-btn").forEach((button) => {
     button.classList.toggle("is-active", button.dataset.groupKey === groupKey);
   });
-  $("catalogTagMarkers")?.querySelectorAll(".catalog-tag-marker").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.groupKey === groupKey);
-  });
-
   requestAnimationFrame(() => {
     const group = [...document.querySelectorAll("#catalog .cat-group")]
       .find((item) => item.dataset.groupKey === groupKey);
@@ -2393,7 +2281,6 @@ function jumpToCatalogGroup(groupKey) {
       .find((chip) => Number(chip.dataset.id) === Number(currentProblemId));
     const destination = target || group;
     destination.scrollIntoView({ behavior: "auto", block: "center", inline: "nearest" });
-    updateCatalogTagMarkerPositions();
     if (!target) return;
     target.classList.remove("catalog-jump-target");
     requestAnimationFrame(() => target.classList.add("catalog-jump-target"));
@@ -2421,11 +2308,14 @@ $("quickProblemForm").addEventListener("submit", async (event) => {
   try {
     const loaded = await loadProblem({ scrollToEnd: true });
     if (loaded) {
+      $("studyDrawer").close();
+      window.roadmap.showLibrary();
       input.value = currentProblemId;
       return;
     }
     input.setAttribute("aria-invalid", "true");
     const message = $("searchError").textContent || t().errLoad;
+    $("drawerError").textContent = message;
     input.setCustomValidity(message);
     input.title = message;
   } finally {
@@ -2446,10 +2336,8 @@ function jumpToPageEnd() {
 
 function updateBackToTopButton() {
   const button = $("backToTopBtn");
-  const jumpNav = $("catalogJumpNav");
   const visible = window.scrollY > 0;
   if (button) button.classList.toggle("is-visible", visible);
-  if (jumpNav) jumpNav.classList.toggle("is-visible", visible && Boolean(jumpNav.querySelector(".catalog-jump-btn")));
 }
 
 $("backToTopBtn").addEventListener("click", () => {
@@ -2461,8 +2349,40 @@ window.addEventListener("scroll", updateBackToTopButton, { passive: true });
 window.addEventListener("resize", updateBackToTopButton);
 updateBackToTopButton();
 
+// Both lesson endpoints only read or compute data. Retry transport failures
+// once, never an input rejection, a rendering exception or invalid JSON.
+async function requestLesson(url, options) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let res;
+    try {
+      res = await fetch(url, options);
+      const data = await res.json();
+      return { res, data };
+    } catch (error) {
+      if (error.name === "SyntaxError") {
+        throw Object.assign(error, { lessonError: "errResponse", status: res?.status });
+      }
+      if (attempt || error.name === "AbortError") {
+        throw Object.assign(error, { lessonError: "errConn" });
+      }
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+  }
+}
+
+function showLessonError(target, id, error) {
+  console.error(`Lesson #${id} · ${target}`, error);
+  const message = t()[error.lessonError] || t().errRender;
+  const detail = error.status ? ` (HTTP ${error.status})` : "";
+  showError(target, `#${id} · ${message}${detail}`);
+}
+
+let loadSequence = 0;
+let solveSequence = 0;
+
 async function loadProblem({ scrollToEnd = false } = {}) {
   const id = $("problemId").value.trim();
+  const sequence = ++loadSequence;
   searchErrorState = null;
   hide("searchError");
   if (!id) {
@@ -2471,8 +2391,8 @@ async function loadProblem({ scrollToEnd = false } = {}) {
   }
 
   try {
-    const res = await fetch(`/api/problem/${id}`);
-    const data = await res.json();
+    const { res, data } = await requestLesson(`/api/problem/${id}`);
+    if (sequence !== loadSequence) return false;
     if (!res.ok) {
       if (data.code === "UNSUPPORTED_PROBLEM") {
         searchErrorState = { type: "unsupported", id: data.problemId ?? id };
@@ -2483,11 +2403,14 @@ async function loadProblem({ scrollToEnd = false } = {}) {
       return false;
     }
 
+    ++solveSequence;
+    hide("runError");
     const problemChanged = currentProblemId !== data.id;
     currentProblemId = data.id;
     if (problemChanged) activeCatalogJumpKey = null;
-    localStorage.setItem("lastProblemId", data.id);
+    try { localStorage.setItem("lastProblemId", data.id); } catch { /* Private browsing */ }
     problemData = data;
+    window.studyTools.reset();
     const quickProblemInput = $("quickProblemId");
     if (quickProblemInput) {
       quickProblemInput.value = data.id;
@@ -2495,7 +2418,7 @@ async function loadProblem({ scrollToEnd = false } = {}) {
       quickProblemInput.setCustomValidity("");
       quickProblemInput.title = t().quickJumpLabel;
     }
-    resetLiveEditorState();
+    resetSnippetVisibility();
     saveRecentProblem(data);
     if (problemChanged) $("extraParams").innerHTML = "";
     renderProblem();
@@ -2505,14 +2428,20 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     markActiveChip();
 
     show("problemPanel");
+    window.learnMode?.close();
     hide("vizPanel");
     steps = [];
     stopPlay();
     warmProblemVisualizationAssets(data.id);
-    if (scrollToEnd) jumpToPageEnd();
+    // Deep links and the roadmap start their own run after loading.
+    if (scrollToEnd && [2053, 2054, 2055, 2057, 2058, 2059, 2061, 2183, 4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024, 3530, 4137, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150, 4151, 4152, 4153, 4154, 4155, 4156].includes(data.id)) {
+      await runViz();
+      if (sequence !== loadSequence) return false;
+      if (!steps.length) jumpToPageEnd();
+    } else if (scrollToEnd) jumpToPageEnd();
     return true;
   } catch (err) {
-    showError("searchError", t().errConn);
+    if (sequence === loadSequence) showLessonError("searchError", id, err);
     return false;
   }
 }
@@ -2549,7 +2478,10 @@ function renderProblem() {
   tagsEl.classList.toggle("hidden", !tagsHover);
   renderCatalogJumpNav();
 
-  $("problemTitleVi").textContent = pick(problemData.titleVi);
+  const subtitle = pick(problemData.titleVi) || "";
+  $("problemTitleVi").textContent = subtitle;
+  $("problemTitleVi").classList.toggle("hidden", !subtitle ||
+    subtitle.trim().toLowerCase() === titleEl.textContent.trim().toLowerCase());
   const statementEl = $("problemStatement");
   if (problemData.premium) {
     statementEl.textContent = t().premiumHidden;
@@ -2562,27 +2494,33 @@ function renderProblem() {
   $("arrLabel").textContent = problemData.inputLabel
     ? pick(problemData.inputLabel)
     : t().arrLabel;
+  renderExtraParams();
   renderComplexity();
   renderApproach();
-  renderExtraParams();
 }
 
-// Render the key-idea (approach) summary as bullet points
 function renderApproach() {
-  const box = $("approachBox");
-  const list = $("approachList");
-  const approach = problemData.approach;
-  if (!approach || !approach.length) {
-    box.classList.add("hidden");
-    return;
-  }
-  list.innerHTML = "";
-  approach.forEach((item) => {
-    const li = document.createElement("li");
-    li.textContent = pick(item);
-    list.appendChild(li);
-  });
-  box.classList.remove("hidden");
+  const host = $("problemHint");
+  const id = Number(problemData.id);
+  const selected = Number($("param-approach")?.value || 1);
+  const guide = problemGuide(problemData, selected, lang);
+  const li = document.createElement("li");
+  li.textContent = guide.idea;
+  $("approachList").replaceChildren(li);
+  $("approachBox").classList.toggle("hidden", !guide.idea);
+
+  if (host.problem !== id) host.hintOpen = false;
+  if (host.problem !== id || host.method !== selected) host.hintIndex = 0;
+  host.problem = id;
+  host.method = selected;
+  host.replaceChildren();
+  host.onkeydown = event => {
+    if (event.key === " " || event.key === "Enter") event.stopPropagation();
+  };
+  const custom = problemHintRenderers.get(id);
+  if (custom) custom();
+  else renderGuideHint(host, guide, lang);
+  window.studyTools.prepare(problemData, guide, selected);
 }
 
 // Display time/space complexity analysis
@@ -2597,7 +2535,6 @@ function renderComplexity() {
     : selectedApproach === 2 && problemData.complexity2 ? problemData.complexity2 : problemData.complexity;
   if (!cx) {
     hide("complexity");
-    hide("vizComplexity");
     return;
   }
   $("cxTime").textContent = cx.time;
@@ -2605,10 +2542,6 @@ function renderComplexity() {
   $("cxNote").textContent = pick(cx.note);
   show("complexity");
 
-  // Compact version in visualization area
-  $("vizCxTime").textContent = cx.time;
-  $("vizCxSpace").textContent = cx.space;
-  show("vizComplexity");
 }
 
 // Render extra parameter inputs (e.g. k for problem 1004), preserve values on language switch
@@ -2659,8 +2592,10 @@ function renderExtraParams() {
 
     if (p.key === "approach") {
       inputEl.addEventListener("change", () => {
-        resetLiveEditorState();
+        // runViz preserves an open Debug panel across approaches.
+        if (!steps.length) resetSnippetVisibility();
         renderComplexity();
+        renderApproach();
         if (steps.length) runViz();
       });
     }
@@ -2730,8 +2665,11 @@ function stepHitsBreakpoint(step) {
 
 function findBreakpointStep(startIndex, direction) {
   if (debugBreakpoints.size === 0) return -1;
+  const block = steps.lineAt && steps[0].codeBlock;
   for (let i = startIndex + direction; i >= 0 && i < steps.length; i += direction) {
-    if (stepHitsBreakpoint(steps[i])) return i;
+    if (steps.lineAt) {
+      if (debugBreakpoints.has(breakpointKey(block,steps.lineAt(i)))) return i;
+    } else if (stepHitsBreakpoint(steps[i])) return i;
   }
   return -1;
 }
@@ -2742,34 +2680,7 @@ function expandStepsLineByLine(rawSteps) {
     const lines = Array.isArray(step.codeLines)
       ? step.codeLines.filter((line) => Number.isInteger(line))
       : [];
-    const isCriticalPointsDebug = Number(problemData && problemData.id) === 2058;
-
-    const decorateLine = (line, isFinal) => {
-      if (!isCriticalPointsDebug) {
-        return {
-          ...step,
-          codeLines: [line],
-          final: isFinal,
-        };
-      }
-
-      const title = step.title || {};
-      const titleVi = typeof title === "object" ? (title.vi || title.en || "") : String(title);
-      const titleEn = typeof title === "object" ? (title.en || title.vi || "") : String(title);
-      return {
-        ...step,
-        title: {
-          vi: `Dòng ${line}: ${titleVi}`,
-          en: `Line ${line}: ${titleEn}`,
-        },
-        debugLine: line,
-        criticalPoints2058View: step.criticalPoints2058View
-          ? { ...step.criticalPoints2058View, debugLine: line }
-          : step.criticalPoints2058View,
-        codeLines: [line],
-        final: isFinal,
-      };
-    };
+    const decorateLine = (line, isFinal) => ({ ...step, codeLines: [line], final: isFinal });
 
     if (lines.length <= 1) {
       expanded.push(lines.length === 1
@@ -2871,16 +2782,18 @@ async function runViz() {
         inp.dataset.type === "string" ? inp.value : Number(inp.value);
     });
 
+  const id = currentProblemId;
+  const sequence = ++solveSequence;
   try {
-    const [res] = await Promise.all([
-      fetch(`/api/problem/${currentProblemId}/solve`, {
+    const [{ res, data }] = await Promise.all([
+      requestLesson(`/api/problem/${id}/solve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ input, params }),
       }),
       ensureProblemVisualizationAssets(currentProblemId),
     ]);
-    const data = await res.json();
+    if (sequence !== solveSequence) return;
     if (!res.ok) {
       return showError("runError", data.error || t().errSolve);
     }
@@ -2889,21 +2802,36 @@ async function runViz() {
       ensureBaseVisualizationRuntime(),
       ensureSharedVisualizationAssets(data.steps || []),
     ]);
+    if (sequence !== solveSequence) return;
 
-    steps = shouldUseLineByLineDebug()
+    stopPlay();
+    if (id === 115 && window.lessonScenes?.expandRows) data.steps = window.lessonScenes.expandRows(data.steps);
+    if (data.chessReplay) data.steps = window.chess2056.expand(data);
+    if (data.visitAllReplay) data.steps = visitAllTrace.expand(data);
+    steps = !data.chessReplay && !data.visitAllReplay && shouldUseLineByLineDebug()
       ? expandStepsLineByLine(data.steps)
       : (data.steps || []);
     answerValue = data.answer;
     stepIndex = 0;
+    window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
-    resetLiveEditorState();
+    const first = data.steps[0];
+    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
+      [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
+      window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
+      first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View ||
+      [465, 488, 3964].includes(first?.catalogLessonView?.id)) &&
+      $("vizPanel").dataset.studyMode === "debug" && !codeSnippetBlurred;
+    resetSnippetVisibility();
+    if (keepCodeOpen) setCodeSnippetBlurred(false);
+    window.learnMode.start(input, params);
     show("vizPanel");
     renderCatalogJumpNav();
     renderCode();
     renderStep();
     $("vizPanel").scrollIntoView({ behavior: "auto", block: "start" });
   } catch (err) {
-    showError("runError", t().errConn);
+    if (sequence === solveSequence) showLessonError("runError", id, err);
   }
 }
 
@@ -2936,6 +2864,7 @@ $("playBtn").addEventListener("click", togglePlay);
 
 // ---- Keyboard navigation ----
 document.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("#studyDrawer, #debugSeek") || (e.key === " " && e.target.closest?.("button"))) return;
   // Preserve the expected page-navigation behavior for Home and End. The
   // visualization still exposes dedicated first/last step buttons (⏮/⏭).
   const tag = (e.target.tagName || "").toLowerCase();
@@ -2952,6 +2881,13 @@ document.addEventListener("keydown", (e) => {
   }
 
   const visualizationActive = steps.length && !$("vizPanel").classList.contains("hidden");
+  if (visualizationActive && $("vizPanel").dataset.studyMode === "practice") return;
+  if (visualizationActive && $("vizPanel").dataset.studyMode === "learn") {
+    if (tag !== "input" && tag !== "textarea" && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      window.learnMode.handleKey(e);
+    }
+    return;
+  }
   if (e.key === "F10" && visualizationActive) {
     e.preventDefault();
     $("nextBtn").click();
@@ -3012,7 +2948,7 @@ function stopPlay() {
 }
 
 // ---- Python code syntax highlighting ----
-function highlightPython(line) {
+function highlightPython(line, language = "python") {
   // Tokenize the line to avoid breaking HTML inside tokens
   const tokens = [];
   let remaining = line;
@@ -3035,6 +2971,12 @@ function highlightPython(line) {
     { type: "op", re: /^[^\w\s'"]+/ },
   ];
 
+  if (language === "javascript" || language === "csharp") {
+    patterns.unshift(
+      { type: "comment", re: /^\/\/.*$/ },
+      { type: "kw", re: /^(?:async|await|function|let|const|var|new|this|true|false|null|public|private|static|void|using|typeof|switch|case|default|of|throw|catch)\b/ }
+    );
+  }
   while (remaining.length > 0) {
     let matched = false;
     for (const p of patterns) {
@@ -3080,7 +3022,7 @@ function highlightPython(line) {
 // Render a code line with indent guides (subtle vertical dashed lines at every
 // 4-column indent level). Leading whitespace is emitted as fixed-width spans
 // carrying the guide border; the rest of the line is fed through highlightPython.
-function renderCodeLineHtml(line) {
+function renderCodeLineHtml(line, language) {
   const m = /^([ \t]*)(.*)$/.exec(line);
   const leading = m ? m[1] : "";
   const rest = m ? m[2] : line;
@@ -3093,8 +3035,18 @@ function renderCodeLineHtml(line) {
     html += '<span class="indent-guide">    </span>';
   }
   if (remainder > 0) html += " ".repeat(remainder);
-  html += highlightPython(rest);
+  html += highlightPython(rest, language);
   return html;
+}
+
+function snippetGroupStart(lines, index) {
+  const previous = lines[index-1]?.trim();
+  if (!previous || previous.startsWith("#") || /[:([{,]$/.test(previous)) return false;
+  const line = lines[index].trimStart();
+  const indent = lines[index].length - line.length;
+  const priorIndent = lines[index-1].length - lines[index-1].trimStart().length;
+  return /^(?:class |(?:async )?def |for |while )/.test(line) && !previous.startsWith("@")
+    || (line.startsWith("return ") && priorIndent > indent);
 }
 
 function renderCode() {
@@ -3110,34 +3062,24 @@ function renderCode() {
     split.classList.toggle("problem-212-layout", problemId === 212);
     split.classList.toggle("problem-684-layout", problemId === 684);
     split.classList.toggle("problem-685-layout", problemId === 685);
-    split.classList.toggle("problem-2058-layout", problemId === 2058);
     split.classList.toggle("problem-2101-layout", problemId === 2101);
     split.classList.toggle("problem-2124-layout", problemId === 2124);
     split.classList.toggle("problem-1653-layout", problemId === 1653);
     split.classList.toggle("problem-3331-layout", problemId === 3331);
-    split.classList.toggle("problem-trie-pictures-layout", [3503, 322, 2588, 3500, 532, 533, 3695, 275, 278, 285, 352, 448, 542, 1162, 1489, 1765, 1920, 2036, 2295, 2557, 3732, 3734, 3745, 3752, 3763, 3764, 3767, 3776, 3780, 3781, 3785, 3789, 3796, 3800, 3810, 3816, 3854, 3868, 55, 134, 179, 224, 321, 381, 548, 992, 995, 999, 848, 1844, 3897, 3914, 3919, 3927, 3947, 3974, 3993, 3994, 4000, 4025, 4026, 9003, 9004, 3982, 3983, 3984, 3985, 4016, 4009, 1989, 2021, 2086, 2097, 3561, 2569, 2646, 2681, 2684, 2707, 2712, 2713, 2719, 2741, 2742, 2745, 2746, 2750, 2770, 2771, 2786, 2787, 2801, 2809, 2811, 4125, 4126, 4127, 4128, 4129, 3884, 5, 261, 685, 721, 803, 839, 924, 928, 947, 323, 3015, 3017, 3018, 3112, 3123, 3141, 3235, 3243, 3244, 2503, 2508, 2556, 2596, 2608, 2612, 2662, 2714, 2737, 2814, 2852, 2924, 2959, 2976, 2977, 2998, 673, 691, 712, 714, 718, 727, 730, 750, 764, 2493, 2497, 279, 91, 1639, 1937, 1143, 583, 1682, 72, 638, 639, 651, 656, 1, 11, 15, 16, 18, 26, 80, 205, 208, 217, 219, 383, 588, 917, 1203, 1224, 1268, 1352, 1504, 1526, 1804, 1947, 2354, 2832, 3020, 3045, 3212, 3411, 3799, 4060, 2110, 2143, 2147, 2100, 1494, 1478, 1510, 4053, 2402, 2420, 2403, 2400, 2246, 3812, 9018, 9019].includes(problemId));
+    split.classList.toggle("problem-trie-pictures-layout", [402, 4041, 847, 4069, 4110, 9012, 1227, 3842, 672, 810, 3545, 2063, 2060, 2255, 1679, 3504, 2104, 3503, 322, 2588, 3500, 532, 533, 3695, 275, 278, 285, 352, 448, 542, 1162, 1489, 1765, 1920, 2036, 2295, 2557, 3732, 3734, 3745, 3752, 3763, 3764, 3767, 3776, 3780, 3781, 3785, 3789, 3796, 3800, 3810, 3816, 3854, 3868, 55, 134, 179, 224, 321, 381, 548, 992, 995, 999, 848, 1844, 3897, 3914, 3919, 3927, 3947, 3974, 3993, 3994, 4000, 4025, 4026, 9003, 9004, 3982, 3983, 3984, 3985, 4016, 4009, 1989, 2021, 2086, 2097, 3561, 2569, 2646, 2681, 2684, 2707, 2712, 2713, 2719, 2741, 2742, 2745, 2746, 2750, 2770, 2771, 2786, 2787, 2801, 2809, 2811, 4125, 4126, 4127, 4128, 4129, 3884, 5, 261, 685, 721, 803, 839, 924, 928, 947, 323, 3015, 3017, 3018, 3112, 3123, 3141, 3235, 3243, 3244, 2503, 2508, 2556, 2596, 2608, 2612, 2662, 2714, 2737, 2814, 2852, 2924, 2959, 2976, 2977, 2998, 673, 691, 712, 714, 718, 727, 730, 750, 764, 2493, 2497, 279, 91, 1639, 1937, 1143, 583, 1682, 72, 638, 639, 651, 656, 1, 11, 15, 16, 18, 26, 80, 205, 208, 217, 219, 383, 588, 917, 1203, 1224, 1268, 1352, 1504, 1526, 1804, 1947, 2354, 2832, 3020, 3045, 3212, 3411, 3799, 4060, 2110, 2143, 2147, 2100, 1494, 1478, 1510, 4053, 2402, 2420, 2403, 2400, 2246, 3812, 9018, 9019].includes(problemId));
   }
-  if (typeof setupABeforeB2124CodeTheme === "function") setupABeforeB2124CodeTheme();
-  if (typeof setupBalancedString1653CodeTheme === "function") setupBalancedString1653CodeTheme();
-  if (typeof setupSubtree3331CodeTheme === "function") setupSubtree3331CodeTheme();
-  if (typeof setupTriePictureCodeTheme === "function") setupTriePictureCodeTheme(problemId);
   const localizedCode = problemData && (lang === "vi" ? problemData.codeVi : problemData.codeEn);
   const code = localizedCode || (problemData && problemData.code) || [];
-  const code2 = (problemData && problemData.code2) || null;
-  const code3 = (problemData && problemData.code3) || null;
-  const code4 = (problemData && problemData.code4) || null;
-  const code5 = (problemData && problemData.code5) || null;
-  const code6 = (problemData && problemData.code6) || null;
-  const code7 = (problemData && problemData.code7) || null;
-  const codeCsharp = (problemData && problemData.codeCsharp) || null;
+  const sources = [code, ...Array.from({length:6}, (_,i) => problemData?.["code" + (i+2)])];
+  const codeCsharp = problemData?.codeCsharp;
   panel.innerHTML = "";
-  if (code.length === 0 && !code2 && !code3 && !code4 && !code5 && !code6 && !code7 && !codeCsharp) {
+  if (!sources.some(lines => lines?.length) && !codeCsharp?.length) {
     panel.classList.add("hidden");
     $("codeBlurBtn").classList.add("hidden");
     return;
   }
   panel.classList.remove("hidden");
-  $("codeBlurBtn").classList.toggle("hidden", liveMode);
+  $("codeBlurBtn").classList.remove("hidden");
 
   // ── Language tabs (Python | C#) ──
   if (codeCsharp) {
@@ -3182,7 +3124,7 @@ function renderCode() {
   // Render primary code
   const pyBlock = document.createElement("div");
   pyBlock.className = "code-lang-block";
-  pyBlock.dataset.codeLang = "python";
+  pyBlock.dataset.codeLang = problemData.sourceLanguage || "python";
   function attachBreakpoint(row, block, line) {
     const marker = document.createElement("span");
     marker.className = "breakpoint-dot";
@@ -3200,233 +3142,51 @@ function renderCode() {
     row.querySelector(".ln").addEventListener("click", toggle);
   }
 
-  if (code.length > 0) {
+  // Use the same rows, copy source and one-based breakpoint coordinates
+  // for every approach. Extra spacing never inserts executable lines.
+  function appendSection(parent, lines, block, label) {
     const section = document.createElement("div");
     section.className = "code-section";
-    section.dataset.block = "1";
-
-    if (code2 || code3 || code4 || code5 || code6 || code7) {
-      const label = document.createElement("div");
-      label.className = "code-section-label";
-      const customLabel = problemData && problemData.codeLabel;
-      label.textContent = customLabel ? pick(customLabel) : (lang === "vi" ? "Cách 1" : "Approach 1");
-      section.appendChild(label);
+    section.dataset.block = block;
+    if (label) {
+      const heading = document.createElement("div");
+      heading.className = "code-section-label";
+      heading.textContent = label;
+      section.appendChild(heading);
     }
-
-    section.appendChild(createCopyBtn(code));
-
-    code.forEach((line, idx) => {
+    section.appendChild(createCopyBtn(lines));
+    lines.forEach((line, idx) => {
       const row = document.createElement("div");
-      row.className = "code-line";
-      row.dataset.line = idx + 1;
-
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-
-      row.appendChild(ln);
-      row.appendChild(txt);
-      attachBreakpoint(row, 1, idx + 1);
-      section.appendChild(row);
-    });
-
-    pyBlock.appendChild(section);
-  }
-
-  // Render secondary code (code2) if available
-  if (code2) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "2";
-
-    const sep = document.createElement("div");
-    sep.className = "code-section-label";
-    const custom2Label = problemData && problemData.code2Label;
-    sep.textContent = custom2Label ? pick(custom2Label) : (lang === "vi" ? "Cách 2" : "Approach 2");
-    section.appendChild(sep);
-
-    section.appendChild(createCopyBtn(code2));
-
-    code2.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code2-line";
-      row.dataset.line2 = idx + 1;
-
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-
-      row.appendChild(ln);
-      row.appendChild(txt);
-      attachBreakpoint(row, 2, idx + 1);
-      section.appendChild(row);
-    });
-
-    pyBlock.appendChild(section);
-  }
-
-  // Render tertiary code (code3) if available
-  if (code3) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "3";
-
-    const sep = document.createElement("div");
-    sep.className = "code-section-label";
-    const custom3Label = problemData && problemData.code3Label;
-    sep.textContent = custom3Label ? pick(custom3Label) : (lang === "vi" ? "Cách 3" : "Approach 3");
-    section.appendChild(sep);
-
-    section.appendChild(createCopyBtn(code3));
-
-    code3.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code3-line";
-      row.dataset.line3 = idx + 1;
-
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-
-      row.appendChild(ln);
-      row.appendChild(txt);
-      attachBreakpoint(row, 3, idx + 1);
-      section.appendChild(row);
-    });
-
-    pyBlock.appendChild(section);
-  }
-  if (code4) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "4";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code4Label ? pick(problemData.code4Label) : (lang === "vi" ? "Cách 4" : "Approach 4");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code4));
-    code4.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code4-line";
-      row.dataset.line4 = idx + 1;
+      row.className = block === 1 ? "code-line" : `code-line code${block}-line`;
+      row.dataset[block === 1 ? "line" : "line" + block] = idx + 1;
+      if (snippetGroupStart(lines, idx)) row.dataset.groupStart = "";
       const ln = document.createElement("span");
       ln.className = "ln";
       ln.textContent = idx + 1;
       const txt = document.createElement("span");
       txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
+      txt.innerHTML = renderCodeLineHtml(line, parent.dataset.codeLang);
       row.append(ln, txt);
-      attachBreakpoint(row, 4, idx + 1);
+      attachBreakpoint(row, block, idx + 1);
       section.appendChild(row);
     });
-    pyBlock.appendChild(section);
+    parent.appendChild(section);
   }
-  if (code5) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "5";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code5Label ? pick(problemData.code5Label) : (lang === "vi" ? "Cách 5" : "Approach 5");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code5));
-    code5.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code5-line";
-      row.dataset.line5 = idx + 1;
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-      row.append(ln, txt);
-      attachBreakpoint(row, 5, idx + 1);
-      section.appendChild(row);
-    });
-    pyBlock.appendChild(section);
-  }
-  if (code6) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "6";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code6Label ? pick(problemData.code6Label) : (lang === "vi" ? "Cách 6" : "Approach 6");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code6));
-    code6.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code6-line";
-      row.dataset.line6 = idx + 1;
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-      row.append(ln, txt);
-      attachBreakpoint(row, 6, idx + 1);
-      section.appendChild(row);
-    });
-    pyBlock.appendChild(section);
-  }
-  if (code7) {
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.dataset.block = "7";
-    const label = document.createElement("div");
-    label.className = "code-section-label";
-    label.textContent = problemData.code7Label ? pick(problemData.code7Label) : (lang === "vi" ? "Cách 7" : "Approach 7");
-    section.appendChild(label);
-    section.appendChild(createCopyBtn(code7));
-    code7.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line code7-line";
-      row.dataset.line7 = idx + 1;
-      const ln = document.createElement("span");
-      ln.className = "ln";
-      ln.textContent = idx + 1;
-      const txt = document.createElement("span");
-      txt.className = "txt";
-      txt.innerHTML = renderCodeLineHtml(line);
-      row.append(ln, txt);
-      attachBreakpoint(row, 7, idx + 1);
-      section.appendChild(row);
-    });
-    pyBlock.appendChild(section);
-  }
+
+  const multiple = sources.some((lines, i) => i > 0 && lines?.length);
+  sources.forEach((lines,i) => {
+    if (!lines?.length) return;
+    const block = i + 1;
+    const custom = problemData[i ? "code" + block + "Label" : "codeLabel"];
+    const label = custom ? pick(custom) : (lang === "vi" ? "Cách " : "Approach ") + block;
+    appendSection(pyBlock, lines, block, multiple ? label : "");
+  });
   panel.appendChild(pyBlock);
-
-  // ── C# block ──
-  if (codeCsharp) {
+  if (codeCsharp?.length) {
     const csBlock = document.createElement("div");
     csBlock.className = "code-lang-block hidden";
     csBlock.dataset.codeLang = "csharp";
-    const section = document.createElement("div");
-    section.className = "code-section";
-    section.appendChild(createCopyBtn(codeCsharp));
-    codeCsharp.forEach((line, idx) => {
-      const row = document.createElement("div");
-      row.className = "code-line";
-      row.dataset.line = idx + 1;
-      const ln = document.createElement("span"); ln.className = "ln"; ln.textContent = idx + 1;
-      const txt = document.createElement("span"); txt.className = "txt"; txt.innerHTML = renderCodeLineHtml(line);
-      row.appendChild(ln); row.appendChild(txt); attachBreakpoint(row, 1, idx + 1); section.appendChild(row);
-    });
-    csBlock.appendChild(section);
+    appendSection(csBlock, codeCsharp, 1);
     panel.appendChild(csBlock);
   }
 }
@@ -3434,7 +3194,7 @@ function renderCode() {
 function updateCodeHighlight(activeLines, codeBlock) {
   const set = new Set(activeLines);
   const block = String(codeBlock || 1);
-  const targetAttr = codeBlock === 7 ? "line7" : codeBlock === 6 ? "line6" : codeBlock === 5 ? "line5" : codeBlock === 4 ? "line4" : codeBlock === 3 ? "line3" : codeBlock === 2 ? "line2" : "line";
+  const targetAttr = block === "1" ? "line" : "line" + block;
 
   // Only operate on the currently visible language block (or the whole panel if no lang blocks).
   const panel = $("codePanel");
@@ -3628,8 +3388,9 @@ function renderVars(step, prevStep) {
     const item = document.createElement("div");
     item.className = opts.watch ? "var-item watch-item" : "var-item";
     const varKey = typeof v.name === "object" && v.name ? (v.name.en || v.name.vi || JSON.stringify(v.name)) : v.name;
+    if (/^best(?:$|_|[A-Z])/.test(varKey)) item.dataset.studyState = "best";
     if (prevStep && ((opts.watch && opts.previous?.found && formatVarValue(opts.previous.value) !== valStr)
-      || (!opts.watch && varKey in prevValues && prevValues[varKey] !== valStr))) {
+      || (!opts.watch && prevValues[varKey] !== valStr))) {
       item.classList.add("changed");
     }
 
@@ -3676,6 +3437,7 @@ function renderVars(step, prevStep) {
   vars.forEach((v) => {
     grid.appendChild(makeVarItem(v));
   });
+  if (typeof window !== "undefined") window.studyTools?.variables(grid, prevStep);
 
   panel.classList.remove("hidden");
 }

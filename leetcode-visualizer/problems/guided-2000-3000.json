@@ -2565,7 +2565,7 @@
       "Counting"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def kthDistinct(self, arr, k):\n        count = collections.Counter(arr)\n        for a in arr:\n            if count[a] == 1:\n                k -= 1\n                if k == 0:\n                    return a\n        return ''",
+    "code": "class Solution:\n    def kthDistinct(self, arr, k):\n        freq = {}\n        for word in arr:\n            freq[word] = freq.get(word, 0) + 1\n\n        for word in arr:\n            if freq[word] != 1:\n                continue\n\n            k -= 1\n            if k == 0:\n                return word\n\n        return \"\"",
     "license": "MIT",
     "kinds": [
       null,
@@ -2590,9 +2590,10 @@
       2
     ],
     "expected": "a",
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
+    "guideVi": "Đếm số lần mỗi chuỗi xuất hiện rồi tìm chuỗi thứ k có tần suất bằng 1 theo thứ tự ban đầu.",
     "focus": [
-      "count",
+      "word",
+      "freq",
       "k"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
@@ -2604,7 +2605,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Explicit frequency updates and separate filtering steps for line-by-line replay."
     }
   },
   {
@@ -2618,7 +2619,7 @@
       "Prefix Sum"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def platesBetweenCandles(self, s, queries):\n        ans = []\n        indices = [i for i, c in enumerate(s) if c == '|']\n        for left, right in queries:\n            l = bisect_left(indices, left)\n            r = bisect_right(indices, right) - 1\n            if l < r:\n                lengthBetweenCandles = indices[r] - indices[l] + 1\n                numCandles = r - l + 1\n                ans.append(lengthBetweenCandles - numCandles)\n            else:\n                ans.append(0)\n        return ans",
+    "code": "from bisect import bisect_left, bisect_right\n\n\nclass Solution:\n    def platesBetweenCandles(self, s, queries):\n        ans = []\n        pos = [i for i, c in enumerate(s) if c == \"|\"]\n\n        for left, right in queries:\n            lo = bisect_left(pos, left)\n            hi = bisect_right(pos, right) - 1\n\n            if lo >= hi:\n                ans.append(0)\n                continue\n\n            width = pos[hi] - pos[lo] + 1\n            candles = hi - lo + 1\n            ans.append(width - candles)\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null,
@@ -2648,11 +2649,12 @@
       2,
       3
     ],
-    "guideVi": "Hai biên khoanh vùng đáp án còn có thể đúng. Kiểm tra ứng viên ở giữa: nhánh đúng giữ nửa phù hợp, nhánh sai loại nửa không thể chứa đáp án.",
+    "guideVi": "Tìm hai nến biên trong đoạn, rồi lấy độ dài đoạn giữa chúng trừ số nến.",
     "focus": [
-      "ans",
-      "indices",
-      "l"
+      "pos",
+      "lo",
+      "hi",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -2728,7 +2730,7 @@
       "Array"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def smallestEqual(self, nums):\n        return next((i for i, num in enumerate(nums) if i % 10 == num), -1)",
+    "code": "class Solution:\n    def smallestEqual(self, nums):\n        for i, value in enumerate(nums):\n            digit = i % 10\n            if digit == value:\n                return i\n\n        return -1",
     "license": "MIT",
     "kinds": [
       null
@@ -2741,14 +2743,27 @@
     "group": "array",
     "sample": [
       [
+        3,
         0,
+        4,
+        2,
         1,
-        2
+        7,
+        3,
+        8,
+        2,
+        5,
+        0,
+        1
       ]
     ],
-    "expected": 0,
-    "guideVi": "Theo dõi các ô theo đúng thứ tự xử lý. Ô vàng là vị trí đang xét; ô xanh vừa thay đổi. So giá trị trước và sau để thấy một thao tác đóng góp gì vào đáp án.",
-    "focus": [],
+    "expected": 10,
+    "guideVi": "So chữ số cuối của chỉ số i với nums[i]. Dừng ở lần khớp đầu tiên.",
+    "focus": [
+      "i",
+      "value",
+      "digit"
+    ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
     "classes": [
@@ -2758,7 +2773,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Expanded the generator into a loop with a separate digit comparison for line-by-line replay."
     }
   },
   {
@@ -2770,7 +2785,7 @@
       "Dynamic Programming"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def possiblyEquals(self, s1, s2):\n\n        def getNums(s):\n            nums = {int(s)}\n            for i in range(1, len(s)):\n                nums |= {x + y for x in getNums(s[:i]) for y in getNums(s[i:])}\n            return nums\n\n        def getNextLetterIndex(s, i):\n            j = i\n            while j < len(s) and s[j].isdigit():\n                j += 1\n            return j\n\n        @functools.lru_cache(None)\n        def dp(i, j, paddingDiff):\n            \"\"\"\n      Returns True if s1[i..n) matches s2[j..n), accounting for the padding\n      difference. Here, `paddingDiff` represents the signed padding. A positive\n      `paddingDiff` indicates that s1 has an additional number of offset bytes\n      compared to s2.\n      \"\"\"\n            if i == len(s1) and j == len(s2):\n                return bool(paddingDiff == 0)\n            if i < len(s1) and s1[i].isdigit():\n                nextLetterIndex = getNextLetterIndex(s1, i)\n                for num in getNums(s1[i:nextLetterIndex]):\n                    if dp(nextLetterIndex, j, paddingDiff + num):\n                        return bool(True)\n            elif j < len(s2) and s2[j].isdigit():\n                nextLetterIndex = getNextLetterIndex(s2, j)\n                for num in getNums(s2[j:nextLetterIndex]):\n                    if dp(i, nextLetterIndex, paddingDiff - num):\n                        return bool(True)\n            elif paddingDiff > 0:\n                if j < len(s2):\n                    return bool(dp(i, j + 1, paddingDiff - 1))\n            elif paddingDiff < 0:\n                if i < len(s1):\n                    return bool(dp(i + 1, j, paddingDiff + 1))\n            elif i < len(s1) and j < len(s2) and (s1[i] == s2[j]):\n                return bool(dp(i + 1, j + 1, 0))\n            return bool(False)\n        return bool(dp(0, 0, 0))",
+    "code": "from functools import cache\n\nclass Solution:\n    def possiblyEquals(self, s1, s2):\n        m, n = len(s1), len(s2)\n\n        @cache\n        def dfs(i, j, diff):\n            if i == m and j == n:\n                return diff == 0\n\n            if diff <= 0 and i < m and s1[i].isdigit():\n                num = 0\n                for p in range(i, min(i + 3, m)):\n                    if not s1[p].isdigit():\n                        break\n                    num = num * 10 + int(s1[p])\n                    if dfs(p + 1, j, diff + num):\n                        return True\n                return False\n\n            if diff >= 0 and j < n and s2[j].isdigit():\n                num = 0\n                for q in range(j, min(j + 3, n)):\n                    if not s2[q].isdigit():\n                        break\n                    num = num * 10 + int(s2[q])\n                    if dfs(i, q + 1, diff - num):\n                        return True\n                return False\n\n            if diff > 0 and j < n:\n                return dfs(i, j + 1, diff - 1)\n            if diff < 0 and i < m:\n                return dfs(i + 1, j, diff + 1)\n            if diff == 0 and i < m and j < n:\n                if s1[i] == s2[j]:\n                    return dfs(i + 1, j + 1, 0)\n            return False\n\n        return dfs(0, 0, 0)",
     "license": "MIT",
     "kinds": [
       null,
@@ -2788,14 +2803,17 @@
       "i18n"
     ],
     "expected": true,
-    "guideVi": "Mỗi ô trạng thái lưu lời giải của một bài toán con. Đọc các ô phụ thuộc đã tính, so các lựa chọn rồi cập nhật ô hiện tại; số tạm tính chưa phải đáp án cuối.",
+    "guideVi": "Thử từng cách tách số. diff là độ dài đã giải mã của s1 trừ đi độ dài đã giải mã của s2.",
     "focus": [
-      "nums",
+      "i",
       "j",
-      "nextLetterIndex"
+      "diff",
+      "num",
+      "p",
+      "q"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
@@ -2803,8 +2821,9 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
-    }
+      "notes": "Reworked the cached DFS to extend numbers digit by digit on the shorter side and reveal each split in the replay."
+    },
+    "guideEn": "Try each digit split. diff is the decoded length of the s1 prefix minus that of the s2 prefix."
   },
   {
     "id": 2061,
@@ -2816,7 +2835,7 @@
       "Simulation"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def numberOfCleanRooms(self, room):\n        DIRS = ((0, 1), (1, 0), (0, -1), (-1, 0))\n        m = len(room)\n        n = len(room[0])\n        ans = 1\n        i = 0\n        j = 0\n        state = 0\n        seen = {(i, j, state)}\n        room[i][j] = 2\n        while True:\n            x = i + DIRS[state][0]\n            y = j + DIRS[state][1]\n            if x < 0 or x == m or y < 0 or (y == n) or (room[x][y] == 1):\n                state = (state + 1) % 4\n            else:\n                if room[x][y] == 0:\n                    ans += 1\n                    room[x][y] = 2\n                i = x\n                j = y\n            if (x, y, state) in seen:\n                return ans\n            seen.add((x, y, state))",
+    "code": "class Solution:\n    def numberOfCleanRooms(self, room):\n        m, n = len(room), len(room[0])\n        dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]\n        r = c = d = 0\n        seen = set()\n        cleaned = set()\n\n        while (r, c, d) not in seen:\n            seen.add((r, c, d))\n            cleaned.add((r, c))\n\n            dr, dc = dirs[d]\n            nr, nc = r + dr, c + dc\n            inside = 0 <= nr < m and 0 <= nc < n\n\n            if inside and room[nr][nc] == 0:\n                r, c = nr, nc\n            else:\n                d = (d + 1) % 4\n\n        return len(cleaned)",
     "license": "MIT",
     "kinds": [
       null
@@ -2847,12 +2866,13 @@
       ]
     ],
     "expected": 7,
-    "guideVi": "Theo dõi các ô theo đúng thứ tự xử lý. Ô vàng là vị trí đang xét; ô xanh vừa thay đổi. So giá trị trước và sau để thấy một thao tác đóng góp gì vào đáp án.",
+    "guideVi": "Đếm mỗi ô một lần. Dừng khi robot trở lại cùng ô với cùng hướng.",
     "focus": [
-      "ans",
-      "DIRS",
-      "m",
-      "n"
+      "r",
+      "c",
+      "d",
+      "cleaned",
+      "seen"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -2863,7 +2883,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Separated visited positions from position-direction states and traced each turn in place."
     }
   },
   {
@@ -2920,7 +2940,7 @@
       "Combinatorics"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def countVowels(self, word):\n        dp = [0] * (len(word) + 1)\n        for i, c in enumerate(word):\n            dp[i + 1] = dp[i]\n            if c in 'aeiou':\n                dp[i + 1] += i + 1\n        return sum(dp)",
+    "code": "class Solution:\n    def countVowels(self, word):\n        ending = 0\n        total = 0\n\n        for i, ch in enumerate(word):\n            if ch in \"aeiou\":\n                ending += i + 1\n            total += ending\n\n        return total",
     "license": "MIT",
     "kinds": [
       null
@@ -2935,13 +2955,15 @@
       "aba"
     ],
     "expected": 6,
-    "guideVi": "Mỗi ô trạng thái lưu lời giải của một bài toán con. Đọc các ô phụ thuộc đã tính, so các lựa chọn rồi cập nhật ô hiện tại; số tạm tính chưa phải đáp án cuối.",
+    "guideVi": "ending đếm số nguyên âm trong các đoạn kết thúc tại i. Nếu word[i] là nguyên âm, cả i + 1 đoạn đều nhận thêm 1.",
     "focus": [
-      "dp",
-      "i"
+      "i",
+      "ch",
+      "ending",
+      "total"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
-    "engine": "native",
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
@@ -2949,8 +2971,9 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
-    }
+      "notes": "Keep only the latest DP value and accumulate the total in the loop for line-by-line replay."
+    },
+    "guideEn": "ending counts the vowels across substrings ending at i. A new vowel adds one to each of these i + 1 substrings."
   },
   {
     "id": 2064,
@@ -5529,7 +5552,7 @@
       "Database"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                columns = _viz_sql_columns[name]\n                definition = ','.join(chr(34)+column+chr(34)+' TEXT' for column in columns)\n                connection.execute('CREATE TABLE '+chr(34)+name+chr(34)+' ('+definition+')')\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = [['T', \"WITH\\n    T AS (\\n        SELECT\\n            power,\\n            CASE power\\n                WHEN 0 THEN IF(factor > 0, CONCAT('+', factor), factor)\\n                WHEN 1 THEN CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X'\\n                )\\n                ELSE CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X^',\\n                    power\\n                )\\n            END AS it\\n        FROM Terms\\n    ) SELECT * FROM T\"]]\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = \"WITH\\n    T AS (\\n        SELECT\\n            power,\\n            CASE power\\n                WHEN 0 THEN IF(factor > 0, CONCAT('+', factor), factor)\\n                WHEN 1 THEN CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X'\\n                )\\n                ELSE CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X^',\\n                    power\\n                )\\n            END AS it\\n        FROM Terms\\n    )\\nSELECT\\n    CONCAT(GROUP_CONCAT(it, '' ORDER BY power DESC), '=0') AS equation\\nFROM T;\"\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
+    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                columns = _viz_sql_columns[name]\n                definition = ','.join(chr(34)+column+chr(34)+' TEXT' for column in columns)\n                connection.execute('CREATE TABLE '+chr(34)+name+chr(34)+' ('+definition+')')\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = [['T', \"WITH\\n    T AS (\\n        SELECT\\n            power,\\n            CASE power\\n                WHEN 0 THEN IF(factor > 0, CONCAT('+', factor), factor)\\n                WHEN 1 THEN CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X'\\n                )\\n                ELSE CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X^',\\n                    power\\n                )\\n            END AS it\\n        FROM Terms\\n    ) SELECT * FROM T\"]]\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = \"WITH\\n    T AS (\\n        SELECT\\n            power,\\n            CASE power\\n                WHEN 0 THEN IF(factor > 0, CONCAT('+', factor), factor)\\n                WHEN 1 THEN CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X'\\n                )\\n                ELSE CONCAT(\\n                    IF(factor > 0, CONCAT('+', factor), factor),\\n                    'X^',\\n                    power\\n                )\\n            END AS it\\n        FROM Terms\\n    )\\nSELECT\\n    CONCAT(GROUP_CONCAT(it, ''), '=0') AS equation\\nFROM (SELECT it FROM T ORDER BY power DESC);\"\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
     "license": "CC-BY-SA-4.0",
     "method": "run",
     "names": [
@@ -8547,7 +8570,7 @@
       "Euclidean Algorithm"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def countPairs(self, nums, k):\n        ans = 0\n        gcds = collections.Counter()\n        for num in nums:\n            gcd_i = math.gcd(num, k)\n            for gcd_j, count in gcds.items():\n                if gcd_i * gcd_j % k == 0:\n                    ans += count\n            gcds[gcd_i] += 1\n        return ans",
+    "code": "from collections import Counter\nfrom math import gcd\n\nclass Solution:\n    def countPairs(self, nums, k):\n        ans = 0\n        gcds = Counter()\n\n        for num in nums:\n            gcd_i = gcd(num, k)\n\n            for gcd_j, count in gcds.items():\n                if gcd_i * gcd_j % k == 0:\n                    ans += count\n\n            gcds[gcd_i] += 1\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null,
@@ -11614,7 +11637,7 @@
       "tables"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\nimport sqlite3,datetime,calendar\ndef _sql_connection():\n    connection=sqlite3.connect(':memory:')\n    connection.row_factory=sqlite3.Row\n    def parsed(value):\n        return datetime.datetime.fromisoformat(str(value))\n    functions={\n        'CONCAT':(-1,lambda *values: ''.join(str(v) for v in values)),\n        'CONCAT_WS':(-1,lambda separator,*values: separator.join(str(v) for v in values if v is not None)),\n        'IF':(3,lambda c,a,b:a if c else b),\n        'YEAR':(1,lambda d:parsed(d).year), 'MONTH':(1,lambda d:parsed(d).month),\n        'DAY':(1,lambda d:parsed(d).day), 'DAYOFMONTH':(1,lambda d:parsed(d).day),\n        'HOUR':(1,lambda d:parsed(d).hour),\n        'WEEKDAY':(1,lambda d:parsed(d).weekday()), 'DAYOFWEEK':(1,lambda d:(parsed(d).weekday()+1)%7+1),\n        'DATEDIFF':(2,lambda a,b:(parsed(a)-parsed(b)).days),\n        'TIMESTAMPDIFF':(3,lambda unit,a,b:int((parsed(b)-parsed(a)).total_seconds()/{'SECOND':1,'MINUTE':60,'HOUR':3600,'DAY':86400}[unit])),\n        'DATE_FORMAT':(2,lambda d,f:parsed(d).strftime(f.replace('%i','%M'))),\n        'DATE_ADD':(3,lambda d,n,unit:(parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'DATE_SUB':(3,lambda d,n,unit:(parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'GREATEST':(-1,lambda *a:max(a)), 'LEAST':(-1,lambda *a:min(a)),\n        'FLOOR':(1,math.floor),'CEIL':(1,math.ceil),'CEILING':(1,math.ceil),\n        'LEFT':(2,lambda s,n:s[:n]),'RIGHT':(2,lambda s,n:s[-n:]),\n        'REGEXP':(2,lambda pattern,value:bool(re.search(pattern,str(value))))\n    }\n    for name,(arity,function) in functions.items():\n        connection.create_function(name,arity,lambda *args,_fn=function,_name=name: None if _name not in ('IF','CONCAT_WS') and any(arg is None for arg in args) else _fn(*args))\n    return connection\n",
-    "reference": "CREATE PROCEDURE PivotProducts()\nBEGIN\n\t# Write your MySQL query statement below.\n\tSET group_concat_max_len = 5000;\n    SELECT GROUP_CONCAT(DISTINCT 'MAX(CASE WHEN store = \\'',\n               store,\n               '\\' THEN price ELSE NULL END) AS ',\n               store\n               ORDER BY store) INTO @sql\n    FROM Products;\n    SET @sql =  CONCAT('SELECT product_id, ',\n                    @sql,\n                    ' FROM Products GROUP BY product_id');\n    PREPARE stmt FROM @sql;\n    EXECUTE stmt;\n    DEALLOCATE PREPARE stmt;\nEND",
+    "reference": "CREATE PROCEDURE PivotProducts()\nBEGIN\n    # Write your MySQL query statement below.\n    SET group_concat_max_len = 5000;\n    SELECT GROUP_CONCAT(DISTINCT 'MAX(CASE WHEN store = \\'',\n               store,\n               '\\' THEN price ELSE NULL END) AS ',\n               store\n               ORDER BY store) INTO @sql\n    FROM Products;\n    SET @sql =  CONCAT('SELECT product_id, ',\n                    @sql,\n                    ' FROM Products GROUP BY product_id');\n    PREPARE stmt FROM @sql;\n    EXECUTE stmt;\n    DEALLOCATE PREPARE stmt;\nEND",
     "guideVi": "Danh sách cột cửa hàng được lấy từ dữ liệu thật, không viết cứng tên. Mỗi product_id tạo một hàng, ô không có giá giữ NULL. Đây là pivot động.",
     "description": "Executes a SQLite adaptation of the reference SQL query; CTE snapshots are actual query results.",
     "focus": [
@@ -11928,7 +11951,7 @@
       "String"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def countPrefixes(self, words, s):\n        return sum(map(s.startswith, words))",
+    "code": "class Solution:\n    def countPrefixes(self, words, s):\n        count = 0\n\n        for i, word in enumerate(words):\n            if len(word) > len(s):\n                continue\n\n            for j, ch in enumerate(word):\n                if ch != s[j]:\n                    break\n            else:\n                count += 1\n\n        return count",
     "license": "MIT",
     "kinds": [
       null,
@@ -11953,10 +11976,16 @@
       "abc"
     ],
     "expected": 3,
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
-    "focus": [],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
-    "engine": "native",
+    "guideVi": "So từng từ từ vị trí 0. Nếu vòng lặp kết thúc mà không gặp break, tăng count.",
+    "focus": [
+      "i",
+      "word",
+      "j",
+      "ch",
+      "count"
+    ],
+    "prelude": "",
+    "engine": "wasm",
     "classes": [
       "Solution"
     ],
@@ -11964,8 +11993,9 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
-    }
+      "notes": "Expanded sum(map(s.startswith, words)) into explicit comparisons for line-by-line replay."
+    },
+    "guideEn": "Compare each word from index 0. The loop’s else counts a word only when no mismatch caused a break."
   },
   {
     "id": 2256,
@@ -38969,7 +38999,7 @@
       "Database"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                columns = _viz_sql_columns[name]\n                definition = ','.join(chr(34)+column+chr(34)+' TEXT' for column in columns)\n                connection.execute('CREATE TABLE '+chr(34)+name+chr(34)+' ('+definition+')')\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = [['T', 'WITH\\n    T AS (\\n        SELECT candidate, SUM(vote) AS tot\\n        FROM (\\n            SELECT\\n                candidate,\\n                1 *1.0/ (COUNT(candidate) OVER (PARTITION BY voter)) AS vote\\n            FROM Votes\\n            WHERE candidate IS NOT NULL\\n        ) AS t\\n        GROUP BY 1\\n    ) SELECT * FROM T'], ['P', 'WITH\\n    T AS (\\n        SELECT candidate, SUM(vote) AS tot\\n        FROM (\\n            SELECT\\n                candidate,\\n                1 *1.0/ (COUNT(candidate) OVER (PARTITION BY voter)) AS vote\\n            FROM Votes\\n            WHERE candidate IS NOT NULL\\n        ) AS t\\n        GROUP BY 1\\n    ),\\n    P AS (\\n        SELECT\\n            candidate,\\n            RANK() OVER (ORDER BY tot DESC) AS rk\\n        FROM T\\n    ) SELECT * FROM P']]\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = 'WITH\\n    T AS (\\n        SELECT candidate, SUM(vote) AS tot\\n        FROM (\\n            SELECT\\n                candidate,\\n                1 *1.0/ (COUNT(candidate) OVER (PARTITION BY voter)) AS vote\\n            FROM Votes\\n            WHERE candidate IS NOT NULL\\n        ) AS t\\n        GROUP BY 1\\n    ),\\n    P AS (\\n        SELECT\\n            candidate,\\n            RANK() OVER (ORDER BY tot DESC) AS rk\\n        FROM T\\n    )\\nSELECT candidate\\nFROM P\\nWHERE rk = 1\\nORDER BY 1;'\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
+    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                columns = _viz_sql_columns[name]\n                definition = ','.join(chr(34)+column+chr(34)+' TEXT' for column in columns)\n                connection.execute('CREATE TABLE '+chr(34)+name+chr(34)+' ('+definition+')')\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = [['T', 'WITH\\n    T AS (\\n        SELECT candidate, ROUND(SUM(vote), 12) AS tot\\n        FROM (\\n            SELECT\\n                candidate,\\n                1 *1.0/ (COUNT(candidate) OVER (PARTITION BY voter)) AS vote\\n            FROM Votes\\n            WHERE candidate IS NOT NULL\\n        ) AS t\\n        GROUP BY 1\\n    ) SELECT * FROM T'], ['P', 'WITH\\n    T AS (\\n        SELECT candidate, ROUND(SUM(vote), 12) AS tot\\n        FROM (\\n            SELECT\\n                candidate,\\n                1 *1.0/ (COUNT(candidate) OVER (PARTITION BY voter)) AS vote\\n            FROM Votes\\n            WHERE candidate IS NOT NULL\\n        ) AS t\\n        GROUP BY 1\\n    ),\\n    P AS (\\n        SELECT\\n            candidate,\\n            RANK() OVER (ORDER BY tot DESC) AS rk\\n        FROM T\\n    ) SELECT * FROM P']]\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = 'WITH\\n    T AS (\\n        SELECT candidate, ROUND(SUM(vote), 12) AS tot\\n        FROM (\\n            SELECT\\n                candidate,\\n                1 *1.0/ (COUNT(candidate) OVER (PARTITION BY voter)) AS vote\\n            FROM Votes\\n            WHERE candidate IS NOT NULL\\n        ) AS t\\n        GROUP BY 1\\n    ),\\n    P AS (\\n        SELECT\\n            candidate,\\n            RANK() OVER (ORDER BY tot DESC) AS rk\\n        FROM T\\n    )\\nSELECT candidate\\nFROM P\\nWHERE rk = 1\\nORDER BY 1;'\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
     "license": "CC-BY-SA-4.0",
     "method": "run",
     "names": [

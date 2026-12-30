@@ -14,7 +14,7 @@ module.exports={
 2033:'Mọi ô phải cùng phần dư khi chia x, nếu không không thể làm bằng nhau. Chọn trung vị làm đích để tổng số bước tăng/giảm nhỏ nhất.',
 2040:'Thử một giá trị tích ở giữa rồi đếm bao nhiêu cặp có tích không vượt nó. Dấu của từng số quyết định hướng so sánh; tìm ngưỡng chứa ít nhất k tích.',
 2045:'Mỗi đỉnh giữ hai thời điểm đến nhỏ nhất khác nhau. Trước mỗi lần đi, đèn đỏ buộc chờ tới pha xanh; không được chủ động chờ khi đèn đang xanh.',
-2055:'Một truy vấn chỉ lấy đĩa nằm giữa cây nến đầu và cuối trong đoạn. Prefix sum đếm đĩa, tìm hai nến biên rồi trừ prefix của đúng vùng bên trong.',
+2055:'Tìm nhị phân hai nến biên, rồi lấy độ dài đoạn từ nến đầu đến nến cuối trừ số nến.',
 2056:'Mỗi quân chọn hướng và số bước, rồi tất cả đi cùng lúc từng giây. Quân tới đích đứng yên; loại tổ hợp nếu hai quân cùng ô ở bất kỳ thời điểm nguyên nào.',
 2060:'Số trong chuỗi mã hóa là lượng ký tự chưa biết, có thể tách thành nhiều số. DP giữ chênh lệch độ dài chưa khớp giữa hai phía để ghép chữ và phần ký tự ẩn.',
 2071:'Thử xem có giao đủ k nhiệm vụ hay không. Ghép công việc với người đủ sức, dùng viên thuốc cho trường hợp cần thiết rồi tìm nhị phân k lớn nhất.',

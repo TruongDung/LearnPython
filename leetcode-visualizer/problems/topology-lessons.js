@@ -38,27 +38,41 @@ class Solution:
             row_max[r] = rank
             col_max[c] = rank
         return result`,
-  3530: `class Solution:
+  3530: `from array import array
+
+
+class Solution:
     def maxProfit(self, n, edges, score):
         pre = [0] * n
         for u, v in edges:
             pre[v] |= 1 << u
-        dp = [-1] * (1 << n)
-        path = list([] for _ in range(1 << n))
+
+        full = (1 << n) - 1
+        dp = array("i", [-1]) * (full + 1)
         dp[0] = 0
-        for mask in range(1 << n):
-            if dp[mask] < 0:
+
+        for mask in range(full):
+            profit = dp[mask]
+            if profit < 0:
                 continue
+
             pos = mask.bit_count() + 1
-            for v in range(n):
-                if mask & (1 << v) or (mask & pre[v]) != pre[v]:
+            remaining = full ^ mask
+            while remaining:
+                bit = remaining & -remaining
+                remaining ^= bit
+                v = bit.bit_length() - 1
+
+                if mask & pre[v] != pre[v]:
                     continue
-                nxt = mask | (1 << v)
-                candidate = dp[mask] + pos * score[v]
+
+                nxt = mask | bit
+                gain = pos * score[v]
+                candidate = profit + gain
                 if candidate > dp[nxt]:
                     dp[nxt] = candidate
-                    path[nxt] = path[mask] + [v]
-        return dp[-1]`,
+
+        return dp[full]`,
   3812: `class Solution:
     def minimumFlips(self, n, edges, start, target):
         graph = list([] for _ in range(n))
@@ -204,21 +218,78 @@ function parse3530(input, p = {}) {
 }
 function build3530(input, p) {
   const [n, edges, score] = parse3530(input, p), s = { n, edges, score };
-  const { steps, emit: record } = recorder(3530, { n, edges, score }, () => ({ mask: s.mask ?? 0, node: s.v ?? null, pre: s.pre ?? [], dp: s.dp ?? [], path: { [s.mask ?? 0]: s.path?.[s.mask ?? 0] ?? [], [(1 << n) - 1]: s.path?.at(-1) ?? [] }, pos: s.pos ?? null, next: s.nxt ?? null, candidate: s.candidate ?? null }));
-  const emit = (line, event, final = false) => record(line, s, event, {}, 'maxProfit', final);
-  s.pre = Array(n).fill(0); emit(3); for (const [u, v] of edges) { Object.assign(s, { u, v }); emit(4); s.pre[v] |= 1 << u; emit(5); } emit(4);
-  s.dp = Array(1 << n).fill(-1); emit(6); s.path = Array.from({ length: 1 << n }, () => []); emit(7); s.dp[0] = 0; emit(8);
-  for (s.mask = 0; s.mask < 1 << n; s.mask++) {
-    emit(9); emit(10); if (s.dp[s.mask] < 0) { emit(11); continue; }
-    s.pos = s.mask.toString(2).split('1').length; emit(12);
-    for (s.v = 0; s.v < n; s.v++) {
-      emit(13); const blocked = (s.mask & 1 << s.v) || (s.mask & s.pre[s.v]) !== s.pre[s.v]; emit(14);
-      if (blocked) { emit(15); continue; }
-      s.nxt = s.mask | 1 << s.v; emit(16); s.candidate = s.dp[s.mask] + s.pos * score[s.v]; emit(17, 'candidate'); emit(18);
-      if (s.candidate > s.dp[s.nxt]) { s.dp[s.nxt] = s.candidate; emit(19, 'improve'); s.path[s.nxt] = [...s.path[s.mask], s.v]; emit(20, 'path'); }
-    } s.v = n - 1; emit(13);
-  } s.mask = (1 << n) - 1; emit(9); emit(21, 'result', true);
-  return { original: edges, n, answer: s.dp.at(-1), steps };
+  const full = (1 << n) - 1;
+  // Only the illustration needs an order. One last vertex per reachable subset
+  // suffices to reconstruct it, outside Python's locals and submitted solution.
+  const last = new Int8Array(full + 1).fill(-1);
+  function order(mask) {
+    const result = [];
+    while (mask && last[mask] >= 0) {
+      const v = last[mask];
+      result.push(v);
+      mask ^= 1 << v;
+    }
+    return result.reverse();
+  }
+  const { steps, emit: record } = recorder(3530, { n, edges, score }, () => ({
+    node: s.v ?? null, pre: s.pre ?? [], dp: s.dp ?? [],
+    pos: s.pos ?? null, next: s.nxt ?? null, candidate: s.candidate ?? null,
+  }));
+  let previous = null, alternative = null;
+  const emit = (line, event = "") => {
+    const final = event === "result";
+    const mask = final ? full : s.mask ?? 0;
+    const path = { [mask]: order(mask) };
+    const extra = { line, mask, path };
+    if (line >= 29 && line <= 33) extra.previous = previous;
+    if (event === "improve") path[s.nxt] = order(s.nxt);
+    if (final) extra.alternative = alternative;
+    record(line, s, event, extra, "maxProfit", final);
+  };
+  s.pre = Array(n).fill(0); emit(6);
+  for (const [u, v] of edges) {
+    Object.assign(s, { u, v }); emit(7);
+    s.pre[v] |= 1 << u; emit(8);
+  }
+  emit(7, "loop-end");
+  s.full = full; emit(10);
+  s.dp = Array(full + 1).fill(-1); emit(11);
+  s.dp[0] = 0; emit(12);
+  for (let mask = 0; mask < full; mask++) {
+    s.mask = mask; emit(14);
+    s.profit = s.dp[mask]; emit(15);
+    emit(16);
+    if (s.profit < 0) { emit(17); continue; }
+    s.pos = mask.toString(2).split("1").length; emit(19);
+    s.remaining = full ^ mask; emit(20);
+    while (s.remaining) {
+      emit(21);
+      s.bit = s.remaining & -s.remaining; emit(22);
+      s.remaining ^= s.bit; emit(23);
+      s.v = Math.log2(s.bit); emit(24);
+      emit(26);
+      if ((mask & s.pre[s.v]) !== s.pre[s.v]) { emit(27); continue; }
+      s.nxt = mask | s.bit;
+      previous = s.dp[s.nxt]; emit(29);
+      s.gain = s.pos * score[s.v]; emit(30);
+      s.candidate = s.profit + s.gain; emit(31, "candidate"); emit(32);
+      if (s.nxt === full && previous >= 0) {
+        const other = s.candidate > previous
+          ? { order: order(full), profit: previous }
+          : { order: [...order(mask), s.v], profit: s.candidate };
+        if (!alternative || other.profit > alternative.profit) alternative = other;
+      }
+      if (s.candidate > previous) {
+        s.dp[s.nxt] = s.candidate;
+        last[s.nxt] = s.v;
+        emit(33, "improve");
+      }
+    }
+    emit(21, "loop-end");
+  }
+  emit(14, "loop-end");
+  emit(35, "result");
+  return { original: edges, n, answer: s.dp[full], steps };
 }
 
 function parse3812(input, p = {}) {
@@ -290,8 +361,8 @@ module.exports = {
     approach:[bi('Học cùng lúc các môn có indegree = 0.','Study all courses with indegree = 0 together.'),bi('Xóa cạnh → mở khóa môn cho kỳ sau.','Remove edges → unlock courses for the next semester.')]},
   2371: {...problem(2371,'Minimize Maximum Value in a Grid','Thu nhỏ giá trị trong lưới','minimize-maximum-value-in-a-grid','[[3,1],[2,5]]',[],build2371,parse2371,'O(mn log(mn))','O(mn)',
     ['Thay các số bằng số nguyên dương nhỏ nhất, giữ thứ tự lớn/nhỏ trong mỗi hàng và cột. Lưới tối đa 5×5, các số khác nhau.','Replace values with positive integers, preserving order within every row and column. Illustration: up to 5×5, distinct values.'],[['Từ nhỏ → lớn: rank = 1 + max(hàng, cột).','Smallest first: rank = 1 + max(row, column).']]),premium:true},
-  3530: problem(3530,'Maximum Profit from Valid Topological Order in DAG','Lợi nhuận từ thứ tự topo','maximum-profit-from-valid-topological-order-in-dag','[[0,1],[0,2]]',[{...param('score','[1,6,3]'),label:bi('score · 1–8 đỉnh','score · 1–8 nodes')}],build3530,parse3530,'O(n · 2ⁿ)','O(n · 2ⁿ)',
-    ['Chọn thứ tự topo để tổng score[đỉnh] × vị trí (từ 1) lớn nhất. Minh họa tối đa 8 đỉnh.','Choose a topological order maximizing sum(score[node] × 1-based position). Illustration: up to 8 nodes.'],[['Chỉ thêm đỉnh khi đã chọn đủ tiền nhiệm.','Append a node only after all its prerequisites.' ],['dp[mask] nhớ lợi nhuận lớn nhất của tập đã chọn.','dp[mask] stores the best profit for the selected set.']]),
+  3530: problem(3530,'Maximum Profit from Valid Topological Order in DAG','Lợi nhuận từ thứ tự topo','maximum-profit-from-valid-topological-order-in-dag','[[0,1],[0,2]]',[{...param('score','[1,6,3]'),label:bi('score · 1–8 đỉnh','score · 1–8 nodes')}],build3530,parse3530,'O(n · 2ⁿ)','O(2ⁿ)',
+    ['Chọn thứ tự topo để tổng score[đỉnh] × vị trí (từ 1) lớn nhất. Minh họa tối đa 8 đỉnh.','Choose a topological order maximizing sum(score[node] × 1-based position). Illustration: up to 8 nodes.'],[['Chỉ thêm đỉnh khi đã chọn đủ tiền nhiệm.','Append a node only after all its prerequisites.' ],['dp[mask] lưu một số nguyên cho mỗi tập đỉnh. Chỉ hình minh họa cần dựng lại thứ tự.','dp[mask] stores one integer per subset. Only the illustration reconstructs the order.'],['Tách bit 1 thấp nhất của remaining để thử từng đỉnh chưa chọn.','Take the lowest set bit of remaining to try each unused vertex.']]),
   3812: problem(3812,'Minimum Edge Toggles on a Tree','Lật ít cạnh nhất trên cây','minimum-edge-toggles-on-a-tree','[[0,1],[1,2],[2,3],[3,4],[3,5],[1,6]]',[{...param('start','0011000'),label:bi('start · 2–12 bit','start · 2–12 bits')},param('target','0010001')],build3812,parse3812,'O(n log n)','O(n)',
     ['Lật một cạnh sẽ đổi cả hai bit ở hai đầu. Trả các chỉ số cạnh tăng dần, ít nhất để start thành target; không thể thì [-1]. Minh họa tối đa 12 đỉnh.','Toggling an edge flips both endpoint bits. Return the fewest edge indices in increasing order, or [-1] if impossible. Illustration: up to 12 nodes.'],[['DFS từ lá: con còn sai → bắt buộc lật cạnh nối cha.','DFS from leaves: a mismatched child forces its parent edge to flip.'],['Gốc còn sai → không có lời giải.','A remaining mismatch at the root means no solution.']],'medium'),
   3620: problem(3620,'Network Recovery Pathways','Đường phục hồi mạng','network-recovery-pathways','0-1-7,1-4-5,0-2-6,2-3-6,3-4-2,2-4-6',[{...param('n',5,'number'),min:2,max:9,label:bi('n · 2–9 đỉnh','n · 2–9 nodes')},param('online','true,true,true,false,true'),param('k',12,'number')],build3620,parse3620,'O((n + m) log m)','O(n + m)',

@@ -1,0 +1,82 @@
+#vizPanel[data-study-mode="learn"]:has(.lc460) {
+  --lesson-offset:12px;
+  margin-bottom:max(14px,100svh - 768px);
+}
+#treeView:has(> .lc460) {padding:0;background:none;border:0}
+.lc460 {
+  --lc-ink:#edf2ff;--lc-muted:#afbddb;--lc-line:#3b4767;--lc-bg:#11162c;--lc-panel:#212942;
+  width:100%;max-width:708px;min-width:0;margin:12px auto;container-type:inline-size;
+  color:var(--lc-ink);font:500 15px/1.4 system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums;
+}
+[data-theme="light"] .lc460 {
+  --lc-ink:#16223f;--lc-muted:#506181;--lc-line:#d3dcee;--lc-bg:#f6f9ff;--lc-panel:white;
+}
+.lc460 * {box-sizing:border-box}
+.lc460 :is(header,.lc-status,.lc-stats,.lc-empty) {
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;
+}
+.lc460 header {font-size:17px;margin-bottom:12px}
+.lc460 :is(select,button) {
+  cursor:pointer;min-width:0;box-shadow:none;background:none;width:auto;height:auto;
+  font:inherit;color:inherit;padding:0;border:0;border-radius:10px;
+}
+.lc460 :is(select,.lc-op,.lc-badge,.lc-card) {
+  color:var(--state-ink,var(--lc-ink));border:1px solid var(--state-line,var(--lc-line));
+  background-color:var(--state-bg,var(--lc-panel));border-radius:10px;padding:7px 12px;
+}
+.lc460 .lc-example {position:relative}
+.lc460 select {appearance:none;font-size:14px;min-height:38px;padding-right:31px}
+.lc460 .lc-example::after {
+  content:"";position:absolute;right:13px;top:38%;width:6px;height:6px;pointer-events:none;
+  transform:rotate(45deg);border:solid var(--lc-muted);border-width:0 2px 2px 0;
+}
+.lc460 :is(.lc-cards,.lc-ops) {
+  position:relative;display:flex;align-items:center;overflow-x:auto;scrollbar-width:thin;
+  overscroll-behavior-x:contain;gap:8px;padding:4px 2px;
+}
+.lc460 .lc-op {display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap;font:600 14px/1.5 monospace}
+.lc460 .lc-op small {font-size:11px;opacity:.8}
+.lc460 .lc-stats {font-size:14px;color:var(--lc-muted);margin:9px 0;gap:18px}
+.lc460 .lc-stats b {color:var(--lc-ink);margin-left:3px}
+.lc460 .lc-board {padding:14px;background:var(--lc-bg);border:1px solid var(--lc-line);border-radius:16px}
+.lc460 :is(.lc-labels,.lc-row) {
+  display:grid;grid-template-columns:90px minmax(0,1fr);gap:15px;align-items:center;
+}
+.lc460 .lc-labels {font-size:13px;color:var(--lc-muted);font-weight:600;margin-bottom:6px}
+.lc460 .lc-labels span:last-child {display:flex;align-items:center;gap:6px}
+.lc460 .lc-labels i {flex:1;border-top:1px dashed var(--lc-line)}
+.lc460 .lc-rows {position:relative;overflow-y:auto;max-height:270px;scrollbar-width:thin}
+.lc460 .lc-row {min-height:78px;border-top:1px solid var(--lc-line)}
+.lc460 .lc-count {display:grid;justify-items:center;gap:2px}
+.lc460 .lc-count strong {font-size:21px}
+.lc460 .lc-count small {font:600 12px/1.5 monospace;color:var(--lc-muted)}
+.lc460 .lc-card {flex:none;display:grid;place-items:center;min-width:100px;gap:1px;white-space:nowrap}
+.lc460 .lc-card strong {font-size:16px}
+.lc460 .lc-card small {font-size:13px}
+.lc460 .lc-arrow {color:var(--lc-muted)}
+.lc460 .lc-empty {min-height:116px;border-top:1px solid var(--lc-line)}
+.lc460 .lc-empty i {border:2px dashed var(--lc-line);border-radius:12px;color:var(--lc-muted);width:90px;font:24px/2.5 system-ui}
+.lc460 .lc-status {min-height:46px;margin-top:10px;overflow-wrap:anywhere}
+.lc460 .lc-badge {display:inline-block;font-weight:650}
+.lc460 .lc-reads {margin-top:6px;overflow-wrap:anywhere}
+.lc460 :is(button,select):focus-visible {outline:2px solid var(--visited-line);outline-offset:-2px}
+@media (hover:hover) {
+  .lc460 button:hover {outline:2px solid var(--current-line);outline-offset:-1px}
+}
+@container (max-width:480px) {
+  .lc460 header {font-size:15px;margin-bottom:7px;gap:6px}
+  .lc460 select {font-size:13px;padding-left:7px;min-height:34px}
+  .lc460 .lc-board {padding:10px 7px}
+  .lc460 :is(.lc-labels,.lc-row) {grid-template-columns:62px minmax(0,1fr);gap:6px}
+  .lc460 .lc-labels {font-size:11px}
+  .lc460 .lc-stats {gap:9px;font-size:13px;margin:5px 0 9px}
+  .lc460 .lc-count strong {font-size:18px}
+  .lc460 .lc-card {min-width:76px;padding:6px 9px}
+  .lc460 .lc-card strong {font-size:14px}
+  .lc460 .lc-card small {font-size:12px}
+  .lc460 .lc-row {min-height:64px}
+  .lc460 .lc-rows {max-height:202px}
+  .lc460 .lc-status {font-size:14px;margin-top:6px;gap:6px}
+  .lc460 .lc-badge {padding:6px 8px}
+  .lc460 .lc-op {font-size:13px;padding:6px 8px}
+}

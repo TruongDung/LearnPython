@@ -447,7 +447,7 @@ function renderSweep9015View(step) {
     <div class="rv-action-banner"><small>${vi ? "DÒNG" : "LINE"} ${line || "—"}</small><b>${requestedVizEsc(operations[operation]?.[vi ? 0 : 1] || operation)}</b></div>
     <div class="rv-sweep-summary"><span class="${operation === "count-overlaps" ? "focus" : ""}"><small>Pairs</small><b>${ready(8) ? view.overlapPairs : "—"}</b></span><span class="${["active-add", "active-remove"].includes(operation) ? "focus" : ""}"><small>Active</small><b>${ready(7) ? after.length : "—"}</b></span><span class="${operation === "peak-update" ? "focus" : ""}"><small>Peak</small><b>${ready(9) ? view.maxActive : "—"}</b></span><span><small>${vi ? "Thời điểm" : "Time"}</small><b>${view.currentEvent ? requestedVizNumber(view.currentEvent.time) : "—"}</b></span></div>
     ${result}
-    <section class="rv-panel rv-sweep-timeline"><h4>Timeline · ${allIntervals.length} intervals</h4><div class="rv-sweep-axis"><small>${vi ? "Interval" : "Interval"}</small><div><span>${requestedVizNumber(min)}</span><span>${requestedVizNumber(max)}</span></div></div>${tracks}${allIntervals.length > visibleIntervals.length ? `<details class="rv-sweep-more"><summary>+${allIntervals.length - visibleIntervals.length} ${vi ? "intervals khác" : "more intervals"}</summary>${allIntervals.filter((interval) => !visibleIntervals.includes(interval)).map(track).join("")}</details>` : ""}<footer>${vi ? "Xanh dương: đang xét · Xanh lá: active · Chấm tròn: có tính endpoint" : "Blue: current · Green: active · Dots: endpoints included"}</footer></section>
+    <section class="rv-panel rv-sweep-timeline"><h4>Timeline · ${allIntervals.length} intervals</h4><div class="rv-sweep-axis"><small>${vi ? "Interval" : "Interval"}</small><div><span>${requestedVizNumber(min)}</span><span>${requestedVizNumber(max)}</span></div></div>${tracks}${allIntervals.length > visibleIntervals.length ? `<details class="rv-sweep-more"><summary>+${allIntervals.length - visibleIntervals.length} ${vi ? "intervals khác" : "more intervals"}</summary>${allIntervals.filter((interval) => !visibleIntervals.includes(interval)).map(track).join("")}</details>` : ""}<footer>${vi ? "Vàng: đang xét và đang hoạt động · Chấm tròn: có tính endpoint" : "Yellow: current and active · Dots: endpoints included"}</footer></section>
     ${view.phase !== "done" ? `<section class="rv-panel rv-sweep-queue"><header><h4>${sorted ? (vi ? "Event queue đã sắp xếp" : "Sorted event queue") : (vi ? "Events đang tạo" : "Events being built")}</h4><small>${allEvents.length ? `${eventStart + 1}–${Math.min(eventStart + 6, allEvents.length)} / ${allEvents.length}` : "0"}</small></header><div class="rv-sweep-events">${events || `<em>${vi ? "Chưa có event" : "No events yet"}</em>`}</div></section>${action}` : ""}
     <footer class="rv-sweep-rule"><b>${vi ? "Cùng thời điểm: START → END" : "Equal time: START → END"}</b><span>${vi ? "[a, b] và [b, c] vẫn giao nhau tại b." : "[a, b] and [b, c] overlap at b."}</span></footer></div>`,
   vi ? "Sweep line đếm overlap của closed intervals" : "Sweep line counting closed-interval overlaps", "group");
@@ -508,7 +508,7 @@ function renderFriends9016View(step) {
     "match-add": ["Ghi nhận vị trí khớp", "Record matching position"], "index-append": ["Thêm user vào index", "Add user to index"], "answer-init": ["Tạo kết quả", "Initialize results"], "pair-loop": ["Đọc candidate pair", "Read candidate pair"],
     "threshold-check": ["Kiểm tra ngưỡng m", "Check threshold m"], "answer-append": ["Thêm friend pair", "Add friend pair"], "sort-and-return": ["Trả friend pairs", "Return friend pairs"],
   };
-  const historyPanel = `<section class="rv-panel rv-friend-histories"><h4>${vi ? "k phim cuối của mỗi user" : "Each user's last k movies"}</h4><div class="rv-histories">${histories}</div>${historyOmitted ? `<small class="rv-friend-more">+${historyOmitted} ${vi ? "user đã thu gọn" : "compact users"}</small>` : ""}<footer class="rv-friend-legend"><span>${vi ? "Xanh dương: đang đọc" : "Blue: current position"}</span><span>${vi ? "Xanh lá: đã khớp" : "Green: matched position"}</span></footer></section>`;
+  const historyPanel = `<section class="rv-panel rv-friend-histories"><h4>${vi ? "k phim cuối của mỗi user" : "Each user's last k movies"}</h4><div class="rv-histories">${histories}</div>${historyOmitted ? `<small class="rv-friend-more">+${historyOmitted} ${vi ? "user đã thu gọn" : "compact users"}</small>` : ""}<footer class="rv-friend-legend"><span>${vi ? "Vàng: đang đọc" : "Yellow: current position"}</span><span>${vi ? "Xanh lá: đã khớp" : "Green: matched position"}</span></footer></section>`;
   requestedVizSet(`<div class="rv-friends-9016 phase-${requestedVizEsc(view.phase || "init")}">${requestedVizPhases(vi ? ["Lấy last-k", "Tạo index", "Kiểm tra m", "Kết quả"] : ["Take last-k", "Build index", "Check m", "Results"], phaseIndex)}
     <div class="rv-action-banner"><small>${vi ? "DÒNG" : "LINE"} ${step.codeLines?.[0] || "—"}</small><b>${requestedVizEsc(operations[view.operation]?.[vi ? 0 : 1] || view.operation || view.phase)}</b></div>
     <div class="rv-friend-summary"><span><small>Users</small><b>${allHistories.length}</b></span><span><small>last-k</small><b>${view.k}</b></span><span><small>${vi ? "Ngưỡng m" : "Threshold m"}</small><b>${view.m}</b></span><span><small>Friend pairs</small><b>${allResults.length + (allResults === view.answer ? 0 : view.omittedResults || 0)}</b></span></div>
@@ -1448,7 +1448,7 @@ function renderCourse1462View(step) {
   const radiusY = n <= 2 ? 0 : height / 2 - 55;
   const positions = new Map();
   for (let id = 0; id < n; id += 1) {
-    const angle = -Math.PI / 2 + 2 * Math.PI * id / Math.max(1, n);
+    const angle = (n===2 ? 0 : -Math.PI / 2) + 2 * Math.PI * id / Math.max(1, n);
     positions.set(id, n === 1
       ? { x: centerX, y: centerY }
       : { x: centerX + radiusX * Math.cos(angle), y: centerY + radiusY * Math.sin(angle) });
@@ -1472,7 +1472,7 @@ function renderCourse1462View(step) {
     const ey = to.y - dy / length * 34;
     const reverse = (v.edges || []).some((edge) => edge.from === toId && edge.to === fromId);
     if (!reverse) return `M ${sx} ${sy} L ${ex} ${ey}`;
-    const bend = fromId < toId ? 22 : -22;
+    const bend = 28;
     const mx = (sx + ex) / 2 - dy / length * bend;
     const my = (sy + ey) / 2 + dx / length * bend;
     return `M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`;
@@ -1650,31 +1650,10 @@ function renderFlights787View(step) {
 }
 
 function renderVisitAll847View(step) {
-  const view = step.visitAll847View || {};
-  const vi = lang === "vi";
-  const bfs = view.approach === 1;
-  const phaseIndex = view.phase === "setup" ? 0 : view.phase === "result" ? 3 : view.phase === "floyd" ? 1 : 2;
-  const bits = String(view.bits || "").padStart(view.n || 0, "0");
-  const mask = Array.from({ length: view.n || 0 }, (_, node) => {
-    const bit = bits[bits.length - 1 - node] || "0";
-    return `<span class="${bit === "1" ? "on" : ""}${node === view.currentNode ? " active" : ""}"><small>node ${node}</small><b>${bit}</b></span>`;
-  }).join("");
-  const stateCards = (states, kind) => states.length
-    ? states.map((state) => `<article class="${kind}"><header><small>node</small><b>${state.node}</b><em>d=${state.dist}</em></header><code>${requestedVizEsc(state.bits)}</code><footer>{${state.visited.join(", ")}}</footer></article>`).join("")
-    : requestedVizEmpty("???");
-  const bfsPanel = `<div class="rv-two-column"><section class="rv-panel"><h4>FRONTIER ?? ${view.frontierTotal} states</h4><div class="rv-mask-states">${stateCards(view.frontier || [], "frontier")}</div>${view.omittedFrontier ? `<small>+${view.omittedFrontier} hidden</small>` : ""}</section><section class="rv-panel"><h4>NEXT FRONTIER ?? ${view.nextFrontierTotal} states</h4><div class="rv-mask-states">${stateCards(view.nextFrontier || [], "next")}</div>${view.omittedNext ? `<small>+${view.omittedNext} hidden</small>` : ""}</section></div>`;
-  const matrix = view.distanceMatrix
-    ? `<div class="rv-dp-scroll"><table class="rv-dp-table"><thead><tr><th>i\\j</th>${view.distanceMatrix[0].map((_, index) => `<th>${index}</th>`).join("")}</tr></thead><tbody>${view.distanceMatrix.map((row, index) => `<tr><th>${index}</th>${row.map((value) => `<td>${requestedVizEsc(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
-    : "";
-  const dpPanel = `<section class="rv-panel"><h4>${view.phase === "floyd" ? "Floyd-Warshall distance matrix" : "Bitmask DP progress"}</h4>${matrix || `<div class="rv-focus-equation"><span>popcount</span><strong>${view.popcount ?? "???"}/${view.n}</strong><span>dp[mask][end]</span><b>${view.dpValue ?? "???"}</b></div>`}${view.dpRow ? `<div class="rv-code-value"><small>dp[fullMask]</small><code>${requestedVizEsc(view.dpRow)}</code></div>` : ""}</section>`;
-  const result = view.answer !== null ? `<div class="rv-core-result"><small>SHORTEST LENGTH</small><strong>${requestedVizEsc(view.answer)}</strong></div>` : "";
-
-  requestedVizSet(`${requestedVizPhases(bfs ? (vi ? ["M???i node l?? source", "Frontier hi???n t???i", "OR bit khi di chuy???n", "?????t full mask"] : ["Every node is a source", "Current frontier", "OR a bit on each move", "Reach full mask"]) : (vi ? ["Kh???i t???o", "Floyd-Warshall", "DP theo popcount", "Full mask"] : ["Initialize", "Floyd-Warshall", "DP by popcount", "Full mask"]), phaseIndex)}
-    <div class="rv-action-banner"><b>${bfs ? "BITMASK BFS" : "FLOYD + BITMASK DP"} ?? ${requestedVizEsc((view.operation || "step").toUpperCase())}</b><span>${requestedVizEsc(step.note ? pick(step.note) : "")}</span></div>
-    <div class="rv-mask-stats"><span><small>distance</small><b>${view.dist ?? "???"}</b></span><span><small>visited states</small><b>${view.visitedStateCount}</b></span><span><small>coverage</small><b>${view.visited.length}/${view.n}</b></span><span><small>target</small><b>${requestedVizEsc(view.fullBits)}</b></span></div>
-    <div class="rv-two-column rv-mask-workspace"><section class="rv-panel"><h4>${vi ? "Graph ??? xanh l?? node trong mask m???u" : "Graph ??? green nodes are in the sample mask"}</h4>${requestedCoreGraphSvg(view.nodes || [], view.edges || [])}</section><section class="rv-panel"><h4>visited_mask ?? bit i ??? node i</h4><div class="rv-mask-bits">${mask}</div><div class="rv-callout compact">state = (node, visited_mask) ?? ${vi ? "c??ng node nh??ng mask kh??c l?? state kh??c" : "the same node with another mask is a different state"}</div></section></div>
-    ${bfs ? bfsPanel : dpPanel}${result}`,
-  vi ? `Shortest Path Visiting All Nodes ??? c??ch ${view.approach}` : `Shortest Path Visiting All Nodes ??? approach ${view.approach}`);
+  const root = $("treeView");
+  root.innerHTML = visitAllDebug(step.visitAll847View, lang);
+  const path = root.querySelector(".va-path");
+  if (path) path.scrollLeft = path.scrollWidth;
 }
 
 function renderParallelCourses2050View(step) {

@@ -37,7 +37,7 @@ function renderCourseSchedule207View(step) {
   const groups = Array.from({ length: layerCount }, () => []);
   levels.forEach((layer, course) => groups[layer].push(course));
   const maxGroup = Math.max(...groups.map((group) => group.length));
-  const width = 520;
+  const width = Math.max(520,layerCount*80);
   const height = Math.max(200, maxGroup * 56 + 48);
   const positions = {};
   groups.forEach((group, layer) => {
@@ -61,8 +61,19 @@ function renderCourseSchedule207View(step) {
     const start = positions[edge.from];
     const end = positions[edge.to];
     const state = edgeState(edge);
+    if (start.x===end.x) {
+      const side = end.y>=start.y ? 1 : -1;
+      const sx = start.x+25*side;
+      const d = edge.from===edge.to
+        ? `M ${sx} ${start.y-9} c 55 -40 55 58 0 18`
+        : `M ${sx} ${start.y} Q ${sx+side*50} ${(start.y+end.y)/2} ${sx} ${end.y}`;
+      return `<path class="edge ${state}" d="${d}" marker-end="url(#cs207-arrow-${state})"/>`;
+    }
     const dx = Math.max(24, Math.abs(end.x - start.x) * 0.34);
     const dir = end.x >= start.x ? 1 : -1;
+    if (start.y===end.y && Math.abs(end.x-start.x)>215) {
+      return `<path class="edge ${state}" d="M ${start.x+22} ${start.y-14} Q ${(start.x+end.x)/2} ${start.y-86} ${end.x-22} ${end.y-14}" marker-end="url(#cs207-arrow-${state})"/>`;
+    }
     return '<path class="edge ' + state + '" d="M ' + (start.x + 22 * dir) + ' ' + start.y
       + ' C ' + (start.x + dx * dir) + ' ' + start.y + ', ' + (end.x - dx * dir) + ' ' + end.y
       + ', ' + (end.x - 22 * dir) + ' ' + end.y + '" marker-end="url(#cs207-arrow-' + state + ')"/>';

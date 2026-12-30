@@ -2,6 +2,7 @@
 // Bundled LeetCode judge context, kept outside traced learner source.
 module.exports = String.raw`
 import json, math, random
+from typing import Optional
 from collections import deque
 class TreeNode:
     def __init__(self, val=0, left=None, right=None):
@@ -38,11 +39,20 @@ def _tree_values(root):
     return out
 def _viz_args(args):
     for i, kind in enumerate(_viz_config.get('kinds', [])):
+        if kind == 'cycle':
+            values, pos = args
+            nodes = [ListNode(val) for val in values]
+            for index, node in enumerate(nodes):
+                node.index = index
+                if index: nodes[index - 1].next = node
+            if pos >= 0: nodes[-1].next = nodes[pos]
+            return [nodes[0] if nodes else None]
         if kind == 'tree': args[i] = _tree(args[i])
         if kind == 'list': args[i] = _list(args[i])
     return args
 def _viz_answer(answer):
     kind = _viz_config.get('answerKind')
+    if kind == 'cycle-entry': return answer.index if answer is not None else -1
     if kind == 'tree': return _tree_values(answer)
     if kind == 'list':
         out, seen = [], set()

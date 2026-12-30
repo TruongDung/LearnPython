@@ -679,275 +679,6 @@ function buildSteps429(input) {
   return { input, answer: JSON.stringify(result), steps };
 }
 
-// ─── 112: Path Sum (root-to-leaf) ───
-function buildSteps112(input, params) {
-  const root = parseTree(input);
-  const target = params && params.target !== undefined ? Number(params.target) : 20;
-  const steps = [];
-  const callStack = [];
-  const returned = new Map();
-  let successfulPathIds = [];
-  let successfulPathValues = [];
-
-  function annotationLabels(annotations, id) {
-    const value = annotations[id];
-    if (!value) return [];
-    return Array.isArray(value.labels)
-      ? [...value.labels]
-      : [{ label: value.label, kind: value.kind || "" }];
-  }
-
-  function annotationsFor(current, nextCall, nullChild) {
-    const annotations = {};
-    returned.forEach((result, id) => {
-      annotations[id] = { label: `↩ ${result}`, kind: result ? "ps112-true" : "ps112-false" };
-    });
-    if (current) {
-      const labels = annotationLabels(annotations, current.id);
-      labels.push({ label: "CURRENT", kind: "ps112-current" });
-      annotations[current.id] = { labels };
-    }
-    if (nextCall && nextCall.node) {
-      const labels = annotationLabels(annotations, nextCall.node.id);
-      labels.push({ label: `NEXT · ${nextCall.side.toUpperCase()}`, kind: "ps112-next" });
-      annotations[nextCall.node.id] = { labels };
-    }
-    if (nullChild) annotations[nullChild.id] = { label: `${nullChild.side.toUpperCase()} = None`, kind: "ps112-null" };
-    return annotations;
-  }
-
-  function makeView(opts) {
-    const frame = callStack[callStack.length - 1] || null;
-    const current = Object.prototype.hasOwnProperty.call(opts, "current") ? opts.current : frame && frame.node;
-    return {
-      phase: opts.phase,
-      target,
-      current: current ? { id: current.id, value: current.val } : null,
-      remainingBefore: opts.remainingBefore,
-      remaining: opts.remaining,
-      isLeaf: opts.isLeaf,
-      leafMatch: opts.leafMatch,
-      leftResult: opts.leftResult,
-      rightResult: opts.rightResult,
-      returnValue: opts.returnValue,
-      shortCircuit: opts.shortCircuit || null,
-      nextCall: opts.nextCall ? {
-        value: opts.nextCall.node ? opts.nextCall.node.val : null,
-        side: opts.nextCall.side,
-        target: opts.nextCall.target,
-      } : null,
-      stack: callStack.map((item) => ({
-        value: item.node ? item.node.val : null,
-        side: item.side,
-        target: item.target,
-        remaining: item.remaining,
-        path: item.pathValues,
-        stage: item.stage,
-      })),
-      activePath: frame ? frame.pathValues : [],
-      successfulPath: [...successfulPathValues],
-    };
-  }
-
-  function addStep(opts) {
-    const frame = callStack[callStack.length - 1] || null;
-    const current = Object.prototype.hasOwnProperty.call(opts, "current") ? opts.current : frame && frame.node;
-    const highlights = new Set(opts.highlightIds || []);
-    if (current) highlights.add(current.id);
-    if (opts.parent) highlights.add(opts.parent.id);
-    if (opts.nextCall && opts.nextCall.node) highlights.add(opts.nextCall.node.id);
-    const activePathIds = frame ? frame.pathIds : [];
-    const wordSet = successfulPathIds.length ? new Set(successfulPathIds) : new Set(activePathIds);
-    const vars = [...(opts.vars || [])];
-    if (!vars.some((item) => item.name === "call stack")) {
-      vars.push({ name: "call stack", value: callStack.length ? `[${callStack.map((item) => item.node ? item.node.val : "None").join(" → ")}]` : "[]" });
-    }
-    const treeStep = snapshot(root, {
-      title: opts.title,
-      hlSet: highlights,
-      wordSet,
-      annotations: annotationsFor(current, opts.nextCall, opts.nullChild),
-      nullChildren: opts.nullChild ? [opts.nullChild] : [],
-      codeLines: opts.codeLines,
-      vars,
-      note: opts.note,
-    });
-    treeStep.pathSumView = makeView({ ...opts, current });
-    treeStep.tree.nodes.forEach((node) => {
-      if (returned.has(node.id)) node.sub = `↩ ${returned.get(node.id)}`;
-    });
-    steps.push(treeStep);
-  }
-
-  addStep({
-    title: { vi: `Mục tiêu: có đường root → leaf tổng ${target}?`, en: `Goal: is there a root → leaf path summing to ${target}?` },
-    codeLines: [2], phase: "intro", current: null,
-    vars: [{ name: "targetSum", value: target }, { name: "rule", value: "remaining = targetSum - node.val" }],
-    note: { vi: "Mỗi lời gọi nhận một target còn lại. Tại node, trừ node.val; chỉ trả True khi đến LÁ và remaining bằng 0.", en: "Each call receives a remaining target. At a node, subtract node.val; return True only at a LEAF with remaining 0." },
-  });
-
-  function dfs(node, currentTarget, pathIds, pathValues, parent, side) {
-    callStack.push({ node, side, target: currentTarget, remaining: null, pathIds, pathValues, stage: "enter" });
-    addStep({
-      title: { vi: `Vào hasPathSum(${node ? node.val : "None"}, ${currentTarget})`, en: `Enter hasPathSum(${node ? node.val : "None"}, ${currentTarget})` },
-      codeLines: [3], phase: "enter", parent,
-      vars: [{ name: "root", value: node ? node.val : "None" }, { name: "targetSum", value: currentTarget }, { name: "path", value: `[${pathValues.join(", ")}]` }],
-      note: node
-        ? { vi: `Push frame node ${node.val}; trước hết kiểm tra root có phải None không.`, en: `Push a frame for node ${node.val}; first check whether root is None.` }
-        : { vi: `Push frame None cho nhánh ${side}; đây là base case trả False.`, en: `Push a None frame for the ${side} branch; this is the base case that returns False.` },
-    });
-
-    const isNull = !node;
-    callStack[callStack.length - 1].stage = "check-null";
-    addStep({
-      title: { vi: `if not root → ${isNull ? "ĐÚNG" : "SAI"}`, en: `if not root → ${isNull ? "TRUE" : "FALSE"}` },
-      codeLines: [3], phase: "check-null", parent,
-      vars: [{ name: "root", value: node ? node.val : "None" }, { name: "not root", value: isNull }],
-      note: isNull
-        ? { vi: "Không tồn tại node nên không thể tạo đường root→leaf hợp lệ ở nhánh này.", en: "No node exists, so this branch cannot form a valid root-to-leaf path." }
-        : { vi: `Node ${node.val} tồn tại; tiếp tục trừ node.val khỏi target còn lại.`, en: `Node ${node.val} exists; continue by subtracting node.val from the remaining target.` },
-    });
-    if (isNull) {
-      const nullChild = parent ? { id: `ps112-null-${parent.id}-${side}-${callStack.length}`, parentId: parent.id, side } : null;
-      callStack[callStack.length - 1].stage = "return-false";
-      addStep({
-        title: { vi: "Base case: return False", en: "Base case: return False" },
-        codeLines: [3], phase: "return-null", current: null, parent, nullChild, returnValue: false,
-        vars: [{ name: "return", value: false }, { name: "reason", value: "root is None" }],
-        note: { vi: "Dòng 3 trả False ngay lập tức cho nhánh rỗng.", en: "Line 3 immediately returns False for an empty branch." },
-      });
-      callStack.pop();
-      return false;
-    }
-
-    const remaining = currentTarget - node.val;
-    const currentPathIds = [...pathIds, node.id];
-    const currentPathValues = [...pathValues, node.val];
-    callStack[callStack.length - 1].remaining = remaining;
-    callStack[callStack.length - 1].pathIds = currentPathIds;
-    callStack[callStack.length - 1].pathValues = currentPathValues;
-    callStack[callStack.length - 1].stage = "subtract";
-    addStep({
-      title: { vi: `remaining = ${currentTarget} − ${node.val} = ${remaining}`, en: `remaining = ${currentTarget} − ${node.val} = ${remaining}` },
-      codeLines: [4], phase: "subtract", remainingBefore: currentTarget, remaining,
-      vars: [{ name: "targetSum", value: currentTarget }, { name: "node.val", value: node.val }, { name: "remaining", value: remaining }, { name: "path", value: `[${currentPathValues.join(", ")}]` }],
-      note: { vi: `Đường hiện tại là [${currentPathValues.join(", ")}]. Các lời gọi con phải tìm phần tổng còn lại là ${remaining}.`, en: `The current path is [${currentPathValues.join(", ")}]. Child calls must find the remaining sum ${remaining}.` },
-    });
-
-    const isLeaf = !node.left && !node.right;
-    callStack[callStack.length - 1].stage = "check-leaf";
-    addStep({
-      title: { vi: `Node ${node.val} có phải lá? → ${isLeaf ? "ĐÚNG" : "SAI"}`, en: `Is node ${node.val} a leaf? → ${isLeaf ? "TRUE" : "FALSE"}` },
-      codeLines: [5], phase: "check-leaf", remaining, isLeaf,
-      vars: [{ name: "left", value: node.left ? node.left.val : "None" }, { name: "right", value: node.right ? node.right.val : "None" }, { name: "is leaf", value: isLeaf }, { name: "remaining", value: remaining }],
-      note: isLeaf
-        ? { vi: "Đây là lá: chỉ bây giờ remaining == 0 mới chứng minh được một đường hợp lệ.", en: "This is a leaf: only now can remaining == 0 prove a valid path." }
-        : { vi: "Chưa phải lá, nên không được trả True dù remaining có thể đang bằng 0; phải đi tiếp xuống lá.", en: "This is not a leaf, so do not return True even if remaining is 0; continue down to a leaf." },
-    });
-
-    if (isLeaf) {
-      const leafMatch = remaining === 0;
-      if (leafMatch) {
-        successfulPathIds = [...currentPathIds];
-        successfulPathValues = [...currentPathValues];
-      }
-      returned.set(node.id, leafMatch);
-      callStack[callStack.length - 1].stage = "return-leaf";
-      addStep({
-        title: { vi: `Lá ${node.val}: remaining == 0 → ${leafMatch}`, en: `Leaf ${node.val}: remaining == 0 → ${leafMatch}` },
-        codeLines: [6], phase: "return-leaf", remaining, isLeaf: true, leafMatch, returnValue: leafMatch,
-        vars: [{ name: "remaining == 0", value: leafMatch }, { name: "return", value: leafMatch }, { name: "path", value: `[${currentPathValues.join(", ")}]` }],
-        note: leafMatch
-          ? { vi: `✓ [${currentPathValues.join(", ")}] có tổng đúng ${target}; trả True.`, en: `✓ [${currentPathValues.join(", ")}] sums to ${target}; return True.` }
-          : { vi: `✗ [${currentPathValues.join(", ")}] không đạt tổng ${target}; trả False và backtrack.`, en: `✗ [${currentPathValues.join(", ")}] does not sum to ${target}; return False and backtrack.` },
-      });
-      callStack.pop();
-      return leafMatch;
-    }
-
-    const leftCall = { node: node.left, side: "left", target: remaining };
-    callStack[callStack.length - 1].stage = "call-left";
-    addStep({
-      title: { vi: `Gọi nhánh trái của ${node.val}`, en: `Call the left branch of ${node.val}` },
-      codeLines: [7], phase: "call-left", remaining, nextCall: leftCall,
-      vars: [{ name: "remaining", value: remaining }, { name: "left child", value: node.left ? node.left.val : "None" }, { name: "left result", value: "waiting" }],
-      note: { vi: `Vế đầu của toán tử or: hasPathSum(left, ${remaining}). Phải chờ nó return trước khi quyết định có gọi phải không.`, en: `First side of the or expression: hasPathSum(left, ${remaining}). Wait for it to return before deciding whether to call right.` },
-    });
-    const leftResult = dfs(node.left, remaining, currentPathIds, currentPathValues, node, "left");
-
-    callStack[callStack.length - 1].stage = "left-returned";
-    addStep({
-      title: { vi: `Nhánh trái của ${node.val} trả về ${leftResult}`, en: `Left branch of ${node.val} returns ${leftResult}` },
-      codeLines: [7], phase: "left-return", remaining, leftResult,
-      vars: [{ name: "left result", value: leftResult }, { name: "or", value: leftResult ? "True or ..." : "False or ..." }],
-      note: leftResult
-        ? { vi: "Vế trái đã True. Python short-circuit: KHÔNG gọi nhánh phải; toàn biểu thức or là True.", en: "The left side is already True. Python short-circuits: do NOT call the right branch; the whole or expression is True." }
-        : { vi: "Vế trái False, nên phải đánh giá vế phải ở dòng 8.", en: "The left side is False, so evaluate the right side on line 8." },
-    });
-
-    if (leftResult) {
-      returned.set(node.id, true);
-      callStack[callStack.length - 1].stage = "short-circuit";
-      addStep({
-        title: { vi: `Short-circuit tại ${node.val}: return True`, en: `Short-circuit at ${node.val}: return True` },
-        codeLines: [7], phase: "short-circuit", remaining, leftResult: true, returnValue: true, shortCircuit: "right skipped",
-        vars: [{ name: "left result", value: true }, { name: "right call", value: "SKIPPED" }, { name: "return", value: true }],
-        note: { vi: "Không chạy dòng 8 vì `True or anything` luôn là True. Giá trị True được trả ngược lên cha.", en: "Line 8 does not run because `True or anything` is always True. Return True to the caller." },
-      });
-      callStack.pop();
-      return true;
-    }
-
-    const rightCall = { node: node.right, side: "right", target: remaining };
-    callStack[callStack.length - 1].stage = "call-right";
-    addStep({
-      title: { vi: `Gọi nhánh phải của ${node.val}`, en: `Call the right branch of ${node.val}` },
-      codeLines: [8], phase: "call-right", remaining, leftResult: false, nextCall: rightCall,
-      vars: [{ name: "left result", value: false }, { name: "right child", value: node.right ? node.right.val : "None" }, { name: "right result", value: "waiting" }],
-      note: { vi: "Vì trái trả False, dòng 8 phải gọi hasPathSum(right, remaining).", en: "Because the left side returned False, line 8 must call hasPathSum(right, remaining)." },
-    });
-    const rightResult = dfs(node.right, remaining, currentPathIds, currentPathValues, node, "right");
-
-    returned.set(node.id, rightResult);
-    callStack[callStack.length - 1].stage = "return-right";
-    addStep({
-      title: { vi: `Nhánh phải của ${node.val} trả về ${rightResult} → return ${rightResult}`, en: `Right branch of ${node.val} returns ${rightResult} → return ${rightResult}` },
-      codeLines: [8], phase: "return-right", remaining, leftResult: false, rightResult, returnValue: rightResult,
-      vars: [{ name: "left result", value: false }, { name: "right result", value: rightResult }, { name: "return", value: rightResult }],
-      note: { vi: `False or ${rightResult} = ${rightResult}; node ${node.val} trả giá trị này về cha.`, en: `False or ${rightResult} = ${rightResult}; node ${node.val} returns this value to its caller.` },
-    });
-    callStack.pop();
-    return rightResult;
-  }
-
-  const rootCall = { node: root, side: "root", target };
-  addStep({
-    title: { vi: `Bắt đầu hasPathSum(root, ${target})`, en: `Start hasPathSum(root, ${target})` },
-    codeLines: [2], phase: "call-root", current: null, nextCall: rootCall,
-    vars: [{ name: "root", value: root ? root.val : "None" }, { name: "targetSum", value: target }],
-    note: { vi: "Gọi hàm tại root. Frame cuối trong stack sẽ là lời gọi đang thực thi.", en: "Call the function at the root. The last frame in the stack will be the active call." },
-  });
-  const answer = dfs(root, target, [], [], null, "root");
-  const finalStep = snapshot(root, {
-    title: { vi: answer ? `✓ Tìm thấy đường tổng ${target}` : `✗ Không có đường root→leaf tổng ${target}`, en: answer ? `✓ Found a path summing to ${target}` : `✗ No root-to-leaf path sums to ${target}` },
-    hlSet: answer ? new Set(successfulPathIds) : undefined,
-    wordSet: answer ? new Set(successfulPathIds) : undefined,
-    annotations: annotationsFor(null, null, null),
-    codeLines: [7],
-    vars: [{ name: "answer", value: answer }, { name: "successful path", value: answer ? `[${successfulPathValues.join(", ")}]` : "none" }, { name: "call stack", value: "[]" }],
-    note: answer
-      ? { vi: `Đường [${successfulPathValues.join(", ")}] đi từ root đến lá và có tổng ${target}.`, en: `Path [${successfulPathValues.join(", ")}] goes from root to a leaf and sums to ${target}.` }
-      : { vi: "Đã thử mọi nhánh cần thiết; không có lá nào kết thúc với remaining = 0.", en: "All required branches were tried; no leaf ended with remaining 0." },
-  });
-  finalStep.pathSumView = makeView({ phase: "done", current: null, returnValue: answer });
-  finalStep.tree.nodes.forEach((node) => {
-    if (returned.has(node.id)) node.sub = `↩ ${returned.get(node.id)}`;
-  });
-  finalStep.final = true;
-  steps.push(finalStep);
-  return { input, answer, steps };
-}
-
 // ─── 543: Diameter of Binary Tree ───
 function buildSteps543(input) {
   const root = parseTree(input); const steps = [];
@@ -5482,156 +5213,61 @@ function buildSteps298(input) {
 
 // ─── 156: Binary Tree Upside Down ───
 function buildSteps156(input) {
-  const root = parseTree(input);
-  const steps = [];
-  const callStack = [];
-  const rotated = [];
-
-  function toLevelOrder(node) {
-    if (!node) return [];
-    const values = [];
-    const queue = [node];
-    while (queue.length) {
-      const current = queue.shift();
-      if (!current) {
-        values.push(null);
-        continue;
-      }
-      values.push(current.val);
-      queue.push(current.left, current.right);
-    }
-    while (values.length && values[values.length - 1] === null) values.pop();
-    return values;
-  }
-
-  const originalValues = toLevelOrder(root);
-
-  function addStep(treeRoot, options) {
-    const step = snapshot(treeRoot, {
-      title: options.title,
-      hlSet: options.highlightIds ? new Set(options.highlightIds) : undefined,
-      wordSet: options.completedIds ? new Set(options.completedIds) : undefined,
-      codeLines: options.codeLines,
-      vars: options.vars,
-      note: options.note,
-    });
-    step.upsideDown156View = {
-      phase: options.phase,
-      phaseIndex: options.phaseIndex,
-      operation: options.operation,
-      current: options.current ?? null,
-      pivot: options.pivot || null,
-      stack: callStack.slice(),
-      rotated: rotated.slice(),
-      originalValues: originalValues.slice(),
-      currentValues: toLevelOrder(treeRoot),
-      newRoot: options.newRoot ?? null,
-    };
-    if (options.final) step.final = true;
-    steps.push(step);
-  }
-
-  addStep(root, {
-    title: { vi: "Quy tắc lật cây", en: "The upside-down rule" },
-    phase: "intro", phaseIndex: 0, operation: "explain",
-    codeLines: [2, 3],
-    vars: [
-      { name: "old left", value: "new parent" },
-      { name: "old right", value: "new left child" },
-      { name: "old parent", value: "new right child" },
-    ],
-    note: {
-      vi: "Đi xuống nhánh trái đến node cuối, rồi quay lui. Mỗi lần quay lui, bộ ba [con trái, cha, con phải] được nối lại theo cùng một quy tắc.",
-      en: "Descend to the last node on the left, then unwind. Each return rewires the trio [left child, parent, right child] with the same rule.",
-    },
+  const values=Array.isArray(input)?input:parseTreeValues156(input);
+  const code=module.exports[156].code;
+  const trace=require("./wasm-picture-trace").runTrace({
+    code:code.join("\n"),method:"upsideDownBinaryTree",args:[values],treeArgs:[0],captureTrees:true,
   });
-
-  if (!root) {
-    addStep(null, {
-      title: { vi: "Cây rỗng → trả về None", en: "Empty tree → return None" },
-      phase: "done", phaseIndex: 3, operation: "done", newRoot: null,
-      codeLines: [3, 4], vars: [{ name: "answer", value: "[]" }], final: true,
-      note: { vi: "Không có node nào cần lật.", en: "There are no nodes to rotate." },
-    });
-    return { input, answer: [], steps };
-  }
-
-  function turn(node) {
-    callStack.push(node.val);
-    if (!node.left) {
-      addStep(root, {
-        title: { vi: `Chạm đáy tại ${node.val}: đây là gốc mới`, en: `Base case at ${node.val}: this is the new root` },
-        phase: "base", phaseIndex: 1, operation: "base", current: node.val, newRoot: node.val,
-        highlightIds: [node.id], codeLines: [3, 4],
-        vars: [{ name: "root", value: node.val }, { name: "new_root", value: node.val }],
-        note: { vi: `${node.val} không có con trái, nên đệ quy dừng và trả node này làm gốc mới.`, en: `${node.val} has no left child, so recursion stops and returns it as the new root.` },
-      });
-      callStack.pop();
-      return node;
+  const initial=new Map(trace.events[0].trees.map(n=>[n.id,n]));
+  const index=id=>id==null?null:Number(id.split(":")[1]);
+  const steps=trace.events.map(({line,locals,frames,trees,returned},i)=>{
+    const final=i===trace.events.length-1;
+    const original=initial.get(locals.root?.id);
+    const child=initial.get(original?.left),sibling=initial.get(original?.right);
+    const pivot=line>=5&&child?{
+      parent:original.val,parentId:index(original.id),left:child.val,leftId:index(child.id),
+      right:sibling?.val??null,rightId:index(sibling?.id),
+    }:null;
+    const current=new Map(trees.map(n=>[n.id,n]));
+    // Python briefly has a back edge between assignments. Draw the rooted tree once
+    // and keep both raw references in the pointer readout until the old links clear.
+    const seen=new Set();
+    function materialize(id) {
+      if(!id||seen.has(id))return null;
+      seen.add(id);
+      const n=current.get(id);
+      return {id:index(id),val:n.val,left:materialize(n.left),right:materialize(n.right)};
     }
-
-    addStep(root, {
-      title: { vi: `Đi trái: ${node.val} → ${node.left.val}`, en: `Descend left: ${node.val} → ${node.left.val}` },
-      phase: "descend", phaseIndex: 0, operation: "descend", current: node.val,
-      highlightIds: [node.id, node.left.id], codeLines: [5],
-      vars: [{ name: "call", value: `turn(${node.left.val})` }, { name: "stack", value: `[${callStack.join(", ")}]` }],
-      note: { vi: "Chưa đổi cạnh nào. Ta phải tìm gốc mới ở cuối nhánh trái trước.", en: "No edge changes yet. First find the new root at the end of the left spine." },
-    });
-
-    const oldLeft = node.left;
-    const oldRight = node.right;
-    const newRoot = turn(oldLeft);
-    const pivot = {
-      parent: node.val,
-      parentId: node.id,
-      left: oldLeft.val,
-      leftId: oldLeft.id,
-      right: oldRight ? oldRight.val : null,
-      rightId: oldRight ? oldRight.id : null,
+    const root=materialize(locals.new_root?.id??returned?.id??trees[0]?.id);
+    const nodes=[root],currentValues=[];
+    for(const node of nodes) {
+      currentValues.push(node?.val??null);
+      if(node)nodes.push(node.left,node.right);
+    }
+    while(currentValues.at(-1)===null)currentValues.pop();
+    const operation=final?"done":line===3?"descend":line===4?"base":line===5?"prepare":
+      line===9?"rewired":line===10?"return":"assign";
+    const title=code[line-1].trim();
+    const vars=Object.entries(locals).map(([name,node])=>({name,value:node?.val??"None"}));
+    const step=snapshot(root,{title:{vi:title,en:title},codeLines:[line],vars,note:{vi:"",en:""}});
+    const children=id=>["left","right"].map(side=>current.get(current.get(id)?.[side])?.val??null);
+    step.upsideDown156View={
+      operation,phaseIndex:final?3:line>=5?2:line===4?1:0,phase:operation,
+      pivot,stack:frames.map(frame=>frame.locals.root?.val).filter(val=>val!=null),
+      active:index(original?.id),current:original?.val??null,newRoot:locals.new_root?.val??returned?.val??null,
+      currentValues,originalValues:values,rotated:[],parentLinks:children(original?.id),childLinks:children(child?.id),
     };
-
-    addStep(newRoot, {
-      title: { vi: `Quay lui tới ${node.val}: chuẩn bị đổi 3 cạnh`, en: `Unwind to ${node.val}: prepare three edge changes` },
-      phase: "rewire", phaseIndex: 2, operation: "prepare", current: node.val, pivot, newRoot: newRoot.val,
-      highlightIds: [oldLeft.id, node.id].concat(oldRight ? [oldRight.id] : []), codeLines: [6, 7, 8, 9],
-      vars: [
-        { name: "new parent", value: oldLeft.val },
-        { name: "new left", value: oldRight ? oldRight.val : "None" },
-        { name: "new right", value: node.val },
-      ],
-      note: { vi: `Đặt ${oldRight ? oldRight.val : "None"} bên trái ${oldLeft.val}, đặt ${node.val} bên phải ${oldLeft.val}, rồi xóa hai cạnh cũ từ ${node.val}.`, en: `Put ${oldRight ? oldRight.val : "None"} on ${oldLeft.val}'s left, put ${node.val} on its right, then clear ${node.val}'s two old edges.` },
-    });
-
-    oldLeft.left = oldRight;
-    oldLeft.right = node;
-    node.left = null;
-    node.right = null;
-    rotated.push(node.val);
-
-    addStep(newRoot, {
-      title: { vi: `Đã lật: ${oldLeft.val} có trái=${oldRight ? oldRight.val : "None"}, phải=${node.val}`, en: `Rotated: ${oldLeft.val} now has left=${oldRight ? oldRight.val : "None"}, right=${node.val}` },
-      phase: "rewire", phaseIndex: 2, operation: "rewired", current: oldLeft.val, pivot, newRoot: newRoot.val,
-      highlightIds: [oldLeft.id, node.id].concat(oldRight ? [oldRight.id] : []),
-      completedIds: [oldLeft.id, node.id].concat(oldRight ? [oldRight.id] : []), codeLines: [6, 7, 8, 9],
-      vars: [{ name: "new_root", value: newRoot.val }, { name: "rotated parents", value: `[${rotated.join(", ")}]` }],
-      note: { vi: `Cụm ${oldLeft.val} ← [${oldRight ? oldRight.val : "None"}, ${node.val}] đã hoàn tất. Tiếp tục quay lui lên một tầng.`, en: `The ${oldLeft.val} ← [${oldRight ? oldRight.val : "None"}, ${node.val}] cluster is complete. Continue unwinding one level.` },
-    });
-
-    callStack.pop();
-    return newRoot;
-  }
-
-  const finalRoot = turn(root);
-  const answer = toLevelOrder(finalRoot);
-  const answerText = answer.map((value) => value === null ? "null" : value).join(", ");
-  addStep(finalRoot, {
-    title: { vi: `Hoàn tất: gốc mới = ${finalRoot.val}`, en: `Complete: new root = ${finalRoot.val}` },
-    phase: "done", phaseIndex: 3, operation: "done", current: finalRoot.val, newRoot: finalRoot.val,
-    completedIds: finalRoot ? treeToVizNodes(finalRoot).map((node) => node.id) : [], codeLines: [10],
-    vars: [{ name: "answer", value: `[${answerText}]` }], final: true,
-    note: { vi: `Mỗi node được đổi cạnh đúng một lần. Cây kết quả theo level-order là [${answerText}].`, en: `Every node is rewired once. The result in level order is [${answerText}].` },
+    step.final=final;
+    return step;
   });
-  return { input, answer, steps };
+  return {input,steps,answer:steps.at(-1).upsideDown156View.currentValues};
+}
+function parseTreeValues156(input) {
+  const text=String(input??"").trim().replace(/^\[|\]$/g,"");
+  if(!text)return [];
+  const values=text.split(",").map(s=>s.trim()==="null"?null:Number(s.trim()));
+  if(!values.every(v=>v===null||Number.isSafeInteger(v)))throw new Error("Use integer values or null");
+  return values;
 }
 
 // ─── 337: House Robber III ───
@@ -6488,34 +6124,6 @@ function buildSteps110(input) {
   const fs = snapshot(root, { title: { vi: `Đáp án: ${answer}`, en: `Answer: ${answer}` }, codeLines: [11], vars: [{ name: "answer", value: answer }], note: { vi: answer ? "Mọi node đều cân bằng → True." : "Có node mất cân bằng → False.", en: answer ? "Every node is balanced → True." : "A node is unbalanced → False." } });
   fs.final = true; steps.push(fs);
   return { input, answer, steps };
-}
-
-// ─── 113: Path Sum II ───
-function buildSteps113(input, params) {
-  const root = parseTree(input);
-  const target = params && params.target !== undefined ? Number(params.target) : 22;
-  const steps = [];
-  const result = [];
-  function dfs(node, remaining, path) {
-    if (!node) return;
-    path.push(node.val);
-    remaining -= node.val;
-    const leaf = !node.left && !node.right;
-    if (leaf && remaining === 0) {
-      result.push([...path]);
-      steps.push(snapshot(root, { title: { vi: `Lá ${node.val}, tổng khớp → lưu [${path.join(",")}]`, en: `Leaf ${node.val}, sum matches → save [${path.join(",")}]` }, hlSet: new Set([node.id]), codeLines: [6, 7], vars: [{ name: "path", value: `[${path.join(",")}]` }, { name: "result", value: JSON.stringify(result) }], note: { vi: `Đến lá và tổng còn lại = 0 → đường đi hợp lệ.`, en: `Reached a leaf with remaining sum 0 → valid path.` } }));
-    } else {
-      steps.push(snapshot(root, { title: { vi: `Node ${node.val}: còn thiếu ${remaining}`, en: `Node ${node.val}: remaining ${remaining}` }, hlSet: new Set([node.id]), codeLines: [4, 5, 8, 9], vars: [{ name: "node", value: node.val }, { name: "remaining", value: remaining }, { name: "path", value: `[${path.join(",")}]` }], note: { vi: `Trừ ${node.val} khỏi target. Đệ quy con trái/phải.`, en: `Subtract ${node.val} from target. Recurse left/right.` } }));
-      dfs(node.left, remaining, path);
-      dfs(node.right, remaining, path);
-    }
-    path.pop();
-  }
-  steps.push(snapshot(root, { title: { vi: `Tìm đường root→lá có tổng = ${target}`, en: `Find root→leaf paths summing to ${target}` }, codeLines: [3], vars: [{ name: "target", value: target }], note: { vi: "DFS backtracking: cộng dồn giá trị, khi tới lá và tổng khớp thì lưu đường đi.", en: "Backtracking DFS: accumulate values; at a leaf whose sum matches, save the path." } }));
-  dfs(root, target, []);
-  const fs = snapshot(root, { title: { vi: `Kết quả: ${JSON.stringify(result)}`, en: `Result: ${JSON.stringify(result)}` }, codeLines: [10], vars: [{ name: "answer", value: JSON.stringify(result) }], note: { vi: `Mọi đường root→lá có tổng = ${target}.`, en: `All root→leaf paths summing to ${target}.` } });
-  fs.final = true; steps.push(fs);
-  return { input, answer: result, steps };
 }
 
 // ─── 437: Path Sum III ───
@@ -8486,70 +8094,6 @@ function buildSteps1372(input) {
   return { input, answer: best, steps };
 }
 
-// ─── 111: Minimum Depth of Binary Tree ───
-function buildSteps111(input) {
-  const root = parseTree(input);
-  const steps = [];
-  steps.push(snapshot(root, {
-    title: { vi: "Độ sâu nhỏ nhất của cây", en: "Minimum depth of binary tree" },
-    codeLines: [2, 3],
-    vars: [{ name: "rule", value: "depth = 1 + min(left, right) if both exist" }],
-    note: {
-      vi: `Tìm đường NGẮN NHẤT từ gốc xuống lá. Lưu ý: nếu node CHỈ có 1 con, không được lấy min với 0 (vì phía null không phải lá).`,
-      en: `Find the SHORTEST path from root to leaf. Note: if a node has ONLY one child, don't min with 0 (the null side is not a leaf).`,
-    },
-  }));
-  let answer = 0;
-  function dfs(node) {
-    if (!node) return 0;
-    const l = dfs(node.left);
-    const r = dfs(node.right);
-    let d;
-    if (l === 0 && r === 0) {
-      d = 1; // leaf node
-    } else if (l === 0) {
-      d = 1 + r; // only right child exists
-    } else if (r === 0) {
-      d = 1 + l; // only left child exists
-    } else {
-      d = 1 + Math.min(l, r); // both children exist
-    }
-    const reason = (l === 0 && r === 0)
-      ? { vi: `Lá → depth = 1.`, en: `Leaf → depth = 1.` }
-      : (l === 0)
-        ? { vi: `Chỉ có con phải (depth ${r}), bỏ qua null trái → depth = 1 + ${r} = ${d}.`, en: `Only right child (depth ${r}), skip null left → depth = 1 + ${r} = ${d}.` }
-        : (r === 0)
-          ? { vi: `Chỉ có con trái (depth ${l}), bỏ qua null phải → depth = 1 + ${l} = ${d}.`, en: `Only left child (depth ${l}), skip null right → depth = 1 + ${l} = ${d}.` }
-          : { vi: `Hai con: depth = 1 + min(${l}, ${r}) = ${d}.`, en: `Both children: depth = 1 + min(${l}, ${r}) = ${d}.` };
-    steps.push(snapshot(root, {
-      title: { vi: `Nút ${node.val}: minDepth = ${d}`, en: `Node ${node.val}: minDepth = ${d}` },
-      hlSet: new Set([node.id]),
-      codeLines: [4, 5, 6, 7],
-      vars: [
-        { name: "node", value: node.val },
-        { name: "left depth", value: l },
-        { name: "right depth", value: r },
-        { name: "minDepth", value: d },
-      ],
-      note: reason,
-    }));
-    return d;
-  }
-  const ans = dfs(root);
-  answer = ans;
-  const fs = snapshot(root, {
-    title: { vi: `Min depth = ${answer}`, en: `Min depth = ${answer}` },
-    vars: [{ name: "answer", value: answer }],
-    note: {
-      vi: `Độ sâu nhỏ nhất (đường ngắn nhất gốc→lá) = ${answer}.`,
-      en: `Minimum depth (shortest root→leaf path) = ${answer}.`,
-    },
-  });
-  fs.final = true;
-  steps.push(fs);
-  return { input, answer, steps };
-}
-
 /**
  * LeetCode 114: Flatten Binary Tree to Linked List.
  * Iteratively splice each left subtree between the current node and its
@@ -9999,14 +9543,7 @@ module.exports = {
     statement: { vi: "Cho root và targetSum, kiểm tra có đường từ GỐC đến LÁ với tổng giá trị = targetSum không. Nhập level-order.", en: "Given root and targetSum, check if there is a ROOT-to-LEAF path whose values sum to targetSum. Enter as level-order." },
     defaultInput: "5,4,8,11,null,13,4",
     inputKind: "string", inputLabel: { vi: "Tree (level-order)", en: "Tree (level-order)" },
-    extraParams: [{ key: "target", label: { vi: "targetSum", en: "targetSum" }, allowNegative: true, default: 20 }],
-    approach: [
-      { vi: "DFS, trừ dần node.val khỏi target. Khi tới lá: nếu remaining = 0 → tìm thấy.", en: "DFS, subtract node.val from target. At a leaf: if remaining = 0 → found." },
-      { vi: "Chỉ tính đường đến LÁ (cả 2 con đều null), không dừng giữa chừng.", en: "Only count paths ending at a LEAF (both children null), not partial paths." },
-    ],
-    complexity: { time: "O(n)", space: "O(h)", note: { vi: "Duyệt mỗi nút tối đa 1 lần. Stack O(h).", en: "Visit each node at most once. Stack O(h)." } },
-    code: ["class Solution:", "    def hasPathSum(self, root, targetSum):", "        if not root: return False", "        remaining = targetSum - root.val", "        if not root.left and not root.right:", "            return remaining == 0", "        return (self.hasPathSum(root.left, remaining) or", "                self.hasPathSum(root.right, remaining))"],
-    builder: buildSteps112,
+    ...require("./leaf-paths")[112],
   },
   94: {
     id: 94, difficulty: "easy", slug: "binary-tree-inorder-traversal",
@@ -10160,7 +9697,22 @@ module.exports = {
     tags: [{ key: "bfs", vi: "BFS", en: "BFS" }, { key: "parent-pointer", vi: "Parent pointer", en: "Parent pointer" }], debugMode: "semantic",
     approach: [{ vi: "Tạo parent map rồi BFS từ k trên đồ thị gồm left, right và parent.", en: "Build a parent map, then BFS from k over left, right, and parent edges." }, { vi: "Lá đầu tiên được dequeue là lá gần nhất.", en: "The first leaf dequeued is the closest leaf." }],
     complexity: { time: "O(n)", space: "O(n)", note: { vi: "BFS cần parent map và visited để tránh đi vòng.", en: "BFS uses a parent map and visited set to avoid cycles." } },
-    code: ["from collections import deque", "class Solution:", "    def findClosestLeaf(self, root, k):", "        parent = build_parent_map(root)", "        queue = deque([find(root, k)])", "        seen = {queue[0]}", "        while queue:", "            node = queue.popleft()", "            if not node.left and not node.right: return node.val", "            enqueue_unseen_neighbors(node)", "        return None"],
+    code: ["from collections import deque", "class Solution:", "    def findClosestLeaf(self, root, k):", "        parent = build_parent_map(root)", "        queue = deque([next(node for node in parent if node.val == k)])", "        seen = {queue[0]}", "        while queue:", "            node = queue.popleft()", "            if not node.left and not node.right: return node.val", "            for nxt in (node.left, node.right, parent[node]):",
+      "                if nxt and nxt not in seen:",
+      "                    seen.add(nxt)",
+      "                    queue.append(nxt)",
+      "        return None",
+      "",
+      "def build_parent_map(root):",
+      "    parent = {root: None}",
+      "    stack = [root]",
+      "    while stack:",
+      "        node = stack.pop()",
+      "        for child in (node.left, node.right):",
+      "            if child:",
+      "                parent[child] = node",
+      "                stack.append(child)",
+      "    return parent"],
     builder: buildSteps742,
   },
   110: {
@@ -10183,15 +9735,7 @@ module.exports = {
     statement: { vi: "Cho root của cây nhị phân, trả về độ sâu nhỏ nhất (số nút trên đường ngắn nhất từ gốc xuống lá). Lưu ý: node chỉ có 1 con KHÔNG phải lá. Nhập level-order.", en: "Given the root of a binary tree, return its minimum depth (number of nodes along the shortest root-to-leaf path). Note: a node with only one child is NOT a leaf. Enter as level-order." },
     defaultInput: "3,9,20,null,null,15,7",
     inputKind: "string", inputLabel: { vi: "Tree (level-order)", en: "Tree (level-order)" },
-    extraParams: [],
-    approach: [
-      { vi: "Đệ quy: nếu node null → 0. Nếu lá → 1.", en: "Recursion: if null → 0. If leaf → 1." },
-      { vi: "Nếu chỉ có 1 con → đi theo con đó (KHÔNG lấy min với 0).", en: "If only one child → follow that child (do NOT min with 0)." },
-      { vi: "Cả 2 con → 1 + min(left, right).", en: "Both children → 1 + min(left, right)." },
-    ],
-    complexity: { time: "O(n)", space: "O(h)", note: { vi: "Duyệt mỗi nút 1 lần. Stack O(h).", en: "Visit each node once. Stack O(h)." } },
-    code: ["class Solution:", "    def minDepth(self, root):", "        if not root:", "            return 0", "        left = self.minDepth(root.left)", "        right = self.minDepth(root.right)", "        if not root.left: return 1 + right", "        if not root.right: return 1 + left", "        return 1 + min(left, right)"],
-    builder: buildSteps111,
+    ...require("./leaf-paths")[111],
   },
   113: {
     id: 113, difficulty: "medium", slug: "path-sum-ii",
@@ -10200,11 +9744,7 @@ module.exports = {
     titleVi: { vi: "Mọi đường root→lá có tổng = target", en: "All root→leaf paths summing to target" },
     statement: { vi: "Tìm mọi đường từ gốc đến lá có tổng giá trị = target. Nhập level-order; target trong tham số.", en: "Find all root-to-leaf paths whose values sum to target. Enter level-order; target as a parameter." },
     defaultInput: "5,4,8,11,null,13,4,7,2,null,null,5,1", inputKind: "string", inputLabel: { vi: "Tree (level-order)", en: "Tree (level-order)" },
-    extraParams: [{ key: "target", label: { vi: "target", en: "target" }, default: 22 }],
-    approach: [{ vi: "DFS backtracking, giữ đường đi hiện tại.", en: "Backtracking DFS keeping the current path." }, { vi: "Trừ giá trị node khỏi remaining.", en: "Subtract the node value from remaining." }, { vi: "Tại lá và remaining==0 → lưu bản sao đường đi.", en: "At a leaf with remaining==0 → save a copy of the path." }, { vi: "Quay lui: pop node khỏi đường đi.", en: "Backtrack: pop the node from the path." }],
-    complexity: { time: "O(n²)", space: "O(h)", note: { vi: "Sao chép đường đi khi tìm thấy.", en: "Copy the path when found." } },
-    code: ["class Solution:", "    def pathSum(self, root, targetSum):", "        res = []", "        def dfs(node, rem, path):", "            if not node: return", "            path.append(node.val); rem -= node.val", "            if not node.left and not node.right and rem == 0: res.append(list(path))", "            else:", "                dfs(node.left, rem, path); dfs(node.right, rem, path)", "            path.pop()", "        dfs(root, targetSum, []); return res"],
-    builder: buildSteps113,
+    ...require("./leaf-paths")[113],
   },
   437: {
     id: 437, difficulty: "medium", slug: "path-sum-iii",
@@ -11164,7 +10704,8 @@ module.exports = {
     complexity: { time: "O(n)", space: "O(h)", note: { vi: "Đi theo 1 nhánh trái.", en: "Follow one left spine." } },
     code: ["class Solution:", "    def upsideDownBinaryTree(self, root):", "        if not root or not root.left:", "            return root", "        new_root = self.upsideDownBinaryTree(root.left)", "        root.left.left = root.right", "        root.left.right = root", "        root.left = None", "        root.right = None", "        return new_root"],
     builder: buildSteps156,
-    debugMode: "semantic",
+    allowEmptyInput: true,
+    debugMode: "line-by-line",
   },
   337: {
     id: 337, difficulty: "medium", slug: "house-robber-iii",

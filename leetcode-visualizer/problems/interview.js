@@ -579,31 +579,30 @@ function buildSteps9012(input, params = {}) {
   let pick = null;
   let answer = null;
 
+  const locals = { coins, price, paid };
   function emit(line, operation, options = {}) {
+    if (line === 8) locals.change = change;
+    if (line === 12) locals.inf = inf;
+    if ([16, 27, 31].includes(line) && options.amount != null) locals.amount = options.amount;
+    if ([17, 29].includes(line) && options.coin != null) locals.coin = options.coin;
+    if (line === 20) locals.candidate = options.candidate;
+    if (line === 13 || line === 15 || line === 22) locals.dp = [...dp];
+    if (line === 14 || line === 23) locals.pick = [...pick];
+    if (line === 26 || line === 30) locals.answer = [...answer];
     const dpSnapshot = dp ? dp.map((value) => value === inf ? -1 : value) : [];
     const pickSnapshot = pick ? [...pick] : [];
     const active = [options.amount, options.previousAmount]
       .filter((value, index, values) => Number.isInteger(value) && values.indexOf(value) === index);
     steps.push({
-      title: options.title || { vi: `Dòng ${line}: ${operation}`, en: `Line ${line}: ${operation}` },
+      title: { vi: `Dòng ${line} · ${CODE_9012[line-1].trim()}`, en: `Line ${line} · ${CODE_9012[line-1].trim()}` },
       arr: dpSnapshot,
       sub: dpSnapshot.map((_value, index) => `$${index}`),
       highlight: active,
       mark: dpSnapshot.map((value, index) => value >= 0 ? index : null).filter((index) => index !== null),
       final: Boolean(options.final),
       codeLines: [line],
-      vars: [
-        { name: "operation", value: operation },
-        { name: "price / paid", value: `${price} / ${paid}` },
-        { name: "change", value: change },
-        { name: "coins", value: `[${coins.join(", ")}]` },
-        { name: "amount", value: options.amount ?? "—" },
-        { name: "coin", value: options.coin ?? "—" },
-        { name: "candidate", value: options.candidate ?? "—" },
-        { name: "pick", value: pick ? `[${pick.join(", ")}]` : "—" },
-        { name: "answer", value: answer === null ? "—" : `[${answer.join(", ")}]` },
-      ],
-      note: options.note || { vi: "Mỗi bước chỉ thực thi một dòng code đang được tô sáng.", en: "Each step executes only the single highlighted source line." },
+      vars: Object.entries(locals).map(([name,value]) => ({name,value})),
+      note: { vi: "", en: "" },
       vending9012View: {
         operation,
         price,
@@ -624,14 +623,10 @@ function buildSteps9012(input, params = {}) {
     });
   }
 
-  emit(3, "self.coins = sorted(set(coins))", {
-    note: { vi: "Loại coin trùng và sắp tăng để có thể dừng vòng lặp khi coin > amount.", en: "Deduplicate and sort coins so the loop can stop once coin > amount." },
-  });
+  emit(3, "self.coins = sorted(set(coins))");
   const insufficient = paid < price;
   emit(6, "check paid < price", { improved: insufficient });
-  emit(8, "change = paid - price", {
-    note: { vi: `Tiền thừa cần trả là ${paid} − ${price} = ${change}.`, en: `Required change is ${paid} − ${price} = ${change}.` },
-  });
+  emit(8, "change = paid - price");
   emit(9, "return self.min_change(change)");
 
   inf = change + 1;
@@ -643,11 +638,11 @@ function buildSteps9012(input, params = {}) {
   dp[0] = 0;
   emit(15, "dp[0] = 0", {
     amount: 0,
-    note: { vi: "Cần 0 coin để tạo amount 0.", en: "Zero coins are needed to make amount 0." },
   });
 
   for (let amount = 1; amount <= change; amount++) {
     emit(16, "iterate amount", { amount });
+    let stopped = false;
     for (const coin of coins) {
       emit(17, "iterate coin", { amount, coin });
       const tooLarge = coin > amount;
@@ -656,8 +651,8 @@ function buildSteps9012(input, params = {}) {
         emit(19, "break", {
           amount,
           coin,
-          note: { vi: "Coins đã sort nên mọi coin phía sau cũng quá lớn.", en: "Coins are sorted, so every later coin is also too large." },
         });
+        stopped = true;
         break;
       }
 
@@ -677,20 +672,19 @@ function buildSteps9012(input, params = {}) {
         coin,
         candidate,
         improved: true,
-        note: { vi: `Amount ${amount} tốt nhất hiện dùng ${candidate} coin; coin cuối là ${coin}.`, en: `The best solution for amount ${amount} now uses ${candidate} coin(s), ending with ${coin}.` },
       });
     }
+    if (!stopped) emit(17, "end coin loop", { amount });
   }
+  emit(16, "end amount loop");
 
   const reachable = dp[change] !== inf;
   emit(24, "check dp[change] == inf", { amount: change, reachable });
   if (!reachable) {
     emit(25, "return None", {
       amount: change,
-      reachable: false,
-      note: { vi: `Không có tổ hợp coin tạo đúng ${change}.`, en: `No coin combination makes exactly ${change}.` },
+      reachable: false, final: true,
     });
-    emit(9, "return None from purchase", { amount: change, reachable: false, final: true });
     return { original: coins, answer: null, steps };
   }
 
@@ -710,11 +704,10 @@ function buildSteps9012(input, params = {}) {
   }
   emit(28, "check amount > 0", { amount, reachable: true });
   emit(32, "return answer", {
+    final: true,
     amount,
     reachable: true,
-    note: { vi: "Dựng ngược theo pick[] tạo một tổ hợp có số coin tối thiểu.", en: "Following pick[] backward produces a minimum-coin combination." },
   });
-  emit(9, "return answer from purchase", { amount, reachable: true, final: true });
   return { original: coins, answer: [...answer], steps };
 }
 
@@ -1843,7 +1836,7 @@ module.exports = {
   },
   9012: {
     id: 9012, difficulty: "medium", category: DESIGN, tags: [DP], title: { vi: "Vending Machine Change", en: "Vending Machine Change" }, titleVi: { vi: "Máy bán hàng và tiền thừa", en: "Vending machine and change" },
-    statement: { vi: "Thiết kế VendingMachine nhận price/paid và tìm tổ hợp coin trả change với số coin ít nhất. Đây là module payment trong OOD; thuật toán bên trong dùng coin-change DP.", en: "Design a VendingMachine that receives price/paid and finds a minimum-coin change combination. This is a payment module in OOD; its internal algorithm uses coin-change DP." },
+    statement: { vi: "Máy phải trả đúng tiền thừa. Mỗi mệnh giá dùng được nhiều lần. Cần ít nhất bao nhiêu xu?", en: "Return exact change with the fewest coins. You can reuse each denomination. How many coins do you need?" },
     defaultInput: "1,5,10,25", inputKind: "string", inputLabel: { vi: "coin denominations", en: "coin denominations" }, extraParams: [{ key: "price", label: { vi: "price", en: "price" }, default: 65, min: 0 }, { key: "paid", label: { vi: "paid", en: "paid" }, default: 100, min: 0 }],
     approach: [{ vi: "purchase xác thực paid ≥ price và tính change.", en: "purchase validates paid ≥ price and computes change." }, { vi: "dp[amount] là số coin ít nhất để trả amount; thử thêm từng denomination.", en: "dp[amount] is the fewest coins to return amount; try every denomination." }, { vi: "pick[] dựng lại coin combination để trả ra từ payment module.", en: "pick[] reconstructs the coin combination returned by the payment module." }], complexity: { time: "O(change × denominations)", space: "O(change)", note: { vi: "Nếu coin system lớn hoặc inventory hữu hạn, state cần thêm số lượng mỗi coin.", en: "With a large coin system or finite inventory, the state must also include each coin count." } },
     debugMode: "line-by-line", code: CODE_9012, builder: buildSteps9012,

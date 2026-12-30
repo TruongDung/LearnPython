@@ -151,7 +151,7 @@ test('visual errors are explicit and live source handles the full 100000-edge ch
 test('lazy assets, independent code themes, layout, and legacy registry overrides are wired', () => {
   const html = fs.readFileSync(require.resolve('../public/index.html'), 'utf8');
   for (const asset of ['valid-arrangement-2097.css', 'renderer-valid-arrangement-2097.js', 'dp-picture-refresh.css', 'trie-picture-ui.css', 'trie-picture-ui.js', 'requested-picture-lessons.css']) assert.match(html, new RegExp(asset.replaceAll('.', '\\.') + '[^>]+data-problem-ids="[^"]*\\b2097\\b'));
-  for (const file of ['app-core.js', 'trie-picture-ui.js']) assert.match(fs.readFileSync(require.resolve('../public/' + file), 'utf8'), /\b2097\b/);
+  assert.match(fs.readFileSync(require.resolve('../public/app-core.js'), 'utf8'), /\b2097\b/);
   assert.match(fs.readFileSync(require.resolve('../public/script.js'), 'utf8'), /renderValidArrangement2097\(step\)/);
   assert.match(fs.readFileSync(require.resolve('./guided-2000-3000.test.js'), 'utf8'), /require\('\.\.\/problems\/valid-arrangement-2097'\)/);
 });

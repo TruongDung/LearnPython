@@ -697,7 +697,7 @@ function renderAdjacentRuns3350View(step) {
     <header class="ai3350-heading"><div><small>INCREASING RUNS · #3350</small><strong>${vi ? "HAI ĐOẠN TĂNG LIỀN KỀ" : "ADJACENT INCREASING SUBARRAYS"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header>
     <div class="ai3350-rule">${vi ? "Hai đoạn phải có cùng độ dài k, đứng sát nhau và mỗi đoạn tăng nghiêm ngặt. Điểm nối giữa hai đoạn không bắt buộc tăng." : "Both subarrays must have length k, be adjacent, and increase strictly inside each one. Their shared boundary need not increase."}</div>
     <div class="ai3350-stats"><div><small>i</small><strong>${show(view.i)}</strong></div><div><small>${vi ? "RUN TRƯỚC" : "PREVIOUS RUN"}</small><strong>${show(view.previous)}</strong></div><div><small>${vi ? "RUN HIỆN TẠI" : "CURRENT RUN"}</small><strong>${show(view.current)}</strong></div><div><small>best k</small><strong>${show(view.best)}</strong></div></div>
-    <section class="ai3350-panel"><header><strong>nums</strong><span>${(view.cells || []).length < view.n ? `${vi ? "Hiện" : "Showing"} ${(view.cells || []).length}/${show(view.n)}` : `${show(view.n)} ${vi ? "phần tử" : "values"}`}</span></header><div class="ai3350-array-scroll"><div class="ai3350-array">${cells}</div></div><div class="ai3350-legend"><span>${vi ? "L/R: hai đoạn đang xét" : "L/R: the two subarrays"}</span><span>${vi ? "viền vàng: cặp tốt nhất" : "gold outline: best pair"}</span></div></section>
+    <section class="ai3350-panel"><header><strong>nums</strong><span>${(view.cells || []).length < view.n ? `${vi ? "Hiện" : "Showing"} ${(view.cells || []).length}/${show(view.n)}` : `${show(view.n)} ${vi ? "phần tử" : "values"}`}</span></header><div class="ai3350-array-scroll"><div class="ai3350-array">${cells}</div></div><div class="ai3350-legend"><span>${vi ? "L/R: hai đoạn đang xét" : "L/R: the two subarrays"}</span><span>${vi ? "viền tím: cặp tốt nhất" : "purple outline: best pair"}</span></div></section>
     <div class="ai3350-runs"><div><small>${vi ? "RUN TRƯỚC" : "PREVIOUS RUN"}</small><strong>${runText(view.previousRun)}</strong></div><div><small>${vi ? "RUN HIỆN TẠI" : "CURRENT RUN"}</small><strong>${runText(view.currentRun)}</strong></div></div>
     <div class="ai3350-candidates"><div class="${view.candidate?.kind === "inside" ? "active" : ""}"><small>${vi ? "CHIA ĐÔI MỘT RUN" : "SPLIT ONE RUN"}</small><strong>⌊current / 2⌋ = ${show(view.inside)}</strong></div><div class="${view.candidate?.kind === "across" ? "active" : ""}"><small>${vi ? "GHÉP QUA RANH GIỚI" : "ACROSS RUN BOUNDARY"}</small><strong>min(previous, current) = ${show(view.across)}</strong></div></div>
     <section class="ai3350-panel ai3350-best"><header><strong>${vi ? "CẶP TỐT NHẤT" : "BEST PAIR"}</strong><span>k = ${show(view.best)}</span></header><code>${pairText(view.witness)}</code>${view.candidate ? `<p>${vi ? "Đang thử" : "Trying"}: ${pairText(view.candidate)}</p>` : ""}</section>
@@ -967,7 +967,7 @@ function renderLongestLine562View(step) {
     <header class="ll562-heading"><div><small>4-DIRECTION DP · #562</small><strong>${vi ? "DÃY SỐ 1 DÀI NHẤT" : "LONGEST LINE OF ONES"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header>
     <div class="ll562-rule">${vi ? "Mỗi ô 1 nối dài dãy từ ô liền trước theo từng hướng. Ô 0 đặt cả bốn độ dài về 0." : "Each one extends the previous cell in each direction. A zero keeps all four lengths at zero."}</div>
     <div class="ll562-stats"><div><small>${vi ? "Ô ĐANG XÉT" : "CURRENT CELL"}</small><strong>${current.length ? `(${current.join(", ")})` : "—"}</strong></div><div><small>${vi ? "Ô ĐỨNG TRƯỚC" : "PREDECESSOR"}</small><strong>${predecessor}</strong></div><div><small>${vi ? "KỶ LỤC" : "BEST"}</small><strong>${view.best ?? 0}</strong></div></div>
-    <section class="ll562-panel"><header><strong>${vi ? "MA TRẬN · MỖI Ô HIỆN H/V/D/A" : "MATRIX · EACH CELL SHOWS H/V/D/A"}</strong><span>${view.rows} × ${view.cols}</span></header><div class="ll562-scroll">${matrix}</div><p>${vi ? "Viền tím: ô hiện tại · Viền lam: ô đứng trước · Vàng: dãy đang tính · Xanh: dãy tốt nhất" : "Purple: current · Blue: predecessor · Amber: current run · Green: best run"}</p></section>
+    <section class="ll562-panel"><header><strong>${vi ? "MA TRẬN · MỖI Ô HIỆN H/V/D/A" : "MATRIX · EACH CELL SHOWS H/V/D/A"}</strong><span>${view.rows} × ${view.cols}</span></header><div class="ll562-scroll">${matrix}</div><p>${vi ? "Viền vàng: ô hiện tại · Viền lam: ô đứng trước · Vàng: dãy đang tính · Tím: dãy tốt nhất" : "Yellow: current · Blue: predecessor · Amber: current run · Purple: best run"}</p></section>
     <div class="ll562-directions">${cards}</div>
     <section class="ll562-panel ll562-best"><header><strong>${vi ? "DÃY TỐT NHẤT" : "BEST LINE"}</strong><span>${bestText}</span></header><strong>${view.best ?? 0}</strong></section>
     ${view.shortened ? `<div class="ll562-short">${vi ? "Trace và lưới xem trước được rút gọn; đáp án vẫn tính toàn bộ ma trận." : "The trace and grid preview are shortened; the answer still uses the whole matrix."}</div>` : ""}
@@ -3057,97 +3057,6 @@ function renderFallingSquaresView(step) {
     <div class="fs699-metrics"><span><small>base</small><strong>${escapeHtml(String(view.baseHeight ?? 0))}</strong></span><span><small>size</small><strong>${square ? escapeHtml(String(squareSize)) : "—"}</strong></span><span><small>new top</small><strong>${escapeHtml(String(view.newHeight ?? 0))}</strong></span><span class="max"><small>global max</small><strong>${escapeHtml(String(globalMax))}</strong></span></div>
     <section class="fs699-section"><header><strong>LAZY SEGMENT TREE · RANGE MAX + RANGE ASSIGN</strong><span>${vi ? "xanh = query · cam = update · chấm tím = lazy" : "green = query · orange = update · purple = lazy"}</span></header><div class="fs699-tree">${treeHtml || "—"}</div></section>
     <div class="fs699-bottom"><div class="fs699-outputs"><small>ANSWER</small><div>${outputsHtml}</div></div><code>base = range_max(footprint) · top = base + size · assign(footprint, top)</code></div>
-  </div>`;
-}
-
-function renderCalendarThreeView(step) {
-  const view = step.calendarThreeView || {};
-  const vi = lang === "vi";
-  const bookings = Array.isArray(view.bookings) ? view.bookings : [];
-  const outputs = Array.isArray(view.outputs) ? view.outputs : [];
-  const segments = Array.isArray(view.segments) ? view.segments : [];
-  const treeNodes = Array.isArray(view.treeNodes) ? view.treeNodes : [];
-  const visited = new Set(Array.isArray(view.visitedNodes) ? view.visitedNodes : []);
-  const covered = new Set(Array.isArray(view.coveredNodes) ? view.coveredNodes : []);
-  const pulled = new Set(Array.isArray(view.pulledNodes) ? view.pulledNodes : []);
-  const current = Number.isInteger(view.currentBooking) ? view.currentBooking : -1;
-  const activeNode = Number.isInteger(view.activeNode) ? view.activeNode : null;
-  const phase = String(view.phase || "init");
-  const phaseIndex = phase === "init" ? 0
-    : ["booking", "visit", "split", "skip"].includes(phase) ? 1
-      : ["cover", "pull"].includes(phase) ? 2 : 3;
-  const phaseLabels = vi
-    ? ["1 · Dynamic Tree", "2 · Đi xuống range", "3 · Lazy + Pull", "4 · Root answer"]
-    : ["1 · Dynamic tree", "2 · Descend range", "3 · Lazy + pull", "4 · Root answer"];
-  const phases = phaseLabels.map((label, index) => `<span class="${index < phaseIndex ? "done" : index === phaseIndex ? "active" : ""}">${index < phaseIndex ? "✓" : index + 1}<b>${escapeHtml(label.replace(/^\d+ · /, ""))}</b></span>`).join("");
-
-  const bookingHtml = bookings.map(([start, end], index) => {
-    const classes = ["cal732-booking"];
-    if (index < outputs.length) classes.push("processed");
-    if (index === current) classes.push("current");
-    return `<span class="${classes.join(" ")}"><small>book #${index + 1}</small><strong>[${escapeHtml(String(start))}, ${escapeHtml(String(end))})</strong><em>${index < outputs.length ? `max = ${outputs[index]}` : index === current ? "updating" : "waiting"}</em></span>`;
-  }).join("");
-  const maxCount = Math.max(1, ...segments.map((item) => Number(item.count) || 0));
-  const timelineHtml = segments.map((item) => {
-    const classes = ["cal732-segment"];
-    if (item.current && current >= outputs.length) classes.push("current");
-    if (item.count === maxCount && item.count > 0) classes.push("peak");
-    const height = Math.max(8, (Number(item.count) || 0) / maxCount * 92);
-    const grow = Math.max(1, Math.min(10, Number(item.right) - Number(item.left)));
-    return `<span class="${classes.join(" ")}" style="--cal732-height:${height}%;--cal732-grow:${grow}"><b>${escapeHtml(String(item.count))}</b><i></i><small>[${escapeHtml(String(item.left))},${escapeHtml(String(item.right))})</small></span>`;
-  }).join("");
-
-  const nodeCandidates = treeNodes.filter((item) => item.depth <= 3 || visited.has(item.node) || item.node === 1);
-  const rootNode = nodeCandidates.find((item) => item.node === 1);
-  const visibleNodes = nodeCandidates.length <= 70
-    ? nodeCandidates
-    : [rootNode, ...nodeCandidates.filter((item) => item.node !== 1).slice(-69)].filter(Boolean);
-  const treeHtml = visibleNodes.map((item) => {
-    const classes = ["cal732-node"];
-    if (visited.has(item.node)) classes.push("visited");
-    if (covered.has(item.node)) classes.push("covered");
-    if (pulled.has(item.node)) classes.push("pulled");
-    if (item.node === activeNode) classes.push("active");
-    return `<span class="${classes.join(" ")}"><small>d${item.depth} · node ${item.node}</small><strong>${escapeHtml(String(item.value))}</strong><em>[${escapeHtml(String(item.start))}, ${escapeHtml(String(item.end))}]</em><i>lazy ${escapeHtml(String(item.lazy))}</i></span>`;
-  }).join("");
-  const currentBooking = current >= 0 ? bookings[current] : null;
-  const rootValue = treeNodes.find((item) => item.node === 1)?.value || 0;
-  let actionLabel = vi ? "KHỞI TẠO" : "INITIALIZE";
-  let actionMain = "domain = [0, 10^9 - 1]";
-  let actionDetail = vi ? "Chỉ tạo node khi update chạm tới" : "Materialize nodes only when touched";
-  if (phase === "booking" && currentBooking) {
-    actionLabel = `BOOK #${current + 1}`;
-    actionMain = `[${currentBooking[0]}, ${currentBooking[1]}) -> [${view.queryLeft}, ${view.queryRight}]`;
-    actionDetail = vi ? "end - 1 giữ đúng interval nửa mở" : "end - 1 preserves half-open semantics";
-  } else if (["visit", "split", "skip"].includes(phase)) {
-    actionLabel = phase === "skip" ? (vi ? "BỎ QUA" : "SKIP") : (vi ? "ĐI XUỐNG" : "DESCEND");
-    actionMain = activeNode === null ? "—" : `node ${activeNode}`;
-    actionDetail = vi ? "Chỉ đi vào các đoạn giao với booking" : "Visit only ranges overlapping the booking";
-  } else if (phase === "cover") {
-    actionLabel = "LAZY +1";
-    actionMain = activeNode === null ? "—" : `node ${activeNode}`;
-    actionDetail = vi ? "Đoạn được phủ hoàn toàn, dừng đệ quy" : "Fully covered range; stop descending";
-  } else if (phase === "pull") {
-    actionLabel = "PULL";
-    actionMain = activeNode === null ? "—" : `tree[${activeNode}]`;
-    actionDetail = "lazy + max(left, right)";
-  } else if (phase === "output" || phase === "done") {
-    actionLabel = phase === "done" ? "DONE" : "RETURN";
-    actionMain = String(rootValue);
-    actionDetail = vi ? "maximum overlap tại root" : "maximum overlap at the root";
-  }
-  const outputsHtml = outputs.length
-    ? outputs.map((value, index) => `<span><small>#${index + 1}</small><strong>${escapeHtml(String(value))}</strong></span>`).join("")
-    : `<em>${vi ? "chưa có kết quả" : "no result yet"}</em>`;
-
-  $("treeView").innerHTML = `<div class="cal732-viz phase-${escapeHtml(phase)}">
-    <div class="cal732-phases">${phases}</div>
-    <section class="cal732-section"><header><strong>BOOKINGS · HALF-OPEN INTERVALS</strong><span>${vi ? "viền vàng = booking hiện tại" : "yellow border = current booking"}</span></header><div class="cal732-scroll"><div class="cal732-bookings">${bookingHtml}</div></div></section>
-    <section class="cal732-section"><header><strong>CALENDAR OVERLAP TIMELINE</strong><span>${vi ? "cột cao nhất = overlap toàn cục" : "tallest column = global overlap"}</span></header><div class="cal732-timeline">${timelineHtml || "—"}</div></section>
-    <div class="cal732-action"><small>${escapeHtml(actionLabel)}</small><strong>${escapeHtml(actionMain)}</strong><span>${escapeHtml(actionDetail)}</span></div>
-    <div class="cal732-metrics"><span><small>${vi ? "ĐÃ BOOK" : "BOOKED"}</small><strong>${outputs.length}</strong></span><span><small>${vi ? "NODE ĐÃ TẠO" : "MATERIALIZED"}</small><strong>${treeNodes.length}</strong></span><span class="max"><small>ROOT MAX</small><strong>${escapeHtml(String(rootValue))}</strong></span></div>
-    <section class="cal732-section"><header><strong>DYNAMIC SEGMENT TREE · CURRENT UPDATE TRACE</strong><span>${vi ? "xanh = cover · tím = pull · cam = active" : "green = cover · purple = pull · orange = active"}</span></header><div class="cal732-tree">${treeHtml || "—"}</div></section>
-    <div class="cal732-bottom"><div class="cal732-outputs"><small>RETURN VALUES</small><div>${outputsHtml}</div></div><code>tree[node] = lazy[node] + max(left, right)</code></div>
   </div>`;
 }
 

@@ -44,202 +44,192 @@ function lexCompare2054(left, right) {
   return left.length - right.length;
 }
 
+const code2054 = `from heapq import heappop, heappush
+
+
+class Solution:
+    def maxTwoEvents(self, events):
+        events.sort()
+        heap = []
+        best_ended = 0
+        answer = 0
+
+        for start, end, value in events:
+            while heap and heap[0][0] < start:
+                _, past = heappop(heap)
+                best_ended = max(best_ended, past)
+
+            candidate = best_ended + value
+            answer = max(answer, candidate)
+            heappush(heap, (end, value))
+
+        return answer`.split("\n");
+
 function buildSteps2054(input) {
   const original = parseEvents2054(input);
-  const sorted = original
-    .map(([start, end, value], id) => ({ id, start, end, value }))
-    .sort((left, right) => left.start - right.start || left.end - right.end || left.id - right.id);
-  const heap = [];
-  const releasedIds = new Set();
-  const processed = [];
-  const steps = [];
-  let bestPast = null;
-  let answer = { score: 0, picks: [] };
-  let candidate = null;
-
+  const trace = require("./wasm-picture-trace").runTrace({
+    engine: "native",
+    code: code2054.join("\n"),
+    method: "maxTwoEvents",
+    args: [original],
+    failOnTruncate: true,
+  });
+  const bi = (vi, en) => ({ vi, en });
   const stages = [
-    { vi: "Sort theo start", en: "Sort by start" },
-    { vi: "Pop event đã kết thúc", en: "Release ended events" },
-    { vi: "Ghép tối đa 2 event", en: "Combine at most 2" },
-    { vi: "Push event hiện tại", en: "Push current event" },
+    bi("Sắp xếp", "Sort"),
+    bi("Kiểm tra thời gian", "Compare times"),
+    bi("Tính điểm", "Score"),
+    bi("Lưu vào heap", "Push"),
   ];
-  const cloneEvent = (event) => event ? { ...event } : null;
-  const cloneScore = (score) => score ? { score: score.score, picks: [...score.picks] } : null;
-  const stageFor = (phase) => {
-    if (phase === "sort") return 0;
-    if (["scan", "release", "past"].includes(phase)) return 1;
-    if (["combine", "answer"].includes(phase)) return 2;
-    return 3;
-  };
-  const pushStep = ({
-    phase, event, line, title, note, currentIndex = null, heapTop = null,
-    popped = null, compatible = null, answerChanged = false, final = false,
-  }) => {
-    const current = Number.isInteger(currentIndex) ? sorted[currentIndex] : null;
-    steps.push({
-      title,
-      note,
+  // Python sorts the full triples. Original IDs keep identical events distinct.
+  const events = original
+    .map(([start, end, value], id) => ({ start, end, value, id }))
+    .sort((a, b) => a.start - b.start || a.end - b.end || a.value - b.value || a.id - b.id);
+  let currentIndex = null,
+    bestPast = null,
+    candidate = null,
+    popped = null;
+  let heap = [],
+    answer = { score: 0, picks: [] };
+  const processed = [],
+    releasedIds = [];
+  const steps = trace.events.map(({ line, branch, locals }) => {
+    const { self, ...state } = locals;
+    const final = line === 20;
+    let phase = "sort",
+      event = "sort",
+      title = bi("Sắp xếp theo giờ bắt đầu", "Sort by start time");
+    let heapTop = null,
+      compatible = null,
+      answerChanged = false;
+    const current = events[currentIndex];
+    if (line === 7 || line === 8 || line === 9) {
+      event = "init";
+      title =
+        line === 7
+          ? bi("Tạo heap trống", "Start with an empty heap")
+          : bi("Khởi tạo điểm", "Initialize scores");
+    } else if (line === 11) {
+      currentIndex = branch ? processed.length : null;
+      candidate = null;
+      phase = "scan";
+      event = branch ? "scan" : "loop-end";
+      title = branch
+        ? bi(`Xét sự kiện #${events[currentIndex].id}`, `Consider event #${events[currentIndex].id}`)
+        : bi("Đã xét hết sự kiện", "All events processed");
+    } else if (line === 12) {
+      phase = "release";
+      heapTop = heap[0] ?? null;
+      compatible = heapTop ? branch : null;
+      event = !heapTop ? "heap-clear" : branch ? "check-compatible" : "stop-overlap";
+      title = !heapTop
+        ? bi("Heap trống", "Empty heap")
+        : branch
+          ? bi("Đã kết thúc trước đó", "Ended before the start")
+          : bi("Trùng thời gian", "Overlapping times");
+    } else if (line === 13) {
+      phase = "release";
+      event = "pop-ended";
+      compatible = true;
+      popped = heapTop = heap[0];
+      releasedIds.push(popped.id);
+      title = bi(`Lấy #${popped.id} ra khỏi heap`, `Pop #${popped.id}`);
+    } else if (line === 14) {
+      phase = "past";
+      compatible = true;
+      const improve =
+        !bestPast ||
+        popped.value > bestPast.value ||
+        (popped.value === bestPast.value && popped.id < bestPast.id);
+      if (improve) bestPast = popped;
+      event = improve ? "new-best-past" : "keep-best-past";
+      title = bi(`#${bestPast.id} có điểm cao nhất trong các sự kiện đã kết thúc`, `Best ended event · #${bestPast.id}`);
+    } else if (line === 16) {
+      phase = "combine";
+      event = "combine";
+      const picks = bestPast ? [bestPast.id, current.id].sort((a, b) => a - b) : [current.id];
+      candidate = { score: state.candidate, picks };
+      title = bestPast ? bi("Thử ghép hai sự kiện", "Try a pair") : bi("Chọn một sự kiện", "Take one event");
+    } else if (line === 17) {
+      phase = "answer";
+      answerChanged = state.answer > answer.score;
+      if (
+        answerChanged ||
+        (candidate.score === answer.score && lexCompare2054(candidate.picks, answer.picks) < 0)
+      )
+        answer = candidate;
+      event = answerChanged ? "new-answer" : "keep-answer";
+      title = answerChanged
+        ? bi("Cập nhật điểm cao nhất", "New maximum")
+        : bi("Giữ điểm cao nhất", "Keep the maximum");
+      processed.push({
+        id: current.id,
+        pastId: bestPast?.id ?? null,
+        pastValue: state.best_ended,
+        currentValue: current.value,
+        candidate: state.candidate,
+        answer: state.answer,
+        picks: answer.picks,
+      });
+    } else if (line === 18) {
+      phase = "push";
+      event = "push";
+      title = bi(`Lưu #${current.id} vào heap`, `Push #${current.id}`);
+    } else if (final) {
+      phase = event = "done";
+      title = bi("Tổng điểm cao nhất", "Maximum score");
+    }
+    if (line === 13 || line === 18) {
+      // Match the actual heapq layout, consuming each (end, value) only once.
+      const pool = line === 13 ? heap.slice(1) : [...heap, current];
+      heap = state.heap.map(([end, value]) => {
+        const index = pool.findIndex((e) => e.end === end && e.value === value);
+        if (index < 0) throw new Error("Unexpected heap entry in #2054");
+        return pool.splice(index, 1)[0];
+      });
+    }
+    const stage =
+      phase === "sort"
+        ? 0
+        : ["scan", "release", "past"].includes(phase)
+          ? 1
+          : phase === "push" || final
+            ? 3
+            : 2;
+    return {
+      title: bi(`Dòng ${line} · ${title.vi}`, `Line ${line} · ${title.en}`),
+      note: bi("", ""),
       codeLines: [line],
       final,
-      arr: sorted.map((item) => item.value),
-      highlight: current ? [currentIndex] : [],
+      source: { line, text: code2054[line - 1], scope: "maxTwoEvents" },
+      locals: state,
+      arr: events.map((e) => e.value),
+      highlight: currentIndex == null ? [] : [currentIndex],
       mark: [],
-      vars: [
-        { name: "current", value: current ? `#${current.id} [${current.start},${current.end}]` : "—" },
-        { name: "heap top end", value: heap.length ? heap[0].end : "—" },
-        { name: "best_ended", value: bestPast ? bestPast.value : 0 },
-        { name: "candidate", value: candidate ? candidate.score : "—" },
-        { name: "answer", value: answer.score },
-      ],
+      vars: Object.entries(state).map(([name, value]) => ({ name, value })),
       twoEvents2054View: {
         problemId: 2054,
         stages,
-        stage: stageFor(phase),
+        stage,
         phase,
         event,
-        original: original.map((item) => [...item]),
-        events: sorted.map(cloneEvent),
+        original,
+        events,
         currentIndex,
-        heap: heap.map(cloneEvent),
-        heapTop: cloneEvent(heapTop),
-        popped: cloneEvent(popped),
+        heap,
+        heapTop,
+        popped: line === 13 || line === 14 ? popped : null,
         compatible,
         releasedIds: [...releasedIds],
-        bestPast: cloneEvent(bestPast),
-        candidate: cloneScore(candidate),
-        answer: cloneScore(answer),
+        bestPast,
+        candidate,
+        answer,
         answerChanged,
-        processed: processed.map((item) => ({ ...item, picks: [...item.picks] })),
+        processed: [...processed],
       },
-    });
-  };
-  const pushHeap = (event) => {
-    heap.push(event);
-    heap.sort((left, right) => left.end - right.end || left.start - right.start || left.id - right.id);
-  };
-  const isBetterPast = (event) => !bestPast || event.value > bestPast.value
-    || (event.value === bestPast.value && event.id < bestPast.id);
-  const isBetterAnswer = (next) => next.score > answer.score
-    || (next.score === answer.score && lexCompare2054(next.picks, answer.picks) < 0);
-
-  pushStep({
-    phase: "sort", event: "sort", line: 4,
-    title: { vi: "Sort event theo start tăng dần", en: "Sort events by increasing start" },
-    note: {
-      vi: `Sau sort: ${sorted.map((item) => `#${item.id}[${item.start},${item.end}]`).join(" · ")}. Dấu # luôn là index gốc.`,
-      en: `Sorted order: ${sorted.map((item) => `#${item.id}[${item.start},${item.end}]`).join(" · ")}. Each # remains the original index.`,
-    },
+    };
   });
-
-  for (let index = 0; index < sorted.length; index += 1) {
-    const current = sorted[index];
-    candidate = null;
-    pushStep({
-      phase: "scan", event: "scan", line: 7, currentIndex: index,
-      title: { vi: `Xét #${current.id} = [${current.start}, ${current.end}], value ${current.value}`, en: `Visit #${current.id} = [${current.start}, ${current.end}], value ${current.value}` },
-      note: { vi: `Trước khi ghép, pop mọi event có end < start=${current.start}.`, en: `Before combining, pop every event whose end is < start=${current.start}.` },
-    });
-
-    while (heap.length && heap[0].end < current.start) {
-      const top = heap[0];
-      pushStep({
-        phase: "release", event: "check-compatible", line: 8, currentIndex: index,
-        heapTop: top, compatible: true,
-        title: { vi: `${top.end} < ${current.start} ✓ · #${top.id} đã kết thúc`, en: `${top.end} < ${current.start} ✓ · #${top.id} has ended` },
-        note: { vi: `#${top.id} không overlap #${current.id}, nên có thể trở thành event thứ nhất.`, en: `#${top.id} does not overlap #${current.id}, so it may become the first event.` },
-      });
-      const popped = heap.shift();
-      releasedIds.add(popped.id);
-      pushStep({
-        phase: "release", event: "pop-ended", line: 9, currentIndex: index,
-        heapTop: popped, popped, compatible: true,
-        title: { vi: `Pop #${popped.id} khỏi min-heap`, en: `Pop #${popped.id} from the min-heap` },
-        note: { vi: `Heap chỉ giữ các event chưa kết thúc trước start=${current.start}.`, en: `The heap now keeps only events that have not ended before start=${current.start}.` },
-      });
-      const changed = isBetterPast(popped);
-      if (changed) bestPast = popped;
-      pushStep({
-        phase: "past", event: changed ? "new-best-past" : "keep-best-past", line: 10,
-        currentIndex: index, popped, compatible: true,
-        title: changed
-          ? { vi: `best_ended = ${popped.value} từ #${popped.id}`, en: `best_ended = ${popped.value} from #${popped.id}` }
-          : { vi: `Giữ best_ended = ${bestPast.value} từ #${bestPast.id}`, en: `Keep best_ended = ${bestPast.value} from #${bestPast.id}` },
-        note: changed
-          ? { vi: `Trong các event đã kết thúc, #${popped.id} có value tốt nhất hiện tại.`, en: `Among ended events, #${popped.id} now has the best value.` }
-          : { vi: `#${popped.id} có value ${popped.value}, không vượt best_ended=${bestPast.value}.`, en: `#${popped.id} has value ${popped.value}, which does not beat best_ended=${bestPast.value}.` },
-      });
-    }
-
-    if (heap.length) {
-      const top = heap[0];
-      pushStep({
-        phase: "release", event: "stop-overlap", line: 8, currentIndex: index,
-        heapTop: top, compatible: false,
-        title: { vi: `${top.end} < ${current.start} ✗ · dừng pop`, en: `${top.end} < ${current.start} ✗ · stop popping` },
-        note: {
-          vi: `#${top.id} kết thúc tại ${top.end}; vì thời gian là inclusive, end = start cũng vẫn overlap.`,
-          en: `#${top.id} ends at ${top.end}; because endpoints are inclusive, end = start still overlaps.`,
-        },
-      });
-    } else {
-      pushStep({
-        phase: "release", event: "heap-clear", line: 8, currentIndex: index,
-        compatible: null,
-        title: { vi: "Heap không còn event cần kiểm tra", en: "No heap event remains to check" },
-        note: { vi: "Tất cả event trước đó đã được giải phóng, hoặc đây là event đầu tiên.", en: "All earlier events have been released, or this is the first event." },
-      });
-    }
-
-    const picks = [bestPast && bestPast.id, current.id].filter(Number.isInteger).sort((left, right) => left - right);
-    candidate = { score: (bestPast ? bestPast.value : 0) + current.value, picks };
-    pushStep({
-      phase: "combine", event: "combine", line: 11, currentIndex: index,
-      title: { vi: `${bestPast ? bestPast.value : 0} + ${current.value} = ${candidate.score}`, en: `${bestPast ? bestPast.value : 0} + ${current.value} = ${candidate.score}` },
-      note: bestPast
-        ? { vi: `Ghép #${bestPast.id} đã kết thúc với #${current.id} hiện tại.`, en: `Combine ended event #${bestPast.id} with current event #${current.id}.` }
-        : { vi: `Chưa có event tương thích phía trước, nên phương án chỉ chọn #${current.id}.`, en: `No compatible earlier event exists, so this candidate takes only #${current.id}.` },
-    });
-
-    const changed = isBetterAnswer(candidate);
-    if (changed) answer = cloneScore(candidate);
-    processed.push({
-      id: current.id,
-      pastId: bestPast ? bestPast.id : null,
-      pastValue: bestPast ? bestPast.value : 0,
-      currentValue: current.value,
-      candidate: candidate.score,
-      answer: answer.score,
-      picks: [...answer.picks],
-    });
-    pushStep({
-      phase: "answer", event: changed ? "new-answer" : "keep-answer", line: 11,
-      currentIndex: index, answerChanged: changed,
-      title: changed
-        ? { vi: `Cập nhật answer = ${answer.score}`, en: `Update answer = ${answer.score}` }
-        : { vi: `Giữ answer = ${answer.score}`, en: `Keep answer = ${answer.score}` },
-      note: changed
-        ? { vi: `Phương án [${answer.picks.map((id) => `#${id}`).join(" + ")}] tốt nhất cho tới lúc này.`, en: `Choice [${answer.picks.map((id) => `#${id}`).join(" + ")}] is the best seen so far.` }
-        : { vi: `Candidate ${candidate.score} không vượt đáp án ${answer.score}.`, en: `Candidate ${candidate.score} does not beat answer ${answer.score}.` },
-    });
-
-    pushHeap(current);
-    pushStep({
-      phase: "push", event: "push", line: 12, currentIndex: index,
-      title: { vi: `Push #${current.id} với end=${current.end}`, en: `Push #${current.id} with end=${current.end}` },
-      note: { vi: "Min-heap sắp theo end; event kết thúc sớm nhất luôn ở TOP.", en: "The min-heap is ordered by end, so the earliest ending event stays at TOP." },
-    });
-  }
-
-  candidate = null;
-  pushStep({
-    phase: "done", event: "done", line: 13, final: true,
-    title: { vi: `Đáp án lớn nhất = ${answer.score}`, en: `Maximum value = ${answer.score}` },
-    note: {
-      vi: `Chọn ${answer.picks.map((id) => `#${id}`).join(" + ")}; mỗi candidate luôn gồm nhiều nhất một event đã kết thúc và event hiện tại.`,
-      en: `Choose ${answer.picks.map((id) => `#${id}`).join(" + ")}; every candidate contains at most one ended event plus the current event.`,
-    },
-  });
-  return { input, original, answer: answer.score, picks: [...answer.picks], steps };
+  return { input, original, answer: trace.answer, picks: answer.picks, steps };
 }
 
 function parseIntervals3414(input) {
@@ -504,39 +494,26 @@ module.exports = {
     title: { vi: "Two Best Non-Overlapping Events", en: "Two Best Non-Overlapping Events" },
     titleVi: { vi: "Hai sự kiện không chồng nhau có tổng lớn nhất", en: "Two best non-overlapping events" },
     statement: {
-      vi: "Cho events[i] = [startᵢ, endᵢ, valueᵢ]. Chọn nhiều nhất hai event không chồng nhau để tổng value lớn nhất. Hai đầu mút là inclusive, nên event tiếp theo phải bắt đầu sau end của event trước.",
-      en: "Given events[i] = [startᵢ, endᵢ, valueᵢ], choose at most two non-overlapping events with maximum total value. Endpoints are inclusive, so the next event must start after the previous event ends.",
+      vi: "Chọn tối đa hai sự kiện có tổng điểm lớn nhất. Cả thời điểm bắt đầu và kết thúc đều được tính, nên hai sự kiện chung một mốc không thể ghép.",
+      en: "Choose up to two events for the highest total value. Both endpoints count, so events sharing a time cannot be paired.",
     },
     defaultInput: "1,3,2;4,5,2;2,4,3",
     inputKind: "string",
-    inputLabel: { vi: "events: start,end,value; …", en: "events: start,end,value; …" },
+    inputLabel: { vi: "[bắt đầu, kết thúc, điểm] · 2–12 sự kiện", en: "[start, end, value] · 2–12 events" },
     extraParams: [],
     approach: [
-      { vi: "Sort event theo start tăng dần; min-heap giữ các event trước theo end.", en: "Sort events by increasing start; a min-heap keeps earlier events ordered by end." },
-      { vi: "Trước mỗi event hiện tại, pop mọi event có end < start. Dấu < nghiêm ngặt vì thời gian inclusive.", en: "Before each current event, pop every event with end < start. The strict < is required because times are inclusive." },
-      { vi: "best_ended lưu value lớn nhất của đúng một event đã kết thúc; candidate = best_ended + value hiện tại.", en: "best_ended stores the largest value of one ended event; candidate = best_ended + the current value." },
-      { vi: "Cập nhật answer rồi push event hiện tại vào heap để dùng cho các event sau.", en: "Update the answer, then push the current event into the heap for later events." },
+      { vi: "Duyệt theo giờ bắt đầu. Heap đưa sự kiện kết thúc sớm nhất lên đầu.", en: "Scan by start time. The min-heap puts the earliest finish first." },
+      { vi: "Lấy ra các sự kiện kết thúc trước giờ bắt đầu hiện tại. Giữ điểm cao nhất trong số đó.", en: "Pop events ending before the current start. Track the highest value among them." },
+      { vi: "Cộng điểm đó với điểm hiện tại, cập nhật đáp án rồi thêm sự kiện vào heap.", en: "Add that value to the current score, update the maximum and push the event." },
     ],
     complexity: {
       time: "O(n log n)",
       space: "O(n)",
-      note: { vi: "Mỗi event được push và pop khỏi heap đúng một lần.", en: "Each event is pushed to and popped from the heap once." },
+      note: { vi: "Mỗi sự kiện vào heap một lần và ra tối đa một lần.", en: "Each event is pushed once and popped at most once." },
     },
-    code: [
-      "import heapq",
-      "class Solution:",
-      "    def maxTwoEvents(self, events):",
-      "        events.sort()",
-      "        heap = []",
-      "        best_ended = answer = 0",
-      "        for start, end, value in events:",
-      "            while heap and heap[0][0] < start:",
-      "                _, ended_value = heapq.heappop(heap)",
-      "                best_ended = max(best_ended, ended_value)",
-      "            answer = max(answer, best_ended + value)",
-      "            heapq.heappush(heap, (end, value))",
-      "        return answer",
-    ],
+    debugMode: "line-by-line",
+    sourceLanguage: "python",
+    code: code2054,
     liveArgs: (input) => [parseEvents2054(input)],
     builder: buildSteps2054,
   },

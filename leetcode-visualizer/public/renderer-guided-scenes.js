@@ -39,7 +39,10 @@ function renderGuidedScene(v,language){
  }
  const cards=candidates.slice(0,art?2:3).map(({name,value,kind})=>`<section class="gs-panel"><header><b>${esc(label(name))}</b><small>${kind==='input'?say('ĐẦU VÀO','INPUT'):say('TRẠNG THÁI HIỆN TẠI','CURRENT STATE')} · ${esc(name)}</small></header>${picture(value,name)}</section>`).join('');
  const metrics=['ans','answer','res','result','count','cnt','best','score','total','left','right','mid','mask'].filter(name=>scalar(x[name])&&x[name]!==undefined&&!(name==='result'&&!v.final&&x[name]===null)).slice(0,5);
- return `<section class="gs-scene" data-guided-id="${v.id}"><div class="gs-scene-title"><b>${v.final?'✓':v.branch!==null?'⑂':'→'} ${v.final?say('KẾT QUẢ','RESULT'):say('NHÌN NHANH BƯỚC NÀY','THIS STEP AT A GLANCE')}</b><span>${say('Vàng: con trỏ · Xanh: vừa đổi','Gold: pointer · Green: changed')}</span></div><p class="gs-rule">${esc(String(vi?v.teaching.vi:v.teaching.en).split(/(?<=[.!?])\s+/)[0])}</p><p class="gs-caption">${esc(caption)}</p>${art}${cards?`<div class="gs-panels">${cards}</div>`:''}${metrics.length?`<div class="gs-metrics">${metrics.map(name=>`<div><small>${esc(label(name))}</small><strong>${esc(short(x[name]))}</strong></div>`).join('')}</div>`:''}</section>`;
+ const captionState = v.final ? (globalThis.studyColors?.answerState(typeof problemData === 'undefined' ? {id:v.id} : problemData, {}, v.result) || 'correct')
+   : v.branch !== null ? (v.branch ? 'correct' : 'invalid')
+   : changeNames.length ? 'visited' : 'current';
+ return `<section class="gs-scene" data-guided-id="${v.id}"><div class="gs-scene-title"><b>${v.final?'✓':v.branch!==null?'⑂':'→'} ${v.final?say('KẾT QUẢ','RESULT'):say('NHÌN NHANH BƯỚC NÀY','THIS STEP AT A GLANCE')}</b></div><p class="gs-rule">${esc(String(vi?v.teaching.vi:v.teaching.en).split(/(?<=[.!?])\s+/)[0])}</p><p class="gs-caption" data-study-state="${captionState}">${esc(caption)}</p>${art}${cards?`<div class="gs-panels">${cards}</div>`:''}${metrics.length?`<div class="gs-metrics">${metrics.map(name=>`<div><small>${esc(label(name))}</small><strong>${esc(short(x[name]))}</strong></div>`).join('')}</div>`:''}</section>`;
 }
 
 function renderRestrictedFriends2076(v,language){

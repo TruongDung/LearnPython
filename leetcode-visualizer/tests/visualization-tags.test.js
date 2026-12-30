@@ -76,7 +76,7 @@ test('no lesson stylesheet hides catalog tags during ordinary visualization play
 
 test('shared visualization shell renders chips and refreshes tag navigation after solving',()=>{
   const html=fs.readFileSync(path.join(publicDir,'index.html'),'utf8');
-  assert.match(html,/<div id="vizBody">\s*<nav id="visualizationTags"/);
+  assert.match(html,/<dialog id="studyDrawer"[^]*?<nav id="visualizationTags"[^]*?<\/dialog>/);
   assert.match(source,/show\("vizPanel"\);\s*renderCatalogJumpNav\(\);/);
   assert.match(source,/function renderCatalogJumpNav\(\) \{\s*renderVisualizationTags\(\);/);
 });

@@ -64,7 +64,11 @@ function renderFibonacci509View(step) {
   }
   const start = Math.max(0, focus - 6);
   const shown = terms.slice(start, start + 7);
-  const strip = `${start ? `<span class="fib509-ellipsis">0…${start - 1}</span>` : ""}${shown.map(term => `<article class="fib509-term ${term.step === focus ? 'target' : term.step === focus - 2 ? 'left' : term.step === focus - 1 ? 'right' : term.ways === null ? 'future' : 'known'}"><small>F(${term.step})</small><b>${term.ways ?? '?'}</b></article>`).join("")}${start + shown.length < terms.length ? '<span class="fib509-ellipsis">…</span>' : ''}`;
+  const strip = `${start ? `<span class="fib509-ellipsis">0…${start - 1}</span>` : ""}${shown.map(term => {
+    const state = term.step === focus ? (step.final ? "correct" : "current") : term.ways !== null ? "visited" : null;
+    const role = term.step === focus ? "target" : term.step === focus - 2 ? "left" : term.step === focus - 1 ? "right" : term.ways === null ? "future" : "known";
+    return `<article class="fib509-term ${role}"${state ? ` data-study-state="${state}"` : ""}><small>F(${term.step})</small><b>${term.ways ?? "?"}</b></article>`;
+  }).join("")}${start + shown.length < terms.length ? '<span class="fib509-ellipsis">…</span>' : ''}`;
   host.innerHTML = `<section class="fib509-viz" aria-label="${t('Fibonacci: hai nhóm gộp thành số tiếp theo', 'Fibonacci: combine two groups into the next value')}">
     <header><span>#509 · ${Number(view.approach) === 2 ? 'O(1)' : 'DP'}</span><strong>F(${view.n}) = ${valueAt(view.n) ?? '?'}</strong></header>
     ${shifted ? memory : scene + memory}

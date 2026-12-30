@@ -3,7 +3,6 @@
 #vizPanel:has(.wf192) :is(.viz-left,.viz-right) { min-width:0 }
 #vizPanel:has(.wf192) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
 #vizPanel:has(.wf192) :is(.code-line,.code-line .txt) { white-space:pre }
-#vizPanel:has(.wf192[data-mode="shell"]) #liveEditBtn { display:none }
 .wf192 {
   --paper:#13213a; --ink:#edf4ff; --line:#3e5372; --muted:#a6b9d5;
   --blue:#81bfff; --teal:#5cdec3; --orange:#ffbf76; --purple:#cfadff; --pink:#ff92b5; --lime:#bddf79;

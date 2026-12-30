@@ -49,6 +49,26 @@ test('4000 renderer is bilingual, replays snapshots, shows pending digits, and s
 
 test('4000 registers lazy picture assets, line controls, source-cache version, and both theme palettes',()=>{
  const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');for(const asset of['renderer-largest-digit-sum-4000.js','largest-digit-sum-4000.css']){const line=html.split('\n').find(line=>line.includes(asset));assert.match(line,/data-problem-ids="4000"/);}
- assert.match(html,/script\.js\?digitSum4000=/);assert.match(fs.readFileSync(require.resolve('../public/script.js'),'utf8'),/step\.digitSum4000View/);
+ assert.match(html,/script\.js\?(?:[^"]*&)?digitSum4000=/);assert.match(fs.readFileSync(require.resolve('../public/script.js'),'utf8'),/step\.digitSum4000View/);
  const css=fs.readFileSync(require.resolve('../public/largest-digit-sum-4000.css'),'utf8');assert.match(css,/\[data-theme="light"\] \.ds4000-viz/);assert.match(css,/@media\(max-width:480px\)/);assert.match(css,/--ds-done/);
+});
+
+test("4000 Learn replays choices and subtractions from Debug, including empty and impossible inputs", () => {
+  const ctx = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-largest-digit-sum-4000.js"), "utf8"), ctx);
+  for (const [n, s] of [[3,20], [2,9], [2,23], [5,45], [3,0], [0,0]]) {
+    const {steps, answer} = solve(n,s);
+    const lesson = ctx.digitSumLesson4000(steps);
+    const lines = Array.from(lesson.frames, f => steps[f.index].codeLines[0]);
+    assert.deepEqual(lines, answer === -1 ? [3,4] : [3, ...Array(n).fill([7,9]).flat(), 10]);
+    for (const frame of lesson.frames) {
+      const {digitSum4000View:v} = steps[frame.index];
+      for (const language of ["vi","en"]) {
+        const html = lesson.board(frame, null, language);
+        assert.equal((html.match(/data-unit="picked"/g) || []).length, v.transfer?.amount ?? 0);
+        assert.equal((html.match(/data-unit="used"/g) || []).length, s-v.remaining);
+        assert.equal(html.includes('data-result="' + answer + '"'), v.final);
+      }
+    }
+  }
 });

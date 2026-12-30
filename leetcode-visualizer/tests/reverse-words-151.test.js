@@ -107,5 +107,5 @@ test('151 is wired to the String catalog, renderer registry and browser assets',
     assert.equal(html.split(asset + '?').length - 1, 1);
     assert.ok(fs.existsSync(require.resolve('../public/' + asset)));
   }
-  assert.ok(html.includes('&ax=reverse-words-151-v1'));
+  assert.match(html, /renderer-reverse-words-151\.js\?[^"]*v=reverse-words-151-v\d+/);
 });

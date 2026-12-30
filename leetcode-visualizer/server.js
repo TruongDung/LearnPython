@@ -2,12 +2,19 @@ const express = require("express");
 const compression = require("compression");
 const path = require("path");
 
+const { snippetLines } = require("./problems/snippet-format");
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 // 524 allows up to 1,000 dictionary words of 1,000 ASCII letters each.
 app.use(compression());
 app.use(express.json({ limit: "2mb" }));
+// Practice runs locally in a browser worker, using the project's pinned runtime.
+app.use("/practice-python", express.static(path.join(__dirname, "public/vendor"), { index: false }));
+app.use("/practice-python", express.static(path.join(__dirname, "node_modules/pyodide"), {
+  index: false, maxAge: "1d",
+}));
 app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "1y",
   immutable: true,
@@ -356,16 +363,16 @@ app.get("/api/problem/:id", (req, res) => {
     complexity5: problem.complexity5 || null,
     complexity6: problem.complexity6 || null,
     complexity7: problem.complexity7 || null,
-    code: problem.code || [],
-    codeVi: problem.codeVi || null,
-    codeEn: problem.codeEn || null,
-    code2: problem.code2 || null,
-    code3: problem.code3 || null,
-    code4: problem.code4 || null,
-    code5: problem.code5 || null,
-    code6: problem.code6 || null,
-    code7: problem.code7 || null,
-    codeCsharp: problem.codeCsharp || null,
+    code: snippetLines(problem, "code") || [],
+    codeVi: snippetLines(problem, "codeVi") || null,
+    codeEn: snippetLines(problem, "codeEn") || null,
+    code2: snippetLines(problem, "code2") || null,
+    code3: snippetLines(problem, "code3") || null,
+    code4: snippetLines(problem, "code4") || null,
+    code5: snippetLines(problem, "code5") || null,
+    code6: snippetLines(problem, "code6") || null,
+    code7: snippetLines(problem, "code7") || null,
+    codeCsharp: snippetLines(problem, "codeCsharp") || null,
     codeLabel: problem.codeLabel || null,
     code2Label: problem.code2Label || null,
     code3Label: problem.code3Label || null,
@@ -398,6 +405,10 @@ app.post("/api/problem/:id/live-args", (req, res) => {
     try {
       const args = problem.liveArgs(input, params);
       const oracle = typeof problem.liveOracle === "function" ? problem.liveOracle(input, params) : null;
+      if (req.body.practice && problem.__catalog) {
+        const { method, prelude, harness } = problem.__catalog;
+        return res.json({ args, oracle, method, prelude, harness });
+      }
       return res.json(oracle ? { args, oracle } : { args });
     } catch (err) {
       return res.status(400).json({ error: String((err && err.message) || err) });

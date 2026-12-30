@@ -87,7 +87,8 @@ test('1876 integrates with its renderer, catalog and browser assets', () => {
   assert.equal(entry.surface,'treeView'); entry.render(step); assert.equal(context.rendered,step);
   const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
   for (const asset of ['distinct-triplets-1876.css','renderer-distinct-triplets-1876.js']) assert.equal(html.split(asset+'?').length-1,1);
-  assert.ok(html.includes('&be=distinct-triplets-1876-v1'));
+  assert.match(html, /href="distinct-triplets-1876\.css\?v=[^"]+"/);
+  assert.match(html, /src="renderer-distinct-triplets-1876\.js\?v=[^"]+"/);
   const python=fs.readFileSync(require.resolve('../../Leetcode-sln/sliding-window/Leetcode_1876.py'),'utf8').replace(/\r\n/g,'\n');
   assert.equal(python.split('\n\n\n')[0],problem.code.join('\n'));
 });

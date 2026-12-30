@@ -35,7 +35,7 @@ class PathSum437Visualizer {
       const state = matches.has(node.id) ? "matched" : current ? "current" : active.has(node.id) ? "active" : "";
       return `<g class="p437-node ${state}${undo && current ? " undo" : ""}" data-node-id="${node.id}" transform="translate(${p.x} ${p.y})"><title>node #${node.id} · ${this.escape(node.label)}</title><circle r="19"/><text y="6" style="font-size:${this.font(node.label)}px">${this.escape(node.label)}</text>${current ? `<text class="p437-cursor" y="-25">${undo ? "↩" : "▼"}</text>` : ""}</g>`;
     }).join("");
-    return `<div class="p437-tree"><svg viewBox="0 0 ${width} ${height}" style="min-width:${width > 440 ? width : 0}px" role="img" aria-label="${this.t("Cây nhị phân: cam là node hiện tại, xanh lá là đường khớp target", "Binary tree: orange is current, green is a matching path")}"><defs>${["muted", "blue", "green", "purple"].map(color => `<marker id="p437-down-${color}" class="${color}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>`).join("")}</defs>${edges}${circles}</svg></div>`;
+    return `<div class="p437-tree"><svg viewBox="0 0 ${width} ${height}" style="min-width:${width > 440 ? width : 0}px" role="img" aria-label="${this.t("Cây nhị phân: vàng là node hiện tại, xanh lá là đường khớp target", "Binary tree: yellow is current, green is a matching path")}"><defs>${["muted", "blue", "green", "purple"].map(color => `<marker id="p437-down-${color}" class="${color}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z"/></marker>`).join("")}</defs>${edges}${circles}</svg></div>`;
   }
 
   pathBoard(view) {

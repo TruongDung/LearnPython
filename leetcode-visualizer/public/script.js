@@ -1,4 +1,4 @@
-const PRIMARY_VISUALIZATION_SURFACES = ["bars", "treeView", "gridView", "bfsGridView", "liveVarsView"];
+const PRIMARY_VISUALIZATION_SURFACES = ["bars", "treeView", "gridView", "bfsGridView"];
 
 // Phase 3 keeps the large shared renderer/style chunks out of the initial page.
 // The manifest is grouped by asset to stay compact and is inverted once below.
@@ -48,6 +48,8 @@ async function ensureSharedVisualizationAssets(nextSteps) {
     const rendererEntry = ORDERED_RENDERER_REGISTRY.find(({ predicate }) => predicate(step));
     const rendererName = rendererFunctionName(rendererEntry);
     if (rendererName) rendererNames.add(rendererName);
+    // The tree and queue share the same frame in distance-K traversals.
+    if (rendererName === "renderTree" && step.queueView) rendererNames.add("renderQueueView");
   }
 
   const scripts = new Set();
@@ -92,10 +94,18 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.alternatingSwaps3695View), surface: "treeView", render: (step) => renderAlternatingSwaps3695(step) },
     { predicate: (step) => Boolean(step.arithmetic3872View), surface: "treeView", render: (step) => renderArithmetic3872(step) },
     { predicate: (step) => Boolean(step.xor2588View), surface: "treeView", render: (step) => renderBeautifulSubarrays2588(step) },
+    { predicate: (step) => Boolean(step.pairs1679View), surface: "treeView", render: (step) => renderKSumPairs1679(step) },
     { predicate: (step) => Boolean(step.palindrome3503View), surface: "treeView", render: (step) => renderPalindrome3503(step) },
     { predicate: (step) => Boolean(step.partition3500View), surface: "treeView", render: (step) => renderPartitionCost3500(step) },
     { predicate: (step) => Boolean(step.pixel533View), surface: "treeView", render: (step) => renderLonelyPixel533(step) },
     { predicate: (step) => Boolean(step.pixel531View), surface: "treeView", render: (step) => renderLonelyPixel531(step) },
+    { predicate: (step) => Boolean(step.airplane1227View), surface: "treeView", render: (step) => renderAirplaneSeats1227(step) },
+    { predicate: (step) => Boolean(step.bulb3842View), surface: "treeView", render: (step) => renderToggleLightBulbs3842(step) },
+    { predicate: (step) => Boolean(step.deletion3545View), surface: "treeView", render: (step) => renderMinDeletion3545(step) },
+    { predicate: (step) => Boolean(step.vowels2063View), surface: "treeView", render: (step) => renderVowels2063(step) },
+    { predicate: (step) => Boolean(step.appeal2262View), surface: "treeView", render: (step) => renderAppeal2262(step) },
+    { predicate: (step) => Boolean(step.encoded2060View), surface: "treeView", render: (step) => renderEncodedStrings2060(step) },
+    { predicate: (step) => Boolean(step.prefix2255View), surface: "treeView", render: (step) => renderCountPrefixes2255(step) },
     { predicate: (step) => Boolean(step.prefix1961View), surface: "treeView", render: (step) => renderPrefixString1961(step) },
     { predicate: (step) => Boolean(step.stones1962View), surface: "treeView", render: (step) => renderRemoveStones1962(step) },
     { predicate: (step) => Boolean(step.expression3745View), surface: "treeView", render: (step) => renderExpression3745(step) },
@@ -152,6 +162,9 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.mountainDistinctView), surface: "treeView", render: (step) => { renderMountainDistinctPictures(step); } },
     { predicate: (step) => Boolean(step.submatrix1074View), surface: "treeView", render: (step) => { renderSubmatrix1074Pictures(step); } },
     { predicate: (step) => Boolean(step.frequency192View), surface: "treeView", render: (step) => renderWordFrequency192(step) },
+    { predicate: (step) => Boolean(step.bulbSwitcher672View), surface: "treeView", render: (step) => renderBulbSwitcher672(step) },
+    { predicate: (step) => Boolean(step.chalkboardXor810View), surface: "treeView", render: (step) => renderChalkboardXor810(step) },
+    { predicate: (step) => [465, 488].includes(step.catalogLessonView?.id), surface: "treeView", render: step => window.searchPictures.debug(step) },
     { predicate: (step) => Boolean(step.catalogLessonView), surface: "treeView", render: (step) => { renderCatalogLesson(step); } },
     { predicate: (step) => Boolean(step.firstHundredView), surface: "treeView", render: (step) => { renderFirstHundredView(step); } },
     { predicate: (step) => Boolean(step.meetingRooms2402View), surface: "treeView", render: (step) => { renderMeetingRooms2402Pictures(step); } },
@@ -193,8 +206,13 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.minPathCost2304View), surface: "treeView", render: (step) => { renderMinimumPathCost2304(step); } },
     { predicate: (step) => Boolean(step.windowDecisionView || step.sameTreeView || step.equalSubarrays3505View || step.vowelSubstrings3306View || step.occurrenceLookupView || step.randomPickView), surface: "treeView", render: (step) => { renderWindowDecisionPictures(step); } },
     { predicate: (step) => Boolean(step.linkedStoryView) || [707, 2296].includes(step.linkedDesignView?.id) || step.dllRoadmapView?.id === 1823, surface: "treeView", render: (step) => { renderLinkedStoryPictures(step); } },
+    { predicate: step => step.sweepStudyView?.id === 228, surface: "treeView", render: step => window.summaryRanges228.debug(step) },
+    { predicate: step => [759,1229].includes(step.sweepStudyView?.id), surface: "treeView", render: step => window.schedulePictures.debug(step) },
+    { predicate: step => step.sweepStudyView?.id === 1109, surface: "treeView", render: step => window.flightBookings1109.debug(step) },
+    { predicate: step => step.sweepStudyView?.id === 1943, surface: "treeView", render: step => window.painting1943.debug(step) },
     { predicate: (step) => Boolean(step.sweepStudyView), surface: "treeView", render: (step) => { renderSweepStudy(step); } },
     { predicate: (step) => Boolean(step.advancedStackView), surface: "treeView", render: (step) => { renderAdvancedStackPictures(step); } },
+    { predicate: (step) => Boolean(step.covered1288View), surface: "treeView", render: step => window.coveredIntervals1288.debug(step) },
     { predicate: (step) => Boolean(step.removeKDigits402View), surface: "treeView", render: (step) => { renderRemoveKDigits402(step); } },
     { predicate: (step) => Boolean(step.circularNext503View), surface: "treeView", render: (step) => { renderCircularNext503(step); } },
     { predicate: (step) => Boolean(step.chunkPartitionsView), surface: "treeView", render: (step) => { renderChunkPartitions(step); } },
@@ -213,6 +231,9 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.fenwickCountView), surface: "treeView", render: (step) => { renderFenwickCountPictures(step); } },
     { predicate: (step) => Boolean(step.stackStudyView), surface: "treeView", render: (step) => { renderStackStudyPictures(step); } },
     { predicate: (step) => Boolean(step.preorderListView), surface: "treeView", render: (step) => { renderPreorderListPictures(step); } },
+    { predicate: step => Boolean(step.clone133View), surface: "treeView", render: () => window.graphStudio.debug() },
+    { predicate: step => Boolean(step.topoView) || step.floodBatchView?.id === 310, surface: "treeView", render: step => window.topoGraphs.debug(step) },
+    { predicate: step => step.journeyView?.id === 851, surface: "treeView", render: step => window.loudRich851.debug(step) },
     { predicate: (step) => Boolean(step.journeyView), surface: "treeView", render: (step) => { renderJourneyPictures(step); } },
     { predicate: (step) => Boolean(step.studyNativeView), surface: "treeView", render: (step) => { renderStudyNativePictures(step); } },
     { predicate: (step) => Boolean(step.servers1267View), surface: "treeView", render: (step) => { renderServers1267Pictures(step); } },
@@ -730,9 +751,6 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.lowerCase709View), surface: "treeView", render: (step) => {
       renderLowerCase709View(step);
     } },
-    { predicate: (step) => Boolean(step.__live), surface: "liveVarsView", render: (step) => {
-      renderLiveVarsView(step);
-    } },
     { predicate: (step) => Boolean(step.vowelSubstrings3306View), surface: "treeView", render: (step) => {
       renderVowelSubstrings3306View(step);
     } },
@@ -1013,7 +1031,7 @@ const ORDERED_RENDERER_REGISTRY = [
       renderLruCache146Pictures(step);
     } },
     { predicate: (step) => Boolean(step.lfuCacheView), surface: "treeView", render: (step) => {
-      renderLfuCacheView(step);
+      window.lfu460.debug(step);
     } },
     { predicate: (step) => Boolean(step.musicPlayerView), surface: "treeView", render: (step) => {
       renderMusicPlayerView(step);
@@ -1484,6 +1502,9 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.serverAllocator9018View), surface: "treeView", render: (step) => {
       renderServerAllocator9018View(step);
     } },
+    { predicate: (step) => Boolean(step.evenOddFillView), surface: "treeView", render: (step) => {
+      renderEvenOddFillView(step);
+    } },
     { predicate: (step) => Boolean(step.tree), surface: "treeView", render: (step) => {
       renderTree(step);
     } },
@@ -1881,7 +1902,7 @@ const ORDERED_RENDERER_REGISTRY = [
       renderMissingIntegerView(step);
     } },
     { predicate: (step) => Boolean(step.calendarThreeView), surface: "treeView", render: (step) => {
-      renderCalendarThreeView(step);
+      window.calendar732.debug(step);
     } },
     { predicate: (step) => Boolean(step.fallingSquaresView), surface: "treeView", render: (step) => {
       renderFallingSquaresView(step);
@@ -1935,9 +1956,6 @@ const ORDERED_RENDERER_REGISTRY = [
     } },
     { predicate: (step) => step.prefix1DView?.kind === "range-sum-immutable", surface: "treeView", render: (step) => {
       renderRangeSum303View(step);
-    } },
-    { predicate: (step) => Boolean(step.evenOddFillView), surface: "treeView", render: (step) => {
-      renderEvenOddFillView(step);
     } },
     { predicate: (step) => Boolean(step.digitPodiumView), surface: "treeView", render: (step) => {
       renderDigitPodiumView(step);
@@ -2106,9 +2124,9 @@ const ORDERED_RENDERER_REGISTRY = [
 let stableVisualizationLayout = null;
 
 function renderStep() {
+  if (!steps[stepIndex]) return;
+  const learning = window.learnMode.render();
   const step = steps[stepIndex];
-  if (!step) return;
-
   const panel = $("vizPanel");
   panel.classList.toggle("ci1254-tracking", Boolean(step.closedIsland1254View));
   panel.classList.toggle("ci1568-daylight", Boolean(step.disconnect1568View));
@@ -2124,28 +2142,44 @@ function renderStep() {
     stableVisualizationLayout = preserveViewport ? { steps, width: panel.clientWidth, height: 0 } : null;
   }
 
-  $("stepTitle").textContent = pick(step.title);
-  $("stepCounter").textContent = t().stepCounter(stepIndex + 1, steps.length);
-  $("stepNote").textContent = pick(step.note);
-  updateCodeHighlight(step.codeLines || [], step.codeBlock || 1);
-  renderVars(step, stepIndex > 0 ? steps[stepIndex - 1] : null);
+  if (learning && !panel.hasAttribute("data-walk")) return;
+
+  if (!learning) {
+    $("stepTitle").textContent = pick(step.title);
+    $("stepCounter").textContent = t().stepCounter(stepIndex + 1, steps.length);
+    $("stepNote").textContent = pick(step.note);
+    updateCodeHighlight(step.codeLines || [], step.codeBlock || 1);
+    renderVars(step, stepIndex > 0 ? steps[stepIndex - 1] : null);
+  }
 
   const rendererEntry = ORDERED_RENDERER_REGISTRY.find(({ predicate }) => predicate(step)) || {
     surface: "bars",
     render: renderBars,
   };
-  setPrimaryVisualizationSurface(rendererEntry.surface);
-  rendererEntry.render(step);
+  const scene = !learning && window.lessonScenes?.supports(problemData.id, step);
+  const surface = scene ? "treeView" : rendererEntry.surface;
+  setPrimaryVisualizationSurface(surface);
+  if (scene) {
+    const renderDetails = rendererEntry.surface === "treeView" ? rendererEntry.render : null;
+    window.lessonScenes.debug(step, problemData.id, lang, steps, stepIndex, renderDetails);
+  } else {
+    rendererEntry.render(step);
+  }
+  window.studyColors.apply($(surface),problemData,step,answerValue);
+  window.studyTools.playback(learning);
 
   // Backtracking problems keep their original board/array/grid above and show
   // the persistent decision tree in parallel underneath. Problem 77 already
   // uses the main tree view as its decision tree, so it does not need this pane.
-  if (step.decisionTree && !step.__live) {
+  if (step.decisionTree) {
     $("decisionTreeView").classList.remove("hidden");
     renderDecisionTree(step);
+    window.studyColors.apply($("decisionTreeView"));
   } else {
     $("decisionTreeView").classList.add("hidden");
   }
+
+  if (learning) return;
 
   // navigation buttons
   $("firstBtn").disabled = stepIndex === 0;
@@ -2157,6 +2191,7 @@ function renderStep() {
   if (step.final) {
     const displayedAnswer = answerValue !== null && typeof answerValue === "object" ? JSON.stringify(answerValue) : answerValue;
     $("answer").textContent = t().answer(displayedAnswer);
+    $("answer").dataset.studyState = window.studyColors.answerState(problemData,step,answerValue);
     show("answer");
   } else {
     hide("answer");
@@ -2248,14 +2283,23 @@ function formatPythonRuntimeError(err) {
 // Initialize
 applyStaticStrings();
 setCodeSnippetBlurred(readCodeSnippetBlurPreference());
-loadCatalog();
-
-// Restore last opened problem from localStorage
+const entryParams = new URLSearchParams(location.search);
+const lessonId = Number(entryParams.get("learn"));
+const catalogReady = loadCatalog();
 const savedId = localStorage.getItem("lastProblemId");
-if (savedId) {
-  $("problemId").value = savedId;
+if (entryParams.get("lang") === "vi") setLang("vi");
+if (!location.hash && Number.isSafeInteger(lessonId) && lessonId > 0) {
+  window.roadmap.showLibrary();
+  $("problemId").value = String(lessonId);
+  // Wait for the catalog above the lesson to settle before scrolling to it.
+  Promise.all([loadProblem(), catalogReady]).then(([loaded]) => {
+    if (loaded && currentProblemId === lessonId && !steps.length) runViz();
+  });
+} else {
+  if (savedId) $("problemId").value = savedId;
+  renderRecentProblems();
+  window.roadmap.route();
 }
-loadProblem();
 
 // ---- Theme toggle (auto/dark/light) ----
 (function initTheme() {
@@ -2315,9 +2359,6 @@ function applyAutoTheme() {
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  if (window.monaco && window.monaco.editor) {
-    window.monaco.editor.setTheme(theme === "dark" ? "leetcode-python-dark" : "leetcode-python-light");
-  }
   const moonIcon = $("themeIconMoon");
   const sunIcon = $("themeIconSun");
   if (theme === "dark") {
@@ -2349,11 +2390,7 @@ function updateThemeButtons() {
 }
 
 // =====================================================================
-// ---- Lazy live Python editor shell ----
-// The Monaco/Pyodide integration is parsed only after Edit & run code.
-// =====================================================================
-
-let liveMode = false;
+// Load the Python harness on the first Practice run.
 let liveEditorRuntimePromise = null;
 
 function liveEditorRuntimeAssetNode() {
@@ -2368,11 +2405,11 @@ function liveEditorRuntimeAssetNode() {
 function ensureLiveEditorRuntime() {
   if (liveEditorRuntimePromise) return liveEditorRuntimePromise;
   const sourceAsset = liveEditorRuntimeAssetNode();
-  if (!sourceAsset) return Promise.reject(new Error("Live editor runtime not found"));
+  if (!sourceAsset) return Promise.reject(new Error("Practice runtime not found"));
   liveEditorRuntimePromise = loadProblemVisualizationAsset(sourceAsset)
     .then(() => {
-      if (typeof openLiveEditor !== "function") {
-        throw new Error("Live editor runtime failed to initialize");
+      if (typeof TRACER_PY !== "string") {
+        throw new Error("Practice runtime failed to initialize");
       }
     })
     .catch((error) => {
@@ -2382,25 +2419,8 @@ function ensureLiveEditorRuntime() {
   return liveEditorRuntimePromise;
 }
 
-function resetLiveEditorShell() {
-  $("liveExitBtn").classList.add("hidden");
-  $("liveEditorWrap").classList.add("hidden");
-  $("codePanel").classList.remove("hidden");
-  $("liveEditBtn").classList.toggle("hidden",Boolean(problemData?.liveEditorDisabled));
-  $("codeBlurBtn").classList.remove("hidden");
-  $("liveVarsView").classList.add("hidden");
-  hide("liveError");
-  $("liveStatus").textContent = "";
-}
-
-function resetLiveEditorState() {
-  liveMode = false;
+function resetSnippetVisibility() {
   setCodeSnippetBlurred(readCodeSnippetBlurPreference());
-  if (typeof resetLoadedLiveEditorState === "function") {
-    resetLoadedLiveEditorState();
-    return;
-  }
-  resetLiveEditorShell();
 }
 
 function updateCodeBlurButton() {
@@ -2408,8 +2428,8 @@ function updateCodeBlurButton() {
   if (!button) return;
   const label = codeSnippetBlurred ? t().codeRevealBtn : t().codeBlurBtn;
   button.setAttribute("aria-label", label);
-  button.setAttribute("aria-pressed", String(codeSnippetBlurred));
-  button.dataset.tooltip = label;
+  button.setAttribute("aria-expanded", String(!codeSnippetBlurred));
+  button.textContent = label;
 }
 
 function readCodeSnippetBlurPreference() {
@@ -2426,21 +2446,6 @@ function setCodeSnippetBlurred(on, persist = false) {
 
 $("codeBlurBtn") && $("codeBlurBtn").addEventListener("click", () => {
   setCodeSnippetBlurred(!codeSnippetBlurred, true);
-});
-
-$("liveEditBtn") && $("liveEditBtn").addEventListener("click", async () => {
-  const button = $("liveEditBtn");
-  button.disabled = true;
-  button.setAttribute("aria-busy", "true");
-  try {
-    await ensureLiveEditorRuntime();
-    await openLiveEditor();
-  } catch (error) {
-    showError("liveError", (error && error.message) || String(error));
-  } finally {
-    button.disabled = false;
-    button.removeAttribute("aria-busy");
-  }
 });
 
 function renderGoodSubseqView(step) {

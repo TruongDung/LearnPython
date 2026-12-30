@@ -646,6 +646,7 @@ class Solution:
             states.add(tuple(bulbs))
         return len(states)
 `,'Mỗi nút chỉ cần biết bấm lẻ hay chẵn; thử 16 mặt nạ và loại số lần bấm không phù hợp.','O(1)','O(1)',{focus:['bulbs','states','mask','used']});
+require('./bit-game-pictures').attachBulbSwitcher672(lessons[672]);
 add(679,'24 Game','backtracking',[[4,1,8,7]],true,`
 class Solution:
     def judgePoint24(self, cards):

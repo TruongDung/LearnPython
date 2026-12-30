@@ -4,7 +4,7 @@ const bi = (vi, en) => ({ vi, en });
 const CODE = [
   "class Solution:",
   "    def minimumDifference(self, nums):",
-  "        n = len(nums) // 2",
+  "        n = len(nums) // 2; target = sum(nums)",
   "        left = subset_sums(nums[:n])",
   "        right = subset_sums(nums[n:])",
   "        for count, sums in right.items():",
@@ -13,9 +13,19 @@ const CODE = [
   "        for count, sums in left.items():",
   "            other = right[n - count]",
   "            for total in sums:",
-  "                i = lower_bound(other, sum(nums)/2-total)",
-  "                check(i - 1, i)",
+  "                i = bisect_left(other, target / 2 - total)",
+  "                for val in other[max(0, i-1):i+1]:",
+  "                    best = min(best, abs(target - 2 * (total + val)))",
   "        return best",
+  "",
+  "from bisect import bisect_left",
+  "",
+  "def subset_sums(nums):",
+  "    groups = {0: [0]}",
+  "    for i, x in enumerate(nums):",
+  "        for count in range(i, -1, -1):",
+  "            groups.setdefault(count + 1, []).extend(s + x for s in groups[count])",
+  "    return groups",
 ];
 
 function parse(nums) {
@@ -49,7 +59,7 @@ function buildSteps(input) {
     title: bi(phase === "split" ? "Chia đôi" : phase === "left" ? "Tổng nửa trái" : phase === "right" ? "Tổng nửa phải" : phase === "sort" ? "Xếp tổng" : phase === "pair" ? `Ghép nhóm ${activeCount}` : phase === "search" ? "Tìm điểm giữa" : phase === "check" ? "So độ lệch" : `Độ lệch nhỏ nhất: ${best}`,
       phase === "split" ? "Split" : phase === "left" ? "Left sums" : phase === "right" ? "Right sums" : phase === "sort" ? "Sort sums" : phase === "pair" ? `Pair group ${activeCount}` : phase === "search" ? "Find midpoint" : phase === "check" ? "Compare gaps" : `Smallest gap: ${best}`),
     note: bi("", ""), arr: [...nums], highlight: [...(activeLeft?.indices || []), ...(activeRight?.indices || [])], mark: bestPair?.indices || [],
-    codeLines: [({ split: 3, left: 4, right: 5, count: 6, sort: 7, init: 8, pair: 9, bucket: 10, total: 11, search: 12, check: 13, done: 14 })[phase]], final,
+    codeLines: [({ split: 3, left: 4, right: 5, count: 6, sort: 7, init: 8, pair: 9, bucket: 10, total: 11, search: 12, check: 14, done: 15 })[phase]], final,
     vars: [{ name: "total", value: total }, { name: "pick", value: n }, { name: "left", value: activeLeft?.sum ?? "—" }, { name: "right", value: activeRight?.sum ?? "—" }, { name: "best", value: Number.isFinite(best) ? best : "—" }],
     partition2035View: { phase, nums: [...nums], n, total, left: left.map((g) => g.map((x) => ({ ...x, indices: [...x.indices] }))), right: right.map((g) => g.map((x) => ({ ...x, indices: [...x.indices] }))), activeCount, activeLeft: activeLeft && { ...activeLeft }, activeRight: activeRight && { ...activeRight }, middle, best: Number.isFinite(best) ? best : null, bestPair: bestPair && { ...bestPair }, answer: Number.isFinite(best) ? best : null },
   });

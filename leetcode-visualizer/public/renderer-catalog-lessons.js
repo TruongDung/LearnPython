@@ -67,6 +67,30 @@ function renderSmallestStringSwaps1202(v, vi, esc) {
 function renderCatalogLesson(step) {
   const v = step.catalogLessonView;
   const vi = typeof lang !== "undefined" && lang === "vi";
+  if (v.id === 3964 && globalThis.roadLights3964) {
+    const host = $("treeView");
+    host.innerHTML = roadLights3964.debug(v, vi ? "vi" : "en");
+    roadLights3964.center(host);
+    return;
+  }
+  if (v.id === 4041 && globalThis.subsetSum4041) {
+    $("treeView").innerHTML = subsetSum4041.debug(v,vi ? "vi" : "en");
+    subsetSum4041.center($("treeView"));
+    return;
+  }
+  if ((v.id === 4069 || v.id === 4110) && globalThis.tradingSubsequence) {
+    $("treeView").innerHTML = tradingSubsequence.debug(v,vi ? "vi" : "en");
+    tradingSubsequence.center($("treeView"));
+    return;
+  }
+  if (v.id === 2056 && globalThis.chess2056) {
+    $("treeView").innerHTML = chess2056.debug(steps,v,vi ? "vi" : "en");
+    return;
+  }
+  if (v.id === 3894 && globalThis.traffic3894) {
+    $("treeView").innerHTML = traffic3894.board(v, vi ? "vi" : "en", "debug");
+    return;
+  }
   const t = (a,b) => vi ? a : b;
   const esc = value => String(value ?? "∅").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const format = value => typeof value === "object" ? JSON.stringify(value) : value === true ? "True" : value === false ? "False" : value === null ? "None" : String(value);

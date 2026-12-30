@@ -1,0 +1,441 @@
+#vizPanel[data-study-mode="learn"] {
+  max-width: 850px;
+  margin-inline: auto;
+  --lesson-offset: max(16px, (100svh - 690px) / 2);
+  margin-top: max(28px, var(--lesson-offset) + 16px);
+  margin-bottom: var(--lesson-offset);
+  scroll-margin-top: var(--lesson-offset);
+  padding: clamp(14px, 3vw, 30px);
+}
+#vizPanel[data-study-mode="learn"] > .viz-head,
+#vizPanel[data-study-mode="learn"]:not([data-walk]) #vizBody,
+#vizPanel[data-study-mode="learn"] #vizBody :is(.viz-left, #varsPanel, #stepNote, #kbdHint, #answer),
+body:has(#vizPanel[data-study-mode="learn"]:not(.hidden)) :is(#debugControls, #backToTopBtn),
+#vizPanel:has(.live-editing) .learn-ui {
+  display: none !important;
+}
+.learn-ui {
+  --ink: #f2f2ff;
+  --hint: #b4bad1;
+  --line: #393b58;
+  --paper: #21223c;
+  --well: #12132a;
+  --accent: #b8adff;
+  --fill: #8c7bff;
+  --tint: #342f64;
+  --success: #69e7bd;
+  --error: #ffa79d;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="light"] .learn-ui {
+  --ink: #192239;
+  --hint: #596581;
+  --line: #d6ddec;
+  --paper: white;
+  --well: #f6f7fd;
+  --accent: #5942cc;
+  --fill: #7056eb;
+  --tint: #edeaff;
+  --success: #007957;
+  --error: #bb3328;
+}
+.learn-ui :is(.ts-toolbar, .ts-meta, .ts-switch, .ts-actions, .ts-choices, .ts-equation, .ts-memory, .ts-tiles) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.learn-ui button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 9px 13px;
+  background: transparent;
+  color: var(--hint);
+  box-shadow: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  transform: none;
+}
+.learn-ui button:where(:not(:disabled, .primary, [aria-pressed="true"])):hover { background: var(--tint); color: var(--accent) }
+.learn-ui button:focus-visible { outline: 3px solid var(--fill); outline-offset: 2px }
+.learn-ui button:disabled { opacity: .5 }
+.learn-ui button svg { width: 18px; height: 18px }
+.learn-ui .ts-toolbar > strong { font-size: 21px; margin-right: auto }
+.learn-ui .ts-toolbar > strong span { color: var(--accent); margin-right: 4px }
+.learn-ui .ts-switch { gap: 2px; background: var(--well); padding: 4px; border-radius: 13px; border: 1px solid var(--line) }
+.learn-ui .ts-switch button[aria-pressed="true"] { background: var(--tint); color: var(--accent) }
+.learn-ui button:is([data-action="theme"],[data-action="catalog"]) { padding: 8px 4px }
+.learn-ui button[data-action="theme"] path { fill: currentColor; fill-rule: evenodd }
+[data-study-mode="debug"] .ts-toolbar { margin-bottom: 14px }
+.learn-ui .ts-goal { color: var(--hint); margin: 6px 0 16px }
+.learn-ui .ts-goal b { color: var(--ink) }
+.learn-ui .ts-goal button { vertical-align: middle; padding: 6px }
+.learn-ui .ts-progress { display: flex; gap: 5px }
+.learn-ui .ts-progress i { height: 5px; border-radius: 5px; flex: 1; background: var(--line) }
+.learn-ui .ts-progress .filled { background: var(--fill) }
+.learn-ui .ts-meta { justify-content: space-between; color: var(--accent); font-size: 14px; margin: 6px 0 }
+.learn-ui .ts-board {
+  text-align: center;
+  padding: clamp(18px, 3vw, 32px) 12px 22px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--fill) 8%, transparent), transparent 72%), var(--well);
+  border: 1px solid var(--line);
+}
+.learn-ui h2 { margin: 0 0 20px; font-size: clamp(20px, 3vw, 26px); line-height: 1.3; color: var(--ink) }
+.learn-ui :is(.ts-tiles, .ts-choices, .ts-equation, .ts-memory) { justify-content: center; flex-wrap: wrap }
+.learn-ui .ts-tiles { align-items: stretch; gap: clamp(5px, 1vw, 14px) }
+.learn-ui .ts-tile { flex: 0 0 clamp(62px, 16vw, 96px); color: var(--hint); font-size: 13px; font-weight: 600 }
+.learn-ui .ts-tile small { font-size: inherit }
+.learn-ui .ts-tile b {
+  display: grid;
+  padding-inline: 4px;
+  place-items: center;
+  margin: 5px 0;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  height: clamp(60px, 14vw, 80px);
+  font-size: clamp(21px, 4vw, 30px);
+}
+.learn-ui .ts-tile.past b { border-style: dashed; color: var(--hint) }
+.learn-ui .ts-tile span { display: block; min-height: 1.4em }
+.learn-ui .active { color: var(--accent) }
+.learn-ui .good { color: var(--success) }
+.learn-ui .wrong { color: var(--error) }
+.learn-ui :is(.active,.good).ts-tile b, .learn-ui .ts-choices button[aria-pressed="true"] {
+  background: color-mix(in srgb, currentColor 10%, var(--paper));
+  border-color: currentColor;
+  color: inherit;
+}
+.learn-ui .ts-equation { margin: 18px auto; font-size: clamp(22px, 4vw, 30px); gap: 16px; color: var(--hint) }
+.learn-ui .ts-equation b { color: var(--ink) }
+.learn-ui .ts-equation .missing { color: var(--accent); border: 2px dashed var(--fill); border-radius: 10px; min-width: 48px }
+.learn-ui .ts-details { min-height: 86px; display: grid; align-content: center; gap: 10px; color: var(--hint) }
+.learn-ui .ts-choices button {
+  min-width: 76px;
+  font-size: 18px;
+  border-color: var(--line);
+  background: var(--paper);
+}
+.learn-ui .ts-choices button.good[aria-pressed="true"] { color: var(--success) }
+.learn-ui .ts-choices button.wrong[aria-pressed="true"] { color: var(--error) }
+.learn-ui .ts-choices button[aria-pressed="false"] { color: var(--ink) }
+.learn-ui .ts-choices button:hover { border-color: var(--accent) }
+.learn-ui .ts-feedback { font-size: 14px }
+.learn-ui .ts-memory b, .learn-ui .ts-result {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  background: var(--paper);
+}
+.learn-ui .ts-result { justify-self: center; font-size: 21px }
+.learn-ui .ts-actions { margin-top: 18px }
+.learn-ui .ts-actions button:first-child { margin-right: auto }
+.learn-ui .ts-actions .primary { color: white; background: #634be0; padding: 12px 20px }
+.learn-ui .ts-actions .primary:hover { background: #5037c6 }
+.learn-ui .ts-python { background: var(--well); border-radius: 12px; margin: 14px 0 0; padding: 12px 0; overflow-x: auto; text-align: left }
+.learn-ui .ts-python code { display: block; width: max-content; min-width: 100%; font: 14px/1.7 monospace; white-space: pre }
+.learn-ui .ts-python code > span { display: block; padding-right: 14px }
+.learn-ui .ts-python small { padding: 0 14px; color: var(--hint) }
+.learn-ui .ts-python .active { background: var(--tint); box-shadow: inset 3px 0 var(--fill); color: var(--ink) }
+.learn-ui .ts-tiles.compact { gap: 6px }
+.learn-ui .compact .ts-tile { flex-basis: 65px; font-size: 11px }
+.learn-ui .compact .ts-tile b { height: 36px; margin: 2px 0; font-size: 16px; border-radius: 8px }
+.learn-ui .compact .ts-tile span:empty { display: none }
+.learn-ui .ts-memory:has(b:nth-of-type(6)) { gap: 5px; font-size: 13px }
+.learn-ui .ts-memory:has(b:nth-of-type(6)) b { padding: 4px 8px }
+@media (max-width: 540px) {
+  .learn-ui { font-size: 14px }
+  .learn-ui .ts-toolbar, .learn-ui .ts-actions { gap: 4px }
+  .learn-ui .ts-toolbar > strong { font-size: 16px }
+  .learn-ui .ts-toolbar > strong span { margin: 0 }
+  .learn-ui button, .learn-ui .ts-actions .primary { padding: 10px 7px; font-size: 13px; gap: 4px }
+  .learn-ui .ts-switch svg { display: none }
+  .learn-ui .ts-board { padding-inline: 6px }
+  #vizPanel[data-study-mode="learn"] { --lesson-offset: max(12px, (100svh - 630px) / 2) }
+  .learn-ui .ts-tile { font-size: 11px; flex-basis: 22%; min-width: 48px }
+  .learn-ui .compact .ts-tile { flex-basis: 18%; min-width: 46px }
+  .learn-ui .ts-tile b { font-size: 19px; border-radius: 10px }
+  .learn-ui .ts-choices button { min-width: 60px }
+  .learn-ui .ts-actions { flex-wrap: wrap }
+  .learn-ui .ts-equation { gap: 9px }
+  .learn-ui .ts-python code { font-size: clamp(10px, 2.7vw, 12px) }
+  .learn-ui .ts-python small { padding: 0 7px }
+}
+
+#vizPanel[data-study-mode="learn"][data-walk] {
+  max-width: 1040px;
+  --lesson-offset: 12px;
+}
+#vizPanel[data-study-mode="learn"] #vizBody .viz-split {
+  display: block !important;
+  min-width: 0;
+}
+#vizPanel[data-study-mode="learn"] #vizBody .viz-right {
+  width: 100%;
+  max-width: none;
+  overflow-x: auto;
+}
+#learnHeader .ts-toolbar > strong { overflow-wrap: anywhere; line-height: 1.25 }
+#learnHeader .ts-switch { flex: none }
+#learnHeader .ts-goal { overflow-wrap: anywhere; max-height: 8em; overflow: auto }
+#learnHeader .ts-choices button { white-space: normal; overflow-wrap: anywhere }
+#learnHeader .ts-python { position: relative; max-height: 260px; margin: 12px 0; overscroll-behavior: contain }
+#learnHeader .ts-progress { margin-top: 16px }
+#learnHeader .ts-feedback { margin-top: 12px; color: var(--hint) }
+#learnHeader .ts-feedback.good { color: var(--success) }
+#learnHeader :is(.lm-result,.lm-summary) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#learnHeader :is(.lm-result,.lm-summary) {
+  margin: 4px 0 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--well);
+  text-align: center;
+  font-size: 15px;
+  max-height: 12em;
+  overflow: auto;
+}
+#learnHeader .lm-change { padding: 3px 9px; background: var(--tint); border-radius: 6px; color: var(--accent) }
+#learnHeader .lm-result { color: var(--success) }
+#learnHeader .lm-result code { color: inherit; font-size: 18px; white-space: pre-wrap }
+#learnFooter:not([hidden]) {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: var(--well);
+  border-radius: 12px;
+}
+#learnFooter .ts-actions { padding: 5px 6px }
+@media (max-width: 540px) {
+  #learnHeader .ts-toolbar { flex-wrap: wrap }
+  #learnHeader .ts-toolbar > strong { flex: 1 0 100px }
+  #learnHeader .ts-switch { margin-left: auto }
+  #learnFooter .ts-actions button { padding: 10px 5px; font-size: 12px }
+  #learnFooter .ts-actions button:not(.primary) svg { display: none }
+}
+
+#vizPanel[data-study-mode="learn"] .cl-viz > :is(.cl-top, .cl-teaching, .cl-source, .cl-actions, .cl-stack),
+#vizPanel[data-study-mode="learn"] .cl-guided-details:has(.cl-source) { display: none }
+
+/* Prediction diagrams share the lesson palette. */
+#learnHeader .learn-picture {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  margin: 18px auto 24px;
+  max-height: 45svh;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.35;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+.learn-picture :is(.lp-target,.lp-arg) { min-width: 0; overflow-x: auto; padding: 3px; overflow-wrap: anywhere }
+.learn-picture :is(.lp-label,.lp-table-name,.lp-caption) { color: var(--hint); font-size: 13px }
+.learn-picture .lp-label, .learn-picture .lp-table-name { font: 600 13px/1.6 monospace; margin-bottom: 5px }
+.learn-picture .lp-caption { margin-top: 11px }
+.learn-picture :is(.lp-strip,.lp-bars) {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: end;
+  flex-wrap: wrap;
+  margin: 4px auto;
+}
+.learn-picture .lp-strip span, .learn-picture .lp-bars > * {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.learn-picture small { color: var(--hint); font-size: 12px }
+.learn-picture i { font-style: normal; align-self: center; color: var(--accent) }
+#learnHeader .learn-picture :is(.lp-strip b, .lp-strip button, .lp-scalar, .lp-map b, .lp-map button) {
+  display: inline-grid;
+  place-items: center;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 8px;
+  border-radius: 9px;
+  min-width: 40px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 650;
+  white-space: pre-wrap;
+}
+#learnHeader .learn-picture .lp-strip:has(span:nth-of-type(13)) b { min-width: 30px; font-size: 15px; padding: 5px }
+#learnHeader .learn-picture .lp-operations b { font: 600 13px monospace; min-height: 34px }
+#learnHeader .learn-picture :is(.lp-coins,.lp-links,.lp-bulbs) :is(b,button) { border-radius: 50%; min-width: 49px; min-height: 49px }
+#learnHeader .learn-picture .lp-coins button { box-shadow: inset 0 0 0 3px #edaa38; border: 3px double #925609; background: #ffe6a1; color: #704200; font-size: 22px }
+#learnHeader .learn-picture .lp-bulbs b { background: #ffe09a; border: 3px solid #bd832e; color: #512f00 }
+#learnHeader .learn-picture .lp-street b { font-size: 28px; color: var(--accent) }
+#learnHeader .learn-picture .lp-bars { flex-wrap: nowrap; width: max-content; min-width: 100% }
+#learnHeader .learn-picture .lp-bars > * { padding: 4px; font-size: 14px; color: var(--ink); min-width: 25px }
+.learn-picture .lp-bars i { display: block; width: 24px; border-radius: 6px 6px 0 0; background: var(--fill) }
+#learnHeader .learn-picture :is(.marked b, .lp-map b.marked, button[aria-pressed="true"], button:hover, td.marked) {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#learnHeader .learn-picture .lp-map b.marked { border-radius: 50% }
+.learn-picture .lp-bars button[aria-pressed="true"] i { background: var(--success) }
+.learn-picture .lp-map {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(29px, 1fr));
+  gap: 3px;
+  width: min(100%,calc(var(--columns) * 47px));
+  min-width: calc(var(--columns) * 32px);
+  margin-inline: auto;
+}
+#learnHeader .learn-picture .lp-map :is(b, button) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 1px;
+  border-radius: 6px;
+  aspect-ratio: 1;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--cell, var(--paper)) 17%, var(--paper));
+}
+.learn-picture .shade-0 { --cell: #8495b0 }
+.learn-picture .shade-1 { --cell: #52a9ff }
+.learn-picture .shade-2 { --cell: #56d696 }
+.learn-picture .shade-3 { --cell: #f6b534 }
+.learn-picture .shade-4 { --cell: #f37f92 }
+.learn-picture .shade-5 { --cell: #9676ff }
+#learnHeader .learn-picture .lp-map :is(.water,.land,.fresh,.rotten,.wall) { background: var(--cell); color: var(--letter) }
+.learn-picture .water { --cell: #bbddff; --letter: #174f80 }
+.learn-picture .land { --cell: #ffda89; --letter: #694415 }
+.learn-picture .fresh { --cell: #ffdda6; --letter: #ba4d05 }
+.learn-picture .rotten { --cell: #765037; --letter: white }
+.learn-picture .wall { --cell: #354361; --letter: white }
+.learn-picture .lp-nodes { display: block; margin-inline: auto; max-width: none; fill: var(--hint) }
+.learn-picture .lp-nodes line { stroke: var(--hint); stroke-width: 2 }
+.learn-picture .lp-nodes circle { fill: var(--tint); stroke: var(--accent); stroke-width: 1.7 }
+.learn-picture .lp-nodes circle.marked { stroke: var(--success); stroke-width: 3 }
+.learn-picture .lp-nodes text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; font-weight: bold }
+.learn-picture .lp-nodes text.cost { paint-order: stroke; stroke: var(--well); stroke-width: 5px; font-size: 12px }
+.learn-picture .lp-timeline { width: min(95%, 480px); margin: 0 auto }
+.learn-picture .lp-timeline div { background: var(--paper); margin-block: 7px; border-radius: 6px }
+.learn-picture .lp-timeline span { display: flex; justify-content: space-between; background: var(--tint); border-inline: 2px solid var(--fill); padding: 4px 0; color: var(--accent); font-size: 12px }
+.learn-picture table { margin-inline: auto; border-collapse: collapse; background: var(--paper); font-size: 13px }
+.learn-picture :is(td, th) { padding: 6px 10px; border: 1px solid var(--line); white-space: nowrap }
+.learn-picture th { background: var(--tint); color: var(--accent) }
+#learnHeader .ts-choices button { max-width: 100%; max-height: 10em; overflow: auto; display: block }
+@media (max-width: 540px) {
+  #learnHeader .learn-picture :is(.lp-strip b,.lp-strip button) { min-width: 30px; min-height: 38px; font-size: 16px; padding: 5px }
+  #learnHeader .learn-picture .lp-bars > * { min-width: 18px; padding: 2px }
+  .learn-picture .lp-bars i { width: 16px }
+  .learn-picture .lp-map { min-width: calc(var(--columns) * 29px); grid-template-columns: repeat(var(--columns),minmax(26px,1fr)) }
+}
+#learnHeader .learn-picture .lp-map button[aria-pressed="true"] { color: var(--paper); background: var(--success); box-shadow: inset 0 0 0 2px var(--ink) }
+#learnHeader .learn-picture [data-coin="undo"] { margin-top: 8px; padding: 6px 12px; font-size: 13px }
+.learn-picture .lp-caption:empty { margin: 0 }
+#learnHeader .learn-picture .lp-map button.conflict { background: var(--error); color: var(--paper) }
+#learnHeader .learn-picture .lp-coins button { min-width: 46px; min-height: 46px; font-size: 19px }
+.learn-picture .lp-values { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap }
+#learnHeader .learn-picture .lp-bits span { flex: 0 0 10% }
+#learnHeader .learn-picture .lp-bits b { min-width: 0; width: 100%; padding-inline: 2px }
+#learnHeader .learn-picture .lp-map button { transition: none }
+#learnHeader .learn-picture .lp-board button[aria-pressed="true"] { font-size: 22px; line-height: 1 }
+
+/* Keep the three modes in the same place across lessons and themes. */
+.learn-ui .ts-switch [data-action="learn"] { --mode: var(--success) }
+.learn-ui .ts-switch [data-action="debug"] { --mode: #73bcff }
+.learn-ui .ts-switch [data-action="practice"] { --mode: #c19aff }
+[data-theme="light"] .learn-ui .ts-switch [data-action="debug"] { --mode: #165ebc }
+[data-theme="light"] .learn-ui .ts-switch [data-action="practice"] { --mode: #7934c5 }
+.learn-ui .ts-switch button svg { color: var(--mode) }
+.learn-ui .ts-switch button[aria-pressed="true"] {
+  color: var(--mode);
+  background: color-mix(in srgb, var(--mode) 12%, var(--paper));
+  border-color: color-mix(in srgb, var(--mode) 40%, transparent);
+}
+#vizPanel[data-study-mode="practice"] { max-width: 1080px; margin: 36px auto max(36px, 100svh - 715px); padding: clamp(12px, 3vw, 26px); scroll-margin-top: 28px }
+/* Mode navigation scrolls to the lesson while Practice is still fetching
+   the test cases. Reserve the viewport until the editor takes its place. */
+#vizPanel[data-study-mode="practice"]:not(:has(.pr-work)) { min-height: calc(100svh - 56px) }
+#vizPanel[data-study-mode="practice"] > :is(.viz-head,#vizBody),
+body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,#backToTopBtn) {
+  display: none !important;
+}
+.practice { margin-top: 16px; text-align: left; color: var(--ink); font-size: 15px }
+.practice :is(.pr-goal,.pr-bar,.pr-tabs) { display: flex; align-items: center; gap: 8px }
+.practice .pr-goal { justify-content: space-between; margin: 12px 0; line-height: 1.6; overflow-wrap: anywhere }
+.practice .pr-goal span { max-height: 7em; overflow: auto }
+.practice .pr-hint { border-color: var(--line); background: var(--well); color: var(--ink); flex-shrink: 0 }
+.practice .pr-work { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(265px, 1fr); gap: 14px }
+.practice :is(.pr-code,.pr-tests) { background: var(--well); border: 1px solid var(--line); border-radius: 14px; min-width: 0; overflow: hidden }
+.practice .pr-bar { padding: 9px 14px; justify-content: space-between; flex-wrap: wrap }
+.practice .pr-sample { margin-left: auto }
+.practice .pr-approach { width: auto; font: inherit; padding: 6px 8px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 8px }
+.practice .pr-sample[aria-pressed="true"] { border-color: var(--accent); color: var(--accent) }
+.practice .pr-status { font-size: 14px; color: var(--hint); overflow-wrap: anywhere }
+.practice .pr-run { background: #7440c7; color: #fff; padding: 11px 18px }
+.practice .pr-run:hover:not(:disabled) { background: #5a2bb0; color: white }
+.practice .pr-editor {
+  position: relative; height: clamp(305px, 40svh, 480px);
+  background: var(--paper); border-block: 1px solid var(--line);
+}
+.practice .pr-editor:focus-within { box-shadow: inset 0 0 0 2px var(--fill) }
+.practice .pr-editor :is(textarea, pre) {
+  position: absolute; inset: 0 0 0 42px; margin: 0; width: calc(100% - 42px); height: 100%;
+  box-sizing: border-box; border: none; outline: none; resize: none; padding: 14px 8px;
+  background: transparent; border-radius: 0; color: var(--ink);
+  font: 15px/1.7 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  letter-spacing: normal; font-variant-ligatures: none; tab-size: 4; white-space: pre;
+  overflow: hidden; overflow-wrap: normal; word-break: normal;
+}
+.practice .pr-paint span { font: inherit }
+.practice .pr-editor .pr-lines { left: 0; width: 42px; border-right: 1px solid var(--line); text-align: right; color: var(--hint) }
+.practice .pr-editor textarea { color: transparent; caret-color: var(--ink); overflow: auto; scrollbar-gutter: stable }
+.practice .pr-editor textarea::selection { color: transparent; background: color-mix(in srgb,var(--fill) 32%,transparent) }
+.practice .pr-paint { scrollbar-gutter: stable }
+.practice .pr-tabs { flex-wrap: wrap; padding: 10px; gap: 3px; border-bottom: 1px solid var(--line) }
+.practice .pr-tabs button { padding: 8px 10px }
+.practice .pr-tabs [aria-pressed="true"] { background: var(--paper); border-color: var(--line) }
+.practice .pr-case { padding: 16px; display: grid; gap: 16px; font-size: 14px; color: var(--hint); grid-template-columns: minmax(0,1fr) }
+.practice .pr-case :is(pre,textarea) {
+  font: 14px/1.5 monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink);
+  margin: 7px 0 0; padding: 10px; width: 100%; box-sizing: border-box; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 8px; max-height: 180px; overflow: auto; resize: vertical;
+}
+.practice .pr-case textarea:not([readonly]) { border-color: var(--accent) }
+.practice .pr-actual pre { color: inherit; resize: none }
+@media (max-width: 760px) {
+  #learnHeader .ts-toolbar { flex-wrap: wrap }
+  #learnHeader .ts-toolbar > strong { flex: 1; font-size: 17px }
+  #learnHeader .ts-switch { order: 1; flex: 1 0 100%; margin: 8px 0 0; box-sizing: border-box }
+  #learnHeader .ts-switch button { flex: 1; padding: 9px 4px }
+  #learnHeader .ts-switch svg { display: block; width: 16px; height: 16px }
+  .practice .pr-work { grid-template-columns: minmax(0,1fr) }
+  .practice .pr-editor { height: 245px }
+  .practice .pr-editor :is(textarea, pre) { font-size: 13px }
+  .practice .pr-bar { padding: 7px 10px }
+  .practice .pr-goal { font-size: 14px }
+}
+@media (forced-colors: active) {
+  .practice .pr-paint { display: none }
+  .practice .pr-editor textarea { color: CanvasText }
+}
+.practice .pr-case summary { cursor: pointer; color: var(--accent) }
+.practice .pr-editor :is(.pr-lines, .pr-paint, textarea) { font-weight: 400 }
+.practice .pr-editor .pr-paint span { font-weight: inherit }
+.practice .pr-goal span { max-height: 8em }

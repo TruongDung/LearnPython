@@ -172,6 +172,11 @@ def picture_trace(payload):
                 continue
             values[f'len({name})'] = len(value)
             limit = summaries[name]
+            if isinstance(limit, dict) and 'row' in limit:
+                row = frame.f_locals.get(limit['row'])
+                if isinstance(row, int) and 0 <= row < len(value):
+                    values[f'{name}[{limit["row"]}]'] = encode(value[row])
+                continue
             if limit == 'nonzero':
                 values[name] = {
                     '__sparse__': True,
@@ -211,6 +216,9 @@ def picture_trace(payload):
     event_limit = payload.get('maxEvents')
 
     def frame_stack(frame, line):
+        # Deep segment trees only need the current node, not every ancestor at each line.
+        if not payload.get('captureFrames', True):
+            return frame, []
         cursor, outer, frames = frame, frame, []
         while cursor:
             if cursor.f_code.co_filename == filename and not cursor.f_code.co_name.startswith('<'):

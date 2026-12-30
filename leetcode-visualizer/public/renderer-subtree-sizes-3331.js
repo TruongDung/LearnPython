@@ -104,29 +104,3 @@ function renderSubtreeSizes3331(step) {
     scroll.scrollTop=Math.max(0,top*scale-scroll.clientHeight/2);
   });
 }
-
-function setupSubtree3331CodeTheme() {
-  const oldToolbar = document.getElementById('s3331CodeTheme');
-  const panel = $('codePanel');
-  if (Number(problemData?.id) !== 3331) {
-    oldToolbar?.remove(); delete panel.dataset.s3331Theme; return;
-  }
-  const text = (vi, en) => lang === 'vi' ? vi : en;
-  let saved = null;
-  try { saved = localStorage.getItem('s3331CodeTheme'); } catch (_) { /* Optional preference. */ }
-  const selected = ['light', 'dark'].includes(saved) ? saved : document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
-  const toolbar = oldToolbar || document.createElement('div');
-  toolbar.id = 's3331CodeTheme'; toolbar.className = 's3331-code-theme';
-  toolbar.setAttribute('role', 'group'); toolbar.setAttribute('aria-label', text('Theme code', 'Code theme'));
-  toolbar.innerHTML = `<button type="button" data-s3331-theme="light" title="${text('Nền code sáng', 'Light code theme')}" aria-label="${text('Nền code sáng', 'Light code theme')}"><span aria-hidden="true">☀</span></button><button type="button" data-s3331-theme="dark" title="${text('Nền code tối', 'Dark code theme')}" aria-label="${text('Nền code tối', 'Dark code theme')}"><span aria-hidden="true">☾</span></button>`;
-  panel.parentElement.querySelector('.code-mode-bar').appendChild(toolbar);
-  const apply = theme => {
-    panel.dataset.s3331Theme = theme;
-    toolbar.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.s3331Theme === theme)));
-  };
-  toolbar.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
-    apply(button.dataset.s3331Theme);
-    try { localStorage.setItem('s3331CodeTheme', button.dataset.s3331Theme); } catch (_) { /* Optional preference. */ }
-  }));
-  apply(selected);
-}

@@ -1,0 +1,60 @@
+#vizPanel[data-study-mode="learn"]:has(.ch2056) {--lesson-offset:12px}
+.ch2056 {
+  --ch-ink:#edf2ff; --ch-muted:#b2bed3; --ch-card:#1e253d; --ch-line:#39445e;
+  --ch-tile0:#536e8e; --ch-tile1:#263c5b;
+  width:100%; max-width:730px; margin:8px auto; color:var(--ch-ink);
+  font-size:14px; text-align:left; container-type:inline-size; min-width:0;
+}
+[data-theme="light"] .ch2056 {
+  --ch-ink:#1c2944; --ch-muted:#4e5e79; --ch-card:#f7f9ff; --ch-line:#d4dfee;
+  --ch-tile0:#e3ecf6; --ch-tile1:#98b1cc;
+}
+.ch2056 .ch-body {display:grid; grid-template-columns:1.2fr 1fr; gap:4%; align-items:center}
+.ch2056 .ch-grid {width:100%; display:block; max-width:350px; margin:auto}
+.ch2056 .ch-grid text {text-anchor:middle; fill:var(--ch-muted); font:600 11px ui-monospace,monospace}
+.ch2056 .ch-grid .ch-number {fill:white}
+.ch2056 .ch-side,.ch2056 .ch-pieces {display:grid; gap:10px; min-width:0}
+.ch2056 .ch-heading {font-size:clamp(15px,3.3cqi,20px); font-weight:700; line-height:1.4; text-wrap:balance}
+.ch2056 .ch-heading[data-study-state] {padding:9px 11px; border-radius:10px}
+.ch2056 .ch-piece,.ch2056 .ch-total {
+  background:var(--ch-card); border:1px solid var(--ch-line); border-radius:10px;
+  padding:9px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px;
+}
+.ch2056 .ch-piece span {font:600 13px ui-monospace,monospace}
+.ch2056 .ch-key,.ch2056 .ch-clock small {color:var(--visited-ink); font-size:13px}
+.ch2056 .ch-sum {display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap}
+.ch2056 .ch-sum span {border-radius:8px; background:var(--visited-bg); color:var(--visited-ink); padding:6px 9px}
+.ch2056 .ch-presets,.ch2056 .ch-quiz,.ch2056 .ch-jumps,.ch2056 .ch-clock>div {
+  display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;
+}
+.ch2056 .ch-presets {justify-content:center; margin-top:14px; padding-top:12px; border-top:1px solid var(--ch-line)}
+#vizPanel .ch2056 button {
+  border:1px solid var(--ch-line); border-radius:9px; font:600 13px/1.3 system-ui;
+  color:var(--ch-ink); background:var(--ch-card); padding:8px 12px; margin:0; cursor:pointer;
+}
+#vizPanel .ch2056 .ch-quiz button {flex:1; font-size:17px; padding:10px}
+#vizPanel .ch2056 .ch-clock>div {display:grid; grid-template-columns:repeat(8,1fr); gap:3px}
+#vizPanel .ch2056 .ch-clock button {padding:7px 0; border-radius:6px; min-width:0}
+#vizPanel .ch2056 .ch-jumps button {padding:6px 8px; font-size:12px}
+#vizPanel .ch2056 button[aria-pressed="true"] {color:var(--current-ink); background:var(--current-bg); border-color:var(--current-line)}
+#vizPanel .ch2056 button:disabled {cursor:default; opacity:.45}
+#vizPanel .ch2056 button:not(:disabled):is(:hover,:focus-visible) {outline:2px solid var(--visited-line); outline-offset:1px}
+#vizPanel .ch2056 :is(button,.ch-piece,.ch-heading,.ch-total)[data-study-state] {
+  color:var(--state-ink); background:var(--state-bg); border-color:var(--state-line);
+}
+#vizPanel .ch2056 svg [data-study-state="invalid"] {fill:var(--invalid-bg);stroke:var(--invalid-line)}
+@media (max-width:540px) {
+  #learnHeader:has(.ch2056) .ts-goal {font-size:13px; line-height:1.4; margin:2px 0}
+  #learnHeader:has(.ch2056) .ts-progress {margin-top:6px}
+  #vizPanel:has(.ch2056) #learnFooter .ts-actions {margin-top:6px}
+}
+@container (max-width:495px) {
+  .ch2056 .ch-body {grid-template-columns:minmax(0,1fr); gap:10px}
+  .ch2056 .ch-grid {max-width:clamp(190px,28svh,248px)}
+  .ch2056 .ch-side,.ch2056 .ch-pieces {gap:5px}
+  .ch2056 .ch-piece,.ch2056 .ch-total {padding:5px 8px; font-size:13px}
+  .ch2056 .ch-presets {margin-top:8px; padding-top:8px; gap:4px}
+  #vizPanel .ch2056 .ch-presets button {padding:7px 6px; font-size:12px; flex:auto}
+  #vizPanel .ch2056 .ch-quiz button {padding:6px 9px; font-size:15px}
+  .ch2056 .ch-key {display:none}
+}

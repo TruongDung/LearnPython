@@ -66,19 +66,28 @@ const specs = [
   {
     id: 228, title: 'Summary Ranges', slug: 'summary-ranges', difficulty: 'easy', category: 'array', tags: ['interval'],
     fields: ['nums'], example: [0,1,2,4,5,7], kind: 'array', picture: { arrays: ['nums'], results: ['result'] },
-    validate(nums) { vector(nums); if (nums.some((x,i) => i && x <= nums[i-1])) throw Error('Use strictly increasing numbers.'); },
+    validate(nums) { vector(nums, { lo: -2147483648, hi: 2147483647 }); if (nums.some((x,i) => i && x <= nums[i-1])) throw Error('Use strictly increasing numbers.'); },
     statement: ['Tóm tắt dãy số nguyên tăng dần thành các khoảng liên tiếp nhỏ nhất.', 'Summarize a strictly increasing integer array into maximal consecutive ranges.'],
-    hint: ['Đánh dấu đầu dãy; kéo dài khi số kế tiếp bằng số hiện tại + 1.', 'Mark each run start; extend while the next number is current + 1.'], time: 'O(n)', space: 'O(n)',
+    hint: ['Ghi nhớ số đầu. Nối tiếp nếu hai số kề nhau chênh đúng 1.', 'Remember the first number. Extend the range if the next number is exactly one larger.'], time: 'O(n)', space: 'O(n)',
     source: `def summaryRanges(self, nums):
     result = []
     i = 0
+
     while i < len(nums):
         start = nums[i]
-        while i + 1 < len(nums) and nums[i + 1] == nums[i] + 1:
+        while i + 1 < len(nums):
+            if nums[i + 1] != nums[i] + 1:
+                break
             i += 1
+
         end = nums[i]
-        result.append(str(start) if start == end else str(start) + "->" + str(end))
+        if start == end:
+            result.append(str(start))
+        else:
+            result.append(f"{start}->{end}")
+
         i += 1
+
     return result`,
   },
 ];

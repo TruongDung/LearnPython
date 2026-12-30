@@ -59,8 +59,7 @@ test("Watch never executes expressions and distinguishes invalid paths from miss
   }
   const live = { vars: [{ name: "queue", value: "[[5, 0]]", rawValue: [[5, 0]] }] };
   assert.equal(c.resolveDebugWatch("queue[0][0]", live).value, 5);
-  const liveSource = fs.readFileSync(require.resolve("../public/live-editor.js"), "utf8");
-  assert.match(liveSource, /value: formatLiveValue\(value\), rawValue: value/);
+  assert.equal(c.resolveDebugWatch("queue[0]", live).found, true);
 });
 
 test("Watch click, Enter, remove and step updates work without resetting the visualization", () => {

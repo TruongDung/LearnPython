@@ -19,27 +19,31 @@ test('index loads only the shell assets synchronously and keeps visualization ch
     .replace(sharedScriptTemplate, '')
     .replace(scriptTemplate, '')
     .replace(liveEditorTemplate, '');
-  const shellStyles = new Set(['style.css', 'shell-ui.css', 'debug-controls.css']);
+  const shellStyles = ['style.css', 'shell-ui.css', 'problem-layout.css', 'learn-mode.css', 'roadmap.css', 'study-colors.css', 'debug-controls.css'];
   const stylesheetAssets = [...activeHtml.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
     .map(match => match[1].split('?')[0]);
-  assert.deepEqual(stylesheetAssets, STYLESHEET_ASSETS.filter(asset => shellStyles.has(asset)));
+  assert.deepEqual(stylesheetAssets, shellStyles);
   const deferredSharedStyles = [...sharedStyleTemplate.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
     .map(match => match[1].split('?')[0]);
   const isDeferredSharedStyle = asset => /^style-\d+\.css$/.test(asset)
     || asset === 'requested-visualizations.css'
     || asset === 'hard-problems.css';
   assert.deepEqual(deferredSharedStyles, STYLESHEET_ASSETS.filter(isDeferredSharedStyle));
-  const deferredStyles = [...styleTemplate.matchAll(/<link rel="stylesheet" href="([^"]+)" \/>/g)]
+  const deferredStyles = [...(styleTemplate + scriptTemplate).matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)]
     .map(match => match[1].split('?')[0]);
-  assert.deepEqual(deferredStyles, STYLESHEET_ASSETS.filter(asset => !shellStyles.has(asset) && !isDeferredSharedStyle(asset)));
+  function checkDeferred(files, expected) {
+    const actual = new Set(files);
+    assert.equal(actual.size, files.length, 'duplicate deferred asset');
+    for (const file of expected) assert.ok(actual.has(file), 'missing ' + file);
+    for (const file of files) assert.ok(fs.existsSync(require.resolve('../public/' + file)), file);
+  }
+  checkDeferred(deferredStyles, STYLESHEET_ASSETS.filter(asset => !shellStyles.includes(asset) && !isDeferredSharedStyle(asset)));
 
   const externalScriptTags = [...activeHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)];
   const localScriptTags = externalScriptTags;
-  const shellScripts = new Set();
-  const isShellScript = asset => asset === 'app-core.js'
-    || asset === 'script.js'
-    || shellScripts.has(asset);
-  assert.deepEqual(localScriptTags.map(match => match[1].split('?')[0]), JAVASCRIPT_ASSETS.filter(isShellScript));
+  const shellScripts = ['problem-hints.js', 'app-core.js', 'learn-prompts.js', 'learn-questions.js',
+    'learn-diagrams.js', 'practice.js', 'study-colors.js', 'study-tools.js', 'learn-mode.js', 'roadmap.js', 'script.js'];
+  assert.deepEqual(localScriptTags.map(match => match[1].split('?')[0]), shellScripts);
   const isDeferredSharedScript = asset => asset === 'app-renderers-base.js'
     || /^renderers-\d+\.js$/.test(asset)
     || asset === 'renderer-requested-visualizations.js'
@@ -50,16 +54,16 @@ test('index loads only the shell assets synchronously and keeps visualization ch
   const deferredLiveEditorScripts = [...liveEditorTemplate.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)]
     .map(match => match[1].split('?')[0]);
   assert.deepEqual(deferredLiveEditorScripts, ['live-editor.js']);
-  const deferredScripts = [...scriptTemplate.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)]
+  const deferredScripts = [...(styleTemplate + scriptTemplate).matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g)]
     .map(match => match[1].split('?')[0]);
-  assert.deepEqual(deferredScripts, JAVASCRIPT_ASSETS.filter(asset => asset !== 'live-editor.js' && !isShellScript(asset) && !isDeferredSharedScript(asset)));
+  checkDeferred(deferredScripts, JAVASCRIPT_ASSETS.filter(asset => asset !== 'live-editor.js' && !shellScripts.includes(asset) && !isDeferredSharedScript(asset)));
   for (const [tag] of localScriptTags) {
     assert.doesNotMatch(tag, /\b(?:async|defer)\b|type=["']module["']/i);
   }
   assert.ok(html.indexOf(localScriptTags.at(-1)[0]) < html.indexOf('new MutationObserver'));
 });
 
-test('floating tag navigation has an accessible problem textbox and mobile submit button', () => {
+test('sidebar navigation has an accessible problem textbox and mobile submit button', () => {
   const formStart = html.indexOf('<form id="quickProblemForm"');
   const formEnd = html.indexOf('</form>', formStart);
   const form = html.slice(formStart, formEnd);
@@ -76,14 +80,14 @@ test('quick form delegates to the same loadProblem flow as the top controls', ()
   assert.match(script, /input\.setAttribute\("aria-invalid", "true"\)/);
   assert.match(script, /input\.disabled = true;[\s\S]*input\.disabled = false;/);
   assert.match(script, /submitButton\.disabled = true;[\s\S]*submitButton\.disabled = false;/);
-  assert.match(script, /jumpNav\.querySelector\("\.catalog-jump-btn"\)/);
+  assert.match(script, /\$\("studyDrawer"\)\.close\(\);\s*window\.roadmap\.showLibrary\(\)/);
 });
 
-test('quick form is fixed with the tag shortcuts and remains responsive', () => {
-  assert.match(css, /\.catalog-jump-nav \{[\s\S]*position: fixed;[\s\S]*justify-items: end;/);
-  assert.match(css, /\.catalog-quick-jump \{[\s\S]*position: sticky;[\s\S]*width: 112px;/);
-  assert.match(css, /\.catalog-quick-jump input \{[\s\S]*height: 34px;/);
-  assert.match(css, /\.catalog-quick-jump button \{[\s\S]*display: none;/);
-  assert.match(css, /@media \(hover: none\) and \(pointer: coarse\), \(max-width: 640px\)[\s\S]*grid-template-columns: 68px 44px;[\s\S]*\.catalog-quick-jump button \{[\s\S]*display: grid;/);
-  assert.match(css, /@media \(max-width: 480px\)[\s\S]*\.catalog-quick-jump \{ width: 112px;/);
+test('quick jump lives inside the collapsible sidebar on desktop and mobile', () => {
+  const controls = fs.readFileSync(require.resolve('../public/debug-controls.css'), 'utf8');
+  assert.match(html, /<dialog id="studyDrawer"[^>]*>[^]*?<nav id="catalogJumpNav" hidden>\s*<form id="quickProblemForm"/);
+  assert.doesNotMatch(html, /id="catalogTagMarkers"/);
+  assert.match(controls, /#studyDrawer #quickProblemForm \{[^}]*display:grid/);
+  assert.match(controls, /#studyDrawer\[open\]:not\(:modal\)[^}]*padding-right/);
+  assert.doesNotMatch(css, /\.catalog-jump-nav \{\s*position: fixed/);
 });

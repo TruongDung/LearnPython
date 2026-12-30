@@ -374,7 +374,7 @@ function renderRangeSumFenwickView(step) {
   const updatePathText = updatePath.size ? [...updatePath].map((index) => `BIT[${index}]`).join(" -> ") : "—";
   $("treeView").innerHTML = `<div class="ca1649-viz rs327bit-viz phase-${escapeHtml(phase)}">
     <div class="ca1649-phases">${phases}</div>
-    <section class="ca1649-section"><header><strong>NUMS -> PREFIX SUMS</strong><span>${vi ? "xanh = đã update vào BIT · cam = đang xét" : "green = updated into BIT · orange = current"}</span></header><div class="ca1649-scroll"><div class="ca1649-instructions">${prefixHtml}</div></div></section>
+    <section class="ca1649-section"><header><strong>NUMS -> PREFIX SUMS</strong><span>${vi ? "xanh dương = đã cập nhật BIT · vàng = đang xét" : "blue = updated into BIT · yellow = current"}</span></header><div class="ca1649-scroll"><div class="ca1649-instructions">${prefixHtml}</div></div></section>
     <section class="ca1649-section"><header><strong>VALUE -> 1-BASED RANK</strong><span>${vi ? "nền xanh = khoảng cần query" : "green fill = queried interval"}</span></header><div class="ca1649-ranks">${rankHtml}</div></section>
     <div class="ca1649-action"><small>${escapeHtml(actionLabel)}</small><strong>${escapeHtml(actionMain)}</strong><span>${escapeHtml(actionDetail)}</span></div>
     <div class="ca1649-metrics"><span><small>CURRENT</small><strong>${currentSum === null ? "—" : escapeHtml(String(currentSum))}</strong></span><span class="less"><small>query(left-1)</small><strong>${escapeHtml(String(view.leftCount || 0))}</strong></span><span class="greater"><small>query(right)</small><strong>${escapeHtml(String(view.rightCount || 0))}</strong></span><span class="cost"><small>FOUND</small><strong>${escapeHtml(String(view.found || 0))}</strong></span><span class="total"><small>ANSWER</small><strong>${escapeHtml(String(view.answer || 0))}</strong></span></div>
@@ -1005,7 +1005,7 @@ function renderAverageSubtree2265View(step) {
     <header><div><small>POSTORDER DFS · TREE · #2265</small><strong>${vi ? "NODE = TRUNG BÌNH SUBTREE" : "NODE = SUBTREE AVERAGE"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header>
     <div class="as2265-phases">${phases}</div>
     <section class="as2265-summary"><div><small>${vi ? "NODE ĐANG XÉT" : "CURRENT NODE"}</small><strong>${currentId === null || currentId === undefined ? "—" : nodeMap.get(currentId)?.value ?? "—"}</strong></div><div><small>${vi ? "ĐÃ TÍNH XONG" : "PROCESSED"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div class="answer"><small>ANSWER</small><strong>${view.answer || 0}</strong></div></section>
-    <section class="as2265-tree"><header><strong>${vi ? "CÂY TÍNH TỪ DƯỚI LÊN" : "TREE COMPUTED BOTTOM-UP"}</strong><span>${vi ? "xanh lá = khớp · đỏ = không khớp · cam = hiện tại" : "green = match · red = no match · orange = current"}</span></header><div><svg class="as2265-tree-svg ${fitTreeToFrame ? "fit" : "scroll"}" viewBox="0 0 ${treeWidth} ${treeHeight}" preserveAspectRatio="xMidYMin meet" ${fitTreeToFrame ? "" : `style="min-width:${treeWidth}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section>
+    <section class="as2265-tree"><header><strong>${vi ? "CÂY TÍNH TỪ DƯỚI LÊN" : "TREE COMPUTED BOTTOM-UP"}</strong><span>${vi ? "xanh lá = khớp · đỏ = không khớp · vàng = hiện tại" : "green = match · red = no match · yellow = current"}</span></header><div><svg class="as2265-tree-svg ${fitTreeToFrame ? "fit" : "scroll"}" viewBox="0 0 ${treeWidth} ${treeHeight}" preserveAspectRatio="xMidYMin meet" ${fitTreeToFrame ? "" : `style="min-width:${treeWidth}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section>
     <section class="as2265-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "node cha chờ hai cây con trả về" : "parents wait for both children to return"}</span></header><div>${stackHtml}</div></section>
     ${formulaHtml}
     <section class="as2265-action"><small>${escapeHtml(String(view.event || "postorder").toUpperCase())}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></section>
@@ -1162,7 +1162,7 @@ function renderMaximumSumBst1373View(step) {
   const bestNode = bestNodeId === null || bestNodeId === undefined ? null : nodeMap.get(bestNodeId);
   const final = Boolean(view.final || view.phase === "done");
 
-  $("treeView").innerHTML = `<section class="mb1373-viz" role="img" aria-label="Maximum Sum BST in Binary Tree visualization"><header><div><small>POSTORDER DFS · BST STATE · #1373</small><strong>${vi ? "BST SUBTREE CÓ TỔNG LỚN NHẤT" : "MAXIMUM-SUM BST SUBTREE"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header><div class="mb1373-phases">${phases}</div><section class="mb1373-summary"><div><small>${vi ? "NODE HIỆN TẠI" : "CURRENT NODE"}</small><strong>${currentNode ? currentNode.value : "—"}</strong></div><div><small>${vi ? "ĐÃ TRẢ STATE" : "RETURNED STATES"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div><small>BEST ROOT</small><strong>${bestNode ? bestNode.value : "∅"}</strong></div><div class="best"><small>BEST SUM</small><strong>${view.best || 0}</strong></div></section><section class="mb1373-tree"><header><strong>${vi ? "STATE ĐƯỢC GỘP TỪ LÁ LÊN" : "STATES COMBINED BOTTOM-UP"}</strong><span>${vi ? "xanh = BST tốt nhất · đỏ = invalid · cam = hiện tại" : "green = best BST · red = invalid · orange = current"}</span></header><div><svg class="mb1373-tree-svg ${fit ? "fit" : "scroll"}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMin meet" ${fit ? "" : `style="min-width:${width}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section><section class="mb1373-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "cha chờ state của hai con" : "a parent waits for both child states"}</span></header><div>${stackHtml}</div></section>${formulaHtml}<section class="mb1373-history"><header><strong>${vi ? "STATE TRẢ VỀ THEO POSTORDER" : "STATES RETURNED IN POSTORDER"}</strong><span>BST / INVALID · sum · best</span></header><div>${historyHtml}</div></section><section class="mb1373-action"><small>${vi ? "DÒNG" : "LINE"} ${(step.codeLines || [])[0] ?? "—"} · ${escapeHtml(String(view.operation || ""))}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></section><footer class="mb1373-result ${final ? "done" : ""}"><small>MAXIMUM BST SUM</small><strong>${final ? view.answer : view.best || 0}</strong><span>${final ? (bestNode ? (vi ? `Subtree gốc ${bestNode.value} là BST có tổng lớn nhất.` : `The BST rooted at ${bestNode.value} has the largest sum.`) : (vi ? "Mọi tổng BST đều âm; empty subtree cho kết quả 0." : "Every BST sum is negative; the empty subtree gives 0.")) : (vi ? "min/max bảo đảm thứ tự BST trên toàn subtree." : "min/max enforces BST ordering across the whole subtree.")}</span></footer></section>`;
+  $("treeView").innerHTML = `<section class="mb1373-viz" role="img" aria-label="Maximum Sum BST in Binary Tree visualization"><header><div><small>POSTORDER DFS · BST STATE · #1373</small><strong>${vi ? "BST SUBTREE CÓ TỔNG LỚN NHẤT" : "MAXIMUM-SUM BST SUBTREE"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header><div class="mb1373-phases">${phases}</div><section class="mb1373-summary"><div><small>${vi ? "NODE HIỆN TẠI" : "CURRENT NODE"}</small><strong>${currentNode ? currentNode.value : "—"}</strong></div><div><small>${vi ? "ĐÃ TRẢ STATE" : "RETURNED STATES"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div><small>BEST ROOT</small><strong>${bestNode ? bestNode.value : "∅"}</strong></div><div class="best"><small>BEST SUM</small><strong>${view.best || 0}</strong></div></section><section class="mb1373-tree"><header><strong>${vi ? "STATE ĐƯỢC GỘP TỪ LÁ LÊN" : "STATES COMBINED BOTTOM-UP"}</strong><span>${vi ? "tím = BST tốt nhất · đỏ = invalid · vàng = hiện tại" : "purple = best BST · red = invalid · yellow = current"}</span></header><div><svg class="mb1373-tree-svg ${fit ? "fit" : "scroll"}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMin meet" ${fit ? "" : `style="min-width:${width}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section><section class="mb1373-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "cha chờ state của hai con" : "a parent waits for both child states"}</span></header><div>${stackHtml}</div></section>${formulaHtml}<section class="mb1373-history"><header><strong>${vi ? "STATE TRẢ VỀ THEO POSTORDER" : "STATES RETURNED IN POSTORDER"}</strong><span>BST / INVALID · sum · best</span></header><div>${historyHtml}</div></section><section class="mb1373-action"><small>${vi ? "DÒNG" : "LINE"} ${(step.codeLines || [])[0] ?? "—"} · ${escapeHtml(String(view.operation || ""))}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></section><footer class="mb1373-result ${final ? "done" : ""}"><small>MAXIMUM BST SUM</small><strong>${final ? view.answer : view.best || 0}</strong><span>${final ? (bestNode ? (vi ? `Subtree gốc ${bestNode.value} là BST có tổng lớn nhất.` : `The BST rooted at ${bestNode.value} has the largest sum.`) : (vi ? "Mọi tổng BST đều âm; empty subtree cho kết quả 0." : "Every BST sum is negative; the empty subtree gives 0.")) : (vi ? "min/max bảo đảm thứ tự BST trên toàn subtree." : "min/max enforces BST ordering across the whole subtree.")}</span></footer></section>`;
 }
 
 function renderLargestBst333View(step) {
@@ -1228,7 +1228,7 @@ function renderLargestBst333View(step) {
   const bestNode = bestNodeId === null || bestNodeId === undefined ? null : nodeMap.get(bestNodeId);
   const final = Boolean(view.final || view.phase === "done");
 
-  $("treeView").innerHTML = `<section class="lb333-viz" role="img" aria-label="Largest BST Subtree visualization"><header><div><small>POSTORDER DFS · BST STATE · #333</small><strong>${vi ? "SUBTREE BST LỚN NHẤT" : "LARGEST BST SUBTREE"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header><div class="lb333-phases">${phases}</div><section class="lb333-summary"><div><small>${vi ? "NODE HIỆN TẠI" : "CURRENT NODE"}</small><strong>${currentNode ? currentNode.value : "—"}</strong></div><div><small>${vi ? "ĐÃ TRẢ STATE" : "RETURNED STATES"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div><small>BEST ROOT</small><strong>${bestNode ? bestNode.value : "∅"}</strong></div><div class="best"><small>BEST SIZE</small><strong>${view.best || 0}</strong></div></section><section class="lb333-tree"><header><strong>${vi ? "STATE ĐƯỢC GỘP TỪ LÁ LÊN" : "STATES COMBINED BOTTOM-UP"}</strong><span>${vi ? "xanh = BST tốt nhất · đỏ = invalid · cam = hiện tại" : "green = best BST · red = invalid · orange = current"}</span></header><div><svg class="lb333-tree-svg ${fit ? "fit" : "scroll"}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMin meet" ${fit ? "" : `style="min-width:${width}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section><section class="lb333-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "cha chờ state của hai con" : "a parent waits for both child states"}</span></header><div>${stackHtml}</div></section>${formulaHtml}<section class="lb333-history"><header><strong>${vi ? "STATE TRẢ VỀ THEO POSTORDER" : "STATES RETURNED IN POSTORDER"}</strong><span>BST / INVALID · size · best</span></header><div>${historyHtml}</div></section><section class="lb333-action"><small>${vi ? "DÒNG" : "LINE"} ${(step.codeLines || [])[0] ?? "—"} · ${escapeHtml(String(view.operation || ""))}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></section><footer class="lb333-result ${final ? "done" : ""}"><small>LARGEST BST SIZE</small><strong>${final ? view.answer : view.best || 0}</strong><span>${final ? (bestNode ? (vi ? `Subtree gốc ${bestNode.value} có ${view.answer} node.` : `The BST rooted at ${bestNode.value} has ${view.answer} nodes.`) : (vi ? "Cây rỗng có kích thước 0." : "The empty tree has size 0.")) : (vi ? "min/max bảo đảm thứ tự BST trên toàn subtree." : "min/max enforces BST ordering across the whole subtree.")}</span></footer></section>`;
+  $("treeView").innerHTML = `<section class="lb333-viz" role="img" aria-label="Largest BST Subtree visualization"><header><div><small>POSTORDER DFS · BST STATE · #333</small><strong>${vi ? "SUBTREE BST LỚN NHẤT" : "LARGEST BST SUBTREE"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header><div class="lb333-phases">${phases}</div><section class="lb333-summary"><div><small>${vi ? "NODE HIỆN TẠI" : "CURRENT NODE"}</small><strong>${currentNode ? currentNode.value : "—"}</strong></div><div><small>${vi ? "ĐÃ TRẢ STATE" : "RETURNED STATES"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div><small>BEST ROOT</small><strong>${bestNode ? bestNode.value : "∅"}</strong></div><div class="best"><small>BEST SIZE</small><strong>${view.best || 0}</strong></div></section><section class="lb333-tree"><header><strong>${vi ? "STATE ĐƯỢC GỘP TỪ LÁ LÊN" : "STATES COMBINED BOTTOM-UP"}</strong><span>${vi ? "tím = BST tốt nhất · đỏ = invalid · vàng = hiện tại" : "purple = best BST · red = invalid · yellow = current"}</span></header><div><svg class="lb333-tree-svg ${fit ? "fit" : "scroll"}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMin meet" ${fit ? "" : `style="min-width:${width}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section><section class="lb333-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "cha chờ state của hai con" : "a parent waits for both child states"}</span></header><div>${stackHtml}</div></section>${formulaHtml}<section class="lb333-history"><header><strong>${vi ? "STATE TRẢ VỀ THEO POSTORDER" : "STATES RETURNED IN POSTORDER"}</strong><span>BST / INVALID · size · best</span></header><div>${historyHtml}</div></section><section class="lb333-action"><small>${vi ? "DÒNG" : "LINE"} ${(step.codeLines || [])[0] ?? "—"} · ${escapeHtml(String(view.operation || ""))}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></section><footer class="lb333-result ${final ? "done" : ""}"><small>LARGEST BST SIZE</small><strong>${final ? view.answer : view.best || 0}</strong><span>${final ? (bestNode ? (vi ? `Subtree gốc ${bestNode.value} có ${view.answer} node.` : `The BST rooted at ${bestNode.value} has ${view.answer} nodes.`) : (vi ? "Cây rỗng có kích thước 0." : "The empty tree has size 0.")) : (vi ? "min/max bảo đảm thứ tự BST trên toàn subtree." : "min/max enforces BST ordering across the whole subtree.")}</span></footer></section>`;
 }
 
 function renderMaximumAverage1120View(step) {
@@ -1311,7 +1311,7 @@ function renderMaximumAverage1120View(step) {
     <header><div><small>POSTORDER DFS · TREE · #1120</small><strong>MAXIMUM AVERAGE SUBTREE</strong></div><span>${escapeHtml(pick(step.title))}</span></header>
     <div class="as2265-phases ma1120-phases">${phases}</div>
     <section class="as2265-summary ma1120-summary"><div><small>${vi ? "NODE ĐANG XÉT" : "CURRENT NODE"}</small><strong>${currentId === null || currentId === undefined ? "—" : nodeMap.get(currentId)?.value ?? "—"}</strong></div><div><small>${vi ? "ĐÃ TÍNH XONG" : "PROCESSED"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div class="answer"><small>BEST AVERAGE</small><strong>${precise(view.best)}</strong></div></section>
-    <section class="as2265-tree ma1120-tree"><header><strong>${vi ? "TÍNH AVERAGE TỪ DƯỚI LÊN" : "AVERAGES COMPUTED BOTTOM-UP"}</strong><span>${vi ? "vàng = subtree tốt nhất · cam = node hiện tại" : "gold = best subtree · orange = current node"}</span></header><div><svg class="as2265-tree-svg ${fitTreeToFrame ? "fit" : "scroll"}" viewBox="0 0 ${treeWidth} ${treeHeight}" preserveAspectRatio="xMidYMin meet" ${fitTreeToFrame ? "" : `style="min-width:${treeWidth}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section>
+    <section class="as2265-tree ma1120-tree"><header><strong>${vi ? "TÍNH AVERAGE TỪ DƯỚI LÊN" : "AVERAGES COMPUTED BOTTOM-UP"}</strong><span>${vi ? "tím = subtree tốt nhất · vàng = node hiện tại" : "purple = best subtree · yellow = current node"}</span></header><div><svg class="as2265-tree-svg ${fitTreeToFrame ? "fit" : "scroll"}" viewBox="0 0 ${treeWidth} ${treeHeight}" preserveAspectRatio="xMidYMin meet" ${fitTreeToFrame ? "" : `style="min-width:${treeWidth}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section>
     <section class="as2265-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "node cha chờ sum và count từ các con" : "parents wait for child sums and counts"}</span></header><div>${stackHtml}</div></section>
     ${formulaHtml}
     <section class="ma1120-ranking"><header><strong>${vi ? "XẾP HẠNG SUBTREE ĐÃ TÍNH" : "COMPUTED SUBTREE RANKING"}</strong><span>${vi ? "sắp theo average giảm dần" : "sorted by descending average"}</span></header><div>${rankingHtml}</div></section>
@@ -1393,7 +1393,7 @@ function renderDescendantSum1973View(step) {
     <header><div><small>POSTORDER DFS · TREE · #1973 · PREMIUM</small><strong>${vi ? "NODE = TỔNG HẬU DUỆ" : "NODE = DESCENDANT SUM"}</strong></div><span>${escapeHtml(pick(step.title))}</span></header>
     <div class="as2265-phases ds1973-phases">${phases}</div>
     <section class="as2265-summary ds1973-summary"><div><small>${vi ? "NODE ĐANG XÉT" : "CURRENT NODE"}</small><strong>${currentId === null || currentId === undefined ? "—" : nodeMap.get(currentId)?.value ?? "—"}</strong></div><div><small>${vi ? "ĐÃ TÍNH XONG" : "PROCESSED"}</small><strong>${view.processed || 0}/${view.totalNodes || nodes.length}</strong></div><div class="answer"><small>MATCHING NODES</small><strong>${view.answer || 0}</strong></div></section>
-    <section class="as2265-tree ds1973-tree"><header><strong>${vi ? "TÍNH TỪ LÁ LÊN GỐC" : "COMPUTE FROM LEAVES TO ROOT"}</strong><span>${vi ? "xanh = match · đỏ = không match · cam = hiện tại" : "green = match · red = no match · orange = current"}</span></header><div><svg class="as2265-tree-svg ${fitTreeToFrame ? "fit" : "scroll"}" viewBox="0 0 ${treeWidth} ${treeHeight}" preserveAspectRatio="xMidYMin meet" ${fitTreeToFrame ? "" : `style="min-width:${treeWidth}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section>
+    <section class="as2265-tree ds1973-tree"><header><strong>${vi ? "TÍNH TỪ LÁ LÊN GỐC" : "COMPUTE FROM LEAVES TO ROOT"}</strong><span>${vi ? "xanh = match · đỏ = không match · vàng = hiện tại" : "green = match · red = no match · yellow = current"}</span></header><div><svg class="as2265-tree-svg ${fitTreeToFrame ? "fit" : "scroll"}" viewBox="0 0 ${treeWidth} ${treeHeight}" preserveAspectRatio="xMidYMin meet" ${fitTreeToFrame ? "" : `style="min-width:${treeWidth}px"`} aria-hidden="true"><g class="edges">${edges}</g>${treeNodes}</svg></div></section>
     <section class="as2265-stack"><header><strong>RECURSION STACK</strong><span>${vi ? "node cha chờ tổng subtree từ hai con" : "parents wait for both child subtree sums"}</span></header><div>${stackHtml}</div></section>
     ${formulaHtml}
     <section class="ds1973-results"><header><strong>${vi ? "CÁC NODE ĐÃ SO SÁNH" : "COMPLETED COMPARISONS"}</strong><span>node.val ? descendant_sum</span></header><div>${resultsHtml}</div></section>
@@ -4391,131 +4391,6 @@ function renderLruCacheView(step) {
   </section>`;
 }
 
-function renderLfuCacheView(step) {
-  const view = step.lfuCacheView;
-  const treeView = $("treeView");
-  const vi = lang === "vi";
-  const operations = Array.isArray(view.operations) ? view.operations : [];
-  const results = Array.isArray(view.results) ? view.results : [];
-  const groups = Array.isArray(view.groups) ? view.groups : [];
-  const entries = Array.isArray(view.entries) ? view.entries : [];
-
-  const operationHtml = operations.map((operation, index) => {
-    const done = index < view.completedOps;
-    const active = index === view.activeOpIndex;
-    const classes = ["lfu-operation"];
-    if (done) classes.push("done");
-    if (active) classes.push("active");
-    else if (!done) classes.push("pending");
-    const result = done
-      ? operation.type === "put"
-        ? "null"
-        : String(results[index])
-      : "·";
-    return `<span class="${classes.join(" ")}">
-      <small>${index + 1}</small>
-      <code>${escapeHtml(operation.label)}</code>
-      <strong>→ ${escapeHtml(result)}</strong>
-    </span>`;
-  }).join("");
-
-  const bucketHtml = groups.length
-    ? groups.map((group) => {
-        const isMin = view.size > 0 && group.frequency === view.minFreq;
-        const nodes = Array.isArray(group.keys) ? group.keys : [];
-        const nodeHtml = nodes.length
-          ? nodes.map((entry, index) => {
-              const classes = ["lfu-node"];
-              if (entry.key === view.activeKey) classes.push("active");
-              if (entry.key === view.movingKey) classes.push("moving");
-              if (entry.key === view.evictedKey) classes.push("evicting");
-              const position = nodes.length === 1
-                ? "LRU = MRU"
-                : index === 0
-                  ? "LRU"
-                  : index === nodes.length - 1
-                    ? "MRU"
-                    : "";
-              const value = entry.value === undefined ? "—" : entry.value;
-              return `<div class="${classes.join(" ")}">
-                ${position ? `<span class="lfu-recency">${position}</span>` : ""}
-                <strong>key ${escapeHtml(entry.key)}</strong>
-                <span>value ${escapeHtml(value)}</span>
-                <small>freq ${escapeHtml(entry.freq)}</small>
-              </div>`;
-            }).join('<span class="lfu-order-arrow" aria-hidden="true">→</span>')
-          : `<span class="lfu-empty-bucket">${vi ? "bucket tạm rỗng" : "temporarily empty"}</span>`;
-        return `<section class="lfu-bucket${isMin ? " minimum" : ""}">
-          <header>
-            <span><small>FREQUENCY</small><strong>f${escapeHtml(group.frequency)}</strong></span>
-            ${isMin ? `<b>min_freq</b>` : ""}
-          </header>
-          <div class="lfu-bucket-order">
-            <span class="lfu-order-label">LRU</span>
-            <div class="lfu-node-row">${nodeHtml}</div>
-            <span class="lfu-order-label">MRU</span>
-          </div>
-        </section>`;
-      }).join("")
-    : `<div class="lfu-empty-cache"><strong>∅</strong><span>${vi ? "cache chưa có key" : "cache has no keys"}</span></div>`;
-
-  const indexHtml = entries.length
-    ? entries.map((entry) => {
-        const classes = ["lfu-index-entry"];
-        if (entry.key === view.activeKey) classes.push("active");
-        if (entry.key === view.movingKey) classes.push("moving");
-        if (entry.key === view.evictedKey) classes.push("evicting");
-        const frequency = entry.freq === null || entry.freq === undefined ? "?" : entry.freq;
-        return `<span class="${classes.join(" ")}"><code>${escapeHtml(entry.key)}</code><strong>${escapeHtml(entry.value)}</strong><small>f${escapeHtml(frequency)}</small></span>`;
-      }).join("")
-    : `<span class="lfu-index-empty">{ }</span>`;
-
-  const activeOperation = view.activeOpIndex === null ? null : operations[view.activeOpIndex];
-  const operationDone = view.activeOpIndex !== null && view.activeOpIndex < view.completedOps;
-  const currentResult = activeOperation && operationDone
-    ? activeOperation.type === "put" ? "null" : results[view.activeOpIndex]
-    : view.phase === "done" && operations.length
-      ? operations[operations.length - 1].type === "put" ? "null" : results[results.length - 1]
-      : "—";
-  const minFrequency = view.size > 0 ? view.minFreq : "—";
-  const moveHtml = view.movingKey !== null && view.fromFreq !== null && view.toFreq !== null
-    ? `<span class="lfu-movement"><strong>key ${escapeHtml(view.movingKey)}</strong><code>f${escapeHtml(view.fromFreq)} → f${escapeHtml(view.toFreq)}</code></span>`
-    : view.fromFreq !== null && view.toFreq !== null && view.activeKey !== null
-      ? `<span class="lfu-movement"><strong>key ${escapeHtml(view.activeKey)}</strong><code>f${escapeHtml(view.fromFreq)} → f${escapeHtml(view.toFreq)}</code></span>`
-      : "";
-  const evictionHtml = view.evictedKey !== null
-    ? `<span class="lfu-eviction"><strong>${vi ? "EVICT" : "EVICT"} key ${escapeHtml(view.evictedKey)}</strong><small>${vi ? `đầu bucket f${escapeHtml(view.fromFreq)} = LRU` : `front of bucket f${escapeHtml(view.fromFreq)} = LRU`}</small></span>`
-    : "";
-  const summary = vi
-    ? `LFU Cache có ${view.size} trên ${view.capacity} key, min_freq ${minFrequency}. ${pick(step.title)}`
-    : `LFU Cache contains ${view.size} of ${view.capacity} keys, min_freq ${minFrequency}. ${pick(step.title)}`;
-
-  treeView.innerHTML = `<div class="lfu-cache-viz" role="img" aria-label="${escapeHtml(summary)}">
-    <div class="lfu-operations" aria-label="${vi ? "Danh sách operations" : "Operation list"}">${operationHtml}</div>
-    <div class="lfu-status-row">
-      <span><small>CAPACITY</small><strong>${escapeHtml(view.capacity)}</strong></span>
-      <span><small>SIZE</small><strong>${escapeHtml(view.size)} / ${escapeHtml(view.capacity)}</strong></span>
-      <span class="minimum"><small>MIN_FREQ</small><strong>${escapeHtml(minFrequency)}</strong></span>
-      <span><small>RESULT</small><strong>${escapeHtml(currentResult)}</strong></span>
-    </div>
-    <div class="lfu-action-row">
-      <span class="lfu-action"><small>${vi ? "BƯỚC HIỆN TẠI" : "CURRENT STEP"}</small><strong>${escapeHtml(pick(step.title))}</strong></span>
-      ${moveHtml}${evictionHtml}
-    </div>
-    <div class="lfu-buckets">${bucketHtml}</div>
-    <section class="lfu-key-index">
-      <header><strong>KEY INDEX</strong><small>key → value · frequency</small></header>
-      <div>${indexHtml}</div>
-    </section>
-    <div class="lfu-legend" aria-hidden="true">
-      <span><i class="minimum"></i>min_freq bucket</span>
-      <span><i class="active"></i>${vi ? "key đang xử lý" : "active key"}</span>
-      <span><i class="evicting"></i>${vi ? "key bị loại" : "evicted key"}</span>
-      <span><b>LRU → MRU</b>${vi ? "cũ nhất → mới nhất" : "oldest → newest"}</span>
-    </div>
-  </div>`;
-}
-
 function renderMusicPlayerView(step) {
   const view = step.musicPlayerView || {};
   const treeView = $("treeView");
@@ -5508,7 +5383,7 @@ function renderBrainpower2140View(step) {
     <div class="bp2140-phases">${phases}</div>
     <div class="bp2140-debug"><small>${vi ? "DÒNG" : "LINE"} ${activeLine ?? "—"}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></div>
     <section class="bp2140-board">
-      <header><strong>${vi ? "Danh sách câu hỏi" : "Questions"}</strong><span>${vi ? "tím = đang xét · đỏ = bị khóa · lục = câu nhảy tới · dp[i] gắn trên mỗi câu" : "purple = current · red = locked · green = landing · dp[i] shown on each card"}</span></header>
+      <header><strong>${vi ? "Danh sách câu hỏi" : "Questions"}</strong><span>${vi ? "vàng = đang xét · đỏ = bị khóa · lục = câu nhảy tới · dp[i] gắn trên mỗi câu" : "yellow = current · red = locked · green = landing · dp[i] shown on each card"}</span></header>
       <div class="bp2140-cards">${cards}</div>
       ${jumpInfo}
     </section>
@@ -5866,7 +5741,7 @@ function renderMaximumProductView(step) {
     <div class="mps152-phases">${phases}</div>
     <div class="mps152-debug"><small>${vi ? "DÒNG" : "LINE"} ${activeLine ?? "—"}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></div>
     ${meaning}
-    <section class="mps152-array"><header><strong>${approach === 3 ? "nums + max_dp/min_dp" : "nums + DP history"}</strong><span>${vi ? "vàng = best · xanh = đoạn của MAX · tím = đoạn của MIN" : "gold = best · blue = MAX run · purple = MIN run"}</span></header><div class="mps152-cells">${cells}</div></section>
+    <section class="mps152-array"><header><strong>${approach === 3 ? "nums + max_dp/min_dp" : "nums + DP history"}</strong><span>${vi ? "tím = best · MAX / MIN = tích đang tính" : "purple = best · MAX / MIN = running products"}</span></header><div class="mps152-cells">${cells}</div></section>
     ${approach === 1 ? swapPanel : ""}
     ${approach === 1 ? `<div class="mps152-lanes">${laneHtml("max")}${laneHtml("min")}</div>` : triple}
     ${dpTable}
@@ -6018,7 +5893,7 @@ function renderMinimumSubarrayView(step) {
   $("treeView").innerHTML = `<div class="msa209-viz phase-${escapeHtml(phase)}">
     <div class="msa209-phases">${phases}</div>
     <div class="msa209-debug"><small>${vi ? "DÒNG" : "LINE"} ${activeLine ?? "—"}</small><strong>${escapeHtml(pick(step.title))}</strong><span>${escapeHtml(pick(step.note))}</span></div>
-    <section class="msa209-array"><header><strong>nums</strong><span>${vi ? "viền xanh = cửa sổ hiện tại · nền lục = đáp án tốt nhất" : "blue border = current window · green fill = best answer"}</span></header><div class="msa209-scroll"><div class="msa209-cells">${cells}</div></div></section>
+    <section class="msa209-array"><header><strong>nums</strong><span>${vi ? "viền vàng = cửa sổ hiện tại · nền tím = đáp án tốt nhất" : "yellow border = current window · purple fill = best answer"}</span></header><div class="msa209-scroll"><div class="msa209-cells">${cells}</div></div></section>
     <div class="msa209-equation"><small>${vi ? "TỔNG CỬA SỔ" : "WINDOW SUM"}</small><code>${escapeHtml(expression)} = ${escapeHtml(String(total))}</code><div><i style="width:${progress}%"></i></div><span>${escapeHtml(String(total))} ${valid ? ">=" : "<"} ${escapeHtml(String(target))}</span></div>
     <div class="msa209-status ${statusClass}"><small>${escapeHtml(statusText)}</small><strong>${escapeHtml(statusInstruction)}</strong></div>
     <div class="msa209-metrics"><span><small>TOTAL / TARGET</small><strong>${escapeHtml(String(total))} / ${escapeHtml(String(target))}</strong></span><span><small>${vi ? "ĐỘ DÀI HIỆN TẠI" : "CURRENT LENGTH"}</small><strong>${currentLength}</strong></span><span class="best"><small>MIN_LEN</small><strong>${escapeHtml(minLenText)}</strong></span></div>

@@ -152,13 +152,17 @@ function prepare(id,input,params={}){
  return {args,model};
 }
 function get(x,name){return Object.hasOwn(x,name)?x[name]:x[`list(${name})[:16]`];}
+// At 32 × 32, #115 executes fewer than 3,400 statements including loop exits.
+const traceLimit = id => id === 115 ? 3400 : id === 3117 ? 800 : 1600;
 function build(id,codes,input,params={}){
  const base=bases[id],method=codes.length>1?Math.min(codes.length,Math.max(1,Number(params.approach??base.extraParams?.find(p=>p.key==='approach')?.default??1))):1,code=codes[method-1];
  const {args,model}=prepare(id,input,params),name=code.find(line=>/^    def /.test(line)).match(/def (\w+)/)[1];
  const large=[1916,2127].includes(id)&&model.n>14||id===121&&model.n>32;
  const summaries=id===3117?{nums:0,andValues:0,choice:0}:id===2392?{graph:0,conditions:0,rowConditions:0,colConditions:0}:large?Object.fromEntries(['prevRoom','favorite','fact','inv_fact','size','ways','order','indegree','depth','parent','queue','seen','cycle','prices','dp'].map(n=>[n,16])):{};
  if(id===1916){summaries.children=0;delete summaries.parent;}
- const payload={code:code.join('\n'),method:name,args,maxEvents:[3117,115].includes(id)?800:1600,summarizeLocals:summaries};
+ // Capture the live row instead of repeating the entire matrix in every Python frame.
+ if(id===115 && model.s.length*model.t.length>196)summaries.dp={row:'i'};
+ const payload={code:code.join('\n'),method:name,args,maxEvents:traceLimit(id),summarizeLocals:summaries};
  const trace=runTrace(payload),completed=new Set(),popped=new Set(),memo=new Map(),topos={row:null,col:null},cycles=[];
  let previous=null,typedRound=-1,iteration=-1,activeDay=null,buy=null,bestBuy=null,bestSell=null,profit=0,rewardState=null,bestCycle=[],roomMerge=null,letterIndex=-1;
  const steps=trace.events.map((record,index)=>{
@@ -205,5 +209,5 @@ const summaries={1916:['Cha trước con · xen kẽ thứ tự của các cây 
 const codes={1916:[roomCode],2127:[meetingCode],2392:[matrixCode],3117:[bases[3117].code],3180:[bases[3180].code],3181:[bases[3181].code],3333:[typedCode],354:[bases[354].code,bases[354].code2],121:[bases[121].code,bases[121].code2,bases[121].code3],115:[bases[115].code]};
 const result={};for(const key of Object.keys(codes)){const id=Number(key),base=bases[id]??{...newMeta[id],difficulty:'hard',category:{key:'graph',vi:'Đồ thị',en:'Graph'},extraParams:[]};result[id]={...base,code:codes[id][0],...(codes[id][1]?{code2:codes[id][1]}:{}),...(codes[id][2]?{code3:codes[id][2]}:{}),builder2:undefined,builder3:undefined,debugMode:'line-by-line',allowEmptyInput:id===115,extraParams:(base.extraParams??[]).map(param=>id===115&&param.key==='t'?{...param,allowEmpty:true}:param),statement:bi(...summaries[id]),approach:[bi(...summaries[id])],builder:(input,params)=>build(id,codes[id],input,params),liveArgs:(input,params)=>prepare(id,input,params).args,
  inputLabel:[1916,2127].includes(id)?bi(`${id===1916?'prevRoom':'favorite'} · tối đa 100000 nút · hình đầy đủ ≤14`,`${id===1916?'prevRoom':'favorite'} · up to 100000 nodes · full picture ≤14`):id===115?bi('s · tối đa 32 chữ cái','s · up to 32 English letters'):base.inputLabel,
- visualizationLimits:{completeSmallTrace:true,maxTraceEvents:[3117,115].includes(id)?800:1600}};}
+ visualizationLimits:{completeSmallTrace:true,maxTraceEvents:traceLimit(id)}};}
 module.exports=result;

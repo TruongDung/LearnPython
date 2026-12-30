@@ -117,16 +117,13 @@ test('475 bisect_left marks insertion boundaries, first duplicate and only actua
   assert.equal(large.steps[0].heaters475View.approach,2);
 });
 
-test('475 live editor selects the bisect source for approach 2 and manual search for approach 1',()=>{
-  const source=fs.readFileSync(require.resolve('../public/live-editor.js'),'utf8');
-  let selected=2;
-  const context={problemData:problem,lang:'vi',$:()=>({querySelector:()=>({value:selected})})};
-  vm.createContext(context);
-  vm.runInContext(source.match(/function selectedLiveCodeBlock\(\) \{[\s\S]*?\n\}/)[0]+'\n'+source.match(/function currentPrimaryCode\(\) \{[\s\S]*?\n\}/)[0],context);
-  assert.equal(context.selectedLiveCodeBlock(),2);
-  assert.equal(context.currentPrimaryCode(),problem.code2.join('\n'));
-  selected=1;
-  assert.equal(context.currentPrimaryCode(),problem.code.join('\n'));
+test('475 Practice selects the bisect source for approach 2 and manual search for approach 1',()=>{
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('../public/practice.js'),'utf8'),context);
+  for (const approach of [2,1]) {
+    const spec=context.practiceSpec(problem,{params:{approach},trace:[]},{args:[[1],[1]]},0);
+    assert.equal(spec.source,(approach===2?problem.code2:problem.code).join('\n'));
+  }
 });
 
 test('475 validation, string heater input and live arguments preserve both unsorted arrays',()=>{

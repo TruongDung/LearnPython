@@ -33,6 +33,11 @@
 .pm3503 .pm-key small { grid-row:3 }
 .pm3503 .pm-key::before { content:"i"; grid-row:1; color:var(--tp-muted); font-size:12px }
 .pm3503 .pm-key.t::before { content:"j" }
+.pm3503 .pm-row :is(.pm-key,.pm-tile) { grid-template-rows:16px 28px }
+.pm3503 .pm-row .pm-key::before { content:none }
+.pm3503 .pm-row .pm-key small { grid-row:1; font-size:17px }
+.pm3503 .pm-row :is(strong,.pm-tile b) { font-size:15px }
+.pm3503 .pm-row .s small { color:inherit }
 .pm3503 small { font:600 12px monospace; color:var(--tp-muted) }
 .pm3503 .pm-tile b,.pm3503 .pm-mirror b {
   display:grid; place-items:center; background:var(--tp-soft); font-size:20px;

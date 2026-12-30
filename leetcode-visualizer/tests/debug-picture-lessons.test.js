@@ -31,7 +31,9 @@ test('3408 has exactly two requested sources and bundles the real SortedContaine
  for(let m=3;m<=7;m++){assert.equal(p['code'+m],undefined);assert.equal(p['builder'+m],undefined);}
  assert.match(p.code.join('\n'),/self.taskInfo\[taskId\] = \[priority, userId\]/);assert.match(p.code.join('\n'),/self.taskInfo.get\(taskId, \[-1, -1\]\)\[0\]/);assert.doesNotMatch(p.code.join('\n'),/heapify|negPriority|self.tasks/);
  assert.match(p.code2.join('\n'),/from sortedcontainers import SortedList/);assert.match(p.code2.join('\n'),/self.sorted_tasks = SortedList\(\)/);
- assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(wheel)).digest('hex'),'a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0');
+ const locked=require('pyodide/pyodide-lock.json').packages.sortedcontainers;
+ assert.equal(require('node:path').basename(wheel),locked.file_name);
+ assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(wheel)).digest('hex'),locked.sha256);
  assert.ok(require('node:path').posix.matchesGlob('public/vendor/sortedcontainers-2.4.0-py2.py3-none-any.whl',JSON.parse(fs.readFileSync(require.resolve('../vercel.json'),'utf8')).functions['server.js'].includeFiles));
 });
 test('3408 captures pair heaps, taskInfo priorities, real SortedList mutations and reused zero IDs',()=>{

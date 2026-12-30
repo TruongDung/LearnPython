@@ -48,5 +48,5 @@ test('inputs reject malformed or oversized graphs; both live solutions handle a 
 });
 test('323 lazy assets, renderer priority and independent light/dark code theme are integrated',()=>{
  const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8'),active=html.replace(/<template[\s\S]*?<\/template>/g,'');for(const asset of ['connected-components-323.css','renderer-connected-components-323.js','dp-picture-refresh.css','renderer-dp-picture-refresh.js','trie-picture-ui.css','trie-picture-ui.js','requested-picture-lessons.css'])assert.match(html,new RegExp(asset.replaceAll('.','\\.')+'[^>]+data-problem-ids="[^"]*\\b323\\b'));
- for(const asset of ['connected-components-323.css','renderer-connected-components-323.js'])assert.ok(!active.includes(asset));for(const file of ['app-core.js','trie-picture-ui.js'])assert.match(fs.readFileSync(require.resolve('../public/'+file),'utf8'),/\b323\b/);assert.match(fs.readFileSync(require.resolve('../public/script.js'),'utf8'),/step\.components323View/);
+ for(const asset of ['connected-components-323.css','renderer-connected-components-323.js'])assert.ok(!active.includes(asset));assert.match(fs.readFileSync(require.resolve('../public/app-core.js'),'utf8'),/\b323\b/);assert.match(fs.readFileSync(require.resolve('../public/script.js'),'utf8'),/step\.components323View/);
 });

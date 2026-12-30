@@ -1,0 +1,90 @@
+#vizPanel:has(.md3545) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.md3545) #codePanel { overflow:auto }
+#vizPanel:has(.md3545) .code-line { width:max-content; min-width:100%; white-space:pre }
+#vizPanel:has(.md3545) .code-line .txt { flex:none; white-space:pre; word-break:normal; overflow-wrap:normal }
+.tp-viz.md3545 {
+  display:grid; gap:10px; font:600 15px monospace; padding:7px; container-type:inline-size;
+  --gold:#ffd07d; --pink:#f8a6dc
+}
+[data-theme="light"] .md3545 { --gold:#985500; --pink:#9c2474 }
+.md3545 * { min-width:0 }
+.md3545 :is(header,nav,.md-word,.md-chart,.md-kept,.md-kept .md-scroll div) {
+  display:flex; align-items:center; gap:6px
+}
+.md3545 header { justify-content:space-between }
+.md3545 header span,.md3545 small { color:var(--tp-muted); font:600 12px monospace }
+.md3545 header span b { color:var(--tp-text); font-size:17px }
+.md3545 > header strong { background:var(--tp-soft); color:var(--tp-bad); padding:8px 10px; border-radius:8px }
+.md3545 button { box-shadow:none; line-height:1.3; font-size:13px; padding:8px }
+.md3545 nav { flex-wrap:wrap; font:500 13px system-ui }
+.md3545 nav button { flex:1 0 auto }
+.md3545 .md-actions button { font-weight:600 }
+.md3545 .replay-examples { padding-top:10px; border-top:1px solid var(--tp-border) }
+.md3545 .replay-examples button { font-size:12px }
+.md3545 kbd { color:var(--tp-active); font:600 11px monospace }
+.md3545 nav button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 8%,var(--tp-bg))
+}
+.md3545 .md-scroll { position:relative; overflow:auto; padding:4px; scrollbar-width:thin }
+.md3545 :is(.md-word,.md-chart,.md-kept .md-scroll div) { width:max-content; min-width:100%; justify-content:center }
+.md3545 .hue0 { color:var(--tp-blue) }
+.md3545 .hue1 { color:var(--tp-active) }
+.md3545 .hue2 { color:var(--gold) }
+.md3545 .hue3 { color:var(--pink) }
+.md3545 .hue4,.md3545 .keep { color:var(--tp-good) }
+.md3545 :is(.cut,.gone,.picked) { color:var(--tp-bad) }
+.md3545 .md-word { gap:4px }
+.md3545 .md-word button {
+  display:grid; gap:5px; flex:1 0 auto; min-width:32px; max-width:64px; padding:4px 5px 7px;
+  font:700 19px monospace; border-color:var(--tp-border)
+}
+.md3545 .md-word :is(.read,.cursor,.picked,.gone) {
+  border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg))
+}
+.md3545 :is(.cursor,.picked,.focus) { outline:2px solid currentColor; outline-offset:1px }
+.md3545 .md-word .gone b { text-decoration:line-through 2px; opacity:.75 }
+.md3545 section {
+  display:grid; gap:9px; padding:13px; background:var(--tp-bg);
+  border:1px solid var(--tp-border); border-radius:14px
+}
+.md3545 .md-chart { gap:8px }
+.md3545 .md-chart button {
+  flex:1 0 auto; min-width:45px; max-width:98px; padding:5px 4px; position:relative;
+  display:grid; gap:6px; font:600 16px monospace; border:1px solid transparent
+}
+.md3545 .md-chart button:hover { border-color:currentColor }
+.md3545 .md-bar {
+  display:flex; flex-direction:column; justify-content:flex-end; gap:3px;
+  height:calc(var(--levels)*22px + 25px); border-radius:7px;
+  background:color-mix(in srgb,currentColor 4%,var(--tp-bg))
+}
+.md3545 .md-bar > div { display:contents }
+.md3545 .md-bar i {
+  height:19px; margin:0 5px; border-radius:5px; flex-shrink:0;
+  background:color-mix(in srgb,currentColor 48%,var(--tp-bg)); border:1px solid currentColor
+}
+.md3545 .md-bar strong { font:700 15px monospace }
+.md3545 .md-chart .gone i { background:transparent; border-style:dashed; opacity:.58 }
+.md3545 .md-chart .gone strong { text-decoration:line-through }
+.md3545 .md-chart button > b { padding:5px; border-radius:6px; background:color-mix(in srgb,currentColor 10%,var(--tp-bg)) }
+.md3545 .md-chart .boundary::before {
+  content:""; position:absolute; height:100%; top:0; left:-6px; border-left:2px dashed var(--tp-muted)
+}
+.md3545 .md-math { text-align:center; padding:11px 6px; background:var(--tp-soft); border-radius:9px; font:600 16px/1.4 monospace }
+.md3545 .md-kept .md-scroll { flex:1 }
+.md3545 .md-kept b {
+  font:700 17px monospace; background:var(--tp-soft); color:var(--tp-good);
+  padding:6px 9px; border-radius:6px
+}
+@container (max-width:440px) {
+  .md3545 section { padding:8px }
+  .md3545 .md-math,.md3545 header { font-size:13px }
+  .md3545 .md-word button { min-width:27px; padding-inline:3px; font-size:17px }
+  .md3545 .md-chart button { min-width:41px; font-size:14px; padding-inline:1px }
+  .md3545 nav button { padding:7px 5px; font-size:12px }
+  .md3545 .md-kept b { padding:5px 7px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.md3545) .viz-right { order:-1 }
+  #vizPanel:has(.md3545) .vars-panel { position:static }
+}

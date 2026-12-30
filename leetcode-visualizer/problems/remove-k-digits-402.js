@@ -28,6 +28,23 @@ function parse(input, params = {}) {
 }
 function payload(input, params) { return { code: CODE, method: 'removeKdigits', args: parse(input, params) }; }
 
+function lineTitle(v) {
+  const digit = v.num[v.current];
+  switch (v.source.line) {
+    case 3: return bi("Tạo stack rỗng", "Start with an empty stack");
+    case 4: return v.branch ? bi(`Đọc chữ số ${digit}`, `Read digit ${digit}`) : bi("Đã đọc hết", "End of input");
+    case 5: return bi("Có thể xóa đỉnh stack?", "Can we remove the top?");
+    case 6: return bi(`Lấy ${v.locals.removed} ra khỏi stack`, `Pop ${v.locals.removed}`);
+    case 7: return bi("Giảm k một đơn vị", "Decrease k by one");
+    case 8: return bi(`Thêm ${digit} vào stack`, `Push ${digit}`);
+    case 9: return bi("Còn phải xóa nữa không?", "Any removals left?");
+    case 10: return bi("Xóa từ bên phải", "Trim from the right");
+    case 11: return bi("Ghép các chữ số", "Join the digits");
+    case 12: return bi("Bỏ số 0 ở đầu", "Strip leading zeroes");
+    case 13: return bi("Số nhỏ nhất", "Smallest number");
+  }
+}
+
 function build(input, params) {
   const tracePayload = payload(input, params), [num, initialK] = tracePayload.args, code = CODE.split('\n');
   const native = runTrace(tracePayload), stackIds = [], deleted = [], visits = [];
@@ -74,7 +91,7 @@ function build(input, params) {
       trace: native.trace, result: final ? native.answer : null };
     previous = view;
     return { arr: [], codeBlock: 1, codeLines: [event.line], final,
-      title: bi(`L${event.line} · ${text}`, `L${event.line} · ${text}`), note: bi('', ''),
+      title: lineTitle(view), note: bi('', ''),
       vars: Object.entries(x).map(([name, value]) => ({ name, value, rawValue: value })), removeKDigits402View: view };
   });
   return { original: num, k: initialK, answer: native.answer, steps };
@@ -85,7 +102,15 @@ module.exports = { 402: {
   liveArgs: parse,
   inputLabel: bi('num · chuỗi 1–18 chữ số', 'num · a string of 1–18 digits'),
   extraParams: [{ key: 'k', label: bi('k · 0 đến độ dài num', 'k · 0 through num.length'), default: 3, min: 0, max: 18 }],
-  approach: [bi('Khi còn k, bỏ TOP lớn hơn chữ số mới. Sau lượt quét, cắt đuôi nếu còn k; cuối cùng bỏ số 0 đầu để chuẩn hóa.',
-    'While k remains, remove a TOP larger than the new digit. Trim the tail if k remains after scanning, then normalize leading zeroes.')],
+  statement: bi("Xóa đúng k chữ số, giữ nguyên thứ tự để số còn lại nhỏ nhất. Bỏ số 0 ở đầu. Nếu không còn chữ số thì trả về 0.",
+    "Remove exactly k digits without reordering the rest. Return the smallest number without leading zeroes, or 0 if empty."),
+  approach: [
+    bi("Ưu tiên chữ số nhỏ ở bên trái vì nó ảnh hưởng nhiều nhất đến giá trị của số.",
+      "Prefer a smaller digit farther left because it has the greatest effect on the number."),
+    bi("Khi còn lượt xóa, liên tục bỏ chữ số cuối stack nếu nó lớn hơn chữ số mới.",
+      "While removals remain, pop the last digit whenever it is greater than the incoming one."),
+    bi("Nếu vẫn còn lượt xóa, cắt từ cuối. Bỏ số 0 ở đầu không tốn lượt.",
+      "Trim any remaining quota from the right. Stripping leading zeroes costs no removals."),
+  ],
   visualizationLimits: { maxDigits: 18, completeTrace: true },
 } };

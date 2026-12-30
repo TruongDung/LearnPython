@@ -188,20 +188,18 @@ test("300 code view keeps both scroll directions for long approach 5 lines", () 
   assert.match(css, /#vizPanel:has\(\.l300-viz\) \.code-line \{[^}]*width:max-content;[^}]*white-space:pre;/);
   assert.match(css, /#vizPanel:has\(\.l300-viz\) \.code-line \.txt \{[^}]*min-width:max-content;[^}]*overflow-wrap:normal;/);
   assert.doesNotMatch(css, /#vizPanel:has\(\.l300-viz\) \.code-panel \{[^}]*overflow:visible/);
-  assert.match(html, /lis-300\.css\?v=lis-300-fullscreen-editor-v3/);
+  assert.match(html, /lis-300\.css[^"]*" data-problem-ids="300"/);
 });
 
-test("300 opens the editor full-screen without wrapping for approaches 1 through 7", () => {
-  const css = fs.readFileSync(require.resolve("../public/lis-300.css"), "utf8");
-  const editor = fs.readFileSync(require.resolve("../public/live-editor.js"), "utf8");
-  const html = fs.readFileSync(require.resolve("../public/index.html"), "utf8");
-  assert.match(css, /body:has\(\.l300-viz\) \.viz-split\.live-editing \{[^}]*position:fixed;[^}]*inset:0;[^}]*width:100vw;[^}]*height:100dvh;/);
-  assert.match(css, /\.viz-split\.live-editing \.live-editor-wrap \{[^}]*grid-template-rows:minmax\(0,1fr\) auto auto;[^}]*height:100%;/);
-  assert.match(css, /\.viz-split\.live-editing \.monaco-editor-host \{[^}]*height:100%;/);
-  assert.match(editor, /wordWrap: "off"/);
-  assert.match(editor, /horizontal: "auto"/);
-  assert.match(editor, /horizontalScrollbarSize: 10/);
-  assert.match(html, /live-editor\.js\?[^"\n]*lis-fullscreen=v3/);
+test("300 Practice keeps the selected source without wrapping for all seven approaches", () => {
+  const source = fs.readFileSync(require.resolve("../public/practice.js"), "utf8");
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  assert.match(source, /id="practiceCode"[^>]*wrap="off"/);
+  for(let approach=1; approach<=7; approach++) {
+    const spec = context.practiceSpec(problem, {params:{approach},trace:[]}, {args:[[1],2]}, 1);
+    assert.equal(spec.source,(approach===1 ? problem.code : problem["code"+approach]).join("\n"));
+  }
 });
 
 test("300 approach 4 uses the concise dp.get recurrence", () => {
@@ -224,12 +222,6 @@ test("300 approach 4 uses the concise dp.get recurrence", () => {
   }
   const { extractLiveMethod } = require("../live-args");
   assert.deepEqual(extractLiveMethod(problem, 4), { name: "lengthOfLIS", params: ["nums"] });
-  const source = fs.readFileSync(require.resolve("../public/live-editor.js"), "utf8");
-  const context = { problemData: problem, $: () => ({ querySelector: () => ({ value: "4" }) }) };
-  vm.createContext(context);
-  vm.runInContext(source.slice(source.indexOf("function selectedLiveCodeBlock()"), source.indexOf("function clearedSolutionSkeleton(")), context);
-  assert.equal(context.selectedLiveCodeBlock(), 4);
-  assert.equal(context.currentPrimaryCode(), problem.code4.join("\n"));
 });
 
 test("300 approach 5 backtracks the hash-map variant into indices", () => {
@@ -253,12 +245,6 @@ test("300 approach 5 backtracks the hash-map variant into indices", () => {
   }
   const { extractLiveMethod } = require("../live-args");
   assert.deepEqual(extractLiveMethod(problem, 5), { name: "lengthOfLIS", params: ["nums"] });
-  const editorSource = fs.readFileSync(require.resolve("../public/live-editor.js"), "utf8");
-  const context = { problemData: problem, $: () => ({ querySelector: () => ({ value: "5" }) }) };
-  vm.createContext(context);
-  vm.runInContext(editorSource.slice(editorSource.indexOf("function selectedLiveCodeBlock()"), editorSource.indexOf("function clearedSolutionSkeleton(")), context);
-  assert.equal(context.selectedLiveCodeBlock(), 5);
-  assert.equal(context.currentPrimaryCode(), problem.code5.join("\n"));
 });
 
 test("300 approach 6 generalizes the hash-map recurrence from +1 to +k", () => {
@@ -281,12 +267,6 @@ test("300 approach 6 generalizes the hash-map recurrence from +1 to +k", () => {
   assert.deepEqual(problem.liveArgs(plusKSample, { approach: 6, k: 2 }), [plusKSample, 2]);
   const { extractLiveMethod } = require("../live-args");
   assert.deepEqual(extractLiveMethod(problem, 6), { name: "lengthOfLIS", params: ["nums", "k"] });
-  const editorSource = fs.readFileSync(require.resolve("../public/live-editor.js"), "utf8");
-  const context = { problemData: problem, $: () => ({ querySelector: () => ({ value: "6" }) }) };
-  vm.createContext(context);
-  vm.runInContext(editorSource.slice(editorSource.indexOf("function selectedLiveCodeBlock()"), editorSource.indexOf("function clearedSolutionSkeleton(")), context);
-  assert.equal(context.selectedLiveCodeBlock(), 6);
-  assert.equal(context.currentPrimaryCode(), problem.code6.join("\n"));
 });
 
 test("300 approach 7 backtracks the +k hash-map variant into indices", () => {
@@ -311,19 +291,13 @@ test("300 approach 7 backtracks the +k hash-map variant into indices", () => {
   assert.deepEqual(problem.liveArgs(plusKSample, { approach: 7, k: 2 }), [plusKSample, 2]);
   const { extractLiveMethod } = require("../live-args");
   assert.deepEqual(extractLiveMethod(problem, 7), { name: "lengthOfLIS", params: ["nums", "k"] });
-  const editorSource = fs.readFileSync(require.resolve("../public/live-editor.js"), "utf8");
-  const context = { problemData: problem, $: () => ({ querySelector: () => ({ value: "7" }) }) };
-  vm.createContext(context);
-  vm.runInContext(editorSource.slice(editorSource.indexOf("function selectedLiveCodeBlock()"), editorSource.indexOf("function clearedSolutionSkeleton(")), context);
-  assert.equal(context.selectedLiveCodeBlock(), 7);
-  assert.equal(context.currentPrimaryCode(), problem.code7.join("\n"));
 
   const appCore = fs.readFileSync(require.resolve("../public/app-core.js"), "utf8");
   const server = fs.readFileSync(require.resolve("../server.js"), "utf8");
   const html = fs.readFileSync(require.resolve("../public/index.html"), "utf8");
-  assert.match(appCore, /const code7 = .*problemData\.code7/);
-  assert.match(appCore, /row\.dataset\.line7 = idx \+ 1/);
-  assert.match(appCore, /codeBlock === 7 \? "line7"/);
+  assert.ok(appCore.includes('Array.from({length:6}, (_,i) => problemData?.["code" + (i+2)])'));
+  assert.ok(appCore.includes('row.dataset[block === 1 ? "line" : "line" + block] = idx + 1'));
+  assert.ok(appCore.includes('const targetAttr = block === "1" ? "line" : "line" + block'));
   assert.match(server, /complexity7: problem\.complexity7/);
   assert.match(server, /requestedApproach === 7 && typeof problem\.builder7/);
   assert.match(html, /app-core\.js\?[^"\n]*code7=v1/);

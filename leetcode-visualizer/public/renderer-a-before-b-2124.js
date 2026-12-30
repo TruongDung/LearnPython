@@ -58,33 +58,3 @@ function renderABeforeB2124View(step) {
     runViz();
   }));
 }
-
-function setupABeforeB2124CodeTheme() {
-  const oldToolbar = document.getElementById("ab2124CodeTheme");
-  if (Number(problemData?.id) !== 2124) {
-    oldToolbar?.remove();
-    delete $("codePanel").dataset.ab2124Theme;
-    return;
-  }
-  const text = (vi, en) => lang === "vi" ? vi : en;
-  const panel = $("codePanel");
-  let saved = null;
-  try { saved = localStorage.getItem("ab2124CodeTheme"); } catch (_) { /* Theme works without storage. */ }
-  const selected = saved === "light" || saved === "dark" ? saved : document.documentElement.dataset.theme === "light" ? "light" : "dark";
-  const toolbar = oldToolbar || document.createElement("div");
-  toolbar.id = "ab2124CodeTheme";
-  toolbar.className = "ab2124-code-theme";
-  toolbar.setAttribute("role", "group");
-  toolbar.setAttribute("aria-label", text("Theme code", "Code theme"));
-  toolbar.innerHTML = `<button type="button" data-ab2124-theme="light" title="${text("Nền code sáng", "Light code theme")}" aria-label="${text("Nền code sáng", "Light code theme")}"><span aria-hidden="true">☀</span></button><button type="button" data-ab2124-theme="dark" title="${text("Nền code tối", "Dark code theme")}" aria-label="${text("Nền code tối", "Dark code theme")}"><span aria-hidden="true">☾</span></button>`;
-  panel.parentElement.querySelector(".code-mode-bar").appendChild(toolbar);
-  const apply = theme => {
-    panel.dataset.ab2124Theme = theme;
-    toolbar.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.ab2124Theme === theme)));
-  };
-  toolbar.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
-    apply(button.dataset.ab2124Theme);
-    try { localStorage.setItem("ab2124CodeTheme", button.dataset.ab2124Theme); } catch (_) { /* Optional preference. */ }
-  }));
-  apply(selected);
-}

@@ -1,0 +1,55 @@
+#vizPanel:has(.ks1679) :is(.viz-left,.viz-right) { min-width:0 }
+#vizPanel:has(.ks1679) #codePanel { overflow:auto }
+#vizPanel:has(.ks1679) .code-line { min-width:100%; width:max-content; white-space:pre }
+#vizPanel:has(.ks1679) .code-line .txt { flex:none; white-space:pre; overflow-wrap:normal; word-break:normal }
+.tp-viz.ks1679 { display:grid; gap:10px; padding:7px; container-type:inline-size; font-size:14px }
+.ks1679 :is(section,header,nav,.ks-scroll,.ks-row,.ks-row > div) { min-width:0 }
+.ks1679 :is(header,nav,.ks-focus,.ks-row > div,.ks-track > div) { display:flex; align-items:center; gap:7px }
+.ks1679 header { justify-content:space-between; font:600 16px monospace }
+.ks1679 header strong { padding:8px 10px; border-radius:9px; color:var(--tp-good); background:var(--tp-soft) }
+.ks1679 button { box-shadow:none; padding:8px; font-size:13px; line-height:1.3 }
+.ks1679 nav { flex-wrap:wrap }
+.ks1679 nav button { flex:1 0 auto; font-weight:600 }
+.ks1679 button:is([aria-current],[aria-pressed="true"]) {
+  color:var(--tp-blue); border-color:currentColor; background:color-mix(in srgb,currentColor 9%,var(--tp-bg))
+}
+.ks1679 section { display:grid; gap:11px; background:var(--tp-bg); border:1px solid var(--tp-border); border-radius:15px; padding:13px; font:600 15px monospace }
+.ks1679 .ks-scroll,.ks1679 .ks-row > div { overflow:auto; scrollbar-width:thin; padding:4px }
+.ks1679 .ks-track { width:100% }
+.ks1679 .ks-track > div { gap:0 }
+.ks1679 .ks-track button { flex:1 0 0; margin:0 3px; padding:0; border:none; display:grid; gap:6px; font:600 16px monospace }
+.ks1679 .ks-track b,.ks1679 .ks-focus strong {
+  border-radius:9px; padding:10px 4px; border:1px solid var(--tp-border); background:var(--tp-soft)
+}
+.ks1679 small { color:var(--tp-muted); font:600 12px monospace }
+.ks1679 .ks-track svg { display:block; height:56px; width:100% }
+.ks1679 path { color:var(--tp-good); stroke:currentColor; stroke-width:2; fill:none; vector-effect:non-scaling-stroke }
+.ks1679 .ks-track .used { opacity:.55 }
+.ks1679 .match,.ks1679 .ks-row button { color:var(--tp-good) }
+.ks1679 .active,.ks1679 .ks-focus strong:first-child { color:var(--tp-blue) }
+.ks1679 .queued,.ks1679 .missing { color:var(--tp-active) }
+.ks1679 .ks-track :is(.queued,.match,.active) b,.ks1679 .ks-focus strong {
+  border-color:currentColor; background:color-mix(in srgb,currentColor 10%,var(--tp-bg))
+}
+.ks1679 .ks-focus { flex-wrap:wrap; justify-content:center; gap:12px; font-size:18px; min-height:48px }
+.ks1679 .ks-focus strong { min-width:46px; text-align:center }
+.ks1679 .ks-focus .missing { border-style:dashed }
+.ks1679 .ks-math { padding:13px 5px; background:var(--tp-soft); border-radius:9px; text-align:center; overflow-wrap:anywhere }
+.ks1679 .ks-row { display:grid; grid-template-columns:62px minmax(0,1fr); align-items:center }
+.ks1679 .ks-row > div { min-height:54px }
+.ks1679 .ks-row :is(button,span) { display:grid; text-align:center; gap:4px; flex:none; padding:6px 10px; font:600 14px monospace }
+.ks1679 .ks-row span { border:1px solid var(--tp-border); border-radius:7px; color:var(--tp-active) }
+.ks1679 .ks-row span.match { border-color:var(--tp-good); color:var(--tp-good) }
+.ks1679 kbd { font:600 11px monospace; color:var(--tp-active) }
+.ks1679 .replay-examples { border-top:1px solid var(--tp-border); padding-top:9px }
+.ks1679 .replay-examples button { font-size:12px }
+@container (max-width:440px) {
+  .ks1679 section { gap:7px; padding:8px; font-size:13px }
+  .ks1679 nav { gap:5px }
+  .ks1679 nav button { font-size:12px; padding:7px 5px }
+  .ks1679 .ks-focus { font-size:14px; gap:6px }
+}
+@media (max-width:600px) {
+  #vizPanel:has(.ks1679) .viz-right { order:-1 }
+  #vizPanel:has(.ks1679) .vars-panel { position:static }
+}

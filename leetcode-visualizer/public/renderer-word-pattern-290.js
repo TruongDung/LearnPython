@@ -21,7 +21,7 @@ function renderWordPattern290View(step) {
   $("treeView").innerHTML = `<section class="wp290-viz" aria-label="${text("Mô phỏng Word Pattern 290", "290 Word Pattern visualization")}">
     <header><div><small>290 · ${phases[v.phase]}</small><h3>${text("Một ký tự ↔ một từ", "One letter ↔ one word")}</h3></div><strong class="wp290-verdict${v.answer === true ? " yes" : v.answer === false ? " no" : ""}">${verdict}</strong></header>
     <div class="wp290-pairs">${slots}</div>
-    <div class="wp290-legend"><span>${text("Tím: cặp đang xét", "Purple: current pair")}</span><span>${text("Xanh: đã khớp", "Green: verified")}</span><span>${text("Đỏ: xung đột", "Red: conflict")}</span><span>∅ = ${text("không có", "missing")}</span></div>
+    <div class="wp290-legend"><span>${text("Vàng: cặp đang xét", "Yellow: current pair")}</span><span>${text("Xanh: đã khớp", "Green: verified")}</span><span>${text("Đỏ: xung đột", "Red: conflict")}</span><span>∅ = ${text("không có", "missing")}</span></div>
     <div class="wp290-maps">${table(v.charToWord, "char_to_word", true)}${table(v.wordToChar, "word_to_char", false)}</div>
     <div class="wp290-rule">${text("Không đổi từ của một ký tự. Không cho hai ký tự dùng chung một từ.", "A letter keeps its word. Different letters cannot share a word.")}</div>
     <div class="wp290-focus${conflict || differentLength ? " no" : ""}"><strong>${escapeHtml(focus)}</strong><p>${escapeHtml(pick(step.note))}</p></div>

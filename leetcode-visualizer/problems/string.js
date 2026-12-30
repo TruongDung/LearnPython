@@ -3447,177 +3447,6 @@ function buildSteps394CharStack(input) {
 }
 
 /**
- * LeetCode 150: Evaluate Reverse Polish Notation.
- * Use a stack: push numbers, pop two operands when an operator appears.
- */
-function buildSteps150(input) {
-  const tokens = Array.isArray(input)
-    ? input.map((item) => String(item).trim()).filter((item) => item.length > 0)
-    : String(input)
-        .split(",")
-        .map((item) => item.trim().replace(/^["']|["']$/g, ""))
-        .filter((item) => item.length > 0);
-  const stack = [];
-  const steps = [];
-  const operators = new Set(["+", "-", "*", "/"]);
-
-  function stackLabel() {
-    return `[${stack.join(", ")}]`;
-  }
-
-  function tokenValues() {
-    return tokens.map((token) => (/^-?\d+$/.test(token) ? Number(token) : 0));
-  }
-
-  function pushStep(opts) {
-    const current = Number.isInteger(opts.current) ? opts.current : -1;
-    const explicitVars = opts.vars || [];
-    const tokenVar =
-      current >= 0 && current < tokens.length && !explicitVars.some((item) => item.name === "token")
-        ? [{ name: "token", value: tokens[current] }]
-        : [];
-
-    steps.push({
-      title: opts.title,
-      arr: tokenValues(),
-      sub: tokens,
-      highlight: opts.highlight || [],
-      mark: opts.mark || [],
-      codeLines: [opts.codeLine],
-      stackView: {
-        items: stack.slice(),
-        input: tokens,
-        current,
-        expected: "",
-      },
-      vars: [
-        { name: "stack", value: stackLabel() },
-        { name: "top", value: stack.length ? stack[stack.length - 1] : "empty" },
-        ...tokenVar,
-        ...explicitVars,
-      ],
-      note: opts.note,
-      final: Boolean(opts.final),
-    });
-  }
-
-  function applyOperator(a, b, op) {
-    if (op === "+") return a + b;
-    if (op === "-") return a - b;
-    if (op === "*") return a * b;
-    return Math.trunc(a / b);
-  }
-
-  function operatorLine(op) {
-    if (op === "+") return 10;
-    if (op === "-") return 11;
-    if (op === "*") return 12;
-    return 13;
-  }
-
-  pushStep({
-    title: { vi: "Initialize stack", en: "Initialize stack" },
-    codeLine: 3,
-    vars: [{ name: "tokens.length", value: tokens.length }],
-    note: {
-      vi: "Read tokens left to right. Numbers are pushed; operators consume the top two stack values.",
-      en: "Read tokens left to right. Numbers are pushed; operators consume the top two stack values.",
-    },
-  });
-
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    pushStep({
-      title: { vi: `Read '${token}'`, en: `Read '${token}'` },
-      codeLine: 4,
-      current: i,
-      highlight: [i],
-      vars: [{ name: "i", value: i }],
-      note: {
-        vi: `Process tokens[${i}] = '${token}'.`,
-        en: `Process tokens[${i}] = '${token}'.`,
-      },
-    });
-
-    if (!operators.has(token)) {
-      const value = Number(token);
-      stack.push(value);
-      pushStep({
-        title: { vi: `Push ${value}`, en: `Push ${value}` },
-        codeLine: 6,
-        current: i,
-        highlight: [i],
-        mark: [i],
-        vars: [
-          { name: "value", value },
-          { name: "action", value: "push number" },
-        ],
-        note: {
-          vi: `'${token}' is a number, so push ${value} onto the operand stack.`,
-          en: `'${token}' is a number, so push ${value} onto the operand stack.`,
-        },
-      });
-      continue;
-    }
-
-    const b = stack.pop();
-    const a = stack.pop();
-    pushStep({
-      title: { vi: `Pop ${a}, ${b}`, en: `Pop ${a}, ${b}` },
-      codeLine: 8,
-      current: i,
-      operator: token,
-      highlight: [i],
-      vars: [
-        { name: "a", value: a },
-        { name: "b", value: b },
-        { name: "operator", value: token },
-      ],
-      note: {
-        vi: `Pop b = ${b} first, then a = ${a}. The order matters for '-' and '/'.`,
-        en: `Pop b = ${b} first, then a = ${a}. The order matters for '-' and '/'.`,
-      },
-    });
-
-    const value = applyOperator(a, b, token);
-    stack.push(value);
-    pushStep({
-      title: { vi: `${a} ${token} ${b} = ${value}`, en: `${a} ${token} ${b} = ${value}` },
-      codeLine: operatorLine(token),
-      current: i,
-      operator: token,
-      highlight: [i],
-      mark: [i],
-      vars: [
-        { name: "a", value: a },
-        { name: "b", value: b },
-        { name: "operator", value: token },
-        { name: "value", value },
-      ],
-      note: {
-        vi: `Compute ${a} ${token} ${b}, then push ${value} back onto the stack.`,
-        en: `Compute ${a} ${token} ${b}, then push ${value} back onto the stack.`,
-      },
-    });
-  }
-
-  const answer = stack[stack.length - 1];
-  pushStep({
-    title: { vi: `Result: ${answer}`, en: `Result: ${answer}` },
-    codeLine: 14,
-    mark: tokens.map((_, i) => i),
-    vars: [{ name: "answer", value: answer }],
-    note: {
-      vi: `After all tokens, the only remaining stack value is ${answer}.`,
-      en: `After all tokens, the only remaining stack value is ${answer}.`,
-    },
-    final: true,
-  });
-
-  return { tokens, answer, steps };
-}
-
-/**
  * LeetCode 155: Min Stack.
  * Store (value, minimum at this level) so every operation stays O(1).
  */
@@ -11513,7 +11342,7 @@ module.exports = {
       "                total = mul + result[i+j+1]",
       "                result[i+j+1] = total % 10",
       "                result[i+j] += total // 10",
-      "        # strip leading zeros; return ''.join(map(str, result))",
+      "        return ''.join(map(str, result)).lstrip('0') or '0'",
     ],
     builder: buildSteps43,
   },
@@ -11603,8 +11432,8 @@ module.exports = {
       "class Solution:",
       "    def maxSubstringLength(self, s, k):",
       "        if k == 0: return True",
-      "        first = {c: i for i, c in enumerate(s) if c not in ...}; last = {...}",
-      "        intervals = []",
+      "        first = {s[i]: i for i in reversed(range(len(s)))}; last = {c: i for i, c in enumerate(s)}",
+      "        intervals = []; n = len(s)",
       "        for i in range(n):",
       "            if first[s[i]] != i: continue",
       "            j = last[s[i]]; t = i; valid = True",
@@ -11824,23 +11653,7 @@ module.exports = {
         en: "Each token is processed once. The stack can store up to O(n) numbers.",
       },
     },
-    code: [
-      "class Solution:",
-      "    def evalRPN(self, tokens):",
-      "        stack = []",
-      "        for token in tokens:",
-      "            if token not in '+-*/':",
-      "                stack.append(int(token))",
-      "            else:",
-      "                b = stack.pop()",
-      "                a = stack.pop()",
-      "                if token == '+': stack.append(a + b)",
-      "                elif token == '-': stack.append(a - b)",
-      "                elif token == '*': stack.append(a * b)",
-      "                else: stack.append(int(a / b))",
-      "        return stack[-1]",
-    ],
-    builder: buildSteps150,
+    ...require("./linear-walks")[150],
   },
   155: {
     id: 155,
