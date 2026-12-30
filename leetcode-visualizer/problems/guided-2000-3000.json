@@ -9798,7 +9798,7 @@
       "Heap (Priority Queue)"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def halveArray(self, nums):\n        halfSum = sum(nums) / 2\n        ans = 0\n        runningSum = 0.0\n        maxHeap = [-num for num in nums]\n        heapq.heapify(maxHeap)\n        while runningSum < halfSum:\n            maxValue = -heapq.heappop(maxHeap) / 2\n            runningSum += maxValue\n            heapq.heappush(maxHeap, -maxValue)\n            ans += 1\n        return ans",
+    "code": "class Solution:\n\n    def halveArray(self, nums):\n        import heapq\n        target = sum(nums) / 2\n        reduced = 0.0\n        ops = 0\n        heap = [-x for x in nums]\n        heapq.heapify(heap)\n        while reduced < target:\n            largest = -heapq.heappop(heap)\n            half = largest / 2\n            reduced += half\n            heapq.heappush(heap, -half)\n            ops += 1\n        return ops",
     "license": "MIT",
     "kinds": [
       null
@@ -9818,11 +9818,12 @@
       ]
     ],
     "expected": 3,
-    "guideVi": "Tại mỗi bước, so các ứng viên còn hợp lệ rồi chốt lựa chọn tốt nhất theo quy tắc trong code. Theo dõi tài nguyên còn lại và phần kết quả đã cố định.",
+    "guideVi": "Chia đôi số lớn nhất để giảm tổng nhiều nhất mỗi lượt. Dừng khi phần đã giảm đạt ít nhất nửa tổng ban đầu.",
     "focus": [
-      "ans",
-      "halfSum",
-      "runningSum"
+      "ops",
+      "target",
+      "reduced",
+      "half"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",

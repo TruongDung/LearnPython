@@ -8,6 +8,7 @@ for(const entry of require('./guided-2000-3000.json')){
  if(entry.id===2234){options.engine='wasm';options.prelude='from bisect import bisect_right';options.maxArrayLength=12;options.scene={compact:true,debug:true,kind:'gardens'};options.guide='Complete gardens closest to target, then raise the minimum of the remaining gardens.';}
  if(entry.id===2076){options.scene={compact:true,debug:true,kind:'restricted-friends'};}
  if(entry.id===2255)options.maxArrayLength=100;
+ if(entry.id===2208)options.guide='Halve the largest number to get the biggest reduction each turn. Stop at half the original sum.';
  const lesson=defineEasy(entry.id,entry.title,entry.group,entry.sample,entry.expected,entry.code,ideas[entry.id]||entry.guideVi,'Xem các vòng lặp và kích thước trạng thái trong code','Không tính lịch sử mô phỏng',options);
  if(entry.engine==='javascript'){
   lesson.codeLabel={vi:'JavaScript · chạy thật · đồng hồ ảo',en:'JavaScript · actual execution · virtual clock'};
@@ -35,4 +36,5 @@ require("./plates-between-candles-2055")(lessons[2055]);
 require('./chess-2056')(lessons[2056]);
 require("./smallest-equal-2057")(lessons[2057]);
 require('./divisible-pairs-2183').attachDivisiblePairs(lessons[2183]);
+require('./halve-array-2208')(lessons[2208]);
 module.exports=lessons;
