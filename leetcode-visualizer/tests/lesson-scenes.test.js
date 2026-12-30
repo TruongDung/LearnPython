@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2132,4 +2132,205 @@ test("4024 follows the Python distance, skips unreachable drones and keeps the e
   assert.equal(check(4024, "[[[1,1,3],[1,1,1]],[1,1]]"), 0);
   assert.throws(() => p.builder("[[[0,1,0]],[1,1]]"));
   assert.throws(() => p.builder("[[],[1,1]]"));
+});
+
+test("2053 counts each occurrence and ranks only singletons in input order", () => {
+  const p = SUPPORTED[2053];
+  const { steps, answer } = p.builder(p.defaultInput);
+  const board = lesson(steps, 2053);
+  assert.equal(answer, "a");
+  assert.match(board.goal((vi) => vi), /thứ 2/);
+  const trace = steps.map(step => step.catalogLessonView);
+  const counted = trace.filter(v => v.line === 5);
+  assert.deepEqual(counted.map(v => v.distinct.index), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(counted[1].locals.freq, {d: 1, b: 1});
+  assert.deepEqual(counted.at(-1).locals.freq, {d: 1, b: 2, c: 2, a: 1});
+  assert.deepEqual(trace.filter(v => v.line === 9).map(v => v.distinct.index), [1, 2, 3, 4]);
+  assert.deepEqual(trace.filter(v => v.line === 11).map(v => v.distinct.picked), [[0], [0, 5]]);
+  assert.equal(trace.at(-1).locals.k, 0);
+  assert.doesNotMatch(board.board(board.frames[0], null, "en"), /data-study-state="best"/);
+  assert.match(board.board(board.frames.at(-1), null, "en"), /"a"/);
+  assert.equal(check(2053, '[["aaa","aa","a"],1]'), "aaa");
+  assert.equal(check(2053, '[["x","x","z"],2]'), "");
+  assert.equal(check(2053, '[["a","a","b","b","c","c","d"],3]'), "");
+  assert.equal(check(2053, '[["zz","a","bb","c","bb","zz","q"],2]'), "c");
+  assert.throws(() => p.builder('[["a"],0]'));
+});
+
+test("2054 keeps the timeline, heap and scores in sync with each Python line", () => {
+  const p = SUPPORTED[2054];
+  const { steps } = JSON.parse(JSON.stringify(p.builder(p.defaultInput)));
+  const lines = steps.map((s) => s.codeLines[0]);
+  assert.deepEqual([...new Set(lines)], [6, 7, 8, 9, 11, 12, 16, 17, 18, 13, 14, 20]);
+  for (const step of steps) {
+    const v = step.twoEvents2054View;
+    assert.equal(step.source.text, p.code[step.codeLines[0] - 1]);
+    assert.equal(v.answer.score, step.locals.answer ?? 0);
+    assert.equal(v.bestPast?.value ?? 0, step.locals.best_ended ?? 0);
+    assert.deepEqual(v.heap.map((e) => [e.end, e.value]), step.locals.heap ?? []);
+  }
+  const trial = steps.findLast((s) => s.source.line === 16);
+  assert.equal(trial.twoEvents2054View.candidate.score, 4);
+  assert.equal(trial.twoEvents2054View.answer.score, 3);
+  const board = lesson(steps, 2054);
+  const clash = board.frames.find((f) => {
+    const v = steps[f.index].twoEvents2054View;
+    return v.event === "stop-overlap" && v.heapTop.end === v.events[v.currentIndex].start;
+  });
+  const html = board.board(clash, null, "vi");
+  assert.match(html, /4 = 4/);
+  assert.match(html, /data-study-state="invalid"/);
+  assert.equal(check(2054, "1,2,5;2,3,6"), 6);
+  assert.equal(check(2054, "1,2,5;1,2,1;1,2,5;3,3,6"), 11);
+  assert.equal(check(2054, "1,1,2;1000000000,1000000000,1000000"), 1000002);
+  assert.equal(check(2054, Array.from({ length: 12 }, (_, i) => [i + 1, i + 1, i + 1])), 23);
+});
+
+test("2055 shows only the current candle bounds and committed query results", () => {
+  const p = SUPPORTED[2055];
+  const { steps, answer } = p.builder('["*|**|*|*",[[0,7],[0,3],[2,3],[1,4],[1,4]]]');
+  assert.deepEqual(answer, [3, 0, 0, 2, 2]);
+  const board = lesson(steps, 2055);
+  const views = steps.map(s => s.catalogLessonView);
+  assert.deepEqual(views.at(-1).plates.spans, [[1,6], null, null, [1,4], [1,4]]);
+  for (const v of views) {
+    assert.equal(v.source, p.code[v.line - 1]);
+    assert.equal(v.plates.spans.length, v.locals.ans.length);
+  }
+  const render = (q, line) => {
+    const frame = board.frames.find(f => views[f.index].plates.query === q && views[f.index].line === line);
+    return board.board(frame, null, "en");
+  };
+  assert.match(render(0, 19), /3 plates/);
+  assert.doesNotMatch(render(1, 9), /3 plates|Last 6/);
+  assert.match(render(1, 14), /Fewer than 2 candles/);
+  assert.match(render(2, 10), /First ∅/);
+  assert.deepEqual(check(2055, '["|||",[[0,2],[1,1]]]'), [0,0]);
+  assert.deepEqual(check(2055, '["***",[[0,2]]]'), [0]);
+  assert.deepEqual(check(2055, JSON.stringify(["|" + "*".repeat(1998) + "|", [[0,1999],[0,1998]]])), [1998,0]);
+  for (const input of ['["|a|",[[0,2]]]','["|*|",[[2,1]]]','["|*|",[[0,3]]]','["*",[]]'])
+    assert.throws(() => p.builder(input), /2055/);
+});
+
+test("2055 agrees with directly counting plates between candles for every range", () => {
+  const p = SUPPORTED[2055];
+  for (const s of ["|", "*", "**|**|***|", "|**||*|", "****", "||*||*|*|"]) {
+    const queries = [], counts = [];
+    for (let i = 0; i < s.length; i++) {
+      for (let j = i; j < s.length; j++) {
+        queries.push([i, j]);
+        const range = s.slice(i, j + 1);
+        const inside = range.slice(range.indexOf("|") + 1, range.lastIndexOf("|"));
+        counts.push(range.includes("|") ? inside.split("*").length - 1 : 0);
+      }
+    }
+    assert.deepEqual(p.builder(JSON.stringify([s, queries])).answer, counts);
+  }
+});
+
+test("2057 compares the units digit and returns the first index, not its value", () => {
+  const p = SUPPORTED[2057];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 10);
+  const views = steps.map((s) => s.catalogLessonView);
+  const comparisons = views.filter((v) => v.line === 5);
+  assert.deepEqual(
+    comparisons.map((v) => v.locals.i),
+    Array.from({ length: 11 }, (_, i) => i),
+  );
+  for (const v of views) {
+    assert.equal(v.source, p.code[v.line - 1]);
+    if (v.line === 5) {
+      const { i, digit, value } = v.locals;
+      assert.equal(digit, i % 10);
+      assert.equal(v.branch, digit === value);
+    }
+  }
+  const board = lesson(steps, 2057);
+  const render = (i) => board.board(board.frames.at(i), null, "vi");
+  assert.doesNotMatch(render(0), /data-study-state="best"|✓/);
+  assert.match(render(-2), /10 % 10/);
+  assert.match(render(-2), /✓/);
+  assert.match(render(-1), /i = 10/);
+  assert.equal(check(2057, "[[0,1,2]]"), 0);
+  assert.equal(check(2057, "[[4,3,2,1]]"), 2);
+  assert.equal(check(2057, "[[9]]"), -1);
+  const missed = p.builder("[[1,2,3]]");
+  assert.deepEqual(
+    missed.steps.slice(-2).map((s) => s.codeLines[0]),
+    [3, 8],
+  );
+  assert.equal(missed.answer, -1);
+  for (const input of ["[[]]", "[[10]]", "[[-1]]", "[[0.5]]", '[["2"]]'])
+    assert.throws(() => p.builder(input), /2057/);
+});
+test("2057 keeps the matching comparison in Learn for long inputs", () => {
+  const p = SUPPORTED[2057];
+  const nums = Array.from({ length: 80 }, (_, i) => (i + 1) % 10);
+  assert.equal(check(2057, JSON.stringify([nums])), -1);
+  nums[78] = 8;
+  const run = p.builder(JSON.stringify([nums]));
+  const board = lesson(run.steps, 2057);
+  const match = run.steps[board.frames.at(-2).index].catalogLessonView;
+  assert.equal(match.line, 5);
+  assert.equal(match.locals.i, 78);
+  assert.equal(match.branch, true);
+  assert.equal(run.answer, 78);
+});
+
+test("2058 follows the real pointers and updates the rulers only at their Python assignments", () => {
+  const p = SUPPORTED[2058];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.deepEqual(answer, [1, 3]);
+  const views = steps.map((s) => s.criticalPoints2058View);
+  for (const s of steps) {
+    const v = s.criticalPoints2058View;
+    assert.equal(s.source.text, p.code[v.line - 1]);
+    assert.equal(s.locals.curr.id, "0:" + v.current);
+    assert.equal(s.locals.prev.id, "0:" + (v.current - 1));
+    assert.equal(v.maxDistance, s.locals.span ?? null);
+    assert.equal(v.minDistance, Number.isFinite(s.locals.best) ? s.locals.best : null);
+  }
+  assert.deepEqual(
+    views.filter((v) => v.line === 13 && v.branch).map((v) => v.current),
+    [2, 4, 5],
+  );
+  assert.deepEqual(
+    views.filter((v) => v.line === 17).map((v) => v.closest),
+    [null, [2, 4]],
+  );
+  assert.deepEqual(
+    views.filter((v) => v.line === 18).map((v) => v.closest),
+    [
+      [2, 4],
+      [4, 5],
+    ],
+  );
+  const board = lesson(steps, 2058);
+  const html = board.board(board.frames.at(-1), null, "vi");
+  assert.match(html, /min 1/);
+  assert.match(html, /max 3/);
+  assert.doesNotMatch(board.board(board.frames[0], null, "en"), /min 1|max 3/);
+});
+test("2058 excludes endpoints, equal neighbors and single critical points", () => {
+  for (const nums of [
+    [3, 1],
+    [1, 2, 3],
+    [1, 3, 2],
+    [1, 2, 2, 1],
+    [3, 3, 3],
+  ])
+    assert.deepEqual(check(2058, nums), [-1, -1]);
+  assert.deepEqual(check(2058, "1,3,1,3,1"), [1, 2]);
+  assert.deepEqual(check(2058, [1, 3, 2, 2, 3, 2, 2, 2, 7]), [3, 3]);
+  const p = SUPPORTED[2058];
+  assert.deepEqual(p.liveArgs([4, 3]), [{ __viz_type: "linked_list", values: [4, 3] }]);
+  assert.throws(() => p.builder([1]), /two integers/);
+  for (let trial = 0; trial < 45; trial++) {
+    const nums = Array.from({ length: (trial % 14) + 2 }, (_, i) => (i * i + trial * i + 3) % 7);
+    const points = nums.flatMap((b, i) => ((b - nums[i - 1]) * (b - nums[i + 1]) > 0 ? [i] : []));
+    const gaps = points.flatMap((a, i) => points.slice(i + 1).map((b) => b - a));
+    const expected = gaps.length ? [Math.min(...gaps), Math.max(...gaps)] : [-1, -1];
+    assert.deepEqual(p.builder(nums).answer, expected);
+  }
 });

@@ -24,7 +24,7 @@ test('2054 is registered as the heap sweep-line interval lesson', () => {
   assert.equal(problem.difficulty, 'medium');
   assert.equal(problem.slug, 'two-best-non-overlapping-events');
   assert.equal(problem.category.key, 'heap');
-  assert.deepEqual(problem.tags.map(tag => tag.key), ['heap', 'sorting', 'interval']);
+  assert.deepEqual(problem.tags.map(tag => tag.key), ['heap', 'sorting', 'interval', 'sweep-line']);
   assert.equal(problem.complexity.time, 'O(n log n)');
   assert.match(problem.code.join('\n'), /heap\[0\]\[0\] < start/);
   assert.match(problem.code.join('\n'), /best_ended \+ value/);

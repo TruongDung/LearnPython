@@ -2565,7 +2565,7 @@
       "Counting"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def kthDistinct(self, arr, k):\n        count = collections.Counter(arr)\n        for a in arr:\n            if count[a] == 1:\n                k -= 1\n                if k == 0:\n                    return a\n        return ''",
+    "code": "class Solution:\n    def kthDistinct(self, arr, k):\n        freq = {}\n        for word in arr:\n            freq[word] = freq.get(word, 0) + 1\n\n        for word in arr:\n            if freq[word] != 1:\n                continue\n\n            k -= 1\n            if k == 0:\n                return word\n\n        return \"\"",
     "license": "MIT",
     "kinds": [
       null,
@@ -2590,9 +2590,10 @@
       2
     ],
     "expected": "a",
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
+    "guideVi": "Đếm số lần mỗi chuỗi xuất hiện rồi tìm chuỗi thứ k có tần suất bằng 1 theo thứ tự ban đầu.",
     "focus": [
-      "count",
+      "word",
+      "freq",
       "k"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
@@ -2604,7 +2605,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Explicit frequency updates and separate filtering steps for line-by-line replay."
     }
   },
   {
@@ -2618,7 +2619,7 @@
       "Prefix Sum"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def platesBetweenCandles(self, s, queries):\n        ans = []\n        indices = [i for i, c in enumerate(s) if c == '|']\n        for left, right in queries:\n            l = bisect_left(indices, left)\n            r = bisect_right(indices, right) - 1\n            if l < r:\n                lengthBetweenCandles = indices[r] - indices[l] + 1\n                numCandles = r - l + 1\n                ans.append(lengthBetweenCandles - numCandles)\n            else:\n                ans.append(0)\n        return ans",
+    "code": "from bisect import bisect_left, bisect_right\n\n\nclass Solution:\n    def platesBetweenCandles(self, s, queries):\n        ans = []\n        pos = [i for i, c in enumerate(s) if c == \"|\"]\n\n        for left, right in queries:\n            lo = bisect_left(pos, left)\n            hi = bisect_right(pos, right) - 1\n\n            if lo >= hi:\n                ans.append(0)\n                continue\n\n            width = pos[hi] - pos[lo] + 1\n            candles = hi - lo + 1\n            ans.append(width - candles)\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null,
@@ -2648,11 +2649,12 @@
       2,
       3
     ],
-    "guideVi": "Hai biên khoanh vùng đáp án còn có thể đúng. Kiểm tra ứng viên ở giữa: nhánh đúng giữ nửa phù hợp, nhánh sai loại nửa không thể chứa đáp án.",
+    "guideVi": "Tìm hai nến biên trong đoạn, rồi lấy độ dài đoạn giữa chúng trừ số nến.",
     "focus": [
-      "ans",
-      "indices",
-      "l"
+      "pos",
+      "lo",
+      "hi",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -2728,7 +2730,7 @@
       "Array"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def smallestEqual(self, nums):\n        return next((i for i, num in enumerate(nums) if i % 10 == num), -1)",
+    "code": "class Solution:\n    def smallestEqual(self, nums):\n        for i, value in enumerate(nums):\n            digit = i % 10\n            if digit == value:\n                return i\n\n        return -1",
     "license": "MIT",
     "kinds": [
       null
@@ -2741,14 +2743,27 @@
     "group": "array",
     "sample": [
       [
+        3,
         0,
+        4,
+        2,
         1,
-        2
+        7,
+        3,
+        8,
+        2,
+        5,
+        0,
+        1
       ]
     ],
-    "expected": 0,
-    "guideVi": "Theo dõi các ô theo đúng thứ tự xử lý. Ô vàng là vị trí đang xét; ô xanh vừa thay đổi. So giá trị trước và sau để thấy một thao tác đóng góp gì vào đáp án.",
-    "focus": [],
+    "expected": 10,
+    "guideVi": "So chữ số cuối của chỉ số i với nums[i]. Dừng ở lần khớp đầu tiên.",
+    "focus": [
+      "i",
+      "value",
+      "digit"
+    ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
     "classes": [
@@ -2758,7 +2773,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Expanded the generator into a loop with a separate digit comparison for line-by-line replay."
     }
   },
   {
