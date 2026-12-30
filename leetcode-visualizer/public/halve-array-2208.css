@@ -2,6 +2,9 @@
 #vizPanel:has(.ha2208) :is(.viz-right,.viz-left) { min-width:0 }
 #vizPanel:has(.ha2208) #codePanel { max-height:none; overflow-x:auto; overflow-y:hidden }
 #vizPanel:has(.ha2208) :is(.code-line,.code-line .txt) { white-space:pre }
+#vizPanel:has(.ha2208) #learnFooter:not([hidden]) { position:static }
+#vizPanel:has(.ha2208) #learnFooter .ts-actions { margin-top:8px }
+#learnHeader:has(.ha2208) .ts-progress:has(i:nth-child(30)) { gap:1px }
 .ha2208 {
   --ha-paper:#161d35; --ha-ink:#edf3ff; --ha-muted:#bbc9e9; --ha-edge:#414f72; --ha-blue:#83b6ff;
   --ha-bar:#608fe6; --ha-teal:#2dd4ad; --ha-ok:#62e7c0; --ha-cut:#ffb457;
@@ -17,10 +20,10 @@
 .ha2208 :is(.ha-top,.ha-meter>div:first-child,.ha-heap) { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap }
 .ha2208 .ha-top,.ha2208 .ha-meter { color:var(--ha-muted); font-size:13px }
 .ha2208 .ha-top b,.ha2208 .ha-meter span b { font:700 16px monospace; color:var(--ha-ink) }
-.ha2208 select { font:600 13px system-ui; color:var(--ha-blue); background:var(--ha-paper); border:1px solid var(--ha-edge); border-radius:8px; padding:6px; width:auto; cursor:pointer }
+.ha2208 select { appearance:auto; font:600 13px system-ui; color:var(--ha-blue); background:var(--ha-paper); border:1px solid var(--ha-edge); border-radius:8px; padding:6px; width:auto; cursor:pointer }
 .ha2208 .ha-chart { display:flex; gap:7px; position:relative; overflow-x:auto; scrollbar-width:thin; padding:3px }
 .ha2208 .ha-chart .ha-bar {
-  display:grid; grid-template-rows:auto 128px auto; align-items:center; justify-items:center;
+  display:grid; grid-template: auto 128px auto / minmax(0,1fr); align-items:center; justify-items:center; white-space:normal;
   flex:1 0 67px; padding:7px 4px; border-radius:10px; gap:6px; font:700 16px monospace;
   background:color-mix(in srgb,var(--ha-bar) 6%,transparent); border:1px solid transparent; color:var(--ha-ink)
 }
