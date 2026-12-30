@@ -144,6 +144,7 @@ window.learnMode = (() => {
       4069: window.tradingSubsequence?.lesson,
       4110: window.tradingSubsequence?.lesson,
       9012: window.vending9012?.lesson,
+      9013: steps[0]?.square9013View && window.square9013?.lesson,
     };
     const picture = window.lessonScenes?.supports(problemData.id,steps[0])
       ? window.lessonScenes.lesson(steps,problemData.id) : lessons[problemData.id]?.(steps);
