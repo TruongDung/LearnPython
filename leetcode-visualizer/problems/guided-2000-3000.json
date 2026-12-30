@@ -2895,7 +2895,7 @@
       "String"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def countVowelSubstrings(self, word):\n        VOWELS = 'aeiou'\n\n        def countVowelSubstringsAtMost(goal):\n            ans = 0\n            k = goal\n            count = collections.Counter()\n            l = 0\n            for r, c in enumerate(word):\n                if c not in VOWELS:\n                    l = r + 1\n                    k = goal\n                    count = collections.Counter()\n                    continue\n                count[c] += 1\n                if count[c] == 1:\n                    k -= 1\n                while k == -1:\n                    count[word[l]] -= 1\n                    if count[word[l]] == 0:\n                        k += 1\n                    l += 1\n                ans += r - l + 1\n            return ans\n        return countVowelSubstringsAtMost(5) - countVowelSubstringsAtMost(4)",
+    "code": "class Solution:\n    def countVowelSubstrings(self, word):\n        last = {}\n        left = 0\n        ans = 0\n\n        for right, ch in enumerate(word):\n            if ch not in \"aeiou\":\n                last.clear()\n                left = right + 1\n                continue\n\n            last[ch] = right\n            if len(last) == 5:\n                limit = min(last.values())\n                added = limit - left + 1\n                ans += added\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null
@@ -2910,12 +2910,14 @@
       "aeiouu"
     ],
     "expected": 2,
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
+    "guideVi": "Gặp phụ âm thì bắt đầu đoạn mới. Khi đủ năm nguyên âm, đếm các vị trí bắt đầu hợp lệ cho cùng một điểm cuối.",
     "focus": [
-      "ans",
-      "count",
-      "VOWELS",
-      "k"
+      "left",
+      "right",
+      "last",
+      "limit",
+      "added",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -2926,7 +2928,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Reworked the lesson to trace a single pass using the last occurrence of each vowel."
     }
   },
   {

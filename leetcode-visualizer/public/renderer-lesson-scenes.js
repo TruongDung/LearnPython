@@ -33,6 +33,10 @@ window.lessonScenes = (() => {
     4021:["Xoay trái hoặc tăng một chữ, z quay về a. Cần ít nhất mấy bước để đối xứng?","Rotate left or increment a letter, wrapping z to a. How few steps make a palindrome?"],
     4022:["Các khối số lần lượt tăng rồi giảm. Chữ số thứ k, đếm từ 1, là gì?","Number blocks alternate direction. Which digit is at position k, counting from 1?"],
     4023:["Mỗi yêu cầu đang chờ mất 1 điểm mỗi giây. Nên đi tầng nào trước để tổng phạt nhỏ nhất?","Each waiting request costs one point per second. Which route minimizes the total penalty?"],
+    2062: [
+      "Có bao nhiêu chuỗi con chỉ gồm nguyên âm và chứa đủ a, e, i, o, u?",
+      "How many substrings contain all five vowels and no consonants?",
+    ],
     2061: [
       "Robot đi thẳng, gặp vật cản thì rẽ phải. Robot dọn được bao nhiêu ô khác nhau?",
       "The robot turns right when blocked. How many different cells does it clean before repeating its route?",
@@ -6384,6 +6388,120 @@ window.lessonScenes = (() => {
     );
   }
 
+  function vowelSubstringBoard(v, t, predict) {
+    const {
+      args: [word],
+      line,
+      branch,
+      locals,
+      matches,
+      final,
+    } = v;
+    const { left = 0, right, ch, last, limit, added, ans = 0 } = locals;
+    const vowels = "aeiou";
+    const active = right != null && !final && !(line === 7 && !branch);
+    const reset = active && line >= 8 && !vowels.includes(ch);
+    const counting = line >= 15 && line <= 17;
+    const found = Object.keys(last).length;
+    // Anchor each vowel to its last occurrence. Keep all five visible even on long inputs.
+    const n = word.length;
+    const shown = new Set([0, n - 1, ...Object.values(last)]);
+    if (right != null) shown.add(right);
+    if (left < n) shown.add(left);
+    const focus = right ?? 0;
+    for (let gap = 1; shown.size < Math.min(10, n); gap++) {
+      for (const j of [focus - gap, focus + gap]) if (j >= 0 && j < n && shown.size < 10) shown.add(j);
+    }
+    const indices = [...shown].sort((a, b) => a - b);
+    const cell = Math.min(62, 480 / indices.length);
+    const width = Math.max(350, cell * indices.length + 26);
+    const x = (i) => width / 2 + (indices.indexOf(i) - (indices.length - 1) / 2) * cell;
+    const radius = 21;
+    let body = "";
+    [...vowels].forEach((letter, j) => {
+      const cx = width / 2 + (j - 2) * 62,
+        at = last[letter];
+      const linked = at != null;
+      const tone = linked ? "correct" : "";
+      if (linked) {
+        const hot = at === right && active;
+        body += `<g opacity="${hot ? 1 : 0.58}">${stroke(`M${cx} 52C${cx} 79 ${x(at)} 68 ${x(at)} 97`, hot ? "current" : "correct")}</g>`;
+      }
+      body += `<g ${state(tone)}><circle cx="${cx}" cy="30" r="${radius}" ${linked ? "" : 'stroke-dasharray="4 4"'}/>
+        ${mark(cx, 36, letter, "", 20)}</g>`;
+      if (linked) {
+        body += `<g ${state("correct")}><circle cx="${cx + 17}" cy="14" r="12"/>
+          ${mark(cx + 17, 18, at, "", at > 99 ? 9 : 13)}</g>`;
+      }
+    });
+    indices.forEach((i, j) => {
+      const here = active && i === right;
+      const scanned = right != null && i <= right;
+      const tone = here
+        ? reset
+          ? "invalid"
+          : "current"
+        : last[word[i]] === i
+          ? "correct"
+          : scanned && i >= left
+            ? "visited"
+            : "";
+      if (j && i - indices[j - 1] > 1) body += mark(x(i) - cell / 2, 87, "⋯", "", 13);
+      body += `<g opacity="${i < left && !here ? 0.44 : 1}">${tile(x(i), 119, word[i], tone, here, cell - 9)}
+        ${mark(x(i), 162, i, tone, n > 99 ? 12 : 15)}</g>`;
+    });
+    if (counting) {
+      body += stroke(`M${x(left) - cell * 0.35} 169v7H${x(limit) + cell * 0.35}v-7`, "correct");
+    } else if (reset) {
+      body += stroke(`M${x(right) - 15} 169h30`, "invalid");
+    }
+    // A strip starts and ends under the corresponding letters in the source.
+    matches.forEach(([a, b], j) => {
+      const y = 204 + j * 41;
+      const tone = final ? "best" : b === right ? "correct" : "visited";
+      const folded = n > indices.length;
+      const first = folded ? 14 : x(a) - cell * 0.43;
+      const span = folded ? width - 28 : x(b) - x(a) + cell * 0.86;
+      body += `<g ${state(tone)} data-substring="${a}-${b}"><rect x="${first}" y="${y - 16}" width="${span}" height="32" rx="10"/>`;
+      if (folded) {
+        const text = word.slice(a, b + 1);
+        body += mark(
+          width / 2,
+          y + 5,
+          `[${a},${b}]  ${text.length > 22 ? text.slice(0, 10) + "…" + text.slice(-10) : text}`,
+          "",
+          15,
+        );
+      } else {
+        for (let i = a; i <= b; i++) body += mark(x(i), y + 6, word[i], "", 18);
+      }
+      body += "</g>";
+    });
+    const chart = sketch(width, 187 + 41 * matches.length, body, `${word} · ${found}/5`, 0);
+    if (predict) return chart;
+    const total = chip(`${t("Tổng", "Total")} ${ans}`, "best");
+    if (final)
+      return (
+        chart + math(ans > matches.length ? chip(t("4 đoạn gần nhất", "Last 4 matches"), "visited") : "", total)
+      );
+    if (reset) return chart + math(chip(`${ch} ×`, "invalid"), t("Ngắt đoạn", "Break"), total);
+    if (counting) {
+      const starts = limit === left ? String(left) : `${left} … ${limit}`;
+      return (
+        chart +
+        math(
+          t("Bắt đầu", "Start"),
+          chip(starts, "correct"),
+          line >= 16 ? chip("+" + added, "current") : "",
+          total,
+        )
+      );
+    }
+    return (
+      chart + math(t("Nguyên âm", "Vowels"), chip(`${found} / 5`, found === 5 ? "correct" : "visited"), total)
+    );
+  }
+
   function cleaningRobotBoard(v, t, predict) {
     const {
       line,
@@ -7297,6 +7415,7 @@ window.lessonScenes = (() => {
     4021: rotationBoard,
     4022: digitBoard,
     4023: liftBoard,
+    2062: vowelSubstringBoard,
     2061: cleaningRobotBoard,
     2059: numberBfsBoard,
     2057: equalIndexBoard,
@@ -7325,6 +7444,7 @@ window.lessonScenes = (() => {
     4021: (v, l) => l === 13 || l === 15,
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
+    2062: (v, l) => [10, 13, 17].includes(l) || (l === 16 && v.locals.added > 1),
     2061: (v, l) => v.robot.arrival || l === 20,
     2059: (v) => v.phase === "pop" || v.phase === "moves-end" || (v.phase === "goal-check" && v.candidate.status === "goal"),
     2058: (v, l) => [13, 15, 18, 27].includes(l),

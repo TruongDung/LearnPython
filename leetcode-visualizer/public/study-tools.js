@@ -257,6 +257,7 @@ window.studyTools = (() => {
       4021: tr("Từ z đến a chỉ cần mấy lần tăng?", "How many increments take z to a?"),
       4022: tr("Mười số có d chữ số chiếm bao nhiêu vị trí?", "How many positions do ten d-digit numbers occupy?"),
       4023: tr("Nếu còn ba người chờ, đi hai tầng tốn bao nhiêu điểm?", "With three requests waiting, what does traveling two floors cost?"),
+      2062: tr("Trong aaeiou, nếu bỏ chữ a đầu tiên thì đoạn còn lại có đủ năm nguyên âm không?", "In aaeiou, can you drop the first a and still keep all five vowels?"),
       2061: tr("Quay lại cùng một ô nhưng nhìn sang hướng khác, robot có nhất thiết đi theo đường cũ không?", "If the robot revisits a cell facing a different direction, must its next move be the same?"),
       2059: tr("Nếu đích là −4, ta nên kiểm tra đích hay giới hạn 0–1000 trước?", "If the goal is −4, should you check the goal or the 0–1000 range first?"),
       2058: tr("Trong 2 → 5 → 5, nút giữa có cao hơn cả hai nút bên cạnh không?", "In 2 → 5 → 5, is the middle node higher than both neighbors?"),

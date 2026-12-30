@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2438,4 +2438,57 @@ test("2061 turns in place when boxed in and never counts revisits twice", () => 
   assert.equal(check(2061, "[[[0,0,0],[0,0,0],[0,0,0]]]"), 8);
   for (const invalid of ["[[]]", "[[[1]]]", "[[[0,0],[0]]]", "[[[0,2]]]"])
     assert.throws(() => p.builder(invalid), /2061/);
+});
+
+test("2062 links each vowel to its latest index and commits each substring on the addition line", () => {
+  const p = SUPPORTED[2062];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.equal(answer, 2);
+  const views = steps.map((step) => step.catalogLessonView);
+  for (const v of views) {
+    assert.equal(v.source, p.code[v.line - 1]);
+    assert.equal(v.matches.length, Math.min(4, v.locals.ans ?? 0));
+  }
+  const updates = views.filter((v) => v.line === 13);
+  assert.equal(updates.at(-2).locals.last.u, 4);
+  assert.equal(updates.at(-1).locals.last.u, 5);
+  assert.deepEqual(updates.at(-1).matches, [[0, 4]]);
+  assert.deepEqual(views.at(-1).matches, [
+    [0, 4],
+    [0, 5],
+  ]);
+  const scene = lesson(steps, 2062);
+  assert.doesNotMatch(scene.board(scene.frames[0], null, "vi"), /data-substring/);
+  const final = scene.board(scene.frames.at(-1), null, "vi");
+  assert.match(final, /data-substring="0-4"/);
+  assert.match(final, /data-substring="0-5"/);
+  assert.match(final, /Tổng 2/);
+});
+test("2062 handles repeated starts, consonant boundaries and a bounded result preview", () => {
+  const p = SUPPORTED[2062];
+  for (const [word, expected] of [
+    ["aeiou", 1],
+    ["unicornarihan", 0],
+    ["aaeiou", 2],
+    ["aabeiou", 0],
+    ["aeioubaeiou", 2],
+    ["cuaieuouac", 7],
+    ["uuaeiou", 5],
+    ["aeiou".repeat(20), 4656],
+  ]) {
+    assert.equal(check(2062, JSON.stringify([word])), expected);
+  }
+  const reset = p.builder('["aeioubaeiou"]').steps.find((s) => s.codeLines[0] === 10).catalogLessonView;
+  assert.deepEqual(reset.locals.last, {});
+  assert.equal(reset.locals.left, 6);
+  assert.equal(reset.locals.ans, 1);
+  const multiple = p.builder('["aaeiou"]').steps.at(-1).catalogLessonView;
+  assert.deepEqual(multiple.matches, [
+    [0, 5],
+    [1, 5],
+  ]);
+  const last = p.builder('["cuaieuouac"]').steps.at(-1).catalogLessonView;
+  assert.equal(last.matches.length, 4);
+  for (const invalid of ['[""]', '["ABC"]', '["abc1"]', "[null]"])
+    assert.throws(() => p.builder(invalid), /2062/);
 });
