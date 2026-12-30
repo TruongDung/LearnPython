@@ -108,8 +108,8 @@ window.schedulePictures = (() => {
 
   function examples(m,t) {
     return `<span class="sc-example"><select data-sc-case data-id="${m.id}" aria-label="${t("Đổi ví dụ","Change example")}">
-      ${m.preset<0?`<option selected disabled>${t("Tùy chỉnh","Custom")}</option>`:""}
-      ${presets[m.id].map(([,vi,en],k)=>`<option value="${k}" ${k===m.preset?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${m.preset<0?`<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>`:""}
+      ${presets[m.id].map(([input,vi,en],k)=>`<option value="${k}" data-preview="${m.id===759?input.map(row=>row.length).join(" + "):"d = "+input.duration}" ${k===m.preset?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select></span>`;
   }
 

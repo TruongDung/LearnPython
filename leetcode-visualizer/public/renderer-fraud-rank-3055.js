@@ -14,8 +14,9 @@ window.fraud3055 = (() => {
     const {line,args,locals:{rows}} = step.catalogLessonView;
     const input = args[0].Fraud;
     const cases = [t('Ví dụ','Example'),t('Đồng hạng','Ties'),t('40 dòng','40 rows'),t('Bảng trống','Empty')];
-    const selected = examples().findIndex(a=>JSON.stringify(a)===JSON.stringify(input));
-    const options = cases.map((name,i)=>`<option value="${i}" ${i===selected?'selected':''}>${name}</option>`).join('');
+    const inputs = examples();
+    const selected = inputs.findIndex(a=>JSON.stringify(a)===JSON.stringify(input));
+    const options = cases.map((name,i)=>`<option value="${i}" data-preview="${inputs[i].length} ${t('dòng','rows')}" ${i===selected?'selected':''}>${name}</option>`).join('');
     const max = Math.max(1,...input.map(r=>r.fraud_score));
     const groups = new Map();
     for (const row of rows) {
@@ -56,7 +57,7 @@ window.fraud3055 = (() => {
     ][line-1];
     return `<div class="fr3055">
       <div class="fr-top">
-        <select data-fr-case aria-label="${t('Ví dụ','Examples')}"><option disabled ${selected<0?'selected':''}>${t('Tùy chỉnh','Custom')}</option>${options}</select>
+        <select data-fr-case aria-label="${t('Ví dụ','Examples')}"><option disabled hidden ${selected<0?'selected':''}>${t('Tùy chỉnh','Custom')}</option>${options}</select>
         <b>${step.final?'✓ '+rows.length+' / '+input.length:line<4?'Fraud · '+rows.length:groups.size+' '+t('bang',groups.size===1?'state':'states')}</b>
       </div>
       <div class="fr-caption">${caption}</div>

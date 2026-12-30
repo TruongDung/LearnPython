@@ -65,8 +65,9 @@ window.excel631 = (() => {
     const selected = trial?.selected;
     const ready = trial && selected.size===Object.keys(counts).length;
     const text = m.sheet.operations.map(x=>x.text).join("; ");
-    const menu = `<select data-ex-case aria-label="${t("Ví dụ","Example")}"><option disabled>${t("Tùy chỉnh","Custom")}</option>${examples.map(([input,vi,en],i)=>
-      `<option value="${i}" ${text===input?"selected":""}>${t(vi,en)}</option>`).join("")}</select>`;
+    const preset = examples.findIndex(([input])=>text===input);
+    const menu = `<select data-ex-case aria-label="${t("Ví dụ","Example")}"><option disabled hidden ${preset<0?"selected":""}>${t("Tùy chỉnh","Custom")}</option>${examples.map(([input,vi,en],i)=>
+      `<option value="${i}" data-preview="${input.split("; ").at(-1)} · ${input.split("; ").length} ops" ${i===preset?"selected":""}>${t(vi,en)}</option>`).join("")}</select>`;
     const cols = [..."ABCDEFGH"].slice(0,m.sheet.width);
     const grid = cols.map(c=>`<small>${c}</small>`);
     for (let r=1; r<=m.sheet.height; r++) {

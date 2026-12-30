@@ -55,8 +55,8 @@ window.coveredIntervals1288 = (() => {
   function examples(m,t) {
     const selected = presets.findIndex(([key])=>key===m.key);
     return `<select data-ci-case aria-label="${t("Đổi ví dụ","Change example")}">
-      ${selected<0 ? `<option selected disabled>${t("Tùy chỉnh","Custom")}</option>` : ""}
-      ${presets.map(([,vi,en],i)=>`<option value="${i}" ${i===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${selected<0 ? `<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>` : ""}
+      ${presets.map(([input,vi,en],i)=>`<option value="${i}" data-preview="${input.replaceAll(";", " · ")}" ${i===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select>`;
   }
 

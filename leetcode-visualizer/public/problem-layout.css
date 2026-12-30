@@ -1,3 +1,78 @@
+/* Single-choice menus in the input form, lesson, practice editor and comparison drawer. */
+:is(#problemPanel,#vizPanel,#studyCost) {
+  --menu-bg:#152039; --menu-fg:#edf4ff; --menu-line:#415778;
+  --menu-hint:#b8c8e3; --menu-blue:#85baff;
+}
+[data-theme="light"] :is(#problemPanel,#vizPanel,#studyCost) {
+  --menu-bg:#f7faff; --menu-fg:#15345b; --menu-line:#bdcfea;
+  --menu-hint:#536987; --menu-blue:#165dbc;
+}
+:is(#problemPanel,#vizPanel,#studyCost) select:not([multiple],[size]) {
+  box-sizing:border-box; min-width:0; max-width:100%; min-height:36px;
+  padding:7px 12px; border:1px solid var(--menu-line); border-radius:10px;
+  color:var(--menu-blue); background:var(--menu-bg); font:600 13px/1.4 system-ui;
+  appearance:auto; cursor:pointer; text-overflow:ellipsis;
+}
+#vizPanel select:not([multiple],[size]) { width:fit-content }
+#vizPanel :is(.mc-example,.fb-example,.lc-example,.lr-menu,.pt-example,.sc-example)::after { content:none }
+:is(#problemPanel,#vizPanel,#studyCost) select:enabled:is(:hover,:focus-visible,:open) {
+  border-color:var(--menu-blue); box-shadow:0 0 0 3px color-mix(in srgb,var(--menu-blue) 12%,transparent);
+}
+@supports (appearance:base-select) {
+  :is(#problemPanel,#vizPanel,#studyCost) select:not([multiple],[size]),
+  :is(#problemPanel,#vizPanel,#studyCost) select:not([multiple],[size])::picker(select) {
+    appearance:base-select;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select:not([multiple],[size]) {
+    display:inline-flex; align-items:center; gap:16px;
+    white-space:normal; overflow-wrap:anywhere; text-align:start;
+  }
+  #problemPanel.panel #extraParams .param select:not([multiple],[size]) {
+    height:auto; min-height:42px;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select::picker-icon {
+    content:""; flex:none; width:7px; height:7px; margin:-3px 2px 0 auto;
+    transform:rotate(45deg); border:solid currentColor; border-width:0 1.7px 1.7px 0;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select:open::picker-icon {
+    transform:rotate(225deg); margin-top:3px;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select::picker(select) {
+    box-sizing:border-box; width:max-content;
+    min-width:min(max(276px,anchor-size(width, 0px)),100vw - 32px);
+    max-width:min(440px,100vw - 32px); max-height:min(390px,60dvh);
+    margin-block:5px; padding:5px; border-radius:14px; scrollbar-width:thin;
+    border:1px solid var(--menu-line); background:var(--menu-bg); color:var(--menu-fg);
+    box-shadow:0 8px 26px #07193326,0 2px 5px #0719330d; overscroll-behavior:contain;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select:where(:not([multiple],[size])) option:not([hidden]) {
+    display:flex; align-items:center; gap:8px; min-height:41px; padding:7px 10px; border-radius:9px;
+    font:550 13px/1.4 system-ui; color:var(--menu-fg); background:transparent;
+    white-space:normal; overflow-wrap:anywhere; text-align:start; cursor:pointer;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select option::checkmark { display:none }
+  :is(#problemPanel,#vizPanel,#studyCost) select option::before {
+    content:""; flex:0 0 14px; color:var(--menu-blue); font-weight:800;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select option:checked::before { content:"✓" }
+  :is(#problemPanel,#vizPanel,#studyCost) select option[data-preview]::after {
+    content:attr(data-preview); margin-left:auto; padding:3px 6px; border-radius:6px;
+    max-width:60%; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:var(--menu-hint); font:600 12px/1.3 monospace;
+    background:color-mix(in srgb,var(--menu-hint) 9%,transparent);
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select option:enabled:is(:hover,:focus-visible) {
+    background:color-mix(in srgb,var(--menu-blue) 7%,transparent);
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select option:focus-visible {
+    outline:2px solid var(--menu-blue); outline-offset:-2px;
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select option:enabled:checked {
+    background:color-mix(in srgb,var(--menu-blue) 13%,transparent); color:var(--menu-blue);
+  }
+  :is(#problemPanel,#vizPanel,#studyCost) select option:checked::after { color:var(--menu-blue) }
+}
+
 /* Shared problem header. The input controls come first in the tab order. */
 #problemPanel:not(.hidden) {
   display:grid;

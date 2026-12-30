@@ -49,8 +49,8 @@ window.lfu460 = (() => {
 
   function examples(m,t) {
     return `<span class="lc-example"><select data-lc-case aria-label="${t("Đổi ví dụ","Change example")}">
-      ${m.preset<0?`<option selected disabled>${t("Tùy chỉnh","Custom")}</option>`:""}
-      ${presets.map(([, ,vi,en],i)=>`<option value="${i}" ${i===m.preset?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${m.preset<0?`<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>`:""}
+      ${presets.map(([capacity,ops,vi,en],i)=>`<option value="${i}" data-preview="cap=${capacity} · ${ops.split(";").length} ops" ${i===m.preset?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select></span>`;
   }
 

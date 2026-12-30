@@ -21,8 +21,9 @@ window.halve2208 = (() => {
     const focus = predict?choice:active;
     const good = choice!=null && values[choice]===peak;
     const pct = n=>100*n/peak+'%';
+    const preset = cases.findIndex(([a])=>a.join()===nums.join());
     const samples = cases.map(([a,vi,en],i)=>
-      `<option value="${i}" ${a.join()===nums.join()?'selected':''}>${t(vi,en)}</option>`).join('');
+      `<option value="${i}" data-preview="[${a.join(",")}]" ${i===preset?'selected':''}>${t(vi,en)}</option>`).join('');
 
     function bar(n,i) {
       const selected = i===focus;
@@ -66,7 +67,7 @@ window.halve2208 = (() => {
     return `<div class="ha2208">
       <div class="ha-top">
         <select aria-label="${t('Ví dụ','Examples')}" data-ha-example>
-          <option disabled>${t('Tùy chỉnh','Custom')}</option>${samples}
+          <option disabled hidden ${preset<0?"selected":""}>${t('Tùy chỉnh','Custom')}</option>${samples}
         </select>
         <span>${t('Tổng','Sum')} <b>${sum}${reduced?' → '+fmt(sum-reduced):''}</b></span>
         <span>${t('Lượt','Ops')} <b>${ops}</b></span>

@@ -120,7 +120,11 @@ window.graphStudio = (() => {
       if (index && (show || row.final)) frames.push({index,kind:row.final?"result":"walk"});
       return row;
     });
-    const m={id,rows,first,last,frames};
+    const currentInput=document.getElementById("arrInput")?.value?.trim();
+    const preset=examples[id].findIndex(([input,params={}])=>
+      input===currentInput &&
+      Object.entries(params).every(([key,value])=>String(value)===document.getElementById("param-"+key)?.value));
+    const m={id,rows,first,last,frames,preset};
     if (id===207) m.layout=layers(range(first.n),first.edges.map(e=>[e.from,e.to]));
     if (id===1059) m.layout=layers(range(first.n),first.edges.map(e=>[e.u,e.v]));
     if (id===1136) m.layout=layers(range(first.n,1),first.edges);
@@ -309,7 +313,8 @@ window.graphStudio = (() => {
   }
   function scene(m,row,t,quiz,guess) {
     const menu=`<select data-gs-case="${m.id}" aria-label="${t("Đổi ví dụ","Change example")}">
-      <option disabled selected>${t("Đổi ví dụ","Change example")}</option>${examples[m.id].map((_,i)=>`<option value="${i}">${t("Ví dụ","Example")} ${i+1}</option>`).join("")}</select>`;
+      <option disabled hidden ${m.preset<0?"selected":""}>${t("Tùy chỉnh","Custom")}</option>
+      ${examples[m.id].map(([input],i)=>`<option value="${i}" data-preview="${input}" ${i===m.preset?"selected":""}>${t("Ví dụ","Example")} ${i+1}</option>`).join("")}</select>`;
     return `<section class="gs-view gs-${m.id}" data-source-line="${row.line}">${menu}${render[m.id](m,row,t,quiz)}${quiz?choices(m,t,guess):""}</section>`;
   }
   function lesson(trace) {

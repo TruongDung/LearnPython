@@ -49,8 +49,8 @@ window.calendar732 = (() => {
 
   function examples(m,t) {
     return `<span class="mc-example"><select data-mc-case aria-label="${t("Đổi ví dụ","Change example")}">
-      ${m.preset<0?`<option selected disabled>${t("Tùy chỉnh","Custom")}</option>`:""}
-      ${presets.map(([,vi,en],i)=>`<option value="${i}" ${i===m.preset?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${m.preset<0?`<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>`:""}
+      ${presets.map(([input,vi,en],i)=>`<option value="${i}" data-preview="${input.replaceAll(";", " · ")}" ${i===m.preset?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select></span>`;
   }
 

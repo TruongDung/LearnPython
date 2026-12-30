@@ -197,9 +197,6 @@
   window.mirror2330=createLesson(2330,mirror);
   window.merge3066=createLesson(3066,merge);
   const panel=document.getElementById('vizPanel');
-  panel.addEventListener('keydown',event=>{
-    if (event.target.closest?.('select[data-mm-case]') && event.key!=='F10') event.stopPropagation();
-  });
   panel.addEventListener('change',event=>{
     const id=event.target.dataset.mmCase;
     if (!id) return;

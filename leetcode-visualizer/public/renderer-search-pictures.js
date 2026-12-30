@@ -24,8 +24,8 @@ window.searchPictures = (() => {
     const current = samples[v.id].findIndex(a => JSON.stringify(a) === JSON.stringify(v.args));
     return `<div class="sp-head"><strong>${phase}</strong>
       <select aria-label="${t("Đổi ví dụ","Change example")}" data-sp-case="${v.id}">
-        ${current < 0 ? `<option selected disabled>${t("Tùy chỉnh","Custom")}</option>` : ""}
-        ${names.map((s,i) => `<option value="${i}" ${i === current ? "selected" : ""}>${s}</option>`).join("")}
+        ${current < 0 ? `<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>` : ""}
+        ${names.map((s,i) => `<option value="${i}" data-preview="${v.id===488?samples[v.id][i][0]:samples[v.id][i][0].length+" × 3"}" ${i === current ? "selected" : ""}>${s}</option>`).join("")}
       </select></div>`;
   }
   const wrap = (v, body) => `<section class="sp-viz" data-lesson-id="${v.id}" data-source-line="${v.line}">${body}</section>`;

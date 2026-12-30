@@ -2865,9 +2865,10 @@ $("playBtn").addEventListener("click", togglePlay);
 // ---- Keyboard navigation ----
 document.addEventListener("keydown", (e) => {
   if (e.target.closest?.("#studyDrawer, #debugSeek") || (e.key === " " && e.target.closest?.("button"))) return;
-  // Preserve the expected page-navigation behavior for Home and End. The
-  // visualization still exposes dedicated first/last step buttons (⏮/⏭).
   const tag = (e.target.tagName || "").toLowerCase();
+  // The picker owns Space, arrow keys and Home/End while it has focus.
+  if (e.key !== "F10" && (tag === "select" || tag === "option")) return;
+  // Preserve page navigation outside form controls.
   if ((e.key === "Home" || e.key === "End") && tag !== "input" && tag !== "textarea") {
     e.preventDefault();
     if (e.key === "Home") {

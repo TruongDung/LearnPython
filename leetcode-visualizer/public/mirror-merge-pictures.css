@@ -22,39 +22,6 @@
 .mm-board .focus { color:var(--mm-blue) }
 .mm-board :is(.mm-head,.mm-budget,.mm-formula,.mm-array,.mm-raw) { display:flex; align-items:center; flex-wrap:wrap; gap:8px }
 .mm-board .mm-head { justify-content:space-between }
-.mm-board select {
-  appearance:auto; width:auto; min-height:36px; padding:7px 12px; border:1px solid var(--mm-line);
-  border-radius:10px; color:var(--mm-blue); background:var(--mm-bg); cursor:pointer; font:600 13px/1.4 system-ui
-}
-.mm-board select:is(:hover,:focus-visible,:open) { border-color:var(--mm-blue); box-shadow:0 0 0 3px color-mix(in srgb,var(--mm-blue) 12%,transparent) }
-@supports (appearance:base-select) {
-  .mm-board select,.mm-board select::picker(select) { appearance:base-select }
-  .mm-board select { align-items:center; gap:16px; width:fit-content }
-  .mm-board select::picker-icon {
-    content:""; width:7px; height:7px; margin:-3px 2px 0 0; transform:rotate(45deg);
-    border:solid currentColor; border-width:0 1.7px 1.7px 0
-  }
-  .mm-board select:open::picker-icon { transform:rotate(225deg); margin-top:3px }
-  .mm-board select::picker(select) {
-    width:min(276px,calc(100vw - 32px)); padding:5px; margin-block:5px; border-radius:14px;
-    border:1px solid var(--mm-line); background:var(--mm-bg); color:var(--mm-fg);
-    box-shadow:0 8px 26px #07193326,0 2px 5px #0719330d; scrollbar-width:thin
-  }
-  .mm-board select option:not([hidden]) {
-    display:flex; align-items:center; gap:8px; min-height:41px; padding:7px 10px; border-radius:9px;
-    font:550 13px/1.4 system-ui; cursor:pointer; color:var(--mm-fg); background:transparent
-  }
-  .mm-board select option::checkmark { display:none }
-  .mm-board select option::before { content:""; width:14px; color:var(--mm-blue); font-weight:800 }
-  .mm-board select option:checked::before { content:"✓" }
-  .mm-board select option::after {
-    content:attr(data-preview); margin-left:auto; padding:3px 6px; border-radius:6px;
-    color:var(--mm-hint); font:600 12px/1.3 monospace; background:color-mix(in srgb,var(--mm-hint) 9%,transparent)
-  }
-  .mm-board select option:is(:hover,:focus-visible) { background:color-mix(in srgb,var(--mm-blue) 7%,transparent) }
-  .mm-board select option:checked { background:color-mix(in srgb,var(--mm-blue) 13%,transparent); color:var(--mm-blue) }
-  .mm-board select option:checked::after { color:var(--mm-blue) }
-}
 .mm-board .mm-scroll { overflow-x:auto; scrollbar-width:thin; padding:4px 0 }
 .mm-board .mm-result { padding:10px; text-align:center; background:color-mix(in srgb,currentColor 8%,transparent); border-radius:9px; overflow-wrap:anywhere }
 .mm-board .mm-result:not(.good,.bad) { color:var(--mm-blue) }
@@ -96,7 +63,7 @@
 .mm-board .mm-raw { font:600 13px monospace; color:var(--mm-hint) }
 .mm-board .mm-raw span { white-space:nowrap; overflow-x:auto; flex:1; scrollbar-width:thin }
 @container (max-width:410px) {
-  .mm-board .mm-head,.mm-board select,.mm-board .mm-result { font-size:12px }
+  .mm-board .mm-head,.mm-board .mm-result { font-size:12px }
   .mm-board :is(.mm-head,.mm-budget,.mm-array,.mm-formula) { gap:5px }
   .mm-board .mm-budget b { width:19px; height:19px; font-size:14px }
   .mm-board .mm-cell b,.mm-board .mm-fix b { font-size:15px; height:34px; border-radius:6px }

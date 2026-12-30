@@ -67,8 +67,8 @@ window.flightBookings1109 = (() => {
   function examples(m,t) {
     const selected = presets.findIndex(([n,rows])=>n===m.n && JSON.stringify(rows)===JSON.stringify(m.bookings));
     return `<span class="fb-example"><select data-fb-case aria-label="${t("Đổi ví dụ","Change example")}">
-      ${selected<0?`<option selected disabled>${t("Tùy chỉnh","Custom")}</option>`:""}
-      ${presets.map(([, ,vi,en],k)=>`<option value="${k}" ${k===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${selected<0?`<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>`:""}
+      ${presets.map(([n,rows,vi,en],k)=>`<option value="${k}" data-preview="n=${n} · ${rows.length} × 3" ${k===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select></span>`;
   }
 

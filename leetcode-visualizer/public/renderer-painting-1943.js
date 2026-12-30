@@ -67,8 +67,8 @@ window.painting1943 = (() => {
     const input = JSON.stringify(m.layers.map(l=>[l.a,l.b,l.color]));
     const selected = presets.findIndex(([segments])=>JSON.stringify(segments)===input);
     return `<span class="pt-example"><select data-pt-case aria-label="${t("Đổi ví dụ","Change example")}">
-      ${selected<0?`<option selected disabled>${t("Tùy chỉnh","Custom")}</option>`:""}
-      ${presets.map(([,vi,en],i)=>`<option value="${i}" ${i===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
+      ${selected<0?`<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>`:""}
+      ${presets.map(([input,vi,en],i)=>`<option value="${i}" data-preview="${input.map(([a,b])=>a+"–"+b).join(" · ")}" ${i===selected?"selected":""}>${t(vi,en)}</option>`).join("")}
     </select></span>`;
   }
 

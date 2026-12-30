@@ -15,8 +15,9 @@ window.score2530 = (() => {
     const selected = predict?choice:active;
     const peak = Math.max(...nums);
     const updated = line===12;
+    const preset = samples.findIndex(([a,n])=>a.join()===nums.join() && k===n);
     const options = samples.map(([a,n,vi,en],i)=>
-      `<option value="${i}" ${a.join()===nums.join() && k===n?'selected':''}>${t(vi,en)}</option>`).join('');
+      `<option value="${i}" data-preview="[${a.join(",")}] · k=${n}" ${i===preset?'selected':''}>${t(vi,en)}</option>`).join('');
     function bar(value,i) {
       const chosen = selected===i;
       const state = chosen?(predict && value<peak?'retry':'pick'):'';
@@ -54,7 +55,7 @@ window.score2530 = (() => {
     return `<div class="ms2530">
       <div class="ms-head">
         <select data-ms-case aria-label="${t('Ví dụ','Examples')}">
-          <option disabled>${t('Tùy chỉnh','Custom')}</option>${options}
+          <option disabled hidden ${preset<0?"selected":""}>${t('Tùy chỉnh','Custom')}</option>${options}
         </select>
         <span>${t('Lượt','Turn')} <b>${turn} / ${k}</b></span>
         <strong>★ ${score}</strong>

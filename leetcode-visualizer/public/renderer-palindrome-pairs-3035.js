@@ -56,8 +56,9 @@ window.pairs3035 = (() => {
     const {rows,pool,singles,spent} = layout(step);
     const predict = line===4 && choice!==undefined;
     const wanted = line>=10 && line<=12?need:0;
+    const preset = samples.findIndex(([a])=>a.join()===words.join());
     const options = samples.map(([a,vi,en],i)=>
-      `<option value="${i}" ${a.join()===words.join()?'selected':''}>${t(vi,en)}</option>`).join('');
+      `<option value="${i}" data-preview="${a.join(" · ")}" ${i===preset?'selected':''}>${t(vi,en)}</option>`).join('');
     function caption() {
       if (predict && choice==null) return t('Chọn từ cần ít cặp nhất','Pick a word needing the fewest pairs');
       if (predict) {
@@ -123,7 +124,7 @@ window.pairs3035 = (() => {
     }
     return `<div class="pp3035">
       <div class="pp-head">
-        <select data-pp-case aria-label="${t('Ví dụ','Examples')}"><option disabled>${t('Tùy chỉnh','Custom')}</option>${options}</select>
+        <select data-pp-case aria-label="${t('Ví dụ','Examples')}"><option disabled hidden ${preset<0?"selected":""}>${t('Tùy chỉnh','Custom')}</option>${options}</select>
         <b>${t('Đối xứng','Palindromes')} ${ans??0} / ${words.length}</b>
       </div>
       ${bank()}

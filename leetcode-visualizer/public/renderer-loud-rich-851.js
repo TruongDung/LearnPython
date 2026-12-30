@@ -51,8 +51,8 @@ window.loudRich851 = (() => {
 
   function options(data,t) {
     const menu=(name,label,options)=>`<span class="lr-menu"><select aria-label="${label}" data-lr-${name}>${options}</select></span>`;
-    const examples=presets.map(([, ,vi,en],k)=>`<option value="${k}" ${k===data.preset?"selected":""}>${t(vi,en)}</option>`);
-    if (data.preset<0) examples.unshift(`<option selected disabled>${t("Tùy chỉnh","Custom")}</option>`);
+    const examples=presets.map(([,quiet,vi,en],k)=>`<option value="${k}" data-preview="[${quiet}]" ${k===data.preset?"selected":""}>${t(vi,en)}</option>`);
+    if (data.preset<0) examples.unshift(`<option selected disabled hidden>${t("Tùy chỉnh","Custom")}</option>`);
     return menu("case",t("Đổi ví dụ","Change example"),examples.join(""))+
       menu("method",t("Cách giải","Approach"),methods.map((name,i)=>`<option value="${i+1}" ${i+1===data.method?"selected":""}>${name}</option>`).join(""));
   }
