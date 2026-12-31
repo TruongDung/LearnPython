@@ -37,6 +37,10 @@ window.lessonScenes = (() => {
       "Nút nào nối với tất cả các nút còn lại? Thử tìm chỉ bằng hai cạnh đầu.",
       "Which node connects to every other node? Try using just the first two edges.",
     ],
+    2074: [
+      "Chia thành nhóm 1, 2, 3… nút. Đảo nhóm có số nút thực tế chẵn. Danh sách mới trông thế nào?",
+      "Make groups of 1, 2, 3… nodes. Reverse those with an even actual length. What order do you get?",
+    ],
     2073: [
       "Mỗi giây bán 1 vé. Ai cần thêm vé quay lại cuối hàng. Sau mấy giây người #{k} mua đủ?",
       "One ticket per second. Anyone needing more rejoins the line. When does #{k} finish?",
@@ -9025,6 +9029,7 @@ window.lessonScenes = (() => {
     4022: digitBoard,
     4023: liftBoard,
     1791: starCenterBoard,
+    2074: evenGroupsBoard,
     2072: universityBoard,
     2071: taskAssignmentBoard,
     2070: beautyBoard,
@@ -9063,6 +9068,7 @@ window.lessonScenes = (() => {
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
     1791: () => true,
+    2074: (v, l) => [13, 19, 22].includes(l),
     2072: (v, l) => [2, 4, 7, 9, 18].includes(l),
     2071: (v, l) => [6, 9, 16, 20, 21, 23, 25, 34, 36].includes(l) || (l === 15 && !v.branch),
     2070: (v) =>
@@ -9782,6 +9788,7 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
+      if (id === 2074) return trace[f.index].codeLines[0] === 13;
       if (id === 2073) {
         const v = view(trace[f.index], id);
         return f.queue || v.line === 10 || v.tickets.active === v.locals.k;

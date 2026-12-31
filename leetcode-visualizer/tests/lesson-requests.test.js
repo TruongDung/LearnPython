@@ -77,3 +77,36 @@ test("a stale solve cannot replace a newer visualization",async()=>{
   assert.deepEqual(displays,[4]);
   assert.deepEqual(errors,[]);
 });
+
+test("Load resets the current lesson and waits for Visualize before fetching steps and assets", async () => {
+  const calls = [], assets = [], hidden = [];
+  const { env, errors, displays } = fixture(async (url) => {
+    calls.push(url);
+    return url.endsWith("/solve") ? success() : response({ id: 2073, defaultInput: "[[2,3,2],2]", inputKind: "string" });
+  });
+  const fields = {
+    problemId: { value: "2073" }, arrInput: { value: "[[1],0]" },
+    extraParams: { innerHTML: "old", querySelectorAll: () => [] }, vizPanel: { scrollIntoView: noop },
+  };
+  Object.assign(env, {
+    $: id => fields[id], currentProblemId: 2073, steps: [{}], stepIndex: 3, answerValue: 9,
+    hide: id => hidden.push(id), saveRecentProblem: noop, renderProblem: noop, markActiveChip: noop,
+    jumpToPageEnd: noop, ensureProblemVisualizationAssets: id => assets.push(id),
+  });
+  env.window.studyTools.reset = noop;
+  env.window.learnMode.close = noop;
+  assert.equal(await env.loadProblem({ scrollToEnd: true }), true);
+  assert.equal(fields.arrInput.value, "[[2,3,2],2]");
+  assert.equal(fields.extraParams.innerHTML, "");
+  assert.ok(hidden.includes("vizPanel"));
+  assert.equal(env.steps.length, 0);
+  assert.equal(env.answerValue, null);
+  assert.equal(env.stepIndex, 0);
+  assert.deepEqual(calls, ["/api/problem/2073"]);
+  assert.deepEqual(assets, []);
+  await env.runViz();
+  assert.deepEqual(calls, ["/api/problem/2073", "/api/problem/2073/solve"]);
+  assert.deepEqual(assets, [2073]);
+  assert.deepEqual(displays, [4]);
+  assert.deepEqual(errors, []);
+});

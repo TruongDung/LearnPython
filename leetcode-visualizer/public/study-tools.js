@@ -258,6 +258,7 @@ window.studyTools = (() => {
       4022: tr("Mười số có d chữ số chiếm bao nhiêu vị trí?", "How many positions do ten d-digit numbers occupy?"),
       4023: tr("Nếu còn ba người chờ, đi hai tầng tốn bao nhiêu điểm?", "With three requests waiting, what does traveling two floors cost?"),
       1791: tr("Nếu chỉ nhìn hai cạnh đầu, nút nào xuất hiện ở cả hai?", "Which node appears in both of the first two edges?"),
+      2074: tr("Nhóm thứ 3 chỉ còn 2 nút. Bạn sẽ dùng số 3 hay số 2 để quyết định đảo?", "Group 3 has only two nodes left. Should 3 or 2 decide whether to reverse it?"),
       2073: tr("Khi người k mua vé cuối, người đứng ngay sau còn được mua trong vòng đó không?", "When person k buys their last ticket, does the next person get a turn in that round?"),
       2072: tr("Một trường có hai bạn cùng được 90 điểm. COUNT(*) sẽ tính mấy bạn?", "Two students at one university both scored 90. How many does COUNT(*) include?"),
       2071: tr("Nếu chỉ giao 2 việc, bạn sẽ chọn 2 việc nào và 2 người nào để dễ thành công nhất?", "If assigning just two tasks, which two tasks and which two workers give you the best chance?"),

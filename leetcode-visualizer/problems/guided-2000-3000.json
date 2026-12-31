@@ -3525,7 +3525,7 @@
       "Linked List"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def reverseEvenLengthGroups(self, head):\n        dummy = ListNode(0, head)\n        prev = dummy\n        tail = head\n        next = head.next\n        groupLength = 1\n\n        def getTailAndLength(head, groupLength):\n            length = 1\n            tail = head\n            while length < groupLength and tail.next:\n                tail = tail.next\n                length += 1\n            return (tail, length)\n\n        def reverse(head):\n            prev = None\n            while head:\n                next = head.next\n                head.next = prev\n                prev = head\n                head = next\n            return prev\n        while True:\n            if groupLength % 2 == 1:\n                prev.next = head\n                prev = tail\n            else:\n                tail.next = None\n                prev.next = reverse(head)\n                head.next = next\n                prev = head\n            if not next:\n                break\n            head = next\n            tail, length = getTailAndLength(head, groupLength + 1)\n            next = tail.next\n            groupLength = length\n        return dummy.next",
+    "code": "class Solution:\n    def reverseEvenLengthGroups(self, head):\n        dummy = ListNode(0, head)\n        before = dummy\n        size = 1\n\n        while before.next:\n            last = before\n            length = 0\n            while length < size and last.next:\n                last = last.next\n                length += 1\n\n            if length % 2 == 0:\n                tail = before.next\n                for _ in range(length - 1):\n                    move = tail.next\n                    tail.next = move.next\n                    move.next = before.next\n                    before.next = move\n                before = tail\n            else:\n                before = last\n\n            size += 1\n\n        return dummy.next",
     "license": "MIT",
     "kinds": [
       "list"
@@ -3562,11 +3562,14 @@
       3,
       7
     ],
-    "guideVi": "Theo dõi con trỏ trên từng node. Mỗi lần đổi liên kết chỉ làm thay đổi mũi tên tương ứng; giữ con trỏ tới phần còn lại trước khi nối hoặc cắt.",
+    "guideVi": "Đếm số nút thực tế của nhóm. Nếu chẵn, lần lượt đưa từng nút sau đuôi lên đầu nhóm.",
     "focus": [
-      "dummy",
-      "prev",
-      "tail"
+      "size",
+      "length",
+      "before",
+      "last",
+      "tail",
+      "move"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",

@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 2073, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 2073, 2074, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2969,4 +2969,33 @@ test("2072 walks the SQL query in logical order and counts students, including e
   for (const tables of [{ NewYork: [] }, { NewYork: [duplicate, duplicate], California: [] },
     { NewYork: [{ student_id: 1, score: "90" }], California: [] }])
     assert.throws(() => p.builder(JSON.stringify([tables])), /2072/);
+});
+
+test("2073 stops the queue at k and the Python trace counts the same sales by person", () => {
+  const p = SUPPORTED[2073];
+  for (const [tickets, k, expected] of [
+    [[2,3,2], 2, 6], [[5,1,1,1], 0, 8], [[3,1,4], 1, 2], [[1], 0, 1], [[1,3,5,2], 1, 8],
+    [[100,100,100], 1, 299],
+  ]) {
+    const input = JSON.stringify([tickets, k]);
+    assert.equal(check(2073, input), expected);
+    const { steps } = p.builder(input);
+    const frames = lesson(steps, 2073).frames.filter(f => f.queue);
+    const last = frames.at(-1).queue;
+    assert.equal(last.buyer, k);
+    assert.equal(last.time, expected);
+    assert.equal(last.remaining[k], 0);
+    assert.ok(!last.order.includes(k));
+    if (expected <= 18) assert.equal(frames.length, expected + 1);
+    else assert.ok(frames.some(f => f.queue.skipped));
+    const totals = tickets.map((n, i) => n - last.remaining[i]);
+    assert.deepEqual(steps.at(-1).catalogLessonView.tickets.seconds, totals);
+    for (const { catalogLessonView: v } of steps) {
+      assert.equal(v.source, p.code[v.line - 1]);
+      assert.equal(v.tickets.seconds.reduce((a,b) => a + b, 0), v.locals.ans);
+      if (v.line === 10) assert.equal(v.tickets.limit, tickets[k] - 1);
+    }
+  }
+  for (const bad of ["[[],0]", "[[0],0]", "[[1],1]", "[[101],0]", "[[1],-1]"])
+    assert.throws(() => p.builder(bad), /2073/);
 });

@@ -43,6 +43,7 @@ require("./walking-robot-2069")(lessons[2069]);
 require("./task-assignment-2071")(lessons[2071]);
 require("./winner-university-2072")(lessons[2072]);
 require("./buy-tickets-2073")(lessons[2073]);
+require("./even-groups-2074")(lessons[2074]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
 require("./kth-distinct-2053")(lessons[2053]);
 require("./plates-between-candles-2055")(lessons[2055]);
