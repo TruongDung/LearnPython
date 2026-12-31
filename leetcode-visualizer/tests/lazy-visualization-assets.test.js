@@ -41,7 +41,8 @@ test("the client loads only the selected problem assets and preserves script ord
   assert.match(appCore, /template\[data-problem-assets\]/);
   assert.match(appCore, /asset\.async = false/);
   assert.match(appCore, /for \(const script of scripts\) \{\s*await loadProblemVisualizationAsset\(script\);/);
-  assert.match(appCore, /warmProblemVisualizationAssets\(data\.id\)/);
+  const load = appCore.slice(appCore.indexOf("async function loadProblem("), appCore.indexOf("// Render problem description panel"));
+  assert.doesNotMatch(load, /runViz\(|(?:warm|ensure)ProblemVisualizationAssets\(/);
   assert.match(appCore, /ensureProblemVisualizationAssets\(currentProblemId\)/);
 });
 

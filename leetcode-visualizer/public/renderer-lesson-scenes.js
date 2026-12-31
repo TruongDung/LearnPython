@@ -37,6 +37,10 @@ window.lessonScenes = (() => {
       "Nút nào nối với tất cả các nút còn lại? Thử tìm chỉ bằng hai cạnh đầu.",
       "Which node connects to every other node? Try using just the first two edges.",
     ],
+    2073: [
+      "Mỗi giây bán 1 vé. Ai cần thêm vé quay lại cuối hàng. Sau mấy giây người #{k} mua đủ?",
+      "One ticket per second. Anyone needing more rejoins the line. When does #{k} finish?",
+    ],
     2072: [
       "Trường nào có nhiều sinh viên đạt từ 90 điểm hơn? Bằng nhau thì hòa.",
       "Which university has more students scoring at least 90? Equal counts mean a tie.",
@@ -6920,6 +6924,213 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
+  // The queue is a Learn preview. Debug steps through the linear-time sum, not through simulated sales.
+  // The queue is a Learn preview. Debug steps through the linear-time sum, not through simulated sales.
+  function ticketQueueFrames([tickets, k], total) {
+    const remaining = tickets.slice(),
+      order = seq(tickets.length),
+      history = [];
+    const frames = [];
+    function snapshot(buyer) {
+      const time = history.length;
+      frames.push({
+        index: time ? 1 : 0,
+        kind: time ? "walk" : "predict",
+        queue: {
+          time,
+          buyer,
+          remaining: remaining.slice(),
+          order: order.slice(),
+          history: history.slice(-6),
+          skipped: time - (frames.at(-1)?.queue.time ?? 0) > 1,
+        },
+      });
+    }
+    snapshot(null);
+    while (remaining[k]) {
+      const buyer = order.shift();
+      history.push(buyer);
+      if (--remaining[buyer]) order.push(buyer);
+      // Bound the preview while keeping every sale in small examples and the exact last turn.
+      if (total <= 18 || history.length <= 8 || history.length > total - 4) snapshot(buyer);
+    }
+    return frames;
+  }
+
+  function ticketBoard(v, t, frame) {
+    const [tickets, k] = v.args;
+    const person = (
+      x,
+      y,
+      id,
+      tone,
+      scale = 1,
+    ) => `<g transform="translate(${x} ${y}) scale(${scale})" ${state(tone)}>
+     <circle cy="-18" r="13"/>
+     <path d="M-24 27V16Q-24-1 0-1T24 16V27Z" fill="var(--state-bg,var(--ls-bg))" stroke="var(--state-line,var(--ls-line))" stroke-width="2.5"/>
+     ${mark(0, 20, "#" + id, "", 16)}
+     </g>`;
+    const stub = (x, y, value, tone) => `<g transform="translate(${x} ${y})" ${state(tone)}>
+     <path d="M-28-16H28V-6a6 6 0 0 0 0 12V16H-28V6a6 6 0 0 0 0-12Z" fill="var(--state-bg,var(--ls-bg))" stroke="var(--state-line,var(--ls-line))" stroke-width="2"/>
+     <path class="ls-link" stroke-dasharray="2 5" d="M-15-12V12"/>
+     ${mark(4, 6, value, "", 17)}</g>`;
+    const queue = frame?.queue;
+    if (queue) {
+      const { buyer, remaining, order, history, time, skipped } = queue;
+      const done = remaining[k] === 0;
+      const back = buyer != null && remaining[buyer] > 0;
+      const target = order.indexOf(k);
+      const visible =
+        order.length <= 4
+          ? order
+          : [order[0], order[1], target >= 2 && target < order.length - 1 ? k : order[2], order.at(-1)];
+      const x = (i) => 148 + i * 92;
+      let body = `<g ${state("visited")}>
+        <rect x="8" y="40" width="91" height="102" rx="8"/>
+        <path d="M4 58L15 31H92L103 58Z" fill="var(--state-bg)" stroke="var(--state-line)" stroke-width="2"/>
+        <path d="M15 31H30L24 58H4ZM46 31H61L63 58H43ZM77 31H92L103 58H83Z" fill="var(--state-line)"/>
+        ${mark(53, 86, t("VÉ", "TICKETS"), "", 16)}
+        <rect x="18" y="97" width="71" height="7" rx="3"/>
+        ${mark(53, 130, time + "s", done ? "best" : "", 19)}
+      </g>`;
+      visible.forEach((id, i) => {
+        const tone = id === k ? "best" : i === 0 && !done ? "current" : id === buyer ? "visited" : "";
+        body += person(x(i), 73, id, tone) + stub(x(i), 125, remaining[id], tone);
+        if (id === k) body += mark(x(i), 24, "k", "best", 19);
+        if (i > 0) {
+          const gap = order.indexOf(id) - order.indexOf(visible[i - 1]) > 1;
+          body += mark(x(i) - 46, 90, gap ? "…" : "‹", "", gap ? 18 : 23);
+        }
+      });
+      if (back) {
+        const tail = x(visible.length - 1);
+        body += stroke(
+          `M53 149V157Q53 172 68 172H${tail - 15}Q${tail} 172 ${tail} 158V149m-6 6 6-6 6 6`,
+          "visited",
+          true,
+        );
+      }
+      if (done) body += mark(264, 172, "#" + k + " ✓", "best", 20);
+      const label = order.map((i) => "#" + i + " × " + remaining[i]).join(", ");
+      const chart = sketch(480, 182, body, label || t("Hết hàng", "Queue empty"), 0);
+      let action;
+      if (!time)
+        action = math(chip("#" + k, "best"), t("cần", "needs"), chip(tickets[k], "best"), t("vé", "tickets"));
+      else
+        action = math(
+          chip("#" + buyer, buyer === k ? "best" : "current"),
+          remaining[buyer] + 1,
+          "→",
+          chip(remaining[buyer], back ? "visited" : "correct"),
+          back ? t("↻ Cuối hàng", "↻ Rejoin") : done ? t("✓ Dừng", "✓ Stop") : t("✓ Rời hàng", "✓ Leave"),
+        );
+      const historyRow = history.length
+        ? row(
+            t("Đã mua", "Sold to"),
+            time > history.length ? "…" : "",
+            ...history.map((id, i) =>
+              chip("#" + id, id === k ? "best" : i === history.length - 1 ? "current" : "visited"),
+            ),
+          )
+        : row(chip("1 " + t("vé", "ticket")), "=", chip("1 s"));
+      return (
+        chart + action + historyRow + (skipped ? row(t("Đã bỏ qua một số lượt", "Some turns skipped")) : "")
+      );
+    }
+    const { seconds, active, limit, bought } = v.tickets;
+    const rounds = tickets[k],
+      n = tickets.length;
+    const max = Math.max(...tickets);
+    const cols =
+      max <= 5
+        ? seq(max).map((i) => i + 1)
+        : [...new Set([1, Math.max(1, rounds - 1), rounds, Math.min(rounds + 1, max), max])];
+    const first = Math.max(0, Math.min((active ?? k) - 2, n - 5));
+    const count = Math.min(5, n);
+    const x = (j) => 93 + (j + 0.5) * (309 / cols.length);
+    const y = (i) => 72 + (i - first) * 55;
+    const cutoff = x(cols.indexOf(rounds));
+    let body = mark(43, 26, t("Người", "Person"), "", 15) + mark(443, 26, t("Giây", "Sec"), "", 15);
+    cols.forEach((round, j) => {
+      body += mark(x(j), 26, t("V", "R") + round, round === rounds ? "best" : "", 17);
+      if (j > 0 && round > cols[j - 1] + 1) body += mark((x(j) + x(j - 1)) / 2, 26, "…", "", 14);
+    });
+    for (let i = first; i < first + count; i++) {
+      const current = active === i;
+      const tally = seconds[i] ?? (current ? bought : null);
+      const cap = seconds[i] != null ? rounds - Number(i > k) : current ? limit : null;
+      const tone = current ? "current" : i === k ? "best" : tally != null ? "visited" : "";
+      body += person(43, y(i), i, tone, 0.82);
+      if (i === k) body += mark(78, y(i) + 7, "k", "best", 16);
+      cols.forEach((round, j) => {
+        const needed = round <= tickets[i];
+        if (!needed) {
+          body += mark(x(j), y(i) + 6, "·", "", 17);
+          return;
+        }
+        const skipped = cap != null && round > cap;
+        const included = tally != null && round <= tally;
+        const color = skipped
+          ? "invalid"
+          : included
+            ? i === k
+              ? "best"
+              : "correct"
+            : current
+              ? "current"
+              : "";
+        body += stub(x(j), y(i), skipped ? "×" : included ? "✓" : round, color);
+      });
+      body += mark(443, y(i) + 7, tally ?? "?", v.final ? "best" : tone, 21);
+    }
+    const height = 50 + count * 55 + (n > count ? 21 : 0);
+    if (n > count) body += mark(240, height - 6, `#${first} – #${first + count - 1} / ${n}`, "", 15);
+    if (v.line !== 3 && k >= first && k < first + count)
+      body += stroke(`M${cutoff - 25} ${y(k) + 22}h50`, "best");
+    const chart = sketch(480, height, body, t("Vé theo từng vòng", "Tickets by round"), 0);
+    let action;
+    if (v.final) action = math(n <= 6 ? seconds.join(" + ") : "Σ", "=", chip(v.locals.ans + " s", "best"));
+    else if (active == null)
+      action = math(
+        chip("#" + k, "best"),
+        rounds,
+        t("vòng", "rounds"),
+        "·",
+        chip(v.locals.ans + " s", "visited"),
+      );
+    else if (v.line === 13)
+      action = math(
+        chip(v.locals.ans - bought, "visited"),
+        "+",
+        chip(bought, "correct"),
+        "=",
+        chip(v.locals.ans + " s", "best"),
+      );
+    else if (v.line === 12)
+      action = math(
+        "min(",
+        chip(tickets[active], "current"),
+        ",",
+        chip(limit, "visited"),
+        ") =",
+        chip(bought, "correct"),
+      );
+    else if (limit != null)
+      action = math(
+        chip("#" + active, "current"),
+        active > k ? `${rounds} − 1 =` : "→",
+        chip(limit, "visited"),
+        t("vòng", "rounds"),
+      );
+    else
+      action = math(
+        chip("i = " + active, "current"),
+        v.line === 7 ? (active <= k ? "≤" : ">") : "·",
+        chip("k = " + k, "best"),
+      );
+    return chart + action;
+  }
+
   function universityBoard(v, t, predict) {
     const { school, index, scanned, totals } = v.tally,
       { winner } = v.locals;
@@ -9404,6 +9615,7 @@ window.lessonScenes = (() => {
     if (id === 2058) html = criticalBoard(v, t, predict, step.locals);
     if (id === 2055) html = candleBoard(v, t, predict, frame);
     if (id === 2054) html = eventTimeline(v, t, predict, frame, step.locals);
+    if (id === 2073) html = ticketBoard(v, t, frame);
     if (id === 2069) html = walkingRobotBoard(v, t, predict, frame);
     if (sequenceBoards[id]) html = sequenceBoards[id](v, t, predict);
     if (id === 4007) html = fenceBoard(v, t, predict, frame);
@@ -9544,6 +9756,12 @@ window.lessonScenes = (() => {
         line = step.codeLines[0];
       if ([137, 150].includes(id) && line === 4 && v.branch) cursor++;
       iterations.push(cursor);
+      if (id === 2073) {
+        if (index === 0) frames.push(...ticketQueueFrames(v.args, view(trace.at(-1), id).result));
+        if (line === 13 || step.final || (line === 10 && v.locals.i === v.locals.k + 1))
+          frames.push({ index, kind: step.final ? "result" : "walk" });
+        return;
+      }
       if (id === 2069) {
         if (index === 0 || line === 5) frames.push({ index, kind: index ? "walk" : "predict" });
         if (v.robot.finished && (step.final || v.robot.operation !== "Robot")) {
@@ -9564,6 +9782,10 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
+      if (id === 2073) {
+        const v = view(trace[f.index], id);
+        return f.queue || v.line === 10 || v.tickets.active === v.locals.k;
+      }
       if (id === 2072) return trace[f.index].codeLines[0] === 18;
       if (id === 2071) return [9, 20, 23, 34, 36].includes(trace[f.index].codeLines[0]);
       if (id === 2070) return /^(place-answer|no-affordable-item)/.test(view(trace[f.index], id).event);
@@ -9596,6 +9818,8 @@ window.lessonScenes = (() => {
               "Nếu có vòng, slow và fast gặp lại ở nút nào sau khi đưa slow về head?",
               "If there is a cycle, where do the pointers meet again after resetting slow to head?",
             )
+          : id === 2073
+            ? t(...prompt[id]).replace("{k}", view(trace[0], id).args[1])
           : id === 2067
             ? t(...prompt[id]).replace("{count}", view(trace[0], id).args[1])
           : id === 2053

@@ -8,6 +8,7 @@ for(const entry of require('./guided-2000-3000.json')){
  if(entry.id===2066||entry.id===2072)options.prelude+='\nquery = '+JSON.stringify(entry.reference);
  if(entry.id===2234){options.engine='wasm';options.prelude='from bisect import bisect_right';options.maxArrayLength=12;options.scene={compact:true,debug:true,kind:'gardens'};options.guide='Complete gardens closest to target, then raise the minimum of the remaining gardens.';}
  if(entry.id===2076){options.scene={compact:true,debug:true,kind:'restricted-friends'};}
+ if(entry.id===2073)options.maxArrayLength=100;
  if(entry.id===2255)options.maxArrayLength=100;
  if(entry.id===2330)options.guide='Compare opposite letters. Each mismatched pair costs one change. Stop at the third mismatch.';
  if(entry.id===2530)options.guide='Score the largest number, then push one third rounded up back into the heap.';
@@ -41,6 +42,7 @@ require("./almost-equivalent-2068")(lessons[2068]);
 require("./walking-robot-2069")(lessons[2069]);
 require("./task-assignment-2071")(lessons[2071]);
 require("./winner-university-2072")(lessons[2072]);
+require("./buy-tickets-2073")(lessons[2073]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
 require("./kth-distinct-2053")(lessons[2053]);
 require("./plates-between-candles-2055")(lessons[2055]);

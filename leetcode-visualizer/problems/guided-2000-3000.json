@@ -3476,7 +3476,7 @@
       "Simulation"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def timeRequiredToBuy(self, tickets, k):\n        ans = 0\n        for i, ticket in enumerate(tickets):\n            if i <= k:\n                ans += min(ticket, tickets[k])\n            else:\n                ans += min(ticket, tickets[k] - 1)\n        return ans",
+    "code": "class Solution:\n    def timeRequiredToBuy(self, tickets, k):\n        ans = 0\n        rounds = tickets[k]\n\n        for i, ticket in enumerate(tickets):\n            if i <= k:\n                limit = rounds\n            else:\n                limit = rounds - 1\n\n            bought = min(ticket, limit)\n            ans += bought\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null,
@@ -3498,8 +3498,11 @@
       2
     ],
     "expected": 6,
-    "guideVi": "Theo dõi các ô theo đúng thứ tự xử lý. Ô vàng là vị trí đang xét; ô xanh vừa thay đổi. So giá trị trước và sau để thấy một thao tác đóng góp gì vào đáp án.",
+    "guideVi": "Đếm số lượt mua của từng người. Vòng cuối dừng ngay khi người k mua đủ vé.",
     "focus": [
+      "i",
+      "limit",
+      "bought",
       "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",

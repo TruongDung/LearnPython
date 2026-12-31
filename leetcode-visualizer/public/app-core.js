@@ -93,17 +93,6 @@ async function ensureBaseVisualizationRuntime() {
   await loadProblemVisualizationAsset(sourceAsset);
 }
 
-function warmProblemVisualizationAssets(problemId) {
-  const load = () => ensureProblemVisualizationAssets(problemId).catch((error) => {
-    console.error(error);
-  });
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(load, { timeout: 1500 });
-  } else {
-    window.setTimeout(load, 0);
-  }
-}
-
 // ---- UI strings by language ----
 const I18N = {
   vi: {
@@ -2420,7 +2409,14 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     }
     resetSnippetVisibility();
     saveRecentProblem(data);
-    if (problemChanged) $("extraParams").innerHTML = "";
+    // Reloading the same lesson also restores its input and approach defaults.
+    stopPlay();
+    window.learnMode?.close();
+    hide("vizPanel");
+    steps = [];
+    stepIndex = 0;
+    answerValue = null;
+    $("extraParams").innerHTML = "";
     renderProblem();
     $("arrInput").value = Array.isArray(data.defaultInput)
       ? (data.inputKind === "stringArray" ? JSON.stringify(data.defaultInput) : data.defaultInput.join(","))
@@ -2428,17 +2424,8 @@ async function loadProblem({ scrollToEnd = false } = {}) {
     markActiveChip();
 
     show("problemPanel");
-    window.learnMode?.close();
-    hide("vizPanel");
-    steps = [];
-    stopPlay();
-    warmProblemVisualizationAssets(data.id);
-    // Deep links and the roadmap start their own run after loading.
-    if (scrollToEnd && [2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 1791, 2183, 4000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024, 3530, 4137, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149, 4150, 4151, 4152, 4153, 4154, 4155, 4156].includes(data.id)) {
-      await runViz();
-      if (sequence !== loadSequence) return false;
-      if (!steps.length) jumpToPageEnd();
-    } else if (scrollToEnd) jumpToPageEnd();
+    // Only Visualize (or an explicit study link) should request a solve and its renderers.
+    if (scrollToEnd) jumpToPageEnd();
     return true;
   } catch (err) {
     if (sequence === loadSequence) showLessonError("searchError", id, err);

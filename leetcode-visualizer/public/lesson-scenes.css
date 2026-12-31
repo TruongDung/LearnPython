@@ -5,7 +5,7 @@
   #vizPanel .viz-split:has(.ls-scene:is([data-scene="2065"], [data-scene="2072"])) .viz-left {
     flex-basis: min(60%, 606px);
   }
-  #vizPanel .viz-split:has(.ls-scene:is([data-scene="2059"], [data-scene="2068"], [data-scene="2069"])) .viz-left {
+  #vizPanel .viz-split:has(.ls-scene:is([data-scene="2059"], [data-scene="2068"], [data-scene="2069"], [data-scene="2073"])) .viz-left {
     flex-basis: min(56%, 560px);
   }
 }
