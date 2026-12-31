@@ -23,6 +23,20 @@ const practiceExamples = {
     [[[[2,4],[1,4],[4,3]]],4],
     [[[[3,2],[2,1]]],2],
   ],
+  2070: [
+    [[[[10,100]],[1,10,20]],[0,100,100]],
+    [[[[2,4],[2,9],[1,3]],[2,1,2]],[9,3,9]],
+    [[[[5,2],[2,8],[4,1]],[5,4,2,1]],[8,8,8,0]],
+    [[[[7,4],[6,3]],[1,3]],[0,0]],
+    [[[[1000000000,1000000000],[1,1]],[1,1000000000]],[1,1000000000]],
+  ],
+  2069: [
+    [[[6,3],[["getPos"],["getDir"]]],[[0,0],"East"]],
+    [[[6,3],[["step",14],["getPos"],["getDir"]]],[null,[0,0],"South"]],
+    [[[3,4],[["step",2],["getDir"],["step",3],["getDir"]]],[null,"East",null,"North"]],
+    [[[2,2],[["step",100000],["getDir"],["step",1],["getPos"]]],[null,"South",null,[1,0]]],
+    [[[4,2],[["step",6],["getPos"],["getDir"]]],[null,[1,1],"West"]],
+  ],
   2068: [
     [["abcdeef","abaaacc"],true],
     [["cccddabba","babababab"],true],
@@ -349,6 +363,12 @@ function practiceSpec(problem, run, call, answer) {
   const methods = [...source.split(/class\s+Solution\b/).at(-1).matchAll(/\bdef\s+(\w+)\s*\(\s*self\b([^)]*)\)/g)];
   const signature = /class\s+Solution\b/.test(source) && (methods.find(m => m[1] === call?.method) || methods.find(m => m[1] !== "__init__"));
   let design = call?.design ? { ...call.design } : null;
+  if (id === 2069) {
+    const [ops, args] = call?.args || run.trace[0].catalogLessonView.args;
+    design = { className:"Robot", constructorArgs:args[0],
+      operations:ops.slice(1).map((name,i) => ({name, args:args[i+1]})) };
+    answer = answer.slice(1);
+  }
   if (id === 631 && design) {
     let next = 0;
     answer = design.operations.map(op => op.name === "set" ? null : answer[next++].value);

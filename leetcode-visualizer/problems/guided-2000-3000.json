@@ -3241,7 +3241,7 @@
       "Simulation"
     ],
     "difficulty": "medium",
-    "code": "class Robot:\n\n    def __init__(self, width, height):\n        self.isOrigin = True\n        self.i = 0\n        self.pos = [((0, 0), 'South')] + [((i, 0), 'East') for i in range(1, width)] + [((width - 1, j), 'North') for j in range(1, height)] + [((i, height - 1), 'West') for i in range(width - 2, -1, -1)] + [((0, j), 'South') for j in range(height - 2, 0, -1)]\n\n    def step(self, num):\n        self.isOrigin = False\n        self.i = (self.i + num) % len(self.pos)\n\n    def getPos(self):\n        return self.pos[self.i][0]\n\n    def getDir(self):\n        return 'East' if self.isOrigin else self.pos[self.i][1]\n\nclass Solution:\n    def run(self, operations, arguments):\n        instance = Robot(*arguments[0])\n        answer = [None]\n        for operation, args in zip(operations[1:], arguments[1:]):\n            result = getattr(instance, operation)(*args)\n            answer.append(result)\n        return answer\n",
+    "code": "class Robot:\n    def __init__(self, width, height):\n        self.w = width - 1\n        self.h = height - 1\n        self.loop = 2 * (self.w + self.h)\n        self.d = 0\n        self.pos = [0, 0]\n        self.face = \"East\"\n\n    def step(self, num):\n        w, h = self.w, self.h\n        self.d = (self.d + num) % self.loop\n\n        p = self.d\n        if p == 0:\n            p = self.loop\n\n        if p <= w:\n            self.pos, self.face = [p, 0], \"East\"\n        elif p <= w + h:\n            self.pos, self.face = [w, p - w], \"North\"\n        elif p <= 2 * w + h:\n            x = 2 * w + h - p\n            self.pos, self.face = [x, h], \"West\"\n        else:\n            y = self.loop - p\n            self.pos, self.face = [0, y], \"South\"\n\n    def getPos(self):\n        return self.pos\n\n    def getDir(self):\n        return self.face\n\nclass Solution:\n    def run(self, operations, arguments):\n        instance = Robot(*arguments[0])\n        answer = [None]\n        for operation, args in zip(operations[1:], arguments[1:]):\n            result = getattr(instance, operation)(*args)\n            answer.append(result)\n        return answer\n",
     "license": "MIT",
     "kinds": [
       null,
@@ -3311,12 +3311,14 @@
       ],
       "West"
     ],
-    "guideVi": "Mỗi lệnh là một thay đổi trạng thái đối tượng. So dữ liệu trước/sau lệnh và giá trị trả về; những lệnh đọc không được sửa dữ liệu đã lưu.",
+    "guideVi": "Mỗi vòng dài 2 × (width + height − 2). Lấy phần dư để xác định cạnh, vị trí và hướng của robot.",
     "focus": [
-      "answer",
-      "result",
-      "self",
-      "instance"
+      "num",
+      "loop",
+      "d",
+      "p",
+      "pos",
+      "face"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -3328,7 +3330,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Use a perimeter offset and four constant-time coordinate formulas instead of storing the full path."
     }
   },
   {

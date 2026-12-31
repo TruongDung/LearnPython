@@ -9,7 +9,7 @@ const CODE_2070 = Object.freeze([
   "class Solution:",
   "    def maximumBeauty(self, items, queries):",
   "        items.sort()",
-  "        ordered = sorted((query, index) for index, query in enumerate(queries))",
+  "        ordered = sorted(zip(queries, range(len(queries))))",
   "        answer = [0] * len(queries)",
   "        best = 0",
   "        item = 0",
@@ -49,7 +49,7 @@ const CODE_2070_BISECT = Object.freeze([
   "from bisect import bisect_right",
   "",
   "class Solution:",
-  "    def maximumBeauty(self, items: list[list[int]], queries: list[int]) -> list[int]:",
+  "    def maximumBeauty(self, items, queries):",
   "        items.sort()",
   "",
   "        n = len(items)",
@@ -141,9 +141,10 @@ function buildSteps2070(input) {
       mark: [],
       vars: [
         { name: "query", value: activeQuery?.value ?? "—" },
-        { name: "item", value: pointer },
-        { name: "best", value: best },
-        { name: "answer", value: answers.map((value, index) => resolved[index] ? value : "—").join(", ") },
+        { name: "index", value: activeQuery?.originalIndex ?? "—" },
+        { name: "item", value: line >= 7 ? pointer : "—" },
+        { name: "best", value: line >= 6 ? best : "—" },
+        { name: "answer", value: line >= 5 ? answers.join(", ") : "—" },
       ],
       mostBeautifulItem2070View: {
         approach: 1,
@@ -195,6 +196,8 @@ function buildSteps2070(input) {
       best = Math.max(best, sortedItems[pointer].beauty);
       emit("raise-best", 10);
       pointer += 1;
+      activeItemIndex = pointer < sortedItems.length ? pointer : null;
+      comparison = null;
       emit("advance-item", 11);
     }
     activeItemIndex = pointer < sortedItems.length ? pointer : null;
@@ -261,8 +264,12 @@ function buildPrefixBinarySteps2070(input) {
         { name: "lo", value: lo ?? "—" },
         { name: "hi", value: hi ?? "—" },
         { name: "mid", value: mid ?? "—" },
-        { name: "best", value: best },
-        { name: "answer", value: answers.map((value, index) => resolved[index] ? value : "—").join(", ") },
+        { name: "price", value: sortedItems[activeItemIndex]?.price ?? "—" },
+        { name: "beauty", value: sortedItems[activeItemIndex]?.beauty ?? "—" },
+        { name: "best", value: line >= 6 ? best : "—" },
+        { name: "prices", value: line >= 4 ? `[${prices.join(", ")}]` : "—" },
+        { name: "prefix", value: line >= 5 ? `[${prefix.join(", ")}]` : "—" },
+        { name: "answer", value: line >= 11 ? `[${answers.filter((_, i) => resolved[i]).join(", ")}]` : "—" },
       ],
       mostBeautifulItem2070View: {
         approach: 2,
@@ -329,6 +336,7 @@ function buildPrefixBinarySteps2070(input) {
     hi = prices.length;
     emit("init-search", 13);
     while (lo < hi) {
+      comparison = null;
       emit("check-search", 14);
       mid = Math.floor((lo + hi) / 2);
       searchPath.push(mid);
@@ -404,8 +412,10 @@ function buildBisectSteps2070(input) {
         { name: "hi", value: hi ?? "—" },
         { name: "mid", value: mid ?? "—" },
         { name: "idx", value: selectedIndex ?? "—" },
-        { name: "best", value: best },
-        { name: "res", value: answers.map((value, index) => resolved[index] ? value : "—").join(", ") },
+        { name: "n", value: line >= 7 ? sortedItems.length : "—" },
+        { name: "i", value: line === 12 || line === 13 ? activeItemIndex : "—" },
+        { name: "prefix_max", value: line < 8 ? "—" : sortedItems.map((_, i) => prefix[i] ?? 0).join(", ") },
+        { name: "res", value: line >= 15 ? `[${answers.filter((_, i) => resolved[i]).join(", ")}]` : "—" },
       ],
       mostBeautifulItem2070View: {
         approach: 3,
@@ -437,10 +447,12 @@ function buildBisectSteps2070(input) {
     });
   }
 
+  emit("import-bisect", 1);
   emit("bind-class", 3);
   emit("enter-method", 4);
   itemsSorted = true;
   emit("sort-items", 5);
+  emit("count-items", 7);
   emit("make-prefix", 8);
   activeItemIndex = 0;
   best = sortedItems[0].beauty;
@@ -468,11 +480,13 @@ function buildBisectSteps2070(input) {
     selectedIndex = null;
     comparison = null;
     searchPath = [];
+    activeItemIndex = null;
     emit("pick-query-bisect", 17);
     emit("init-bisect", 18);
     while (lo < hi) {
       mid = Math.floor((lo + hi) / 2);
       searchPath.push(mid);
+      comparison = null;
       emit("bisect-mid", 18);
       comparison = {
         price: sortedItems[mid].price,
@@ -492,6 +506,7 @@ function buildBisectSteps2070(input) {
     activeItemIndex = selectedIndex >= 0 ? selectedIndex : null;
     comparison = null;
     emit("bisect-done", 18);
+    emit("check-index", 20);
     answers[queryOrderIndex] = selectedIndex >= 0 ? prefix[selectedIndex] : 0;
     resolved[queryOrderIndex] = true;
     emit(selectedIndex >= 0 ? "place-answer-bisect" : "no-affordable-item", selectedIndex >= 0 ? 21 : 23);
@@ -551,10 +566,9 @@ module.exports = {
     }],
     debugMode: "line-by-line",
     approach: [
-      bi("Cách 1: xếp cả món và query; kéo cổng giá sang phải, mỗi món đi qua một lần.", "Approach 1: sort items and queries; sweep the price gate so each item passes once."),
-      bi("Cách 2: Sort → Prefix Max → Binary Search.", "Approach 2: Sort → Prefix Max → Binary Search."),
-      bi("prefix[i] là beauty lớn nhất đến giá i; mỗi query tìm giá cuối cùng không vượt ngân sách.", "prefix[i] is the best beauty through price i; each query finds the last affordable price."),
-      bi("Cách 3: Sort → Prefix Max → bisect_right; `float('inf')` lấy hết món cùng mức giá.", "Approach 3: Sort → Prefix Max → bisect_right; `float('inf')` includes every item at the query price."),
+      bi("Xét ngân sách từ nhỏ đến lớn. Mỗi món vừa đủ tiền chỉ cần xét một lần.", "Scan budgets in increasing order. Check each newly affordable item once."),
+      bi("Lưu độ đẹp cao nhất đến từng vị trí. Tìm giá cuối cùng vừa túi tiền bằng tìm kiếm nhị phân.", "Store the best beauty up to each position. Binary search for the last affordable price."),
+      bi("Dùng bisect_right với [ngân sách, ∞] để lấy cả các món trùng giá.", "Use bisect_right with [budget, ∞] to include every tie at the budget."),
     ],
     complexity: {
       time: "O(n log n + q log q)",

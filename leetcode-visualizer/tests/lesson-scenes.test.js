@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2771,4 +2771,106 @@ test("2068 treats three as valid and checks letters missing from either word", (
   }
   for (const invalid of ['["",""]', '["a","aa"]', '["A","b"]', '["x",1]'])
     assert.throws(() => p.builder(invalid), /2068/);
+});
+test("2069 follows the cells of each short move and turns after arriving at a corner", () => {
+  const p = SUPPORTED[2069];
+  const { steps, answer } = p.builder(p.defaultInput);
+  assert.deepEqual(answer, p.__catalog.expected);
+  assert.doesNotMatch(p.code.join("\n"), /class Solution/);
+  assert.ok(steps.every((s) => s.catalogLessonView.source === p.code[s.codeLines[0] - 1]));
+  const scene = lesson(steps, 2069);
+  const walk = Array.from(scene.frames)
+    .filter((f) => f.distance > 0)
+    .map((f) => {
+      const html = scene.board(f, null, "en");
+      return html.match(/data-position="([^"]+)" data-direction="([^"]+)"/).slice(1);
+    });
+  assert.deepEqual(walk, [
+    ["1,0", "East"],
+    ["2,0", "East"],
+    ["3,0", "East"],
+    ["4,0", "East"],
+    ["5,0", "East"],
+    ["5,1", "North"],
+    ["5,2", "North"],
+    ["4,2", "West"],
+    ["3,2", "West"],
+    ["2,2", "West"],
+    ["1,2", "West"],
+  ]);
+  const preview = steps.find((s) => s.codeLines[0] === 12).catalogLessonView;
+  assert.equal(preview.locals.d, 2);
+  assert.deepEqual(preview.locals.pos, [0, 0]);
+});
+test("2069 preserves direction at all corners, across whole laps and on repeated queries", () => {
+  const p = SUPPORTED[2069];
+  for (const [width, height, moves] of [
+    [6, 3, [5, 2, 5, 2, 14, 1]],
+    [2, 2, [4, 1, 2, 1, 100000]],
+    [100, 99, [99, 98, 99, 98, 100000]],
+  ]) {
+    const ops = ["Robot", "getPos", "getDir"],
+      args = [[width, height], [], []];
+    const expected = [null, [0, 0], "East"];
+    let x = 0,
+      y = 0,
+      d = 0;
+    const directions = [
+      [1, 0, "East"],
+      [0, 1, "North"],
+      [-1, 0, "West"],
+      [0, -1, "South"],
+    ];
+    for (const num of moves) {
+      for (let j = 0; j < num; j++) {
+        const nx = x + directions[d][0],
+          ny = y + directions[d][1];
+        if (nx < 0 || nx >= width || ny < 0 || ny >= height) d = (d + 1) % 4;
+        x += directions[d][0];
+        y += directions[d][1];
+      }
+      ops.push("step", "getPos", "getDir", "getDir");
+      args.push([num], [], [], []);
+      expected.push(null, [x, y], directions[d][2], directions[d][2]);
+    }
+    assert.deepEqual(check(2069, JSON.stringify([ops, args])), expected);
+  }
+  assert.deepEqual(check(2069, '[["Robot"],[[2,2]]]'), [null]);
+  for (const input of [
+    '[["Robot"],[[1,2]]]',
+    '[["Robot","step"],[[2,2],[0]]]',
+    '[["Robot","bad"],[[2,2],[]]]',
+    '[["Robot","getDir"],[[2,2]]]',
+  ])
+    assert.throws(() => p.builder(input), /2069/);
+});
+
+test("2070 keeps answers in input order and marks the best item, even when cheaper", () => {
+  const p = SUPPORTED[2070];
+  const input = { items: [[5, 2], [2, 8], [4, 1], [2, 5]], queries: [5, 1, 2, 5] };
+  for (const approach of [1, 2, 3]) {
+    assert.deepEqual(check(2070, input, { approach }), [8, 0, 8, 8]);
+    const { steps } = (approach === 1 ? p.builder : p["builder" + approach])(input);
+    const board = lesson(steps, 2070);
+    const placed = board.frames.filter(({ index }) =>
+      /^(place-answer|no-affordable-item)/.test(steps[index].mostBeautifulItem2070View.event),
+    );
+    assert.equal(placed.length, input.queries.length);
+    for (const frame of placed) {
+      const v = steps[frame.index].mostBeautifulItem2070View;
+      const html = board.board(frame, null, "en");
+      assert.match(html, /Budget → Beauty/);
+      if (v.activeQuery.value === 1) {
+        assert.doesNotMatch(html, />★</);
+        assert.match(html, /1 → 0/);
+      } else {
+        assert.match(html, /data-study-state="best"[^>]*>8<\/text>\s*<text[^>]*>★</);
+      }
+    }
+    const lines = new Set(steps.map((s) => s.codeLines[0]));
+    const code = approach === 1 ? p.code : p["code" + approach];
+    code.forEach((line, i) => {
+      if (line.trim() && line.trim() !== "else:") assert.ok(lines.has(i + 1), line);
+    });
+  }
 });

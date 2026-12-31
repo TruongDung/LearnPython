@@ -38,6 +38,7 @@ require("./store-capacity-2064")(lessons[2064]);
 require("./account-balance-2066")(lessons[2066]);
 require("./equal-count-2067")(lessons[2067]);
 require("./almost-equivalent-2068")(lessons[2068]);
+require("./walking-robot-2069")(lessons[2069]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
 require("./kth-distinct-2053")(lessons[2053]);
 require("./plates-between-candles-2055")(lessons[2055]);

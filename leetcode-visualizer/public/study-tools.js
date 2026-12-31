@@ -258,6 +258,8 @@ window.studyTools = (() => {
       4022: tr("Mười số có d chữ số chiếm bao nhiêu vị trí?", "How many positions do ten d-digit numbers occupy?"),
       4023: tr("Nếu còn ba người chờ, đi hai tầng tốn bao nhiêu điểm?", "With three requests waiting, what does traveling two floors cost?"),
       1791: tr("Nếu chỉ nhìn hai cạnh đầu, nút nào xuất hiện ở cả hai?", "Which node appears in both of the first two edges?"),
+      2070: tr("Hai món cùng giá nhưng khác độ đẹp. Nếu vừa đủ tiền, bạn cần xét mấy món?", "Two items have the same price but different beauty. If your budget equals that price, how many must you check?"),
+      2069: tr("Sau đúng một vòng, robot trở về (0, 0) từ phía nào?", "After a full lap, from which side does the robot enter (0, 0)?"),
       2068: tr("Nếu một chữ xuất hiện 4 lần trong từ đầu và 1 lần trong từ sau, độ chênh có vượt 3 không?", "If a letter occurs 4 times in the first word and once in the second, does its gap exceed 3?"),
       2067: tr("Nếu có hai chữ khác nhau, mỗi chữ xuất hiện 3 lần, đoạn đó dài bao nhiêu?", "If two distinct letters occur three times each, how long is the substring?"),
       2066: tr("Khi chuyển tài khoản, số dư có được cộng tiếp từ tài khoản trước không?", "Should a new account inherit the previous account’s balance?"),

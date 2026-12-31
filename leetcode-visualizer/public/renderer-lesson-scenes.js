@@ -37,6 +37,14 @@ window.lessonScenes = (() => {
       "Nút nào nối với tất cả các nút còn lại? Thử tìm chỉ bằng hai cạnh đầu.",
       "Which node connects to every other node? Try using just the first two edges.",
     ],
+    2070: [
+      "Với mỗi ngân sách, độ đẹp cao nhất mua được là bao nhiêu? Ghi 0 nếu không đủ tiền.",
+      "What’s the highest beauty each budget can buy? Use 0 if nothing fits.",
+    ],
+    2069: [
+      "Robot chỉ rẽ trái khi bước tiếp theo ra ngoài lưới. Cuối cùng robot ở ô nào và nhìn hướng nào?",
+      "The robot turns left only when the next step would leave the grid. Where does it finish and which way does it face?",
+    ],
     2068: [
       "Hai từ có gần tương đương không? Mỗi chữ được phép chênh tối đa 3 lần.",
       "Are these words almost equivalent? Each letter’s counts must differ by at most 3.",
@@ -6904,6 +6912,283 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
+  function beautyBoard(v, t, predict) {
+    const { approach, event, activeQuery: q, comparison, selectedIndex, final } = v;
+    const sweep = approach === 1;
+    const items = v.itemsSorted ? v.sortedItems : v.items;
+    const budget = t("Ngân sách", "Budget"),
+      beauty = t("Độ đẹp", "Beauty"),
+      price = t("Giá", "Price");
+    const index = q?.originalIndex;
+    const placed = q && v.resolved[index];
+    const searching = q && !sweep && selectedIndex == null && !event.startsWith("pick-query");
+    const focus = searching ? (event === "check-search" ? null : v.mid) : v.activeItemIndex;
+    const updating = event === "raise-best" || event === "prefix-best";
+    // The last affordable price and the item contributing the maximum may be different.
+    let count = sweep ? v.pointer + Number(event === "raise-best") : v.prefix.length;
+    if (!sweep && !q && ["prefix-best", "append-price"].includes(event)) count = v.activeItemIndex + 1;
+    if (!sweep && q) count = selectedIndex == null ? (v.lo ?? 0) : selectedIndex + 1;
+    if (final) count = items.filter((item) => item.price <= Math.max(...v.queries)).length;
+    let winner = -1;
+    for (let i = 0; i < count; i++) if (winner < 0 || items[i].beauty > items[winner].beauty) winner = i;
+    const limit = q ? items.filter((item) => item.price <= q.value).length : null;
+    const boundary = q && (sweep || selectedIndex != null);
+    const maxBeauty = Math.max(...items.map((i) => i.beauty));
+    const labelWidth = 84;
+    const unit = Math.max(
+      57,
+      Math.floor(390 / items.length),
+      20 + 11 * String(Math.max(maxBeauty, ...items.map((i) => i.price))).length,
+    );
+    const width = labelWidth + unit * items.length + 8;
+    const x = (i) => labelWidth + unit * (i + 0.5);
+    const bar = Math.min(unit - 18, 60);
+    const height = sweep ? 205 : 248;
+    let body = mark(39, 89, beauty, "", 17) + mark(39, 182, price, "", 17);
+    if (!sweep) body += mark(39, 229, "Max", "", 17);
+    if (searching && v.hi > v.lo) {
+      body += stroke(`M${x(v.lo - 0.5) + 5} 15 v-8 H${x(v.hi - 0.5) - 5} v8`, "current");
+    }
+    if (boundary) body += stroke(`M${x(limit - 0.5)} 12 V${height - 5}`, "invalid", true);
+    body += stroke(`M${labelWidth} 148 H${width - 8}`);
+    items.forEach(({ price, beauty }, i) => {
+      const current = i === focus;
+      const follow = current || (placed && i === winner) || (q && !sweep && i === selectedIndex);
+      const checked = current && comparison?.price != null;
+      const rejected = (boundary && i >= limit) || (searching && i >= v.hi);
+      let tone = i < count ? "visited" : rejected ? "invalid" : "";
+      if (current) tone = checked ? (comparison.allowed ? "correct" : "invalid") : "current";
+      const best = i === winner && !final;
+      const h = Math.max(6, (85 * beauty) / maxBeauty);
+      const fill = best ? "best" : tone || "visited";
+      body += `<g transform="translate(${x(i)} 0)" ${follow ? "data-ls-focus" : ""}>
+       <g ${state(fill)}><rect x="${-bar / 2}" y="${146 - h}" width="${bar}" height="${h}" rx="6" style="fill:var(--state-line)!important;stroke:none!important" opacity="${best ? 1 : rejected ? 0.28 : tone ? 0.85 : 0.5}"/></g>
+       ${mark(0, 136 - h, beauty, best ? "best" : tone, 20)}
+       ${best ? mark(0, 113 - h, "★", "best", 18) : ""}
+       <g ${state(tone)}><rect x="${-(unit - 16) / 2}" y="158" width="${unit - 16}" height="35" rx="10"/>${mark(0, 182, price, "", 18)}</g>
+     </g>`;
+      if (!sweep) {
+        const read = i === selectedIndex && q;
+        const active = read || current;
+        body += tile(
+          x(i),
+          224,
+          v.prefix[i] ?? "·",
+          read ? "best" : active ? "current" : v.prefix[i] != null ? "visited" : "",
+          false,
+          Math.min(unit - 14, 124),
+        );
+      }
+    });
+    const chart = sketch(
+      width,
+      height,
+      body,
+      items.map((i) => `${price} ${i.price} · ${beauty} ${i.beauty}`).join(", "),
+      width > 500 ? width * 0.82 : 0,
+    );
+    // Keep answer slots in the input order, even when the sweep visits budgets out of order.
+    const step = Math.max(
+      52,
+      Math.floor(374 / v.queries.length),
+      18 + 11 * String(Math.max(...v.queries, maxBeauty)).length,
+    );
+    const w = 100 + step * v.queries.length;
+    let slots = mark(47, 27, budget, "", 16) + mark(47, 86, t("Đáp án", "Answer"), "", 16);
+    v.queries.forEach((amount, i) => {
+      const active = i === index;
+      const done = v.resolved[i];
+      const tone = active ? "current" : done ? "visited" : "";
+      const center = 97 + step * (i + 0.5);
+      slots +=
+        mark(center, 28, amount, tone, 20) +
+        mark(center, 52, "↓", tone, 19) +
+        tile(
+          center,
+          80,
+          done ? v.answers[i] : "?",
+          done ? "best" : active ? "current" : "",
+          active,
+          Math.min(step - 8, 124),
+        );
+    });
+    const pairs = v.queries.map((amount, i) => amount + " → " + (v.resolved[i] ? v.answers[i] : "?"));
+    const results = sketch(
+      w,
+      106,
+      slots,
+      budget + " → " + beauty + ". " + pairs.join(", "),
+      w > 500 ? w * 0.82 : 0,
+    );
+    let caption;
+    if (final)
+      caption = math(t("Đáp án theo thứ tự ban đầu", "Answers in original order"), chip("✓", "correct"));
+    else if (placed)
+      caption = math(budget, chip(q.value, "current"), "→", beauty, chip(v.answers[index], "best"));
+    else if (updating)
+      caption = math(
+        "max(",
+        chip(v.previousBest, "visited"),
+        ",",
+        chip(items[focus].beauty, "current"),
+        ") =",
+        chip(v.best, "best"),
+      );
+    else if (comparison?.price != null && q && (sweep || searching)) {
+      const { allowed } = comparison;
+      caption = math(
+        price,
+        chip(comparison.price, allowed ? "correct" : "invalid"),
+        allowed ? "≤" : ">",
+        budget,
+        chip(q.value, "current"),
+        allowed ? "✓" : "✕",
+      );
+    } else if (q && selectedIndex != null)
+      caption =
+        selectedIndex < 0
+          ? math(t("Không đủ tiền", "Nothing fits"), "→", chip(0, "best"))
+          : math(chip(`Max[${selectedIndex}]`, "current"), "→", chip(v.prefix[selectedIndex], "best"));
+    else if (q && searching)
+      caption = math(chip(`[${v.lo}, ${v.hi})`, "current"), focus != null ? chip(`mid = ${focus}`) : "");
+    else if (q) caption = math(budget, chip(q.value, "current"), "★", sweep ? chip(v.best, "best") : chip("?"));
+    else if (event === "sort-queries")
+      caption = math(budget, "↑", ...v.orderedQueries.map((o) => chip(o.value, "visited")));
+    else if (!sweep && v.activeItemIndex != null)
+      caption = math(beauty, chip(items[focus].beauty, "current"), "★", chip(v.best, "best"));
+    else if (!v.itemsSorted || predict)
+      caption = math(price, "≤", budget, "→", chip("★ " + beauty + " ?", "best"));
+    else caption = math(price, chip(t("Thấp", "Low"), "visited"), "→", chip(t("Cao", "High"), "visited"));
+    return chart + caption + results;
+  }
+
+  function walkingRobotBoard(v, t, predict, frame) {
+    const {
+      args: [ops, args],
+      robot: { index, operation, travelled, finished },
+      locals: l,
+      line,
+    } = v;
+    const [width, height] = args[0];
+    const w = width - 1,
+      h = height - 1,
+      loop = 2 * (w + h);
+    const moving = operation === "step";
+    const num = moving ? args[index][0] : 0;
+    const moved = frame?.distance ?? (finished ? num : 0);
+    const intermediate = moved > 0 && moved < num;
+    const final = v.final && !intermediate;
+    const preview = moving && !finished && line >= 12;
+    const reading = operation === "getDir" || operation === "getPos";
+    // Corners keep the direction of arrival. Offset zero faces east only before the first move.
+    function point(distance) {
+      if (!distance) return [0, 0, "East"];
+      const p = distance % loop || loop;
+      if (p <= w) return [p, 0, "East"];
+      if (p <= w + h) return [w, p - w, "North"];
+      if (p <= 2 * w + h) return [2 * w + h - p, h, "West"];
+      return [0, loop - p, "South"];
+    }
+    const [rx, ry, face] = intermediate ? point(travelled + moved) : [...(l.pos ?? [0, 0]), l.face ?? "East"];
+    const arrows = { East: "→", North: "↑", West: "←", South: "↓" };
+    const angles = { East: 0, North: -90, West: 180, South: 90 };
+    const tone = final ? "best" : reading ? "correct" : "current";
+    const unit = Math.min(80, 400 / width, 260 / height);
+    const compact = unit < 32;
+    const dx = compact ? Math.min(380 / w, 112) : unit;
+    const dy = compact ? Math.min(236 / h, 92) : unit;
+    const x = (i) => 240 + (i - w / 2) * dx;
+    const y = (j) => 46 + (h - j) * dy;
+    let grid = "";
+    if (!compact) {
+      for (let i = 0; i < width; i++)
+        for (let j = 0; j < height; j++) {
+          const border = i === 0 || i === w || j === 0 || j === h;
+          grid += `<rect x="${x(i) - unit / 2 + 2}" y="${y(j) - unit / 2 + 2}" width="${unit - 4}" height="${unit - 4}" rx="8" opacity="${border ? 0.8 : 0.24}"/>`;
+        }
+    } else grid += `<rect x="${x(0)}" y="${y(h)}" width="${w * dx}" height="${h * dy}" rx="4" opacity=".45"/>`;
+    const ticks = (last, active, spacing) =>
+      compact
+        ? [...new Set([0, active, last])].filter((i) => i === active || Math.abs(i - active) * spacing > 24)
+        : seq(last + 1);
+    for (const i of ticks(w, rx, dx)) grid += mark(x(i), y(0) + 57, i, i === rx ? tone : "", 16);
+    for (const j of ticks(h, ry, dy))
+      grid += mark(x(0) - (compact ? 32 : unit / 2 + 11), y(j) + 5, j, j === ry ? tone : "", 16);
+
+    // A trail never needs more than one lap, even for a very large step(num).
+    function trail(start, length, color, dashed = false) {
+      if (!length) return "";
+      const points = seq(Math.min(loop, length) + 1).map((i) => {
+        const [a, b] = point(start + i);
+        return x(a) + "," + y(b);
+      });
+      return `<g ${state(color)}><polyline points="${points.join(" ")}" style="stroke-width:${dashed ? 3 : 5};stroke-linejoin:round" ${dashed ? 'stroke-dasharray="6 7"' : ""}/></g>`;
+    }
+    grid += trail(0, loop, "", true);
+    grid += trail(0, travelled, "visited");
+    if (moved) grid += trail(travelled, moved, tone);
+    if (preview) {
+      const [a, b] = point(travelled + num);
+      grid +=
+        trail(travelled, num, "current", true) +
+        `<circle ${state("current")} cx="${x(a)}" cy="${y(b)}" r="12" stroke-dasharray="4 3"/>`;
+    }
+    const scale = compact ? 0.83 : Math.min(1, unit / 64);
+    grid += `<g data-position="${rx},${ry}" data-direction="${face}" ${state(tone)} transform="translate(${x(rx)} ${y(ry)}) scale(${scale})">
+      <g transform="rotate(${angles[face]})"><path d="M22 -11L36 0 22 11Z" fill="var(--state-ink)"/></g>
+      <g stroke="var(--state-ink)" stroke-width="3" stroke-linecap="round">
+        <path d="M0 -13V-21M-19 -4v9M19 -4v9M-8 16v3M8 16v3"/>
+        <circle cy="-22" r="3" style="fill:var(--state-ink)"/>
+        <rect x="-17" y="-13" width="34" height="29" rx="9" style="stroke:var(--state-ink);fill:var(--state-bg)"/>
+        <rect x="-12" y="-7" width="24" height="13" rx="6" style="stroke:none;fill:var(--state-ink)"/>
+        <path d="M-5 -2v3M5 -2v3" stroke="var(--state-bg)"/>
+        <path d="M-4 11h8" stroke-width="2"/>
+      </g></g>`;
+    const board = sketch(480, y(0) + 67, grid, `${width} × ${height} · [${rx}, ${ry}] · ${face}`, 0);
+    const stateRow = math(
+      chip(`[${rx}, ${ry}]`, operation === "getDir" ? "visited" : tone),
+      chip(arrows[face] + " " + face, operation === "getPos" ? "visited" : tone),
+    );
+    if (predict) {
+      const moves = ops.flatMap((op, i) => (op === "step" ? [args[i][0]] : []));
+      const plan = moves.length > 5 ? [...moves.slice(0, 3), "…", moves.at(-1)] : moves;
+      return (
+        math(chip(`${width} × ${height}`), ...plan.map((n) => chip(n === "…" ? n : "+" + n, "visited"))) +
+        board +
+        stateRow
+      );
+    }
+    let action;
+    if (operation === "Robot")
+      action = math(
+        chip(`${width} × ${height}`),
+        line >= 5
+          ? chip(`↺ 2 × (${w} + ${h}) = ${loop}`, "visited")
+          : chip(line === 3 ? "w = " + w : "h = " + h, "current"),
+      );
+    else if (moving) {
+      const progress = frame
+        ? num > 16
+          ? `${Math.floor(num / loop)} × ${loop} + ${num % loop}`
+          : `${moved} / ${num}`
+        : line === 11
+          ? `↺ ${loop}`
+          : `(${travelled % loop} + ${num}) % ${loop} = ${l.d}`;
+      action = math(
+        chip(`step(${num})`, "current"),
+        chip(progress, "visited"),
+        line === 16 ? chip("p = " + loop, "correct") : "",
+      );
+    } else {
+      action = math(
+        chip(operation + "()", "correct"),
+        t("Lệnh", "Call"),
+        chip(index + " / " + (ops.length - 1)),
+      );
+    }
+    return action + board + stateRow;
+  }
+
   function almostEquivalentBoard(v, t, predict) {
     const { args: words, locals: l, line, branch, final } = v;
     const n = words[0].length;
@@ -8247,6 +8532,7 @@ window.lessonScenes = (() => {
     4022: digitBoard,
     4023: liftBoard,
     1791: starCenterBoard,
+    2070: beautyBoard,
     2068: almostEquivalentBoard,
     2067: equalCountBoard,
     2066: balanceBoard,
@@ -8282,6 +8568,12 @@ window.lessonScenes = (() => {
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
     1791: () => true,
+    2070: (v) =>
+      ["sort-items", "raise-best", "place-answer", "append-prefix", "seed-prefix", "compare-mid",
+        "place-answer-bs", "bisect-compare", "place-answer-bisect", "no-affordable-item"].includes(v.event) ||
+      (v.event === "sort-queries" && v.orderedQueries.some((q, i) => q.originalIndex !== i)) ||
+      (v.event === "close-gate" && v.comparison.price != null) ||
+      (v.approach === 3 && v.event === "prefix-best"),
     2068: (v, l) => [9, 11, 15, 16].includes(l),
     2067: (v, l) =>
       l === 7 || l === 29 ||
@@ -8726,6 +9018,7 @@ window.lessonScenes = (() => {
   };
 
   const views = {
+    2070: "mostBeautifulItem2070View",
     2065: "pathTripsView",
     ...Object.fromEntries(Object.keys(walkers).map((id) => [id, "walkView"])),
     2059: "numberBfs2059View",
@@ -8825,6 +9118,7 @@ window.lessonScenes = (() => {
     if (id === 2058) html = criticalBoard(v, t, predict, step.locals);
     if (id === 2055) html = candleBoard(v, t, predict, frame);
     if (id === 2054) html = eventTimeline(v, t, predict, frame, step.locals);
+    if (id === 2069) html = walkingRobotBoard(v, t, predict, frame);
     if (sequenceBoards[id]) html = sequenceBoards[id](v, t, predict);
     if (id === 4007) html = fenceBoard(v, t, predict, frame);
     if (id === 4006) html = prefixBits(v, t, predict);
@@ -8964,6 +9258,18 @@ window.lessonScenes = (() => {
         line = step.codeLines[0];
       if ([137, 150].includes(id) && line === 4 && v.branch) cursor++;
       iterations.push(cursor);
+      if (id === 2069) {
+        if (index === 0 || line === 5) frames.push({ index, kind: index ? "walk" : "predict" });
+        if (v.robot.finished && (step.final || v.robot.operation !== "Robot")) {
+          // Learn follows short moves cell by cell. Debug retains the actual Python lines.
+          const num = v.locals.num ?? 0;
+          if (num <= 16) {
+            for (let distance = 1; distance < num; distance++) frames.push({ index, kind: "walk", distance });
+          }
+          frames.push({ index, kind: step.final ? "result" : "walk", distance: num });
+        }
+        return;
+      }
       if (trails?.has(index)) frames.push({ index, kind: "walk", trail: trails.get(index) });
       else if (index === 0 || step.final || (highlights ? highlights.has(index) : important(id, v, line)))
         frames.push({ index, kind: step.final ? "result" : index ? "walk" : "predict" });
@@ -8972,6 +9278,7 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
+      if (id === 2070) return /^(place-answer|no-affordable-item)/.test(view(trace[f.index], id).event);
       if (id === 2067) return trace[f.index].codeLines[0] === 29 && trace[f.index].catalogLessonView.locals.ans <= 5;
       if (id === 2065) return trace[f.index].pathTripsView.phase === "best";
       if (id === 2057) return view(trace[f.index], id).branch === true;
@@ -9015,7 +9322,7 @@ window.lessonScenes = (() => {
     };
   }
   // Keep interactive presets and alternate layouts available in Debug.
-  const detailIds = new Set([2065, 4016, 115, 116, 117, 118, 123, 124, 128, 129, 131, 132, 135, 144, 145, 146, 151]);
+  const detailIds = new Set([2070, 2065, 4016, 115, 116, 117, 118, 123, 124, 128, 129, 131, 132, 135, 144, 145, 146, 151]);
   const detailed = new Set();
   function debug(step, id, lang, trace, index, renderDetails) {
     const host = document.getElementById("treeView");
