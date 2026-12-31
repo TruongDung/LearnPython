@@ -213,6 +213,7 @@ window.roadmap = (() => {
 
   function languageChanged() {
     profile.render();
+    if ($("designNav")) $("designNav").href = tr("system-design.html?lang=vi", "system-design.html?lang=en");
     $("pathNav").textContent = tr("Lộ trình học","Learning path");
     $("libraryNav").textContent = tr("Kho bài tập","Problem library");
     draw();

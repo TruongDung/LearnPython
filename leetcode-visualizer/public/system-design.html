@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>System Design · LeetCode Visualizer</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236366f1'/><rect x='5' y='17' width='5' height='10' rx='1.5' fill='%23f8fafc'/><rect x='13' y='10' width='5' height='17' rx='1.5' fill='%23fbbf24'/><rect x='21' y='5' width='5' height='22' rx='1.5' fill='%23f8fafc'/></svg>"
+    />
+    <link
+      rel="stylesheet"
+      href="style.css?siteTheme=1&calendar732=1&lfu460=1&tools=v1&dup1044=v2&hiddenTagTips=v1&v=20260917-1373-v1&b=20260917-333-v1&c=20260917-510-v1&d=20260917-545-549-742-v1&e=frontend-modular-v1&f=phase6-shell-hidden-v1&rp493=reverse-pairs-493-v3&rs327=count-range-sum-327-v1&p2472=theme-v2"
+    />
+    <link
+      rel="stylesheet"
+      href="shell-ui.css?tools=v1&visualizationTags=v1&interviewPdf=v1&watch=paths-v1&v=phone-shell-responsive-v4&tag-markers-v2"
+    />
+    <link rel="stylesheet" href="roadmap.css?tools=v1&v=4" />
+    <link rel="stylesheet" href="system-design/page.css?v=2" />
+    <script defer src="system-design/course.js?v=1"></script>
+    <script defer src="system-design/interview.js?v=1"></script>
+    <script defer src="system-design/page.js?v=2"></script>
+  </head>
+  <body>
+    <div class="app" data-page="design">
+      <header>
+        <div class="header-top">
+          <h1>
+            <a href="./#path"
+              ><svg viewBox="0 0 36 36" aria-hidden="true">
+                <rect width="36" height="36" rx="10" fill="#7164ee" />
+                <path
+                  d="M13 11l-7 7 7 7m10-14 7 7-7 7"
+                  stroke="white"
+                  stroke-width="2.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  fill="none"
+                />
+                <path d="M20 9l-4 18" stroke="#99f6d5" stroke-linecap="round" stroke-width="3" /></svg
+              >LeetCode Visualizer</a
+            >
+          </h1>
+          <nav class="path-nav">
+            <a href="./#path" id="pathNav">Learning path</a>
+            <a href="./#library" id="libraryNav">Problem library</a>
+            <a href="complexity.html">Big-O Chart ↗</a>
+            <a id="designNav" aria-current="page" href="system-design.html">System Design</a>
+          </nav>
+          <div class="header-actions">
+            <button id="themeToggle" class="theme-toggle" title="Toggle theme">
+              <svg
+                id="themeIconMoon"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <svg
+                id="themeIconSun"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="hidden"
+              >
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="4.22" x2="19.78" y2="5.64" />
+              </svg>
+            </button>
+            <button id="themeAuto" class="theme-auto" type="button" title="Use day/night by current time">
+              Auto
+            </button>
+            <div class="lang-switch">
+              <button id="langVi" class="lang-btn" data-lang="vi">VI</button>
+              <button
+                id="langEn"
+                class="lang-btn active"
+                data-lang="en"
+                title="English (US)"
+                aria-label="English (US)"
+              >
+                US
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main id="design">
+        <section id="intro"></section>
+        <div id="workspace">
+          <aside id="route"></aside>
+          <article id="lesson" tabindex="-1"></article>
+        </div>
+        <dialog id="mock" aria-labelledby="mockTitle"></dialog>
+        <dialog id="gallery" aria-labelledby="galleryTitle"></dialog>
+      </main>
+    </div>
+  </body>
+</html>

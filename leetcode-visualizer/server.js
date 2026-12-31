@@ -19,7 +19,7 @@ app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "1y",
   immutable: true,
   setHeaders(res, filePath) {
-    if (path.basename(filePath) === "index.html") {
+    if (path.extname(filePath) === ".html") {
       res.setHeader("Cache-Control", "no-cache");
     }
   },
