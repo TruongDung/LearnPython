@@ -46,6 +46,7 @@ require("./buy-tickets-2073")(lessons[2073]);
 require("./even-groups-2074")(lessons[2074]);
 require("./slanted-text-2075")(lessons[2075]);
 require("./restricted-friends-2076")(lessons[2076]);
+require("./maze-triangles-2077")(lessons[2077]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
 require("./kth-distinct-2053")(lessons[2053]);
 require("./plates-between-candles-2055")(lessons[2055]);

@@ -1,5 +1,8 @@
 @media (min-width: 1024px) {
-  #vizPanel .viz-split:has(.ls-scene:is([data-scene="2070"], [data-scene="2071"], [data-scene="2075"], [data-scene="2076"])) .viz-left {
+  #vizPanel .viz-split:has(.ls-scene:is([data-scene="4050"], [data-scene="9025"])) .viz-left {
+    flex-basis: min(62%, 696px);
+  }
+  #vizPanel .viz-split:has(.ls-scene:is([data-scene="2070"], [data-scene="2071"], [data-scene="2075"], [data-scene="2076"], [data-scene="2077"], [data-scene="2078"])) .viz-left {
     flex-basis: min(60%, 622px);
   }
   #vizPanel .viz-split:has(.ls-scene:is([data-scene="2065"], [data-scene="2072"])) .viz-left {

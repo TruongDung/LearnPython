@@ -26107,6 +26107,7 @@ function buildSteps4050(input) {
   let length = 1;
   let dp = [];
   let parent = [];
+  const locals = { n };
 
   function snapshot({
     operation,
@@ -26126,19 +26127,20 @@ function buildSteps4050(input) {
     answer = null,
     final = false,
   }) {
+    // Only assignments change Python locals. Loop variables survive a break or exhaustion.
+    if (codeLine === 3 || codeLine === 7) locals.streaks = streaks.map(s => [s.points, s.cost]);
+    if (codeLine === 4 || codeLine === 8) locals.length = length;
+    if (codeLine === 6 || operation === "option-loop") locals.points = points;
+    if (codeLine === 10 || codeLine === 11 || codeLine === 16)
+      locals.dp = dp.map(value => Number.isFinite(value) ? value : "∞");
+    if (operation === "score-loop") locals.score = activeScore;
+    if (operation === "option-loop") locals.cost = cost;
     steps.push({
-      title,
+      title: { vi: `Dòng ${codeLine} · ${title.vi}`, en: `Line ${codeLine} · ${title.en}` },
       note,
       codeLines: [codeLine],
       final,
-      vars: [
-        { name: "n", value: n },
-        { name: "score", value: activeScore ?? "—" },
-        { name: "length", value: activeOption >= 0 ? streaks[activeOption]?.length ?? length : length },
-        { name: "points", value: points ?? "—" },
-        { name: "candidate", value: candidate ?? "—" },
-        { name: "dp[score]", value: activeScore == null || !Number.isFinite(dp[activeScore]) ? "∞" : dp[activeScore] },
-      ],
+      vars: Object.entries(locals).map(([name, value]) => ({ name, value })),
       minDays4050View: {
         operation,
         phaseIndex,
@@ -26241,7 +26243,7 @@ function buildSteps4050(input) {
     codeLine: 10,
     title: { vi: "Khởi tạo bảng DP bằng ∞", en: "Initialize the DP table with infinity" },
     note: {
-      vi: "dp[score] là số ngày đã tính cả một ngày skip giả sau streak cuối.",
+      vi: "dp[score] tính cả ngày nghỉ tạm ở cuối.",
       en: "dp[score] is the day count including one imaginary skipped day after the final streak.",
     },
   });
@@ -26276,7 +26278,7 @@ function buildSteps4050(input) {
         points,
         cost,
         title: { vi: `Thử streak dài ${streakLength}`, en: `Try a length-${streakLength} streak` },
-        note: { vi: `Lựa chọn này cộng ${points} điểm với chi phí ${cost} ngày đã charge.`, en: `This option adds ${points} points at a charged cost of ${cost} days.` },
+        note: { vi: `Thêm ${points} điểm trong ${cost} ngày, kể cả ngày nghỉ.`, en: `This option adds ${points} points at a charged cost of ${cost} days.` },
       });
 
       const fits = points <= score;
@@ -26340,8 +26342,20 @@ function buildSteps4050(input) {
           en: `dp[${predecessor}] + ${cost} = ${dp[predecessor]} + ${cost} = ${candidate}${updated ? " improves the old value." : " does not improve the current value."}`,
         },
       });
+      if (option === streaks.length - 1) {
+        snapshot({
+          operation: "options-end", phaseIndex: 2, codeLine: 13, activeScore: score,
+          title: { vi: "Đã thử hết các chuỗi ngày", en: "All streaks checked" },
+          note: { vi: "", en: "" },
+        });
+      }
     }
   }
+  snapshot({
+    operation: "scores-end", phaseIndex: 3, codeLine: 12, activeScore: n,
+    title: { vi: "Đã tính đến điểm mục tiêu", en: "Reached the target score" },
+    note: { vi: "", en: "" },
+  });
 
   const chosenLengths = [];
   let remaining = n;
@@ -26370,7 +26384,7 @@ function buildSteps4050(input) {
     answer,
     title: { vi: `Trả về ${dp[n]} − 1 = ${answer}`, en: `Return ${dp[n]} - 1 = ${answer}` },
     note: {
-      vi: "Trừ ngày skip giả sau streak cuối; các ngày skip nằm giữa những streak vẫn được giữ lại.",
+      vi: "Chỉ bỏ ngày nghỉ cuối cùng.",
       en: "Remove the imaginary skip after the final streak; skipped days between streaks remain counted.",
     },
     final: true,
@@ -26392,7 +26406,7 @@ Object.assign(module.exports, {
     title: { vi: "Minimum Days to Score Exactly N Points", en: "Minimum Days to Score Exactly N Points" },
     titleVi: { vi: "Số ngày ít nhất để đạt chính xác N điểm", en: "Minimum days to score exactly N points" },
     statement: {
-      vi: "Điểm bắt đầu từ 0. Trong một streak, các ngày earn lần lượt cho 1, 2, 3, … điểm; một ngày skip cho 0 điểm và reset streak. Trả về số ngày ít nhất để đạt chính xác n điểm.",
+      vi: "Mỗi ngày liên tiếp ghi 1, 2, 3, … điểm. Nghỉ một ngày được 0 điểm và bắt đầu lại từ 1. Tìm số ngày ít nhất để đạt đúng n điểm.",
       en: "The score starts at 0. Within a streak, earning days score 1, 2, 3, ... points; a skipped day scores 0 and resets the streak. Return the minimum days needed to score exactly n points.",
     },
     defaultInput: [9],
@@ -26401,9 +26415,9 @@ Object.assign(module.exports, {
     singleInput: true,
     maxInput: 60,
     approach: [
-      { vi: "Streak dài L cho số điểm tam giác T_L = L(L+1)/2.", en: "A streak of length L scores the triangular number T_L = L(L+1)/2." },
-      { vi: "Tạm tính mỗi streak tốn L+1 ngày gồm L ngày earn và một ngày skip, rồi giải unbounded knapsack theo tổng điểm.", en: "Temporarily charge each streak L+1 days—L earning days plus one skip—then solve an unbounded knapsack over total score." },
-      { vi: "dp[s] là chi phí nhỏ nhất để tạo đúng s điểm; cuối cùng trừ 1 vì streak cuối không cần ngày skip theo sau.", en: "dp[s] is the minimum charged cost to make exactly s points; subtract 1 because the final streak needs no trailing skipped day." },
+      { vi: "Ghi điểm L ngày liên tiếp được L(L+1)/2 điểm.", en: "A streak of length L scores the triangular number T_L = L(L+1)/2." },
+      { vi: "Tạm thêm một ngày nghỉ sau mỗi chuỗi. Ghép các chuỗi để đạt đúng số điểm.", en: "Temporarily charge each streak L+1 days—L earning days plus one skip—then solve an unbounded knapsack over total score." },
+      { vi: "dp[s] lưu số ngày ít nhất để có s điểm. Bỏ ngày nghỉ cuối bằng cách trừ 1.", en: "dp[s] is the minimum charged cost to make exactly s points; subtract 1 because the final streak needs no trailing skipped day." },
     ],
     complexity: {
       time: "O(n · √n)",
@@ -26413,7 +26427,7 @@ Object.assign(module.exports, {
         en: "Only O(sqrt(n)) triangular numbers are at most n; each score tries those streak options.",
       },
     },
-    debugMode: "semantic",
+    debugMode: "line-by-line",
     code: [
       "class Solution:",
       "    def minDays(self, n: int) -> int:",

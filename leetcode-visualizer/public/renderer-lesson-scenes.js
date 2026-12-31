@@ -37,6 +37,22 @@ window.lessonScenes = (() => {
       "Nút nào nối với tất cả các nút còn lại? Thử tìm chỉ bằng hai cạnh đầu.",
       "Which node connects to every other node? Try using just the first two edges.",
     ],
+    4050: [
+      "Cần ít nhất bao nhiêu ngày để đạt đúng {n} điểm? Sau ngày nghỉ, bạn bắt đầu lại từ 1.",
+      "What is the fewest days to score exactly {n}? After a rest day, start again at 1.",
+    ],
+    9025: [
+      "Sau khi video {id} được cộng 1 điểm, những video nào sẽ lọt Top {k}?",
+      "Which videos make the top {k} after video {id} gains one point?",
+    ],
+    2078: [
+      "Hai nhà khác màu xa nhất cách nhau bao nhiêu đoạn đường?",
+      "How many gaps separate the two furthest houses of different colors?",
+    ],
+    2077: [
+      "Có bao nhiêu cách đi qua 3 phòng rồi quay về điểm xuất phát? Mỗi tam giác chỉ tính một lần.",
+      "How many three-room loops return to the start? Count each triangle once.",
+    ],
     2076: [
       "Lời mời nào có thể chấp nhận mà vẫn giữ các cặp bị cấm ở hai nhóm khác nhau?",
       "Which requests keep every restricted pair in separate groups?",
@@ -6936,6 +6952,477 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
+  function videoRankingBoard(v, t, predict) {
+    const { event, approach, k, ci, videoId, out, heap, ranked, chain } = v;
+    const label = ["", "Min-heap", "SortedList", t("Nhóm điểm", "Score buckets")][approach];
+    const queue = row(
+      chip(`Top ${k}`, "best"),
+      ...v.calls.map((id, i) => chip(`▶ ${id}`, ci === i ? "current" : ci !== null && i < ci ? "visited" : "")),
+    );
+    // During a bucket move the same ID can still be present in the old bucket.
+    const scores = new Map(v.videos);
+    for (const group of chain || []) for (const id of group.ids) scores.set(id, group.score);
+    const active = v.scan || v.warm || videoId;
+    const changed = ["bump", "add-id"].includes(event);
+    const rows = [...scores];
+    if (out) rows.sort(([a, x], [b, y]) => y - x || (a < b ? 1 : a > b ? -1 : 0));
+    const bars = rows
+      .map(([id, score], i) => {
+        const pos = out?.indexOf(id) ?? -1;
+        const color = pos >= 0 ? "best" : out ? "visited" : id === active ? "current" : "visited";
+        const y = 26 + i * 39;
+        const step = 270 / v.maxScore;
+        const blocks = seq(score)
+          .map(
+            (j) =>
+              `<rect x="${118 + j * step}" y="${y - 10}" width="${step - 3}" height="20" rx="4" ${state(id === v.bumped && j === score - 1 && !out ? "correct" : color)} style="fill:var(--state-line);stroke:none"/>`,
+          )
+          .join("");
+        return `<g data-video="${escapeHtml(id)}" ${state(color)}>
+        ${pos >= 0 ? mark(20, y + 6, `#${pos + 1}`, "best", 15) : ""}
+        <rect x="43" y="${y - 15}" width="65" height="30" rx="8"/>
+        <path d="M54 ${y - 6} l9 6 -9 6 Z" fill="var(--state-ink)"/>
+        ${mark(83, y + 6, id, color, 16)}${blocks}${mark(410, y + 6, score, color, 18)}
+        ${changed && id === videoId ? mark(451, y + 6, "+1", "correct", 17) : ""}</g>`;
+      })
+      .join("");
+    const scoreView = rows.length
+      ? sketch(480, rows.length * 39 + 13, bars, rows.map(([id, s]) => `${id} → ${s}`).join(", "), 0)
+      : row(chip("∅"));
+    if (predict)
+      return queue + scoreView + math(chip(`▶ ${videoId}`, "current"), "+ 1", "→", chip("?", "best"));
+    if (out) {
+      const tie = out.some((id, i) => i > 0 && scores.get(id) === scores.get(out[i - 1]));
+      return (
+        queue +
+        scoreView +
+        row(...out.map((id, i) => chip(`#${i + 1}  ▶ ${id}`, "best"))) +
+        (tie ? row(t("Bằng điểm · ID lớn hơn đứng trước", "Equal scores · larger ID first")) : "")
+      );
+    }
+    const status =
+      v.condition === null ? "" : chip(v.condition ? "True" : "False", v.condition ? "correct" : "invalid");
+    let picture = "";
+    if (heap?.length) {
+      const xy = (i) => {
+        const depth = Math.floor(Math.log2(i + 1)),
+          count = 2 ** depth;
+        return [(480 * (i - count + 1.5)) / count, 24 + depth * 55];
+      };
+      let links = "",
+        nodes = "";
+      heap.forEach(([score, id], i) => {
+        const [x, y] = xy(i);
+        if (i) links += stroke(`M${xy((i - 1) >> 1).join(" ")} L${x} ${y}`, "visited");
+        const color = i === 0 && heap.length > k ? "invalid" : id === v.scan ? "current" : "visited";
+        nodes += `<g ${state(color)} transform="translate(${x} ${y})"><rect x="-50" y="-17" width="100" height="34" rx="10"/>${mark(-17, 6, `▶ ${id}`, color, 15)}${mark(30, 6, score, color, 17)}</g>`;
+      });
+      picture = sketch(480, xy(heap.length - 1)[1] + 24, links + nodes, label, 0);
+    } else if (ranked?.length) {
+      const width = 480 / ranked.length;
+      picture = sketch(
+        480,
+        72,
+        ranked
+          .map(([score, id], i) => {
+            const color = v.res?.includes(id)
+              ? "best"
+              : v.movedTo === i
+                ? "correct"
+                : videoId === id
+                  ? "current"
+                  : "visited";
+            return `<g ${state(color)} transform="translate(${(i + 0.5) * width} 36)">
+          <rect x="-28" y="-30" width="56" height="60" rx="9"/>
+          ${mark(0, -7, score, color, 18)}${mark(0, 18, `▶ ${id}`, color, 14)}</g>`;
+          })
+          .join(""),
+        label,
+        0,
+      );
+    } else if (chain?.length) {
+      const buckets = chain
+        .map(({ score, ids }, i) => {
+          const color =
+            i === v.nodeAt
+              ? "current"
+              : score === v.linked
+                ? "correct"
+                : i === v.curAt || i === v.nxtAt
+                  ? "current"
+                  : "visited";
+          const name = i === v.nodeAt ? "node" : i === v.curAt ? "cur" : i === v.nxtAt ? "nxt" : "";
+          return `<g transform="translate(0 ${19 + i * 36})">
+          ${i ? stroke("M92 -22 v9", "visited") : ""}
+          ${mark(30, 5, name, color, 14)}
+          <rect x="65" y="-14" width="54" height="28" rx="8" ${state(color)}/>
+          ${mark(92, 6, score ?? "∞", color, 17)}
+          ${ids
+            .map((id, j) => {
+              const tone = v.res?.includes(id)
+                ? "best"
+                : v.bumped === id
+                  ? i === v.curAt
+                    ? "invalid"
+                    : "correct"
+                  : "visited";
+              return `<g ${state(tone)}><rect x="${130 + j * 43}" y="-13" width="39" height="26" rx="6"/>${mark(150 + j * 43, 5, id, tone, 14)}</g>`;
+            })
+            .join("")}</g>`;
+        })
+        .join("");
+      picture = sketch(480, chain.length * 36 + 4, buckets, label, 0);
+    }
+    let action = "";
+    if (v.popped || event === "remove") {
+      const [s, id] = v.popped || v.removed;
+      action = chip(`− ▶ ${id} (${s})`, event === "take" ? "correct" : "invalid");
+    } else if (v.making != null || v.floating != null) action = chip(`+ ${v.making ?? v.floating}`, "current");
+    else if (v.ghost) action = chip(`− ${v.ghost.score}`, "invalid");
+    else if (event === "add")
+      action = chip(`▶ ${videoId}   ${v.movedFrom === null ? "+" : v.movedFrom} → ${v.movedTo}`, "correct");
+    else if (videoId && !v.bumped) action = chip(`▶ ${videoId}  +1`, "current");
+    const result = v.res
+      ? row("res", ...v.res.map((id) => chip(`▶ ${id}`, "correct")), v.res.length ? "" : chip("∅"))
+      : "";
+    return (
+      queue +
+      scoreView +
+      row(
+        label,
+        heap ? chip(`${heap.length}/${k}`, heap.length > k ? "invalid" : "visited") : "",
+        status,
+        action,
+      ) +
+      picture +
+      result
+    );
+  }
+
+  function houseStreetBoard(v, t, predict) {
+    const { n, colors, answer, firstPair, lastPair, event } = v;
+    const scan = "mirrored" in v;
+    const first = scan ? v.branch === "left" : v.phase === "first";
+    const last = scan ? v.branch === "right" : v.phase === "last";
+    const pair = first ? [0, scan ? v.mirrored : v.right] : last ? [scan ? v.i : v.left, n - 1] : null;
+    const valid = scan ? v.different : v.check === null ? null : !v.check;
+    const tone = valid === null ? "current" : valid ? "correct" : "invalid";
+    const distance = ([i, j]) => j - i;
+    const round = event === "round";
+    const a = first ? pair : round ? [0, v.mirrored] : firstPair;
+    const b = last ? pair : round ? [v.i, n - 1] : lastPair;
+    const topTone = first
+      ? tone
+      : round
+        ? "current"
+        : a && distance(a) === answer
+          ? "best"
+          : event === "distance-first"
+            ? "correct"
+            : "visited";
+    const bottomTone = last
+      ? tone
+      : round
+        ? "current"
+        : b && distance(b) === answer
+          ? "best"
+          : event === "distance-last"
+            ? "correct"
+            : "visited";
+    // The paint is input data. Selection and comparison states belong to the frames and rulers.
+    const palette = ["#7dc9fa", "#ffad74", "#70dfbf", "#d1a1ff", "#ff95b5", "#f6d667", "#70dfec", "#adc0ff"];
+    const paint = new Map(
+      [...new Set(colors)]
+        .sort((x, y) => x - y)
+        .map((c, i) => [c, palette[i] ?? `hsl(${(i * 137.5) % 360} 72% 72%)`]),
+    );
+    // Reserve space for both endpoints and the live pointers on long streets.
+    const visible = new Set([0, n - 1, ...(a || []), ...(b || [])]);
+    const focus = first ? pair[1] : last ? pair[0] : (v.i ?? Math.floor(n / 2));
+    for (let delta = 0; visible.size < Math.min(8, n); delta++) {
+      for (const i of [focus - delta, focus + delta]) if (i >= 0 && i < n && visible.size < 8) visible.add(i);
+    }
+    const ids = [...visible].sort((x, y) => x - y);
+    const width = 536,
+      gap = Math.min(112, width / ids.length);
+    const x = (i) => width / 2 + (ids.indexOf(i) - (ids.length - 1) / 2) * gap;
+    function ruler(indices, top, color) {
+      if (!indices) return "";
+      const [i, j] = indices,
+        start = x(i),
+        end = x(j),
+        middle = (start + end) / 2;
+      const y = top ? 28 : 225,
+        base = top ? 64 : 186;
+      const number = distance(indices);
+      const symbol = color === "invalid" ? "×" : color === "current" ? "?" : number;
+      let line = stroke(`M${start} ${base} V${y} H${end} V${base}`, color, color === "invalid");
+      for (const id of ids) if (id > i && id < j) line += stroke(`M${x(id)} ${y - 4} v8`, color);
+      return `<g data-pair="${i}-${j}" ${state(color)}>${line}
+        <rect x="${middle - 21}" y="${y - 18}" width="42" height="36" rx="12"/>
+        ${mark(middle, y + 7, symbol, color, 21)}</g>`;
+    }
+    let body = ruler(a, true, topTone) + ruler(b, false, bottomTone);
+    const start = x(0) - gap / 2 + 3;
+    body += `<path d="M${start} 144 H${width - start}" stroke="#657592" stroke-width="13" stroke-linecap="round"/>
+      <path d="M${start} 144 H${width - start}" stroke="#fff" opacity=".9" stroke-width="2" stroke-dasharray="10 9"/>`;
+    ids.forEach((i, k) => {
+      const c = colors[i],
+        p = paint.get(c);
+      const highlight = pair?.includes(i)
+        ? tone
+        : (a?.includes(i) && topTone === "best") || (b?.includes(i) && bottomTone === "best")
+          ? "best"
+          : a?.includes(i)
+            ? topTone
+            : b?.includes(i)
+              ? bottomTone
+              : "";
+      if (k && ids[k - 1] + 1 < i) body += mark(x(i) - gap / 2, 121, "…", "", 17);
+      body += `<g transform="translate(${x(i)} 0)" data-house="${i}" data-color="${c}" ${state(highlight)}>
+        ${highlight ? '<rect x="-31" y="64" width="62" height="118" rx="13" style="stroke-width:2.6"/>' : ""}
+        <path d="M10 91 V76 H18 V98" fill="${p}" stroke="#233552" stroke-width="1.5"/>
+        <path d="M-21 95 L0 78 L21 95 V135 H-21 Z" fill="${p}" stroke="#233552" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M-24 96 L0 76 L24 96" fill="none" stroke="${p}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M-24 97 L0 77 L24 97" fill="none" stroke="#233552" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M-6 135 V121 H6 V135 M-17 122 h7 v8 h-7 Z M10 122 h7 v8 h-7 Z" fill="#233552"/>
+        <text y="114" style="fill:#15263d;font-size:${c === 100 ? 17 : 21}px">${c}</text>
+        ${mark(0, 173, i, highlight, 19)}</g>`;
+    });
+    const graph = sketch(width, 254, body, ids.map((i) => `${i} → ${colors[i]}`).join(", "), 0);
+    let header, footer;
+    if (predict || event === "length") {
+      header = row(
+        chip(n, "visited"),
+        t("ngôi nhà", "houses"),
+        chip(paint.size, "visited"),
+        t("màu", "colors"),
+      );
+      footer = row(
+        t(
+          "Số trên nhà là mã màu. Số dưới đường là vị trí.",
+          "Numbers on houses are colors. Numbers below the road are indices.",
+        ),
+      );
+    } else if (answer !== null) {
+      header = math(t("Xa nhất", "Furthest"), chip(answer, "best"));
+      footer = row(
+        ...[firstPair, lastPair]
+          .filter((p, i) => distance(p) === answer && (!i || p.join() !== firstPair.join()))
+          .map(([i, j]) => chip(`${j} − ${i} = ${answer}`, "best")),
+      );
+    } else if (pair) {
+      const [i, j] = pair;
+      const anchor = first ? 0 : n - 1;
+      header = math(
+        t("Giữ nhà", "Fix house"),
+        chip(anchor, "visited"),
+        chip(
+          scan ? (first ? `n − 1 − i = ${j}` : `i = ${i}`) : first ? `← right = ${j}` : `left = ${i} →`,
+          "current",
+        ),
+      );
+      footer = math(
+        chip(`${colors[i]} ${valid === null ? "?" : valid ? "≠" : "="} ${colors[j]}`, tone),
+        valid === null
+          ? t("So màu", "Compare colors")
+          : valid
+            ? chip(`${j} − ${i} = ${distance(pair)}`, tone)
+            : t("Cùng màu, bỏ qua", "Same color, skip"),
+      );
+    } else if (scan) {
+      header = round
+        ? math(chip(`i = ${v.i}`, "current"), chip(`n − 1 − i = ${v.mirrored}`, "current"))
+        : row(t("Khoảng cách đã lưu", "Saved distances"));
+    } else {
+      header = math(t("So sánh khoảng cách", "Compare distances"));
+      footer = math(
+        chip(`from_first = ${v.fromFirst}`, topTone),
+        chip(`from_last = ${v.fromLast ?? "?"}`, bottomTone),
+      );
+    }
+    const saved =
+      scan && v.left !== null && answer === null
+        ? row(
+            ...["left", "right"].map((key) =>
+              chip(`${key} = ${v[key]}`, v.branch === key && v.updated ? "correct" : "visited"),
+            ),
+          )
+        : "";
+    const overview =
+      n > ids.length
+        ? sketch(
+            width,
+            28,
+            colors
+              .map((c, i) => {
+                const dx = (width - 8) / n;
+                return (
+                  `<path d="M${4 + i * dx} 12 h${dx - 0.8}" stroke="${paint.get(c)}" stroke-width="12"/>` +
+                  (visible.has(i)
+                    ? stroke(`M${4 + (i + 0.5) * dx} 22 v3`, pair?.includes(i) ? tone : "visited")
+                    : "")
+                );
+              })
+              .join(""),
+            t("Toàn bộ dãy nhà", "Full street"),
+            0,
+          )
+        : "";
+    return header + graph + overview + (footer || "") + saved;
+  }
+
+  function mazeTrianglesBoard(v, t, predict) {
+    const [n, edges] = v.args;
+    const { path, triangles } = v.maze;
+    const { line, locals: l, final } = v;
+    const building = line <= 6 && !predict;
+    const checked = line === 12 || line === 13;
+    const closed = checked && (line === 13 || v.branch);
+    const [u, mid, w] = path;
+    const color = closed ? "correct" : line === 6 ? "visited" : "current";
+    // Follow connected rooms around the rim. Keep the layout fixed while stepping through small mazes.
+    const rooms = new Set();
+    function visit(id) {
+      if (rooms.size >= 8 || rooms.has(id)) return;
+      rooms.add(id);
+      for (const [a, b] of edges) {
+        if (a === id) visit(b);
+        if (b === id) visit(a);
+      }
+    }
+    if (n > 8) {
+      for (const id of path) rooms.add(id);
+      for (const id of triangles.at(-1) || []) rooms.add(id);
+      for (const [a, b] of edges) {
+        if (path.includes(a)) visit(b);
+        if (path.includes(b)) visit(a);
+      }
+    }
+    for (const [a] of edges) visit(a);
+    for (let i = 1; i <= n && rooms.size < 8; i++) visit(i);
+    const coords = new Map();
+    [...rooms].forEach((id, i) => {
+      const a = (2 * Math.PI * i) / rooms.size + (rooms.size === 3 ? -Math.PI / 2 : Math.PI);
+      coords.set(
+        id,
+        rooms.size === 1
+          ? [230, 148]
+          : [Math.round(230 + 162 * Math.cos(a)), Math.round(148 + 113 * Math.sin(a))],
+      );
+    });
+    const point = (id) => coords.get(id).join(" ");
+    const segment = (a, b, tone, dashed = false) => stroke(`M${point(a)} L${point(b)}`, tone, dashed);
+    function arrow(a, b, tone) {
+      const [x, y] = coords.get(a),
+        [xx, yy] = coords.get(b);
+      const angle = (Math.atan2(yy - y, xx - x) * 180) / Math.PI;
+      return `<g transform="translate(${(x + xx) / 2} ${(y + yy) / 2}) rotate(${angle})">${stroke("M-5 -6 L3 0 L-5 6", tone)}</g>`;
+    }
+    function shade(triple, tone) {
+      return `<path ${state(tone)} d="M${triple.map(point).join(" L")} Z" style="fill:var(--state-line);opacity:.2"/>`;
+    }
+    let body = "";
+    const visibleTriangles = triangles.filter((triple) => triple.every((id) => rooms.has(id)));
+    // The latest triangle is still highlighted in green on the increment line.
+    for (const triple of line === 13 ? visibleTriangles.slice(0, -1) : visibleTriangles)
+      body += shade(triple, final ? "best" : "visited");
+    if (closed) body += shade(path, "correct");
+    const graph = new Map(l.graph?.__pairs__);
+    for (const [a, b] of edges) {
+      if (!rooms.has(a) || !rooms.has(b)) continue;
+      const small = Math.min(a, b),
+        large = Math.max(a, b);
+      const saved = graph.get(small)?.includes(large);
+      const link = segment(a, b, building && !saved ? "" : "visited", building && !saved);
+      body += building && !saved ? `<g opacity=".45">${link}</g>` : link;
+      const justStored = line === 6 && small === u && large === mid;
+      if ((building && saved && !justStored) || line === 8) body += arrow(small, large, "visited");
+    }
+    if (final) {
+      for (const [a, b, c] of visibleTriangles)
+        body += segment(a, b, "best") + segment(b, c, "best") + segment(c, a, "best");
+    }
+    if (mid !== undefined) {
+      body += segment(u, mid, color);
+      if (line !== 4) body += arrow(u, mid, color);
+    }
+    if (w !== undefined) {
+      body += segment(mid, w, color) + arrow(mid, w, color);
+      if (closed) body += segment(w, u, "correct") + arrow(w, u, "correct");
+      else if (checked) {
+        body += segment(w, u, "invalid", true);
+        const [x, y] = coords.get(w),
+          [xx, yy] = coords.get(u);
+        body += `<g ${state("invalid")} transform="translate(${(x + xx) / 2} ${(y + yy) / 2})"><circle r="14"/>${mark(0, 6, "×", "invalid", 20)}</g>`;
+      }
+    }
+    for (const [id, [x, y]] of coords) {
+      const active = path.includes(id);
+      const tone = active
+        ? color
+        : final && visibleTriangles.some((triple) => triple.includes(id))
+          ? "best"
+          : building && !graph.has(id)
+            ? ""
+            : "visited";
+      body += `<g ${state(tone)}><circle cx="${x}" cy="${y}" r="${active ? 26 : 23}"/>${mark(x, y + 7, id, tone, id > 999 ? 15 : id > 99 ? 18 : 22)}</g>`;
+    }
+    let message;
+    if (predict)
+      message = math(
+        chip(n, "visited"),
+        t("phòng", "rooms"),
+        chip(edges.length, "visited"),
+        t("hành lang", "corridors"),
+      );
+    else if (final) message = math(t("Số tam giác", "Triangles"), chip(v.result, "best"));
+    else if (building)
+      message = math(
+        chip(path.length ? path.join(line === 4 ? " — " : " → ") : "∅", line === 6 ? "visited" : "current"),
+        chip(
+          `${[...graph.values()].reduce((count, neighbors) => count + neighbors.length, 0)}/${edges.length}`,
+          "visited",
+        ),
+      );
+    else if (w !== undefined)
+      message = math(
+        chip(path.join(" → "), color),
+        chip(
+          `${w} — ${u} ${closed ? "✓" : checked ? "×" : "?"}`,
+          closed ? "correct" : checked ? "invalid" : "current",
+        ),
+      );
+    else if (path.length)
+      message = math(
+        chip(path.join(" → "), "current"),
+        "→",
+        v.branch === false ? chip("∅") : chip("?", "current"),
+      );
+    else if (line === 9) message = math(t("Đã xét hết các phòng", "All rooms checked"), chip("✓", "correct"));
+    else message = math(chip("u < v < w", "visited"), t("Mỗi tam giác một lần", "One count per triangle"));
+    const label = edges
+      .filter((edge) => edge.every((id) => rooms.has(id)))
+      .map((pair) => pair.join("–"))
+      .join(", ");
+    const graphView = sketch(460, 296, body, t("Hành lang ", "Corridors ") + label, 0);
+    const tally =
+      predict || building || (final && !triangles.length)
+        ? ""
+        : row(
+            final ? "" : chip(`ans = ${l.ans}`, "best"),
+            line === 13 ? chip("+1", "correct") : "",
+            ...triangles.slice(-3).map((triple) => chip("△ " + triple.join("·"), final ? "best" : "correct")),
+            triangles.length > 3 ? chip(`+${triangles.length - 3}`) : "",
+          );
+    return (
+      message +
+      graphView +
+      (n > rooms.size ? row(t("Phòng hiển thị", "Rooms shown"), chip(`${rooms.size}/${n}`)) : "") +
+      tally
+    );
+  }
+
   function friendGroupsBoard(v, t, predict) {
     const [n, bans, requests] = v.args;
     const { index, restriction, blocked, decision } = v.friends;
@@ -9428,6 +9915,9 @@ window.lessonScenes = (() => {
     4022: digitBoard,
     4023: liftBoard,
     1791: starCenterBoard,
+    4050: streakDaysBoard,
+    2078: houseStreetBoard,
+    2077: mazeTrianglesBoard,
     2076: friendGroupsBoard,
     2075: slantedTextBoard,
     2072: universityBoard,
@@ -9468,6 +9958,11 @@ window.lessonScenes = (() => {
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
     1791: () => true,
+    4050: (v) =>
+      ["append-option", "while-stop", "base-case"].includes(v.operation) ||
+      (v.operation === "relax" && (v.updated || v.activeScore === v.n)),
+    2078: (v) => v.event.startsWith("check-") || v.event.startsWith("update-") || v.event === "distance-last",
+    2077: (v, l) => l === 8 || (l === 11 && v.branch) || (l === 12 && !v.branch) || l === 13,
     2076: (v, l) =>
       (l === 30 && v.friends.index > 0) || l === 38 || l === 43 || (l === 41 && !v.locals.isValid),
     2075: (v, l) => l === 10 || l === 12,
@@ -9924,6 +10419,8 @@ window.lessonScenes = (() => {
   };
 
   const views = {
+    4050: "minDays4050View",
+    9025: "yt9025View",
     2070: "mostBeautifulItem2070View",
     2065: "pathTripsView",
     ...Object.fromEntries(Object.keys(walkers).map((id) => [id, "walkView"])),
@@ -9968,8 +10465,12 @@ window.lessonScenes = (() => {
     155: "stackView",
     156: "upsideDown156View",
   };
+  function sceneView(step, id) {
+    if (id === 2078) return step?.furthestHouses2078ScanView ?? step?.furthestHouses2078View;
+    return step?.[views[id] || "catalogLessonView"];
+  }
   function view(step, id) {
-    const v = step[views[id] || "catalogLessonView"];
+    const v = sceneView(step, id);
     if (!v) return null;
     if (id === 3530) {
       const { u, gain, bit, remaining } = step.locals;
@@ -10024,6 +10525,7 @@ window.lessonScenes = (() => {
     if (id === 2058) html = criticalBoard(v, t, predict, step.locals);
     if (id === 2055) html = candleBoard(v, t, predict, frame);
     if (id === 2054) html = eventTimeline(v, t, predict, frame, step.locals);
+    if (id === 9025) html = videoRankingBoard(v, t, predict);
     if (id === 2074) html = evenGroupsBoard(v, t, predict, !!frame);
     if (id === 2073) html = ticketBoard(v, t, frame);
     if (id === 2069) html = walkingRobotBoard(v, t, predict, frame);
@@ -10153,7 +10655,7 @@ window.lessonScenes = (() => {
   }
   const translation = (lang) => (vi, en) => (lang === "vi" ? vi : en);
   function supports(id, step) {
-    return !!prompt[id] && !!step?.[views[id] || "catalogLessonView"];
+    return !!prompt[id] && !!sceneView(step, id);
   }
   function lesson(trace, id) {
     const highlights = id === 2065 ? tripHighlights(trace) : null;
@@ -10166,6 +10668,12 @@ window.lessonScenes = (() => {
         line = step.codeLines[0];
       if ([137, 150].includes(id) && line === 4 && v.branch) cursor++;
       iterations.push(cursor);
+      if (id === 9025) {
+        // Start with the scores after warm-up. Keep initialization and every operation in Debug.
+        if (["call", "bump", "drop", "add", "add-id", "return"].includes(v.event))
+          frames.push({ index, kind: step.final ? "result" : frames.length ? "walk" : "predict" });
+        return;
+      }
       if (id === 2073) {
         if (index === 0) frames.push(...ticketQueueFrames(v.args, view(trace.at(-1), id).result));
         if (line === 13 || step.final || (line === 10 && v.locals.i === v.locals.k + 1))
@@ -10192,6 +10700,15 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
+      if (id === 4050) {
+        const v = view(trace[f.index], id);
+        return v.operation === "append-option" || v.activeScore === v.n;
+      }
+      if (id === 9025) return view(trace[f.index], id).event === "return";
+      if (id === 2078) {
+        const v = view(trace[f.index], id);
+        return v.check === false || v.updated === true || v.event === "distance-last";
+      }
       if (id === 2076) return [41, 43].includes(trace[f.index].codeLines[0]);
       if (id === 2075) return trace[f.index].codeLines[0] === 12;
       if (id === 2074) return trace[f.index].codeLines[0] === 14;
@@ -10231,6 +10748,10 @@ window.lessonScenes = (() => {
               "Nếu có vòng, slow và fast gặp lại ở nút nào sau khi đưa slow về head?",
               "If there is a cycle, where do the pointers meet again after resetting slow to head?",
             )
+          : id === 4050
+            ? t(...prompt[id]).replace("{n}", trace[0].minDays4050View.n)
+          : id === 9025
+            ? t(...prompt[id]).replace("{k}", trace[0].yt9025View.k).replace("{id}", trace[0].yt9025View.calls[0])
           : id === 2073
             ? t(...prompt[id]).replace("{k}", view(trace[0], id).args[1])
           : id === 2067
@@ -10247,7 +10768,7 @@ window.lessonScenes = (() => {
     };
   }
   // Keep interactive presets and alternate layouts available in Debug.
-  const detailIds = new Set([2070, 2065, 4016, 115, 116, 117, 118, 123, 124, 128, 129, 131, 132, 135, 144, 145, 146, 151]);
+  const detailIds = new Set([9025, 2078, 2070, 2065, 4016, 115, 116, 117, 118, 123, 124, 128, 129, 131, 132, 135, 144, 145, 146, 151]);
   const detailed = new Set();
   function debug(step, id, lang, trace, index, renderDetails) {
     const host = document.getElementById("treeView");

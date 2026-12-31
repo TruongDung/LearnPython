@@ -3707,7 +3707,7 @@
       "Graph"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def numberOfPaths(self, n, corridors):\n        ans = 0\n        graph = [[False] * 1001 for _ in range(n + 1)]\n        for u, v in corridors:\n            graph[u][v] = True\n            graph[v][u] = True\n        for u, v in corridors:\n            for i in range(1, n + 1):\n                if graph[u][i] and graph[i][v]:\n                    ans += 1\n        return ans // 3",
+    "code": "class Solution:\n    def numberOfPaths(self, n, corridors):\n        graph = {}\n        for a, b in corridors:\n            u, v = sorted((a, b))\n            graph.setdefault(u, set()).add(v)\n\n        ans = 0\n        for u in graph:\n            for v in graph[u]:\n                for w in graph.get(v, ()):\n                    if w in graph[u]:\n                        ans += 1\n\n        return ans",
     "license": "MIT",
     "kinds": [
       null,
@@ -3750,11 +3750,12 @@
       ]
     ],
     "expected": 2,
-    "guideVi": "Mở rộng từ đỉnh đang xét sang các hàng xóm hợp lệ. Tập đã thăm ngăn xử lý lặp; hàng đợi hoặc khoảng cách cho biết phần đường đi đã khám phá.",
+    "guideVi": "Chỉ lưu hành lang từ số nhỏ đến số lớn. Với u < v < w, kiểm tra cạnh u–w để khép tam giác.",
     "focus": [
-      "ans",
-      "graph",
-      "v"
+      "u",
+      "v",
+      "w",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",

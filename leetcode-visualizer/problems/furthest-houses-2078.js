@@ -53,7 +53,7 @@ function buildSteps(input) {
   function emit(line, event, title, note, final = false) {
     steps.push({
       arr: [], codeLines: [line], final,
-      title: bi(`Dòng ${line}: ${title.vi}`, `Line ${line}: ${title.en}`), note,
+      title: bi(`Dòng ${line} · ${title.vi}`, `Line ${line} · ${title.en}`), note,
       vars: Object.entries(locals).map(([name, value]) => ({ name, value: Array.isArray(value) ? [...value] : value })),
       furthestHouses2078View: {
         line, source: SOURCE[line - 1], event, phase, colors: [...colors], n, right, left, check,
@@ -129,7 +129,7 @@ function buildScanSteps(input) {
     const currentVars = Object.entries(locals).map(([name, value]) => ({ name, value: Array.isArray(value) ? [...value] : value }));
     steps.push({
       arr: [], codeLines: [line], codeBlock: 2, final,
-      title: bi(`Dòng ${line}: ${title.vi}`, `Line ${line}: ${title.en}`), note,
+      title: bi(`Dòng ${line} · ${title.vi}`, `Line ${line} · ${title.en}`), note,
       vars: currentVars,
       furthestHouses2078ScanView: {
         line, source: SOURCE2[line - 1], event, colors: [...colors], n, i,
@@ -190,7 +190,7 @@ function buildScanSteps(input) {
   loopFinished = true;
   emit(6, "loop-end", bi("for: đã hết phần tử trong range(n)", "for: range(n) is exhausted"), bi(`Không còn i mới. Biến Python i vẫn là ${n - 1}; rời vòng lặp và chuyển đến return ở dòng 13.`, `No new i remains. Python's i still equals ${n - 1}; exit the loop and continue to return on line 13.`));
   answer = Math.max(left, right);
-  emit(13, "return", bi(`return max(${left}, ${right}) → ${answer}`, `return max(${left}, ${right}) → ${answer}`), bi("Đã xét đủ n vòng. Trả về khoảng cách tốt nhất giữa hai nhóm cặp; các cặp xanh đạt đáp án.", "All n rounds are complete. Return the best distance across both groups; green pairs achieve the answer."), true);
+  emit(13, "return", bi(`return max(${left}, ${right}) → ${answer}`, `return max(${left}, ${right}) → ${answer}`), bi("Đã xét đủ n vòng. Trả về khoảng cách tốt nhất giữa hai nhóm cặp; các cặp đạt đáp án có cùng khoảng cách lớn nhất.", "All n rounds are complete. Return the best distance across both groups; all winning pairs have the maximum distance."), true);
   steps.forEach((step, index) => {
     const nextLine = steps[index + 1]?.codeLines[0] ?? null;
     step.furthestHouses2078ScanView.nextLine = nextLine;
@@ -206,7 +206,7 @@ module.exports = {
     tags: [{ key: "array", vi: "Mảng", en: "Array" }],
     title: bi("Hai ngôi nhà khác màu xa nhất", "Two Furthest Houses With Different Colors"),
     titleVi: bi("Giữ từng nhà ở đầu đường, rồi quét từ đầu đối diện", "Fix each endpoint and scan from the opposite end"),
-    statement: bi("Cho colors gồm n nhà nằm cách đều trên một đường thẳng; colors[i] là màu của nhà i. Trả về khoảng cách |i−j| lớn nhất giữa hai nhà khác màu. Có ít nhất hai màu khác nhau.", "Given colors for n evenly spaced houses, colors[i] is house i's color. Return the maximum index distance |i−j| between two differently colored houses. At least two colors differ."),
+    statement: bi("Các nhà nằm cách đều nhau. Tìm khoảng cách lớn nhất giữa hai nhà khác màu, tính bằng hiệu hai chỉ số.", "Houses are equally spaced. Find the largest index difference between two houses of different colors."),
     defaultInput: [1, 1, 1, 6, 1, 1, 1], inputKind: "nonneg",
     inputLabel: bi("colors (2–100 nhà; màu 0..100; ít nhất hai màu)", "colors (2–100 houses; colors 0..100; at least two colors)"),
     extraParams: [{
@@ -218,11 +218,9 @@ module.exports = {
       ],
     }], debugMode: "line-by-line",
     approach: [
-      bi("Giữ nhà 0: quét right từ n−1 sang trái, bỏ các nhà cùng màu với colors[0]. Nhà khác màu đầu tiên là xa nhất với nhà 0.", "Fix house 0: scan right from n−1 to the left, skipping its color. The first different color is the furthest valid partner for house 0."),
-      bi("Giữ nhà n−1: quét left từ 0 sang phải đến nhà đầu tiên khác màu với colors[n−1].", "Fix house n−1: scan left from 0 to the right until the first different color."),
-      bi("Trả về max(right, n−1−left). Đếm số đoạn giữa hai nhà, không đếm số nhà.", "Return max(right, n−1−left). Count gaps between the houses, not houses."),
-      bi("Vì sao chỉ cần hai đầu? Nếu hai đầu khác màu, đáp án là n−1. Nếu cùng màu C, mọi cặp hợp lệ có một nhà khác C; kéo nhà còn lại về một đầu đường vẫn khác màu và không giảm khoảng cách.", "Why endpoints suffice: if their colors differ, distance n−1 is optimal. If both have color C, every valid pair contains a house unlike C; extend the other house to an endpoint to keep different colors without reducing the distance."),
-      bi("Cách 2: trong mỗi vòng i, xét (i,n−1) để cập nhật right, rồi (0,n−1−i) để cập nhật left. left/right lưu khoảng cách lớn nhất; max không làm mất kết quả khi gặp cặp gần hơn.", "Approach 2: each round i checks (i,n−1) to update right, then (0,n−1−i) to update left. left/right retain maximum distances; max preserves the result when a closer pair appears."),
+      bi("Hai đầu khác màu thì có ngay khoảng cách lớn nhất n − 1.", "Different end colors give the maximum possible distance n − 1."),
+      bi("Nếu hai đầu cùng màu, một nhà trong mỗi cặp hợp lệ sẽ khác màu đó. Ghép nhà này với đầu xa hơn.", "If both ends match, every valid pair has a house unlike them. Pair that house with the further end."),
+      bi("Cách 1 dừng khi gặp màu khác ở mỗi lượt. Cách 2 quét hết dãy và giữ hai khoảng cách lớn nhất từ hai đầu.", "Approach 1 stops each scan at the first different color. Approach 2 scans the whole street and keeps the best distance from each end."),
     ],
     complexity: { time: "O(n)", space: "O(1) auxiliary", note: bi("Mỗi lượt quét tối đa n nhà. Các bản sao mảng chỉ phục vụ mô phỏng.", "Each scan visits at most n houses. Array snapshots are only for the visualization.") },
     code: SOURCE, codeLabel: bi("Cách 1: Hai lượt while", "Approach 1: Two while scans"),

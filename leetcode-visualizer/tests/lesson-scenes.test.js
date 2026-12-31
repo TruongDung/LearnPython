@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 2073, 2074, 2075, 2076, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 2073, 2074, 2075, 2076, 2077, 2078, 4050, 9025, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -3124,4 +3124,45 @@ test("2076 follows the outer request through find, then joins or shows the forbi
   assert.deepEqual(check(2076, "[9,[[8,7]],[[0,8],[7,0]]]"), [true, false]);
   for (const input of ["[3,[[0,3]],[]]", "[2,[],[[0,0]]]", "[3,[],[[0]]]"])
     assert.throws(() => p.builder(input), /2076/);
+});
+
+test("2077 counts increasing triangles once and marks the missing corridor", () => {
+  const p = SUPPORTED[2077];
+  const { steps } = p.builder(p.defaultInput);
+  const scene = lesson(steps, 2077);
+  const executed = new Set();
+  const found = [];
+  for (const [i, step] of steps.entries()) {
+    const v = step.catalogLessonView;
+    const { path, triangles } = v.maze;
+    assert.equal(v.line, step.codeLines[0]);
+    assert.equal(v.source, p.code[v.line - 1]);
+    executed.add(v.line);
+    if (v.line === 11 && !v.branch) assert.equal(path.length, 2);
+    if (v.line === 12 && !v.branch) {
+      debug(step, 2077, "vi", steps, i);
+      assert.deepEqual(path, [1, 2, 5]);
+      assert.match(host.innerHTML, /5 — 1 ×/);
+      assert.match(host.innerHTML, /stroke-dasharray/);
+    }
+    if (v.line === 13) {
+      assert.ok(path[0] < path[1] && path[1] < path[2]);
+      found.push(path);
+    }
+    assert.equal(v.locals.ans ?? 0, found.length);
+    assert.deepEqual(triangles, found);
+  }
+  assert.deepEqual(found, [[1, 2, 4], [1, 3, 4]]);
+  p.code.forEach((line, i) => {
+    if (i > 1 && line.trim()) assert.ok(executed.has(i + 1), line);
+  });
+  const frames = scene.frames.map(f => scene.board(f, null, "vi"));
+  assert.doesNotMatch(frames[0], /△|ans =/);
+  assert.match(frames.at(-1), /△ 1·3·4/);
+  assert.equal(check(2077, "[4,[[1,2],[2,3],[3,4],[4,1]]]"), 0);
+  assert.equal(check(2077, "[4,[[2,1],[3,1],[3,2],[4,1],[4,3],[2,4]]]"), 4);
+  assert.equal(check(2077, "[1000,[[1,2],[3,4],[5,6],[7,8],[9,10],[1000,9],[10,1000]]]"), 1);
+  assert.equal(check(2077, "[1,[]]"), 0);
+  for (const input of ["[3,[[0,2]]]", "[2,[[1,1]]]", "[3,[[1,4]]]", "[3,[[1]]]"])
+    assert.throws(() => p.builder(input), /2077/);
 });

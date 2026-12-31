@@ -27,7 +27,7 @@ test('4050 is registered with the official signature and metadata', () => {
   assert.equal(problem.id, 4050);
   assert.equal(problem.slug, 'minimum-days-to-score-exactly-n-points');
   assert.equal(problem.difficulty, 'medium');
-  assert.equal(problem.debugMode, 'semantic');
+  assert.equal(problem.debugMode, 'line-by-line');
   assert.equal(problem.complexity.time, 'O(n · √n)');
   assert.match(problem.code.join('\n'), /def minDays\(self, n: int\) -> int/);
 });

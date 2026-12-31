@@ -634,8 +634,8 @@ module.exports = {
     title: { vi: "Videos — Top K", en: "Videos — Top K" },
     titleVi: bi9025("Top K video sau mỗi lượt tương tác", "Top K videos after each interaction"),
     statement: bi9025(
-      "Thiết kế lớp YT giữ Top K video. records(video_id) cộng 1 điểm cho video đó rồi trả về k id điểm cao nhất, cao trước. Hòa điểm: so tuple (score, id) nên id lớn hơn (so chuỗi) đứng trước. Ví dụ: k = 2, điểm {1: 3, 2: 3, 3: 4}, records(\"1\") → [\"3\", \"1\"] (tập {1, 3}). Điểm đầu trong ô nhập là các lượt records() đã gọi trước (khởi động). Visualization: k 1–5, ≤ 8 video, điểm đầu 1–9, ≤ 8 lượt gọi, id 1–3 chữ/số.",
-      "Design a class YT that keeps the Top K videos. records(video_id) adds 1 to that video's score and returns the k highest-scoring ids, highest first. Ties: (score, id) tuples are compared, so the larger id (string order) comes first. Example: k = 2, scores {1: 3, 2: 3, 3: 4}, records(\"1\") → [\"3\", \"1\"] (the set {1, 3}). Starting scores in the input are earlier records() calls (warm-up). Visualization: k 1–5, ≤ 8 videos, start scores 1–9, ≤ 8 calls, ids of 1–3 letters/digits.",
+      "Mỗi lần gọi records(video_id), video đó được thêm 1 điểm. Trả về k ID có điểm cao nhất. Nếu bằng điểm, ID lớn hơn theo thứ tự chuỗi đứng trước.",
+      "Each records(video_id) call adds one point. Return the top k IDs by score, breaking ties by descending string ID.",
     ),
     defaultInput: DEFAULT_INPUT_9025,
     inputKind: "string",
