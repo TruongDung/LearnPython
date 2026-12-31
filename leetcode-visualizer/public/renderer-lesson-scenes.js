@@ -37,6 +37,14 @@ window.lessonScenes = (() => {
       "Nút nào nối với tất cả các nút còn lại? Thử tìm chỉ bằng hai cạnh đầu.",
       "Which node connects to every other node? Try using just the first two edges.",
     ],
+    2072: [
+      "Trường nào có nhiều sinh viên đạt từ 90 điểm hơn? Bằng nhau thì hòa.",
+      "Which university has more students scoring at least 90? Equal counts mean a tie.",
+    ],
+    2071: [
+      "Mỗi người nhận tối đa một việc và một viên thuốc. Giao được nhiều nhất bao nhiêu việc?",
+      "Each worker can take one task and at most one pill. How many tasks can you assign?",
+    ],
     2070: [
       "Với mỗi ngân sách, độ đẹp cao nhất mua được là bao nhiêu? Ghi 0 nếu không đủ tiền.",
       "What’s the highest beauty each budget can buy? Use 0 if nothing fits.",
@@ -6912,6 +6920,280 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
+  function universityBoard(v, t, predict) {
+    const { school, index, scanned, totals } = v.tally,
+      { winner } = v.locals;
+    const tables = [v.args[0].NewYork, v.args[0].California];
+    const names = ["New York", "California"];
+    const tied = winner === "No Winner";
+    const comparing = school == null;
+    const limit = 4;
+    const rows = Math.max(1, Math.min(limit, Math.max(...tables.map((a) => a.length))));
+    const long = tables.some((a) => a.length > limit);
+    const height = 122 + rows * 54 + (long ? 26 : 0);
+    const ink = "var(--state-ink,var(--ls-text))";
+    let body = "";
+    const campus = `<g fill="${ink}">
+     <path d="M-22 -7L0 -19L22 -7Z M-19 -4h38v3h-38Z M-16 1h5v13h-5Z M-3 1h6v13h-6Z M11 1h5v13h-5Z M-20 16h40v4h-40Z"/>
+   </g>`;
+    const student = `<g fill="${ink}">
+     <path d="M-16-9L0-16L16-9L0-3Z M-8-4L0-1L8-4V0A8 8 0 0 1-8 0Z M-14 17Q-13 9 0 9T14 17Z M12-8H14V2H12Z"/>
+   </g>`;
+    tables.forEach((entries, s) => {
+      const x = s ? 360 : 120;
+      const winning = winner === names[s] + " University";
+      const active = !predict && school === s;
+      const tone = winning
+        ? "best"
+        : tied
+          ? "visited"
+          : active
+            ? "current"
+            : totals[s] != null
+              ? "visited"
+              : "";
+      body += `<g transform="translate(${x} 0)">
+     <g ${state(tone)}>
+       <rect x="-107" y="5" width="214" height="99" rx="16"/>
+       <g transform="translate(-72 35) scale(.78)">${campus}</g>
+       ${mark(18, 41, names[s], "", 21)}
+       ${mark(0, 89, totals[s] ?? "?", "", 39)}
+       ${winning ? mark(50, 84, "★", "best", 24) : ""}
+     </g>`;
+      if (!entries.length) body += mark(0, 150, "∅", "", 27);
+      const start = Math.max(0, Math.min(scanned[s] - 2, entries.length - limit));
+      entries.slice(start, start + limit).forEach(({ score, student_id }, r) => {
+        const i = start + r,
+          seen = i < scanned[s],
+          focus = active && i === index;
+        const pass = score != null && score >= 90;
+        const rowTone = seen ? (pass ? "correct" : "invalid") : "";
+        const y = 140 + r * 54;
+        const num = score ?? "NULL";
+        body += `<g transform="translate(0 ${y})" data-student="${s}-${i}">
+       <g ${state(rowTone)}>
+         <rect x="-104" y="-22" width="208" height="44" rx="11"/>
+         <g transform="translate(-81 0) scale(.82)">${student}</g>
+         ${mark(-39, 6, "#" + student_id, "", Math.min(16, 90 / (" " + student_id).length))}
+         ${mark(27, 7, num, "", Math.min(22, 100 / String(num).length))}
+         ${mark(80, 7, seen ? (pass ? "✓" : "✕") : "·", "", 20)}
+       </g>
+       ${focus ? stroke("M-113 -16V16", "current") : ""}
+       </g>`;
+      });
+      if (long && entries.length)
+        body += mark(
+          0,
+          height - 7,
+          `${start + 1}–${Math.min(start + limit, entries.length)} / ${entries.length}`,
+          "",
+          15,
+        );
+      body += "</g>";
+    });
+    const [ny, ca] = totals;
+    const relation = ny === ca ? "=" : ny > ca ? ">" : "<";
+    body += mark(240, 83, comparing ? relation : "·", winner ? "best" : "", 25);
+    const label = names.map((s, i) => s + " " + (totals[i] ?? "?")).join(", ");
+    const chart = sketch(480, height, body, label, 0);
+    let caption;
+    if (winner) caption = math(chip(tied ? "= No Winner" : "★ " + winner, "best"));
+    else if ([12, 14].includes(v.line)) {
+      const first = v.line === 12 ? 0 : 1;
+      caption = math(
+        names[first],
+        chip(totals[first], "visited"),
+        ">",
+        chip(totals[1 - first], "visited"),
+        names[1 - first],
+        chip(v.branch ? "✓" : "✕", v.branch ? "correct" : "invalid"),
+      );
+    } else if (comparing)
+      caption = math(chip(ny, "visited"), escapeHtml(relation), chip(ca, "visited"), "→", chip("?"));
+    else if (index != null) {
+      const { score } = tables[school][index];
+      if (v.line === 2 || v.line === 7)
+        caption = math(
+          chip(totals[school] - 1),
+          " + ",
+          chip(1, "correct"),
+          "=",
+          chip(totals[school], "visited"),
+        );
+      else
+        caption = math(
+          chip(score ?? "NULL", "current"),
+          "≥",
+          90,
+          chip(v.branch ? "✓" : "✕", v.branch ? "correct" : "invalid"),
+        );
+    } else if (!predict && totals[school] != null)
+      caption = math(names[school], t("đạt", "qualified"), chip(totals[school], "visited"));
+    else caption = math(t("Điểm", "Score"), "≥", chip(90, "current"), "→", chip("+1", "correct"));
+    return chart + caption;
+  }
+
+  function taskAssignmentBoard(v, t, predict) {
+    const [rawTasks, rawWorkers, pills, strength] = v.args;
+    const { line, locals, assignment: a, final } = v;
+    const tasks = predict ? rawTasks : locals.tasks,
+      workers = predict ? rawWorkers : locals.workers;
+    const { count, task, candidate, pairs, left, outcome } = a;
+    const byTask = new Map(pairs.map((pair) => [pair.task, pair]));
+    const used = new Set(pairs.map((pair) => pair.worker));
+    const missing = [14, 15, 19, 20, 21, 22, 23].includes(line) && candidate == null;
+    const tried = count != null;
+    const pill = `<svg aria-hidden="true" viewBox="-16 -16 32 32" style="width:26px;height:26px;margin:0"><g transform="rotate(-40)" ${state("current")}><rect x="-14" y="-7" width="28" height="14" rx="7"/><path d="M0-7H7a7 7 0 0 1 0 14H0Z" fill="var(--state-line)"/></g></svg>`;
+    const limit = Math.min(tasks.length, workers.length);
+    const range = () => {
+      if (final) return chip(t("Tối đa", "Maximum") + " " + count, "best");
+      if (!tried) return chip("k = ?");
+      const tone = outcome == null ? "current" : outcome ? "correct" : "invalid";
+      if (limit > 5) return row(chip("k = " + count, tone), chip("[" + locals.lo + ", " + locals.hi + "]"));
+      return row(
+        "k",
+        strip(seq(limit + 1), (i) =>
+          i === count
+            ? tone
+            : i < locals.lo
+              ? "correct"
+              : i === locals.lo
+                ? "best"
+                : i > locals.hi
+                  ? "invalid"
+                  : "",
+        ),
+      );
+    };
+    const header = math(
+      range(),
+      row(pill, chip("× " + left, left < pills ? "visited" : ""), chip("+" + strength, "current")),
+    );
+    const avatar = (x, y, value, tone, w) => `<g transform="translate(${x} ${y})" ${state(tone)}>
+    <rect x="${-w / 2}" y="-24" width="${w}" height="48" rx="15"/>
+    <g transform="translate(${-w / 2 + 19} -1)" fill="var(--state-ink,var(--ls-text))">
+      <path d="M-7-6a7 7 0 1 0 14 0a7 7 0 1 0-14 0M-12 13Q-12 3 0 3T12 13Z"/>
+    </g>${mark(14, 7, value, "", 20)}</g>`;
+    // The upper slots stay attached to tasks, so taking a worker never reorders previous matches.
+    const slots = (values, render, label, height, description) => {
+      const unit = Math.max(
+        90,
+        Math.floor(390 / values.length),
+        56 + 12 * String(Math.max(...values, ...workers, strength)).length,
+      );
+      const width = 86 + unit * values.length;
+      let body = label;
+      values.forEach((value, i) => {
+        body += render(value, i, 82 + (i + 0.5) * unit, unit - 14);
+      });
+      return sketch(
+        width,
+        height,
+        body,
+        description + " · " + values.join(", "),
+        width > 500 ? width * 0.8 : 0,
+      );
+    };
+    const jobs = slots(
+      tasks,
+      (need, i, x, w) => {
+        const active = task === i,
+          pair = byTask.get(i);
+        const selected = !tried || i < count;
+        const tone = pair
+          ? final
+            ? "best"
+            : "correct"
+          : active
+            ? missing
+              ? "invalid"
+              : "current"
+            : tried && selected
+              ? "visited"
+              : "";
+        const person = pair?.worker ?? (active ? candidate : null);
+        const boosted = pair?.boosted ?? (active && a.boosted);
+        const link = pair ? "correct" : "current";
+        let body = `<g opacity="${selected ? 1 : 0.38}" ${active ? "data-ls-focus" : ""}>
+      <g transform="translate(${x} 38)" ${state(tone)}>
+        <path class="ls-link" d="M-13 -20V-27Q-13-31-9-31H9Q13-31 13-27V-20"/>
+        <rect x="${-w / 2}" y="-21" width="${w}" height="46" rx="9"/>
+        ${mark(0, 9, need, "", 22)}
+      </g>`;
+        if (person != null) {
+          body += boosted
+            ? mark(x, 92, "+" + strength, "current", 18)
+            : stroke(`M${x} 104V73m-6 6 6-6 6 6`, link, !pair);
+          body += avatar(x, 137, workers[person], link, w);
+        } else if (selected) {
+          body += `<g ${state(tone)}><rect x="${x - w / 2}" y="113" width="${w}" height="48" rx="15" stroke-dasharray="5 6"/>${mark(x, 144, active && missing ? "×" : "?", "", 22)}</g>`;
+        }
+        return body + "</g>";
+      },
+      mark(37, 46, t("Việc", "Task"), "", 17) + mark(37, 144, t("Ghép", "Match"), "", 17),
+      169,
+      t("Việc", "Tasks") +
+        " · " +
+        pairs
+          .map((p) => workers[p.worker] + (p.boosted ? " + " + strength : "") + " ≥ " + tasks[p.task])
+          .join(", "),
+    );
+    const pool = slots(
+      workers,
+      (power, i, x, w) => {
+        const skip = tried && i < workers.length - count;
+        if (used.has(i)) return mark(x, 36, "✓", "correct", 24);
+        if (candidate === i) return `<g data-ls-focus>${mark(x, 39, "↑", "current", 29)}</g>`;
+        const tone = skip ? "" : missing ? "invalid" : "visited";
+        return `<g opacity="${skip ? 0.38 : 1}">${avatar(x, 30, power, tone, w)}</g>`;
+      },
+      mark(37, 36, t("Chờ", "Free"), "", 17),
+      60,
+      t("Sức ban đầu", "Initial strengths"),
+    );
+    const pair = byTask.get(task);
+    const worker = pair?.worker ?? candidate;
+    let action;
+    if (final) action = math(t("Đã dùng", "Used"), pill, chip(pills - left, "visited"), "/", pills);
+    else if (outcome != null && (line === 34 || line === 36 || line === 31))
+      action = math(
+        chip(`k = ${count} ${outcome ? "✓" : "✕"}`, outcome ? "correct" : "invalid"),
+        "→",
+        outcome ? "lo" : "hi",
+        "=",
+        chip(outcome ? count : count - 1, "visited"),
+      );
+    else if (worker != null)
+      action = math(
+        chip(workers[worker], "visited"),
+        a.boosted ? chip("+" + strength, "current") : "",
+        "≥",
+        chip(tasks[task], "correct"),
+        pair ? "✓" : "?",
+      );
+    else if (missing) {
+      const strongest = workers.findLast((_, i) => !used.has(i));
+      action = math(
+        chip(strongest, "visited"),
+        a.boosted ? chip("+" + strength, "current") : "",
+        "&lt;",
+        chip(tasks[task], "invalid"),
+        left && !a.boosted ? pill : "✕",
+      );
+    } else if (task != null) action = math(t("Sức", "Power"), "≥", chip(tasks[task], "current"));
+    else if (outcome === true) action = math(chip(count, "correct"), t("việc đã giao", "tasks assigned"), "✓");
+    else if (tried)
+      action = math(
+        chip(count, "visited"),
+        t("việc dễ nhất", "easiest tasks"),
+        "↔",
+        chip(count, "visited"),
+        t("người khỏe nhất", "strongest workers"),
+      );
+    else action = math(t("Sức", "Power"), "≥", t("Yêu cầu", "Requirement"), "✓");
+    return header + jobs + pool + action;
+  }
+
   function beautyBoard(v, t, predict) {
     const { approach, event, activeQuery: q, comparison, selectedIndex, final } = v;
     const sweep = approach === 1;
@@ -8532,6 +8814,8 @@ window.lessonScenes = (() => {
     4022: digitBoard,
     4023: liftBoard,
     1791: starCenterBoard,
+    2072: universityBoard,
+    2071: taskAssignmentBoard,
     2070: beautyBoard,
     2068: almostEquivalentBoard,
     2067: equalCountBoard,
@@ -8568,6 +8852,8 @@ window.lessonScenes = (() => {
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
     1791: () => true,
+    2072: (v, l) => [2, 4, 7, 9, 18].includes(l),
+    2071: (v, l) => [6, 9, 16, 20, 21, 23, 25, 34, 36].includes(l) || (l === 15 && !v.branch),
     2070: (v) =>
       ["sort-items", "raise-best", "place-answer", "append-prefix", "seed-prefix", "compare-mid",
         "place-answer-bs", "bisect-compare", "place-answer-bisect", "no-affordable-item"].includes(v.event) ||
@@ -9278,6 +9564,8 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
+      if (id === 2072) return trace[f.index].codeLines[0] === 18;
+      if (id === 2071) return [9, 20, 23, 34, 36].includes(trace[f.index].codeLines[0]);
       if (id === 2070) return /^(place-answer|no-affordable-item)/.test(view(trace[f.index], id).event);
       if (id === 2067) return trace[f.index].codeLines[0] === 29 && trace[f.index].catalogLessonView.locals.ans <= 5;
       if (id === 2065) return trace[f.index].pathTripsView.phase === "best";

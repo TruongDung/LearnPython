@@ -23,6 +23,20 @@ const practiceExamples = {
     [[[[2,4],[1,4],[4,3]]],4],
     [[[[3,2],[2,1]]],2],
   ],
+  2072: [
+    [[{NewYork:[], California:[]}], [{winner:"No Winner"}]],
+    [[{NewYork:[{student_id:1,score:89}], California:[{student_id:1,score:90}]}], [{winner:"California University"}]],
+    [[{NewYork:[{student_id:2,score:100}], California:[{student_id:3,score:90}]}], [{winner:"No Winner"}]],
+    [[{NewYork:[{student_id:1,score:90},{student_id:2,score:90}], California:[{student_id:1,score:100}]}], [{winner:"New York University"}]],
+    [[{NewYork:[], California:[{student_id:5,score:97}]}], [{winner:"California University"}]],
+  ],
+  2071: [
+    [[ [5,4], [0,0,0], 1, 5 ], 1],
+    [[ [10,15,30], [0,10,10,10,10], 3, 10 ], 2],
+    [[ [8,9], [1,2], 2, 5 ], 0],
+    [[ [2,2,3], [2,2], 0, 0 ], 2],
+    [[ [0,1,3], [0,0,1], 1, 3 ], 3],
+  ],
   2070: [
     [[[[10,100]],[1,10,20]],[0,100,100]],
     [[[[2,4],[2,9],[1,3]],[2,1,2]],[9,3,9]],
@@ -386,7 +400,9 @@ function practiceSpec(problem, run, call, answer) {
   const sql = problem.sourceLanguage === "sql" && Boolean(call?.harness);
   if (sql) {
     method = call.method;
-    starter = "SELECT account_id, day, amount, type\nFROM Transactions;";
+    starter = id === 2072
+      ? "SELECT COUNT(*) AS total\nFROM NewYork;"
+      : "SELECT account_id, day, amount, type\nFROM Transactions;";
   } else if (js && call?.harness) {
     const lines = source.split("\n");
     const declarations = lines.filter(line => /^(?:class |(?:async )?function|(?:var )?[\w.]+ = function)/.test(line) && line.includes("{"));

@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -2873,4 +2873,100 @@ test("2070 keeps answers in input order and marks the best item, even when cheap
       if (line.trim() && line.trim() !== "else:") assert.ok(lines.has(i + 1), line);
     });
   }
+});
+
+test("2071 follows pool indices, resets pills, and restores the best feasible assignment", () => {
+  const p = SUPPORTED[2071];
+  const observed = new Set();
+  for (const [args, expected] of [
+    [[[3, 2, 1], [0, 3, 3], 1, 1], 3],
+    [[[5, 4], [0, 0, 0], 1, 5], 1],
+    [[[10, 15, 30], [0, 10, 10, 10, 10], 3, 10], 2],
+    [[[8, 9], [1, 2], 2, 5], 0],
+    [[[0, 0, 2], [0, 0], 0, 0], 2],
+    [[[1000000000], [0], 1, 1000000000], 1],
+  ]) {
+    const input = JSON.stringify(args);
+    assert.equal(check(2071, input), expected);
+    const { steps } = p.builder(input);
+    const [, , pills, strength] = args;
+    const views = steps.map((s) => s.catalogLessonView);
+    for (const { assignment: a, locals, line } of views) {
+      observed.add(line);
+      const { pairs, count } = a;
+      if (line === 9) {
+        assert.equal(a.left, pills);
+        assert.deepEqual(pairs, []);
+      }
+      if (a.candidate != null) assert.equal(locals.workers[a.candidate], locals.pool[locals.j]);
+      assert.equal(new Set(pairs.map((p) => p.worker)).size, pairs.length);
+      pairs.forEach(({ task, worker, boosted }, i) => {
+        assert.equal(task, count - 1 - i);
+        assert.ok(worker >= locals.workers.length - count);
+        const power = locals.workers[worker];
+        assert.ok(power + (boosted ? strength : 0) >= locals.tasks[task]);
+        assert.equal(boosted, power < locals.tasks[task]);
+      });
+      if (line !== 24) assert.equal(a.left, pills - pairs.filter((p) => p.boosted).length);
+    }
+    const final = views.at(-1).assignment;
+    assert.equal(final.count, expected);
+    assert.equal(final.pairs.length, expected);
+    assert.equal(final.candidate, null);
+    assert.equal(final.task, null);
+    assert.ok(final.left >= 0);
+  }
+  p.code.forEach((line, i) => {
+    if (i > 3 && line.trim() && line.trim() !== "else:") assert.ok(observed.has(i + 1), line);
+  });
+  for (const input of ["[[],[1],1,1]", "[[1],[],0,0]", "[[-1],[0],0,1]", "[[1],[1],2,1]", "[[1],[0],1,0.5]"])
+    assert.throws(() => p.builder(input), /2071/);
+});
+
+test("2072 walks the SQL query in logical order and counts students, including equal scores", () => {
+  const p = SUPPORTED[2072];
+  assert.equal(p.sourceLanguage, "sql");
+  assert.equal(p.code.join("\n"), p.__catalog.reference);
+  const rows = (scores) => scores.map((score, i) => ({ student_id: i + 1, score }));
+  const lines = new Set();
+  for (const [ny, ca, winner, resultLine] of [
+    [[90, 90, 89], [100], "New York University", 13],
+    [[null, 89], [90], "California University", 15],
+    [[100], [90], "No Winner", 16],
+    [[], [], "No Winner", 16],
+    [[], [91, 93, 89, 92, 90, 89], "California University", 15],
+  ]) {
+    const input = JSON.stringify([{ NewYork: rows(ny), California: rows(ca) }]);
+    assert.deepEqual(check(2072, input), [{ winner }]);
+    const { steps } = p.builder(input);
+    const views = steps.map((step) => step.catalogLessonView);
+    assert.deepEqual(views.slice(-2).map((v) => v.line), [resultLine, 17]);
+    assert.equal(views.some((v) => v.line === 14), resultLine !== 13);
+    const counts = [ny, ca].map((scores) => scores.filter((n) => n >= 90).length);
+    assert.deepEqual(views.at(-1).tally.totals, counts);
+    assert.deepEqual(views.at(-1).tally.scanned, [ny.length, ca.length]);
+    for (const v of views) {
+      lines.add(v.line);
+      assert.equal(v.source, p.code[v.line - 1]);
+      if (![13, 15, 16, 17].includes(v.line)) assert.equal(v.locals.winner, undefined);
+      if (v.tally.index === null) continue;
+      const { school, index } = v.tally;
+      const scores = school ? ca : ny;
+      const filtering = [4, 9].includes(v.line);
+      if (filtering) assert.equal(v.branch, scores[index] >= 90);
+      const included = scores.slice(0, index + (filtering ? 0 : 1));
+      assert.equal(v.tally.totals[school], included.filter((n) => n >= 90).length);
+    }
+    const scene = lesson(steps, 2072);
+    const start = scene.board(scene.frames[0], null, "vi");
+    assert.doesNotMatch(start, /New York University|California University|No Winner/);
+    const end = scene.board(scene.frames.at(-1), null, "en");
+    assert.ok(end.includes(winner));
+    if (ca.length > 4) assert.match(end, /data-student="1-5"/);
+  }
+  assert.equal(lines.size, p.code.length);
+  const duplicate = { student_id: 1, score: 90 };
+  for (const tables of [{ NewYork: [] }, { NewYork: [duplicate, duplicate], California: [] },
+    { NewYork: [{ student_id: 1, score: "90" }], California: [] }])
+    assert.throws(() => p.builder(JSON.stringify([tables])), /2072/);
 });

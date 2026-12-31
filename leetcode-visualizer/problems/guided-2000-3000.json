@@ -3347,7 +3347,7 @@
       "Monotonic Queue"
     ],
     "difficulty": "hard",
-    "code": "class Solution:\n\n    def maxTaskAssign(self, tasks, workers, pills, strength):\n        tasks.sort()\n        workers.sort()\n\n        def canComplete(k, pillsLeft):\n            \"\"\"Returns True if we can finish k tasks.\"\"\"\n            sortedWorkers = SortedList(workers[-k:])\n            for i in reversed(range(k)):\n                index = sortedWorkers.bisect_left(tasks[i])\n                if index < len(sortedWorkers):\n                    sortedWorkers.pop(index)\n                elif pillsLeft > 0:\n                    index = sortedWorkers.bisect_left(tasks[i] - strength)\n                    if index < len(sortedWorkers):\n                        sortedWorkers.pop(index)\n                        pillsLeft -= 1\n                    else:\n                        return bool(False)\n                else:\n                    return bool(False)\n            return bool(True)\n        ans = 0\n        l = 0\n        r = min(len(tasks), len(workers))\n        while l <= r:\n            m = (l + r) // 2\n            if canComplete(m, pills):\n                ans = m\n                l = m + 1\n            else:\n                r = m - 1\n        return ans",
+    "code": "from sortedcontainers import SortedList\n\nclass Solution:\n    def maxTaskAssign(self, tasks, workers, pills, strength):\n        tasks.sort()\n        workers.sort()\n\n        def can(k):\n            pool = SortedList(workers[-k:])\n            left = pills\n\n            for i in range(k - 1, -1, -1):\n                need = tasks[i]\n                j = pool.bisect_left(need)\n                if j < len(pool):\n                    pool.pop(j)\n                    continue\n\n                if left == 0:\n                    return False\n                j = pool.bisect_left(need - strength)\n                if j == len(pool):\n                    return False\n                pool.pop(j)\n                left -= 1\n\n            return True\n\n        lo = 0\n        hi = min(len(tasks), len(workers))\n        while lo < hi:\n            mid = (lo + hi + 1) // 2\n            if can(mid):\n                lo = mid\n            else:\n                hi = mid - 1\n\n        return lo",
     "license": "MIT",
     "kinds": [
       null,
@@ -3379,11 +3379,12 @@
       1
     ],
     "expected": 3,
-    "guideVi": "Hai biên khoanh vùng đáp án còn có thể đúng. Kiểm tra ứng viên ở giữa: nhánh đúng giữ nửa phù hợp, nhánh sai loại nửa không thể chứa đáp án.",
+    "guideVi": "Ghép k việc dễ nhất với k người khỏe nhất. Xét việc khó trước và chỉ dùng thuốc khi cần.",
     "focus": [
-      "ans",
-      "l",
-      "r"
+      "lo",
+      "hi",
+      "mid",
+      "left"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -3405,21 +3406,21 @@
       "Database"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                columns = _viz_sql_columns[name]\n                definition = ','.join(chr(34)+column+chr(34)+' TEXT' for column in columns)\n                connection.execute('CREATE TABLE '+chr(34)+name+chr(34)+' ('+definition+')')\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = []\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = \"SELECT CASE\\n    WHEN n1.cnt > n2.cnt THEN 'New York University'\\n    WHEN n1.cnt < n2.cnt THEN 'California University'\\n    ELSE 'No Winner'\\nEND AS winner\\nFROM\\n    (SELECT COUNT(1) AS cnt FROM NewYork WHERE score >= 90) AS n1,\\n    (SELECT COUNT(1) AS cnt FROM California WHERE score >= 90) AS n2;\"\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
+    "code": "class Solution:\n    def run(self, tables):\n        db = _sql_connection()\n        for name in (\"NewYork\", \"California\"):\n            db.execute(f\"CREATE TABLE {name}(student_id INTEGER PRIMARY KEY, score INTEGER)\")\n            db.executemany(f\"INSERT INTO {name} VALUES (:student_id, :score)\", tables[name])\n        result = [dict(row) for row in db.execute(query)]\n        db.close()\n        return result",
     "license": "CC-BY-SA-4.0",
     "method": "run",
     "names": [
       "tables"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\nimport sqlite3,datetime,calendar\ndef _sql_connection():\n    connection=sqlite3.connect(':memory:')\n    connection.row_factory=sqlite3.Row\n    def parsed(value):\n        return datetime.datetime.fromisoformat(str(value))\n    functions={\n        'CONCAT':(-1,lambda *values: ''.join(str(v) for v in values)),\n        'CONCAT_WS':(-1,lambda separator,*values: separator.join(str(v) for v in values if v is not None)),\n        'IF':(3,lambda c,a,b:a if c else b),\n        'YEAR':(1,lambda d:parsed(d).year), 'MONTH':(1,lambda d:parsed(d).month),\n        'DAY':(1,lambda d:parsed(d).day), 'DAYOFMONTH':(1,lambda d:parsed(d).day),\n        'HOUR':(1,lambda d:parsed(d).hour),\n        'WEEKDAY':(1,lambda d:parsed(d).weekday()), 'DAYOFWEEK':(1,lambda d:(parsed(d).weekday()+1)%7+1),\n        'DATEDIFF':(2,lambda a,b:(parsed(a)-parsed(b)).days),\n        'TIMESTAMPDIFF':(3,lambda unit,a,b:int((parsed(b)-parsed(a)).total_seconds()/{'SECOND':1,'MINUTE':60,'HOUR':3600,'DAY':86400}[unit])),\n        'DATE_FORMAT':(2,lambda d,f:parsed(d).strftime(f.replace('%i','%M'))),\n        'DATE_ADD':(3,lambda d,n,unit:(parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'DATE_SUB':(3,lambda d,n,unit:(parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'GREATEST':(-1,lambda *a:max(a)), 'LEAST':(-1,lambda *a:min(a)),\n        'FLOOR':(1,math.floor),'CEIL':(1,math.ceil),'CEILING':(1,math.ceil),\n        'LEFT':(2,lambda s,n:s[:n]),'RIGHT':(2,lambda s,n:s[-n:]),\n        'REGEXP':(2,lambda pattern,value:bool(re.search(pattern,str(value))))\n    }\n    for name,(arity,function) in functions.items():\n        connection.create_function(name,arity,lambda *args,_fn=function,_name=name: None if _name not in ('IF','CONCAT_WS') and any(arg is None for arg in args) else _fn(*args))\n    return connection\n\n_viz_sql_columns = {\"NewYork\":[\"student_id\",\"score\"],\"California\":[\"student_id\",\"score\"]}\n",
-    "reference": "# Write your MySQL query statement below\nSELECT CASE\n    WHEN n1.cnt > n2.cnt THEN 'New York University'\n    WHEN n1.cnt < n2.cnt THEN 'California University'\n    ELSE 'No Winner'\nEND AS winner\nFROM\n    (SELECT COUNT(1) AS cnt FROM NewYork WHERE score >= 90) AS n1,\n    (SELECT COUNT(1) AS cnt FROM California WHERE score >= 90) AS n2;",
-    "guideVi": "Đọc các bảng đầu vào, nối hoặc lọc theo điều kiện của truy vấn. Mỗi CTE được hiển thị bằng bảng kết quả thật trước khi truy vấn cuối tạo đáp án; NULL là dữ liệu thiếu, không phải số 0.",
-    "description": "Executes a SQLite adaptation of the reference SQL query; CTE snapshots are actual query results.",
+    "prelude": "import sqlite3\n\ndef _sql_connection():\n    db = sqlite3.connect(':memory:')\n    db.row_factory = sqlite3.Row\n    return db\n",
+    "reference": "WITH ny AS (\n    SELECT COUNT(*) AS total\n    FROM NewYork\n    WHERE score >= 90\n),\nca AS (\n    SELECT COUNT(*) AS total\n    FROM California\n    WHERE score >= 90\n)\nSELECT CASE\n    WHEN ny.total > ca.total\n        THEN 'New York University'\n    WHEN ca.total > ny.total\n        THEN 'California University'\n    ELSE 'No Winner'\nEND AS winner\nFROM ny CROSS JOIN ca;",
+    "guideVi": "Mỗi sinh viên đạt từ 90 điểm được tính một lần. So sánh số sinh viên đạt của hai trường.",
+    "description": "Count students scoring at least 90 at each university, then compare the counts.",
     "focus": [
-      "intermediate",
-      "rows",
-      "result",
-      "stage"
+      "score",
+      "ny",
+      "ca",
+      "winner"
     ],
     "group": "sql",
     "sample": [
