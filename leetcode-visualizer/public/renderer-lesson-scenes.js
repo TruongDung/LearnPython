@@ -37,6 +37,14 @@ window.lessonScenes = (() => {
       "Nút nào nối với tất cả các nút còn lại? Thử tìm chỉ bằng hai cạnh đầu.",
       "Which node connects to every other node? Try using just the first two edges.",
     ],
+    2076: [
+      "Lời mời nào có thể chấp nhận mà vẫn giữ các cặp bị cấm ở hai nhóm khác nhau?",
+      "Which requests keep every restricted pair in separate groups?",
+    ],
+    2075: [
+      "Đọc chéo ↘ từ từng ô ở hàng đầu. Bỏ dấu cách cuối chuỗi. Bạn đọc được gì?",
+      "Read diagonally ↘ from each top cell. Drop trailing spaces. What message do you get?",
+    ],
     2074: [
       "Chia thành nhóm 1, 2, 3… nút. Đảo nhóm có số nút thực tế chẵn. Danh sách mới trông thế nào?",
       "Make groups of 1, 2, 3… nodes. Reverse those with an even actual length. What order do you get?",
@@ -6928,6 +6936,260 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
+  function friendGroupsBoard(v, t, predict) {
+    const [n, bans, requests] = v.args;
+    const { index, restriction, blocked, decision } = v.friends;
+    const { locals: l, line } = v;
+    const request = requests[index] || (predict ? requests[0] : null);
+    const ban = restriction || bans[0];
+    const tone = blocked ? "invalid" : decision === true ? "correct" : "current";
+    const parents = l.uf?.id ?? l.id;
+    function root(node) {
+      while (parents && parents[node] !== node) node = parents[node];
+      return node;
+    }
+    const finding = line >= 21 && line <= 23;
+    const groups = new Map();
+    for (let person = 0; person < n; person++) {
+      const key = root(person);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(person);
+    }
+
+    // Keep both ends of both edges visible, even when the input has hundreds of people.
+    const focus = new Set([...(request || []), ...(ban || [])]);
+    if (finding) focus.add(l.u);
+    const visible = new Set(focus);
+    for (const person of focus) {
+      if (visible.size < 6) visible.add(root(person));
+    }
+    for (let i = 0; visible.size < Math.min(n, 6); i++) visible.add(i);
+    const width = 480,
+      gap = Math.min(138, width / visible.size);
+    let left = (width - gap * visible.size) / 2;
+    const positions = new Map();
+    let body = "";
+    for (const [key, group] of groups) {
+      const members = group.filter((x) => visible.has(x));
+      if (!members.length) continue;
+      const w = members.length * gap;
+      const hidden = group.length - members.length;
+      const label = `${t("Nhóm", "Group")} ${key}`;
+      body += `<g ${state("visited")}><rect x="${left + 5}" y="62" width="${w - 10}" height="112" rx="19"/>
+        ${mark(left + w / 2, 157, label, "visited", gap < 100 ? 12 : 16)}</g>`;
+      members.forEach((person, i) => {
+        const x = left + gap * (i + 0.5);
+        positions.set(person, x);
+        const color = request?.includes(person) ? tone : "visited";
+        if (finding && person === l.u)
+          body += `<circle cx="${x}" cy="105" r="31" ${state("current")} style="stroke-width:3"/>`;
+        body += `<g ${state(color)}><circle cx="${x}" cy="105" r="25"/>${mark(x, 112, person, color, person > 99 ? 18 : 22)}</g>`;
+      });
+      if (hidden) body += mark(left + w / 2, 75, `+${hidden}`, "visited", 12);
+      left += w;
+    }
+    function bridge(pair, top, color, symbol) {
+      const [a, b] = pair.map((person) => positions.get(person));
+      const y = top ? 62 : 174,
+        mid = top ? 24 : 212,
+        x = (a + b) / 2;
+      return (
+        stroke(`M${a} ${y} V${mid} H${b} V${y}`, color, top || color === "current") +
+        `<g ${state(color)}><circle cx="${x}" cy="${mid}" r="17"/>${mark(x, mid + 7, symbol, color, 21)}</g>`
+      );
+    }
+    if (ban) body += bridge(ban, true, "invalid", "×");
+    if (request) body += bridge(request, false, tone, blocked ? "×" : decision ? "✓" : "?");
+    const forbidden = ban ? ban.join(" × ") : "∅";
+    const heading = row(
+      t("Cặp bị cấm", "Restricted pair"),
+      chip(forbidden, "invalid"),
+      bans.length > 1 ? chip(`+${bans.length - 1}`) : "",
+      n > visible.size ? chip(`${visible.size}/${n}`) : "",
+    );
+    const graph = sketch(
+      width,
+      236,
+      body,
+      [...groups.values()]
+        .filter((g) => g.some((x) => visible.has(x)))
+        .map((g) => g.join(", "))
+        .join(" | "),
+      0,
+    );
+
+    const answers = l.ans || [];
+    const first = v.final
+      ? 0
+      : Math.max(0, Math.min(requests.length - 4, (index < 0 ? answers.length : index) - 1));
+    const history = row(
+      first ? chip("…") : "",
+      ...requests.slice(first, v.final ? requests.length : first + 4).map((pair, i) => {
+        const j = first + i,
+          done = answers[j] !== undefined;
+        const active = j === index || (predict && j === 0);
+        return chip(
+          `${pair.join(" ↔ ")} ${done ? (answers[j] ? "✓" : "×") : "?"}`,
+          done ? (answers[j] ? "correct" : "invalid") : active ? "current" : "",
+        );
+      }),
+      !v.final && first + 4 < requests.length ? chip("…") : "",
+    );
+    let status;
+    if (v.final)
+      status = math(
+        chip(`${answers.filter(Boolean).length}/${answers.length}`, "best"),
+        t("lời mời được chấp nhận", "requests accepted"),
+      );
+    else if (!request) status = math(chip(groups.size, "visited"), t("nhóm bạn", "groups"));
+    else if (finding)
+      status = math(
+        chip(line === 23 ? `find(${l.u})` : `id[${l.u}]`, "current"),
+        "→",
+        chip(parents[l.u], "visited"),
+      );
+    else if (line === 38) {
+      const keys = (pair) =>
+        pair
+          .map(root)
+          .sort((a, b) => a - b)
+          .join(", ");
+      status = math(
+        t("Gốc", "Roots"),
+        chip(keys(request), "current"),
+        blocked ? "=" : "≠",
+        chip(keys(ban), "invalid"),
+      );
+    } else if (blocked) {
+      // Orient the proposed link from the first forbidden person's group to the second.
+      const link = root(ban[0]) === root(request[0]) ? request : [...request].reverse();
+      const chain = [...new Set([ban[0], ...link, ban[1]])];
+      status = math(t("Sẽ nối", "Would connect"), chip(chain.join(" ↔ "), "invalid"));
+    } else if ([12, 14, 18].includes(line)) {
+      status = math(
+        "rank",
+        chip(`${l.i} → ${l.rank[l.i]}`, "visited"),
+        chip(`${l.j} → ${l.rank[l.j]}`, "visited"),
+      );
+    } else {
+      const same = root(request[0]) === root(request[1]);
+      const message =
+        same && l.pu === l.pv && decision
+          ? t("Đã cùng nhóm", "Already together")
+          : same && decision
+            ? t("Đã gộp nhóm", "Groups merged")
+            : decision
+              ? t("Có thể gộp", "Safe to merge")
+              : line === 34 && !v.branch
+                ? t("Đã cùng nhóm", "Already together")
+                : t("Có thể kết bạn?", "Can they be friends?");
+      status = math(chip(request.join(" ↔ "), tone), message);
+    }
+    const results = v.final && requests.length > 4 ? `<div class="ls-scroll">${history}</div>` : history;
+    return heading + graph + status + results;
+  }
+
+  function slantedTextBoard(v, t, predict) {
+    const [input, rows] = v.args;
+    const { cols, letters = [] } = v.locals;
+    const { start, row: r } = v.diagonal;
+    const current = start == null ? null : start + r;
+    const symbol = (char) => (char === " " ? "·" : char);
+    if (!cols) return math(chip(t("Chuỗi rỗng", "Empty string")), "→", chip('""', v.final ? "best" : ""));
+    // Each down-right diagonal has constant col - row. Number the visited cells in reading order.
+    // Full diagonals all have the same height. Shorter ones lose one cell per column.
+    const offset = (d) => {
+      const full = Math.min(d, Math.max(0, cols - rows + 1));
+      const short = d - full;
+      return full * rows + (short * (2 * (cols - full) - short + 1)) / 2;
+    };
+    const count = letters.length;
+    const trimmed = v.final ? count - v.result.length : 0;
+    const h = Math.min(rows, 5),
+      w = Math.min(cols, 7);
+    const top = Math.max(0, Math.min((r ?? 0) - 2, rows - h));
+    const left = Math.max(0, Math.min((current ?? 0) - 3, cols - w));
+    const gap = w <= 5 ? 76 : 62;
+    const width = 56 + gap * w;
+    const x = (j) => 44 + gap * (j - left + 0.5),
+      y = (i) => 62 + (i - top) * 70;
+    let body = mark(21, 23, "↘", "visited", 22);
+    for (let j = left; j < left + w; j++) body += mark(x(j), 23, j, j === current ? "current" : "", 16);
+    for (let i = top; i < top + h; i++) {
+      body += mark(21, y(i) + 6, i, i === r ? "current" : "", 16);
+      for (let j = left; j < left + w; j++) {
+        const d = j - i,
+          active = i === r && j === current;
+        const rank = d < 0 ? null : offset(d) + i;
+        const read = rank != null && rank < count;
+        const cut = v.final && read && rank >= v.result.length;
+        const tone = active
+          ? "current"
+          : cut
+            ? "invalid"
+            : read
+              ? v.final
+                ? "best"
+                : d === start
+                  ? "correct"
+                  : "visited"
+              : "";
+        const opacity = d < 0 ? 0.35 : 1;
+        const char = input[i * cols + j];
+        body += `<g transform="translate(${x(j)} ${y(i)})" data-cell="${i}-${j}" ${state(tone)} opacity="${opacity}" ${active ? "data-ls-focus" : ""}>
+          <rect x="-23" y="-23" width="46" height="46" rx="10"/>
+          ${mark(0, 8, symbol(char), "", char === " " ? 30 : 24)}
+          ${cut ? stroke("M-13 12L13 -12", "invalid") : ""}
+        </g>`;
+        if (i === top || j === left || d < 0) continue;
+        const guide = predict ? d === 0 : d === start;
+        if (!guide && !read) continue;
+        const dx = gap / 70;
+        body += stroke(
+          `M${x(j) - gap + 22 * dx} ${y(i) - 48}L${x(j) - 23 * dx} ${y(i) - 23}m-8-1 8 1-1-8`,
+          tone,
+          !read && !active,
+        );
+      }
+    }
+    const grid = sketch(
+      width,
+      y(top + h - 1) + 32,
+      body,
+      t("Đọc theo đường chéo", "Read down-right") + " · " + rows + " × " + cols,
+      0,
+    );
+    const last = v.line === 12 || v.final;
+    let action;
+    if (predict || v.line <= 4)
+      action = predict
+        ? math(chip(rows + " × " + cols, "visited"), "↘", chip("·"), t("dấu cách", "space"))
+        : math(input.length, "÷", rows, "=", chip(cols, "current"), t("cột", "columns"));
+    else if (v.final)
+      action = math(
+        chip("rstrip()"),
+        trimmed ? chip("−" + trimmed + " " + t("dấu cách", "spaces"), "invalid") : chip("✓", "correct"),
+      );
+    else if (v.line === 12) action = math(chip("join"), "→", chip(count, "visited"), t("ký tự", "characters"));
+    else if (v.line === 10)
+      action = math(chip(`[${r}, ${current}]`, "current"), "→", chip(symbol(input[v.locals.index]), "correct"));
+    else if (v.line === 9) action = math(`${r} × ${cols} + ${current} =`, chip(v.locals.index, "current"));
+    else if (v.line === 8) action = math(`col = ${start} + ${r} =`, chip(current, "current"));
+    else if (start != null) action = math(chip("start = " + start, "current"), "↘", chip("row = " + r));
+    else action = math(chip(t("Xong", "Done"), "correct"), "↘");
+    let output;
+    if (v.final) output = math(`<b class="ls-decoded" ${state("best")}>${escapeHtml(v.result || '""')}</b>`);
+    else if (!count) output = row(chip("?"));
+    else {
+      const show = letters.slice(-10);
+      output = row(
+        count > show.length ? "…" : "",
+        ...show.map((char, i) => chip(symbol(char), !last && i === show.length - 1 ? "correct" : "visited")),
+      );
+    }
+    return grid + action + output;
+  }
+
   function evenGroupsBoard(v, t, predict, learn) {
     const values = v.args[0],
       { line, locals, final } = v;
@@ -9166,6 +9428,8 @@ window.lessonScenes = (() => {
     4022: digitBoard,
     4023: liftBoard,
     1791: starCenterBoard,
+    2076: friendGroupsBoard,
+    2075: slantedTextBoard,
     2072: universityBoard,
     2071: taskAssignmentBoard,
     2070: beautyBoard,
@@ -9204,6 +9468,9 @@ window.lessonScenes = (() => {
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
     1791: () => true,
+    2076: (v, l) =>
+      (l === 30 && v.friends.index > 0) || l === 38 || l === 43 || (l === 41 && !v.locals.isValid),
+    2075: (v, l) => l === 10 || l === 12,
     2074: (v, l) => [14, 19, 20].includes(l),
     2072: (v, l) => [2, 4, 7, 9, 18].includes(l),
     2071: (v, l) => [6, 9, 16, 20, 21, 23, 25, 34, 36].includes(l) || (l === 15 && !v.branch),
@@ -9925,6 +10192,8 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
+      if (id === 2076) return [41, 43].includes(trace[f.index].codeLines[0]);
+      if (id === 2075) return trace[f.index].codeLines[0] === 12;
       if (id === 2074) return trace[f.index].codeLines[0] === 14;
       if (id === 2073) {
         const v = view(trace[f.index], id);

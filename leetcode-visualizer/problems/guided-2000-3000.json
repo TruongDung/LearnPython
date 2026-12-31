@@ -3592,7 +3592,7 @@
       "Simulation"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def decodeCiphertext(self, encodedText, rows):\n        n = len(encodedText)\n        cols = n // rows\n        ans = []\n        matrix = [[' '] * cols for _ in range(rows)]\n        for i in range(rows):\n            for j in range(cols):\n                matrix[i][j] = encodedText[i * cols + j]\n        for col in range(cols):\n            i = 0\n            j = col\n            while i < rows and j < cols:\n                ans.append(matrix[i][j])\n                i += 1\n                j += 1\n        return ''.join(ans).rstrip()",
+    "code": "class Solution:\n    def decodeCiphertext(self, encodedText, rows):\n        cols = len(encodedText) // rows\n        letters = []\n\n        for start in range(cols):\n            for row in range(min(rows, cols - start)):\n                col = start + row\n                index = row * cols + col\n                letters.append(encodedText[index])\n\n        text = \"\".join(letters)\n        return text.rstrip()",
     "license": "MIT",
     "kinds": [
       null,
@@ -3610,11 +3610,13 @@
       3
     ],
     "expected": "cipher",
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
+    "guideVi": "Xếp chuỗi theo hàng rồi đọc từng đường chéo xuống phải. Chỉ bỏ khoảng trắng ở cuối.",
     "focus": [
-      "ans",
-      "n",
-      "cols"
+      "start",
+      "row",
+      "col",
+      "index",
+      "letters"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -3675,12 +3677,14 @@
       true,
       false
     ],
-    "guideVi": "Mở rộng từ đỉnh đang xét sang các hàng xóm hợp lệ. Tập đã thăm ngăn xử lý lặp; hàng đợi hoặc khoảng cách cho biết phần đường đi đã khám phá.",
+    "guideVi": "Tìm gốc của hai nhóm bạn. Chỉ gộp nếu không có cặp bị cấm nào nằm ở hai nhóm này.",
     "focus": [
-      "ans",
-      "self",
-      "i",
-      "j"
+      "pu",
+      "pv",
+      "px",
+      "py",
+      "isValid",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",

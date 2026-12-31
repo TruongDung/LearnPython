@@ -258,6 +258,8 @@ window.studyTools = (() => {
       4022: tr("Mười số có d chữ số chiếm bao nhiêu vị trí?", "How many positions do ten d-digit numbers occupy?"),
       4023: tr("Nếu còn ba người chờ, đi hai tầng tốn bao nhiêu điểm?", "With three requests waiting, what does traveling two floors cost?"),
       1791: tr("Nếu chỉ nhìn hai cạnh đầu, nút nào xuất hiện ở cả hai?", "Which node appears in both of the first two edges?"),
+      2076: tr("Nếu 0 và 2 đã cùng nhóm, 2 có thể kết bạn với 1 khi cấm cặp 0 và 1 không?", "If 0 and 2 are in one group and 0 and 1 must stay apart, can 2 and 1 become friends?"),
+      2075: tr("Từ ô (0, 0), đi xuống 1 hàng và sang phải 1 cột. Bạn đến ô nào?", "From (0, 0), move down one row and right one column. Which cell is next?"),
       2074: tr("Nhóm thứ 3 chỉ còn 2 nút. Bạn sẽ dùng số 3 hay số 2 để quyết định đảo?", "Group 3 has only two nodes left. Should 3 or 2 decide whether to reverse it?"),
       2073: tr("Khi người k mua vé cuối, người đứng ngay sau còn được mua trong vòng đó không?", "When person k buys their last ticket, does the next person get a turn in that round?"),
       2072: tr("Một trường có hai bạn cùng được 90 điểm. COUNT(*) sẽ tính mấy bạn?", "Two students at one university both scored 90. How many does COUNT(*) include?"),

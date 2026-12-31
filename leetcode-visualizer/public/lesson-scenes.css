@@ -1,5 +1,5 @@
 @media (min-width: 1024px) {
-  #vizPanel .viz-split:has(.ls-scene:is([data-scene="2070"], [data-scene="2071"])) .viz-left {
+  #vizPanel .viz-split:has(.ls-scene:is([data-scene="2070"], [data-scene="2071"], [data-scene="2075"], [data-scene="2076"])) .viz-left {
     flex-basis: min(60%, 622px);
   }
   #vizPanel .viz-split:has(.ls-scene:is([data-scene="2065"], [data-scene="2072"])) .viz-left {
@@ -59,6 +59,10 @@
   padding: 4px 8px;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.ls-scene .ls-decoded {
+  white-space: pre-wrap;
+  max-width: 100%;
 }
 .ls-scene :is(.ls-row, .ls-math) {
   display: flex;

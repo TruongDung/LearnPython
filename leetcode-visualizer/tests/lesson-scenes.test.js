@@ -21,7 +21,7 @@ const ids = [
   111, 112, 113, 115, 116, 117, 118, 119, 122, 123, 124, 125, 128, 129, 130, 131, 132, 134, 135, 136, 137,
   138, 139, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 4130, 4131,
   4132, 4133, 4134, 4135, 4136, 4137, 4138, 4139, 4140, 4141, 4142, 4143, 4144, 4145, 4146, 4147, 4148, 4149,
-  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 2073, 2074, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
+  4150, 4151, 4152, 4153, 4154, 4155, 4156, 2053, 2054, 2055, 2057, 2058, 2059, 2061, 2062, 2064, 2065, 2066, 2067, 2068, 2069, 2070, 2071, 2072, 2073, 2074, 2075, 2076, 1791, 2183, 4001, 4002, 4003, 4004, 4005, 4006, 3530, 4007,
   4008, 4010, 4011, 4012, 4013, 4014, 4015, 4016, 4017, 4018, 4019, 4020, 4021, 4022, 4023, 4024,
 ];
 test("Difference Array includes range boundaries, sparse deltas, 2D and implicit variations exactly once", () => {
@@ -3044,4 +3044,84 @@ test("2074 measures the final group and preserves node identity through each spl
     if (i > 1 && line.trim() && line.trim() !== "else:") assert.ok(executed.has(i + 1), line);
   });
   for (const bad of ["[[]]", "[[1,null,2]]", "[[1.5]]", "[3]"]) assert.throws(() => p.builder(bad), /2074/);
+});
+
+test("2075 follows the top-row diagonals and trims only the trailing spaces", () => {
+  const p = SUPPORTED[2075];
+  const executed = new Set();
+  for (const [text, rows, expected] of [
+    ["ch   ie   pr", 3, "cipher"],
+    ["iveo    eed   l te   olc", 4, "i love leetcode"],
+    ["ab  cd", 2, "acbd"],
+    [" a  b   ", 1, " a  b"],
+    ["a  ", 3, "a"],
+    ["      ", 3, ""],
+    ["", 1, ""],
+  ]) {
+    const input = JSON.stringify([text, rows]);
+    assert.equal(check(2075, input), expected);
+    const { steps } = p.builder(input);
+    const scene = lesson(steps, 2075);
+    const indices = [];
+    for (const step of steps) {
+      const v = step.catalogLessonView;
+      executed.add(v.line);
+      assert.equal(v.source, p.code[v.line - 1]);
+      if (v.line !== 10) continue;
+      const { row, start } = v.diagonal;
+      const { col, index, letters, cols } = v.locals;
+      assert.equal(col, start + row);
+      assert.equal(index, row * cols + col);
+      assert.equal(letters.at(-1), text[index]);
+      indices.push(index);
+    }
+    assert.equal(new Set(indices).size, indices.length);
+    assert.equal(indices.map(i => text[i]).join("").trimEnd(), expected);
+    assert.ok(scene.frames.every(f => [3, 10, 12, 13].includes(steps[f.index].codeLines[0])));
+    if (text === "ch   ie   pr") {
+      assert.deepEqual(indices, [0, 5, 10, 1, 6, 11, 2, 7, 3]);
+      const html = scene.board(scene.frames.at(-1), null, "vi");
+      assert.equal((html.match(/data-cell="[^"]+" data-study-state="invalid"/g) || []).length, 3);
+      assert.match(html, />cipher<\/b>/);
+    }
+  }
+  p.code.forEach((line, i) => {
+    if (i > 1 && line.trim()) assert.ok(executed.has(i + 1), line);
+  });
+  for (const input of ['["ab",0]', '["abc",2]', '["a!",1]', '[null,3]'])
+    assert.throws(() => p.builder(input), /2075/);
+});
+
+test("2076 follows the outer request through find, then joins or shows the forbidden connection", () => {
+  const p = SUPPORTED[2076];
+  const { steps } = p.builder(p.defaultInput);
+  const scene = lesson(steps, 2076);
+  assert.deepEqual(Array.from(scene.frames, f => steps[f.index].codeLines[0]), [28, 38, 43, 30, 38, 41, 44]);
+  for (const [i, step] of steps.entries()) {
+    const v = step.catalogLessonView;
+    const { index, decision, blocked } = v.friends;
+    assert.equal(v.line, step.codeLines[0]);
+    assert.equal(v.source.trim(), p.code[v.line - 1].trim());
+    if (v.line === 33) {
+      assert.equal(decision, null);
+      assert.equal(blocked, false);
+      debug(step, 2076, "en", steps, i);
+      assert.match(host.innerHTML, /Can they be friends/);
+    }
+    if (v.line === 21 && v.locals.u === 0 && index === 1) {
+      debug(step, 2076, "en", steps, i);
+      assert.match(host.innerHTML, /2 ↔ 1 \?/);
+      assert.deepEqual(v.friends.restriction, [0, 1]);
+    }
+    if (v.line === 41) assert.equal(decision, index === 0);
+    if (v.final) assert.equal(index, -1);
+  }
+  assert.match(scene.board(scene.frames.at(-2), null, "vi"), /0 ↔ 2 ↔ 1/);
+  assert.deepEqual(check(2076, "[5,[[1,4],[0,3]],[[0,1],[2,3],[1,0],[2,1],[4,1]]]"),
+    [true, true, true, false, false]);
+  assert.deepEqual(check(2076, "[8,[],[[0,1],[1,0],[7,1],[1,2],[5,6],[4,5],[0,4],[4,7]]]"),
+    Array(8).fill(true));
+  assert.deepEqual(check(2076, "[9,[[8,7]],[[0,8],[7,0]]]"), [true, false]);
+  for (const input of ["[3,[[0,3]],[]]", "[2,[],[[0,0]]]", "[3,[],[[0]]]"])
+    assert.throws(() => p.builder(input), /2076/);
 });
