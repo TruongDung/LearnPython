@@ -17,6 +17,54 @@ const practiceExamples = {
   4021: [[["yb"],3],[["aza"],0],[["az"],1],[["aab"],1]],
   4022: [[[4],4],[[11],9],[[29],0],[[30],2]],
   4023: [[[8,3,[3,7,1]],10],[[10,5,[0,2,9]],22],[[3,2,[2]],0],[[6,1,[3,4]],5]],
+  1791: [
+    [[[[1,2],[3,1]]],1],
+    [[[[3,1],[3,2],[4,3],[3,5]]],3],
+    [[[[2,4],[1,4],[4,3]]],4],
+    [[[[3,2],[2,1]]],2],
+  ],
+  2068: [
+    [["abcdeef","abaaacc"],true],
+    [["cccddabba","babababab"],true],
+    [["aaa","bbb"],true],
+    [["abcd","zzzz"],false],
+    [["aaaabbbb","bbbbaaaa"],true],
+  ],
+  2067: [
+    [["aaaa",2],3],
+    [["abcd",2],0],
+    [["abab",1],7],
+    [["aabb",2],3],
+    [["abcabc",2],1],
+  ],
+  2066: [
+    [[{Transactions:[]}],[]],
+    [[{Transactions:[
+      {account_id:2,day:"2024-01-02",type:"Withdraw",amount:30},
+      {account_id:1,day:"2024-01-01",type:"Deposit",amount:10},
+      {account_id:2,day:"2024-01-01",type:"Deposit",amount:70},
+    ]}],[
+      {account_id:1,day:"2024-01-01",balance:10},
+      {account_id:2,day:"2024-01-01",balance:70},
+      {account_id:2,day:"2024-01-02",balance:40},
+    ]],
+    [[{Transactions:[{account_id:7,day:"2024-03-01",type:"Deposit",amount:90}]}],
+      [{account_id:7,day:"2024-03-01",balance:90}]],
+  ],
+  2065: [
+    [[[5,10,15,20],[[0,1,10],[1,2,10],[0,3,10]],30],25],
+    [[[1,2,3,4],[[0,1,10],[1,2,11],[2,3,12],[1,3,13]],50],7],
+    [[[8,12],[[0,1,10]],40],20],
+    [[[7,99],[],30],7],
+    [[[1,20],[[0,1,10]],19],1],
+  ],
+  2064: [
+    [[7,[15,10,10]],5],
+    [[1,[100000]],100000],
+    [[5,[1,1]],1],
+    [[3,[5,5,5]],5],
+    [[4,[7,3]],3],
+  ],
   2062: [
     [["unicornarihan"],0],
     [["cuaieuouac"],7],
@@ -315,7 +363,11 @@ function practiceSpec(problem, run, call, answer) {
       operations:answer.map(() => ({ name:"pickIndex",args:[] })) };
   }
   let args = call?.args?.slice(), method, starter;
-  if (js && call?.harness) {
+  const sql = problem.sourceLanguage === "sql" && Boolean(call?.harness);
+  if (sql) {
+    method = call.method;
+    starter = "SELECT account_id, day, amount, type\nFROM Transactions;";
+  } else if (js && call?.harness) {
     const lines = source.split("\n");
     const declarations = lines.filter(line => /^(?:class |(?:async )?function|(?:var )?[\w.]+ = function)/.test(line) && line.includes("{"));
     starter = declarations.map(line => {
@@ -434,7 +486,12 @@ function practiceSpec(problem, run, call, answer) {
   const samples = [[visibleArgs,answer], ...(practiceExamples[id] || [])];
   const cases = samples.map(([values,expected]) => ({ args:json(values), expected:json(expected) }))
     .filter((test,i,all) => all.findIndex(other => other.args === test.args) === i);
-  return { id, js, method, starter, source, design, types, oracle:call?.oracle, harness:call?.harness, prelude:call?.prelude, cases, standalone: !starter.startsWith("class ") };
+  return { id, js, sql, method, starter, source, design, types, oracle:call?.oracle, harness:call?.harness, prelude:call?.prelude, cases, standalone: !sql && !starter.startsWith("class ") };
+}
+
+// Keep SQL as data inside the same SQLite adapter used to build the lesson.
+function practiceProgram(spec, source) {
+  return spec.sql ? "query = " + JSON.stringify(source) + "\n" + spec.harness : source;
 }
 
 function practiceCall(spec, test) {
@@ -584,7 +641,7 @@ function createPracticeSession(problem, run, answer) {
     });
     if (!response.ok && response.status !== 400) throw new Error(String(response.status));
     spec = practiceSpec(problem, run, response.ok ? await response.json() : null, answer);
-    draftKey = `practice:${problem.id}:${approach}:${spec.method}`;
+    draftKey = `practice:${problem.id}:${approach}:${spec.sql ? "sql" : spec.method}`;
     code = spec.starter;
     try { code = sessionStorage.getItem(draftKey) ?? code; } catch { /* Storage is optional. */ }
   }
@@ -630,7 +687,7 @@ function createPracticeSession(problem, run, answer) {
       ${result ? `<div class="pr-actual ${result.ok ? "good" : "wrong"}">${result.ok ? tr("✓ Đúng", "✓ Passed") :
         result.error ? tr("Lỗi", "Error") : tr("✕ Nhận được", "✕ Actual")}
         <pre>${esc(result.error || result.value)}</pre></div>` : ""}
-      ${spec.harness ? `<details><summary>${tr("Cách gọi hàm", "Example call")}</summary><pre>${esc(spec.harness)}</pre></details>` : ""}
+      ${spec.harness && !spec.sql ? `<details><summary>${tr("Cách gọi hàm", "Example call")}</summary><pre>${esc(spec.harness)}</pre></details>` : ""}
       ${[382,398,470,478,497,519,528,710].includes(spec.id) ? tr("Đáp án là một ví dụ. Test kiểm tra giá trị hợp lệ, không kiểm tra phân phối xác suất.", "The expected value is an example. Tests check valid draws, not their distribution.") : ""}
       ${test.custom ? `<button data-remove ${busy ? "disabled" : ""}>${tr("Xóa test", "Remove test")}</button>` : ""}`;
   }
@@ -699,7 +756,7 @@ function createPracticeSession(problem, run, answer) {
         }
         status();
       };
-      worker.postMessage({id:spec.id, method:spec.method, javascript:spec.js, code:program, tests,
+      worker.postMessage({id:spec.id, method:spec.method, javascript:spec.js, code:practiceProgram(spec,program), tests,
         harness:spec.harness, prelude:spec.prelude, tracer:spec.js ? null : TRACER_PY});
     } catch (error) { finish(error.message); }
   }
@@ -712,7 +769,7 @@ function createPracticeSession(problem, run, answer) {
       const rows = area.value.split("\n");
       lines.textContent = rows.map((_,i) => i+1).join("\n");
       paint.innerHTML = rows.map(spec.js ? line => esc(line).replace(/\b(async|await|new|class|function|let|const|var|yield|return|if|else|for|of|this|true|false|null)\b/g,
-        '<span class="py-kw">$1</span>') : highlightPython).join("\n") + "\n";
+        '<span class="py-kw">$1</span>') : line => highlightPython(line, spec.sql ? "sql" : "python")).join("\n") + "\n";
       scroll();
     }
     function scroll() {
@@ -743,7 +800,7 @@ function createPracticeSession(problem, run, answer) {
     root.innerHTML = `<div class="pr-goal"><span>${esc(goal)}</span></div>
       <div class="pr-work">
         <div class="pr-code">
-          <div class="pr-bar"><strong>${spec.js ? "JavaScript" : "Python"}</strong>
+          <div class="pr-bar"><strong>${spec.js ? "JavaScript" : spec.sql ? "SQL" : "Python"}</strong>
           ${sample && paired ? `<select class="pr-approach" aria-label="${tr("Cách giải", "Approach")}">
             ${[1,2].map(n => `<option value="${n}" ${sampleBlock === n ? "selected" : ""}>${tr("Cách", "Approach")} ${n}</option>`).join("")}
           </select>` : ""}

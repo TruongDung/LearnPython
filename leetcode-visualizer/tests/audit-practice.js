@@ -59,8 +59,8 @@ async function main() {
         if (/\b(?:sortedcontainers|SortedList|SortedDict|SortedSet)\b/.test(prelude + "\n" + spec.source)) {
           prelude += "\nfrom sortedcontainers import SortedList, SortedSet, SortedDict";
         }
-        py.globals.set("source", spec.source);
-        py.globals.set("starter", spec.starter);
+        py.globals.set("source", context.practiceProgram(spec, spec.source));
+        py.globals.set("starter", context.practiceProgram(spec, spec.starter));
         py.runPython('compile(starter, "<starter>", "exec"); None');
         for (const test of spec.cases) {
           const {args, design, oracle} = context.practiceCall(spec, test);

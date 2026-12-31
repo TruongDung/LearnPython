@@ -5,6 +5,7 @@ const {attachGardenReplay}=require('./garden-2234-replay');
 for(const entry of require('./guided-2000-3000.json')){
  if(entry.id===2088){lessons[2088]=require('./fertile-pyramids-2088')(entry);continue;}
  const options={engine:entry.engine,harness:entry.harness,prelude:entry.prelude,method:entry.method,names:entry.names,kinds:entry.kinds,answerKind:entry.returnKind||undefined,difficulty:entry.difficulty,focus:entry.focus,description:entry.description,reference:entry.reference,stateClasses:entry.classes||[],objectClasses:(entry.classes||[]).filter(name=>name!=='Solution'),captureClasses:entry.captureClasses||[],exposeState:true,traceOptions:{maxEvents:entry.maxEvents||12000},teachingMode:'guided',provenance:entry.provenance};
+ if(entry.id===2066)options.prelude+='\nquery = '+JSON.stringify(entry.reference);
  if(entry.id===2234){options.engine='wasm';options.prelude='from bisect import bisect_right';options.maxArrayLength=12;options.scene={compact:true,debug:true,kind:'gardens'};options.guide='Complete gardens closest to target, then raise the minimum of the remaining gardens.';}
  if(entry.id===2076){options.scene={compact:true,debug:true,kind:'restricted-friends'};}
  if(entry.id===2255)options.maxArrayLength=100;
@@ -33,6 +34,10 @@ require('./encoded-strings-2060').attachEncodedStrings(lessons[2060]);
 require("./cleaning-robot-2061")(lessons[2061]);
 require("./vowel-substrings-2062")(lessons[2062]);
 require('./vowels-2063').attachVowels2063(lessons[2063]);
+require("./store-capacity-2064")(lessons[2064]);
+require("./account-balance-2066")(lessons[2066]);
+require("./equal-count-2067")(lessons[2067]);
+require("./almost-equivalent-2068")(lessons[2068]);
 require('./appeal-2262').attachAppeal2262(lessons[2262]);
 require("./kth-distinct-2053")(lessons[2053]);
 require("./plates-between-candles-2055")(lessons[2055]);

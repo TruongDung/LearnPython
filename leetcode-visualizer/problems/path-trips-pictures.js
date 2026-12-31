@@ -9,9 +9,11 @@ class Solution:
         for u, v, cost in edges:
             graph[u].append((v, cost))
             graph[v].append((u, cost))
+
         distance = [float('inf')] * len(values)
         distance[0] = 0
         heap = [(0, 0)]
+
         while heap:
             time, node = heapq.heappop(heap)
             if time != distance[node]:
@@ -21,20 +23,26 @@ class Solution:
                 if new_time < distance[nxt]:
                     distance[nxt] = new_time
                     heapq.heappush(heap, (new_time, nxt))
+
         visited = [0] * len(values)
         visited[0] = 1
         answer = 0
+
         def dfs(node, elapsed, score):
             nonlocal answer
+
             if node == 0:
                 answer = max(answer, score)
+
             for nxt, cost in graph[node]:
                 if elapsed + cost + distance[nxt] > maxTime:
                     continue
+
                 gain = values[nxt] if visited[nxt] == 0 else 0
                 visited[nxt] += 1
                 dfs(nxt, elapsed + cost, score + gain)
                 visited[nxt] -= 1
+
         dfs(0, 0, values[0])
         return answer`);
 const CODE2087=lines(`class Solution:
@@ -84,14 +92,163 @@ function graphInput(input,params={}){const values=array(input,2065,8,100000000),
 function robotInput(input,params={}){const rows=array(input,2087,8,10000),cols=array(params.colCosts??'8,2,6,7',2087,8,10000),start=[number(params.startRow??1),number(params.startCol??0)],home=[number(params.homeRow??2),number(params.homeCol??3)];for(const point of[start,home])if(!point.every(Number.isInteger)||point[0]<0||point[0]>=rows.length||point[1]<0||point[1]>=cols.length)fail(2087,'start and home must be inside the cost grid.');return {rows,cols,start,home,args:[start,home,rows,cols]};}
 function gridInput(input){let grid=input;try{if(typeof input==='string'){const s=input.trim();grid=s.startsWith('[')?JSON.parse(s):s.split(/[;|\n]/).map(row=>row.split(',').map(number));}}catch{grid=null;}if(!Array.isArray(grid)||!grid.length||grid.length>6||!Array.isArray(grid[0])||!grid[0].length||grid[0].length>6||!Array.from(grid).every(row=>Array.isArray(row)&&row.length===grid[0].length&&Array.from(row).every(x=>x===0||x===1)))fail(2510,'use a rectangular binary grid, at most 6 × 6.');grid=grid.map(row=>[...row]);return {grid,args:[grid]};}
 function step(view,code,e){return {arr:[],codeBlock:1,codeLines:[e.line],final:view.final,title:bi(code[e.line-1].trim(),code[e.line-1].trim()),note:bi('',''),vars:Object.entries(view.scalars??{}).map(([name,value])=>({name,value:value??'—'})),pathTripsView:view};}
-function buildGraph(input,params={}){const data=graphInput(input,params),native=runTrace({code:CODE2065.join('\n'),method:'maximalPathQuality',args:data.args,traceCalls:['dfs'],summarizeLocals:{graph:0,edges:0,values:0}}),records=[];let best=null,homeReady=false,closedCount=0;
- const steps=native.events.map((e,index)=>{const x=e.locals,o=e.outer,all={...o,...x},text=CODE2065[e.line-1].trim(),after=e.timing!=='before',inDFS=e.scope==='dfs',path=e.frames.filter(f=>f.name==='dfs').map(f=>({node:f.locals.node,elapsed:f.locals.elapsed,score:f.locals.score}));let change=null;
-  if(after&&text==='while heap:'&&e.branch===false)homeReady=true;
-  if(inDFS&&after&&text==='answer = max(answer, score)'){closedCount++;if(best===null||all.answer>best.score){best={path:path.map(p=>p.node),elapsed:x.elapsed,score:all.answer,step:index};records.push(structuredClone(best));change='best';}else change='home';}
-  let phase=!homeReady?'distance':inDFS?'visit':'init';if(e.timing==='before')phase='call';else if(e.returning&&inDFS)phase='return';else if(inDFS&&text==='if node == 0:')phase='home-check';else if(inDFS&&text.startsWith('if elapsed'))phase=e.branch?'prune':'allowed';else if(inDFS&&text.startsWith('gain ='))phase='gain';else if(inDFS&&text==='visited[nxt] += 1')phase='mark';else if(inDFS&&text==='visited[nxt] -= 1')phase='undo';else if(inDFS&&text.startsWith('dfs(nxt,'))phase='resume';if(change)phase=change;
-  const candidate=inDFS&&x.nxt!==undefined&&!(text==='for nxt, cost in graph[node]:'&&!e.branch)?{node:x.nxt,cost:x.cost,back:all.distance?.[x.nxt]??null,gain:['gain','mark','call','resume','undo'].includes(phase)?x.gain??null:null,first:['gain','undo'].includes(phase)?all.visited?.[x.nxt]===0:['mark','call','resume'].includes(phase)?all.visited?.[x.nxt]===1:null}:null;
-  const final=index===native.events.length-1,view={id:2065,values:data.values,edges:data.edges,budget:data.budget,homeReady,distance:all.distance??null,visited:all.visited??null,path,active:x.node??null,candidate,elapsed:inDFS?x.elapsed:null,score:inDFS?x.score:null,best:best?structuredClone(best):null,records:structuredClone(records),closedCount,phase,change,scalars:Object.fromEntries(['node','elapsed','score','gain','answer'].filter(k=>all[k]!==undefined).map(k=>[k,all[k]])),source:{line:e.line,text,timing:e.timing??'after'},branch:e.branch,trace:native.trace,final,answer:final?native.answer:null};return step(view,CODE2065,e);
- });return {original:data.values,answer:native.answer,steps};}
+const graphLines = {
+  5: bi("Tạo danh sách kề", "Create adjacency lists"),
+  6: bi("Đọc cạnh", "Read an edge"),
+  7: bi("Thêm chiều đi", "Add the forward edge"),
+  8: bi("Thêm chiều về", "Add the reverse edge"),
+  10: bi("Chưa biết đường về", "Return times unknown"),
+  11: bi("Nút 0 cách chính nó 0 giây", "Zero seconds from 0 to itself"),
+  12: bi("Đưa nút 0 vào heap", "Queue node 0"),
+  14: bi("Heap còn nút nào?", "Any nodes left in the heap?"),
+  15: bi("Lấy nút có thời gian nhỏ nhất", "Pop the shortest time"),
+  16: bi("Thời gian này đã cũ?", "Is this entry stale?"),
+  17: bi("Bỏ qua thời gian cũ", "Skip the stale entry"),
+  18: bi("Xét cạnh kề", "Check a neighbor"),
+  19: bi("Cộng thời gian đi qua cạnh", "Add the edge time"),
+  20: bi("Có đường ngắn hơn?", "A shorter path?"),
+  21: bi("Cập nhật đường ngắn nhất đã biết", "Update the shortest known time"),
+  22: bi("Đưa thời gian mới vào heap", "Queue the improved time"),
+  24: bi("Đặt số lần ghé về 0", "Clear visit counts"),
+  25: bi("Đánh dấu điểm xuất phát", "Mark the start"),
+  26: bi("Khởi tạo điểm tốt nhất", "Initialize the best score"),
+  28: bi("Định nghĩa DFS", "Define DFS"),
+  31: bi("Đã về nút 0?", "Back at node 0?"),
+  32: bi("So điểm khi về 0", "Compare scores at 0"),
+  34: bi("Chọn bước tiếp theo", "Choose the next step"),
+  35: bi("Còn kịp về 0?", "Time to return to 0?"),
+  36: bi("Bỏ nhánh quá giờ", "Skip the late trip"),
+  38: bi("Chỉ cộng điểm lần đầu ghé", "Score only the first visit"),
+  39: bi("Tăng số lần ghé", "Increment the visit count"),
+  40: bi("Đi sang nút kế tiếp", "Move to the next node"),
+  41: bi("Quay lui, giảm số lần ghé", "Backtrack and undo one visit"),
+  43: bi("Bắt đầu từ nút 0", "Start from node 0"),
+  44: bi("Trả về điểm tốt nhất", "Return the best score"),
+};
+
+function graphTitle(v) {
+  const { line, timing } = v.source;
+  if (line === 43 && timing !== "before") return bi("Đã thử xong các chuyến đi", "Finished exploring trips");
+  if (v.phase === "resume") return bi("Trở lại nhánh trước", "Resume the previous branch");
+  if (v.phase === "best") return bi("Ghi nhận điểm tốt nhất", "Save the best score");
+  if (v.phase === "prune") return bi("Không kịp về 0", "Too late to return to 0");
+  if (v.phase === "return") return bi("Đã thử hết các nút kề", "All neighbors explored");
+  if (v.branch === false) {
+    if (line === 6) return bi("Đã thêm đủ các cạnh", "All edges added");
+    if (line === 14) return bi("Đã tính xong thời gian về 0", "Return times are ready");
+    if (line === 18) return bi("Đã xét hết các cạnh kề", "No more neighbors");
+  }
+  return graphLines[line];
+}
+
+function buildGraph(input, params = {}) {
+  const data = graphInput(input, params),
+    native = runTrace({
+      code: CODE2065.join("\n"),
+      method: "maximalPathQuality",
+      args: data.args,
+      traceCalls: ["dfs"],
+      summarizeLocals: { graph: 0, edges: 0, values: 0 },
+    }),
+    records = [];
+  let best = null,
+    homeReady = false,
+    closedCount = 0;
+  const steps = native.events.map((e, index) => {
+    const x = e.locals,
+      o = e.outer,
+      all = { ...o, ...x },
+      text = CODE2065[e.line - 1].trim(),
+      after = e.timing !== "before",
+      inDFS = e.scope === "dfs",
+      path = e.frames
+        .filter((f) => f.name === "dfs")
+        .map((f) => ({ node: f.locals.node, elapsed: f.locals.elapsed, score: f.locals.score }));
+    let change = null;
+    if (after && text === "while heap:" && e.branch === false) homeReady = true;
+    if (inDFS && after && text === "answer = max(answer, score)") {
+      closedCount++;
+      if (best === null || all.answer > best.score) {
+        best = { path: path.map((p) => p.node), elapsed: x.elapsed, score: all.answer, step: index };
+        records.push(structuredClone(best));
+        change = "best";
+      } else change = "home";
+    }
+    let phase = !homeReady ? "distance" : inDFS ? "visit" : "init";
+    if (e.timing === "before") phase = "call";
+    else if (e.returning && inDFS) phase = "return";
+    else if (inDFS && text === "if node == 0:") phase = "home-check";
+    else if (inDFS && text.startsWith("if elapsed")) phase = e.branch ? "prune" : "allowed";
+    else if (inDFS && text.startsWith("gain =")) phase = "gain";
+    else if (inDFS && text === "visited[nxt] += 1") phase = "mark";
+    else if (inDFS && text === "visited[nxt] -= 1") phase = "undo";
+    else if (inDFS && text.startsWith("dfs(nxt,")) phase = "resume";
+    if (change) phase = change;
+    const candidate =
+      inDFS && x.nxt !== undefined && !(text === "for nxt, cost in graph[node]:" && !e.branch)
+        ? {
+            node: x.nxt,
+            cost: x.cost,
+            back: all.distance?.[x.nxt] ?? null,
+            gain: ["gain", "mark", "call", "resume", "undo"].includes(phase) ? (x.gain ?? null) : null,
+            first: ["gain", "undo"].includes(phase)
+              ? all.visited?.[x.nxt] === 0
+              : ["mark", "call", "resume"].includes(phase)
+                ? all.visited?.[x.nxt] === 1
+                : null,
+          }
+        : null;
+    // Ignore loop variables left over from earlier iterations and the outer Dijkstra scope.
+    const reading = e.line >= 6 && e.line <= 8 && e.branch !== false;
+    const relaxing = e.line >= 18 && e.line <= 22 && !(e.line === 18 && !e.branch);
+    const keys = inDFS
+      ? [
+          "node",
+          "elapsed",
+          "score",
+          ...(candidate ? ["nxt", "cost"] : []),
+          ...(candidate?.gain != null ? ["gain"] : []),
+          "answer",
+        ]
+      : reading
+        ? ["u", "v", "cost"]
+        : e.line >= 15 && e.line <= 22
+          ? ["node", "time", ...(relaxing ? ["nxt", "cost"] : []), ...(e.line >= 19 ? ["new_time"] : [])]
+          : ["answer"];
+    const final = index === native.events.length - 1,
+      view = {
+        id: 2065,
+        values: data.values,
+        edges: data.edges,
+        budget: data.budget,
+        homeReady,
+        distance: all.distance ?? null,
+        visited: all.visited ?? null,
+        path,
+        active: inDFS || (e.line >= 15 && e.line <= 22) ? x.node : null,
+        heap: e.line >= 12 && e.line <= 22 ? x.heap : null,
+        candidate,
+        elapsed: inDFS ? x.elapsed : null,
+        score: inDFS ? x.score : null,
+        best: best ? structuredClone(best) : null,
+        records: structuredClone(records),
+        closedCount,
+        phase,
+        change,
+        scalars: Object.fromEntries(keys.filter((k) => all[k] !== undefined).map((k) => [k, all[k]])),
+        source: { line: e.line, text, timing: e.timing ?? "after" },
+        branch: e.branch,
+        trace: native.trace,
+        final,
+        answer: final ? native.answer : null,
+      };
+    const frame = step(view, CODE2065, e);
+    const title = graphTitle(view);
+    frame.title = bi(`Dòng ${e.line} · ${title.vi}`, `Line ${e.line} · ${title.en}`);
+    return frame;
+  });
+  return { original: data.values, answer: native.answer, steps };
+}
 function buildRobot(input,params={}){const data=robotInput(input,params),native=runTrace({code:CODE2087.join('\n'),method:'minCost',args:data.args}),moves=[];
  const steps=native.events.map((e,index)=>{const x=e.locals,text=CODE2087[e.line-1].trim();if(text==='total += rowCosts[row]')moves.push({axis:'row',at:x.row,from:moves.at(-1)?.to??data.start,to:[x.row,x.col],cost:data.rows[x.row],total:x.total,step:index});if(text==='total += colCosts[col]')moves.push({axis:'col',at:x.col,from:moves.at(-1)?.to??data.start,to:[x.row,x.col],cost:data.cols[x.col],total:x.total,step:index});const final=index===native.events.length-1,view={id:2087,rows:data.rows,cols:data.cols,start:data.start,home:data.home,current:x.row===undefined?null:[x.row,x.col],total:x.total??null,moves:structuredClone(moves),phase:text.startsWith('total +=')?'pay':text==='row += row_step'||text==='col += col_step'?'move':final?'result':'read',scalars:Object.fromEntries(['row','col','total'].filter(k=>x[k]!==undefined).map(k=>[k,x[k]])),source:{line:e.line,text,timing:'after'},trace:native.trace,final,answer:final?native.answer:null};return step(view,CODE2087,e);});return{original:data.rows,answer:native.answer,steps};}
 function buildGrid(input){const data=gridInput(input),native=runTrace({code:CODE2510.join('\n'),method:'isThereAPath',args:data.args}),known=data.grid.map(row=>row.map(()=>false)),writes=[];

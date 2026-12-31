@@ -954,9 +954,20 @@ class Solution:
 add(1791,'Find Center of Star Graph','graph',[[[1,2],[2,3],[4,2]]],2,`
 class Solution:
     def findCenter(self, edges):
-        first,second = edges[0],edges[1]
-        return first[0] if first[0] in second else first[1]
-`,'Đồ thị đã được đảm bảo là hình sao. Hai cạnh bất kỳ có đúng một đầu chung và đó là tâm, nên chỉ cần xem hai cạnh đầu.','O(1)','O(1)');
+        a, b = edges[0]
+        second = edges[1]
+
+        if a in second:
+            center = a
+        else:
+            center = b
+
+        return center
+`,'Hai cạnh bất kỳ của hình sao có đúng một đầu chung. Chỉ cần tìm đầu chung của hai cạnh đầu tiên.','O(1)','O(1)',{
+  vi:'Tìm tâm đồ thị hình sao',
+  guide:'Any two edges in a star share just one endpoint. Compare the first two edges.'
+});
+require('./star-center-1791')(lessons[1791]);
 add(1792,'Maximum Average Pass Ratio','greedy',[[[1,2],[3,5],[2,2]],2],0.7833333333333333,`
 class Solution:
     def maxAverageRatio(self, classes, extraStudents):

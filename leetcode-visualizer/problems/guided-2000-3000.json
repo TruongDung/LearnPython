@@ -2987,7 +2987,7 @@
       "Binary Search"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def minimizedMaximum(self, n, quantities):\n        l = 1\n        r = max(quantities)\n\n        def numStores(m):\n            return sum(((q - 1) // m + 1 for q in quantities))\n        while l < r:\n            m = (l + r) // 2\n            if numStores(m) <= n:\n                r = m\n            else:\n                l = m + 1\n        return l",
+    "code": "class Solution:\n    def minimizedMaximum(self, n, quantities):\n        lo = 1\n        hi = max(quantities)\n\n        while lo < hi:\n            cap = (lo + hi) // 2\n            needed = 0\n\n            for q in quantities:\n                stores = (q + cap - 1) // cap\n                needed += stores\n\n            if needed <= n:\n                hi = cap\n            else:\n                lo = cap + 1\n\n        return lo",
     "license": "MIT",
     "kinds": [
       null,
@@ -3008,11 +3008,14 @@
       ]
     ],
     "expected": 3,
-    "guideVi": "Hai biên khoanh vùng đáp án còn có thể đúng. Kiểm tra ứng viên ở giữa: nhánh đúng giữ nửa phù hợp, nhánh sai loại nửa không thể chứa đáp án.",
+    "guideVi": "Thử giới hạn cap cho mỗi cửa hàng. Nếu cần quá n cửa hàng, tăng giới hạn. Nếu đủ, thử giảm tiếp.",
     "focus": [
-      "l",
-      "r",
-      "m"
+      "lo",
+      "hi",
+      "cap",
+      "q",
+      "stores",
+      "needed"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -3023,7 +3026,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Expanded the store count into individual ceiling divisions and accumulation steps for replay."
     }
   },
   {
@@ -3034,21 +3037,21 @@
       "Database"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n    def run(self, tables):\n        connection = _sql_connection()\n        for name, rows in tables.items():\n            if not rows:\n                columns = _viz_sql_columns[name]\n                definition = ','.join(chr(34)+column+chr(34)+' TEXT' for column in columns)\n                connection.execute('CREATE TABLE '+chr(34)+name+chr(34)+' ('+definition+')')\n                continue\n            columns = list(rows[0])\n            definitions = []\n            for column in columns:\n                values = [row[column] for row in rows if row[column] is not None]\n                kind = \"NUMERIC\" if values and all(isinstance(value,(int,float)) for value in values) else \"TEXT\"\n                definitions.append(chr(34)+column+chr(34)+\" \"+kind)\n            connection.execute(\"CREATE TABLE \"+chr(34)+name+chr(34)+\" (\"+\",\".join(definitions)+\")\")\n            placeholders = \",\".join(\"?\" for _ in columns)\n            connection.executemany(\"INSERT INTO \"+chr(34)+name+chr(34)+\" VALUES (\"+placeholders+\")\",[[row[c] for c in columns] for row in rows])\n        stages = []\n        intermediate = []\n        for stage, statement in stages:\n            rows = [dict(row) for row in connection.execute(statement)]\n            intermediate.append({\"stage\":stage,\"rows\":rows})\n        query = \"SELECT\\n    account_id,\\n    day,\\n    SUM(IF(type = 'Deposit', amount, -amount)) OVER (\\n        PARTITION BY account_id\\n        ORDER BY day\\n    ) AS balance\\nFROM Transactions\\nORDER BY 1, 2;\"\n        result = [dict(row) for row in connection.execute(query)]\n        connection.close()\n        return result\n",
+    "code": "class Solution:\n    def run(self, tables):\n        db = _sql_connection()\n        db.execute(\"CREATE TABLE Transactions(account_id INTEGER, day TEXT, type TEXT, amount INTEGER)\")\n        db.executemany(\"INSERT INTO Transactions VALUES (:account_id, :day, :type, :amount)\", tables[\"Transactions\"])\n        result = [dict(row) for row in db.execute(query)]\n        db.close()\n        return result\n",
     "license": "CC-BY-SA-4.0",
     "method": "run",
     "names": [
       "tables"
     ],
-    "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\nimport sqlite3,datetime,calendar\ndef _sql_connection():\n    connection=sqlite3.connect(':memory:')\n    connection.row_factory=sqlite3.Row\n    def parsed(value):\n        return datetime.datetime.fromisoformat(str(value))\n    functions={\n        'CONCAT':(-1,lambda *values: ''.join(str(v) for v in values)),\n        'CONCAT_WS':(-1,lambda separator,*values: separator.join(str(v) for v in values if v is not None)),\n        'IF':(3,lambda c,a,b:a if c else b),\n        'YEAR':(1,lambda d:parsed(d).year), 'MONTH':(1,lambda d:parsed(d).month),\n        'DAY':(1,lambda d:parsed(d).day), 'DAYOFMONTH':(1,lambda d:parsed(d).day),\n        'HOUR':(1,lambda d:parsed(d).hour),\n        'WEEKDAY':(1,lambda d:parsed(d).weekday()), 'DAYOFWEEK':(1,lambda d:(parsed(d).weekday()+1)%7+1),\n        'DATEDIFF':(2,lambda a,b:(parsed(a)-parsed(b)).days),\n        'TIMESTAMPDIFF':(3,lambda unit,a,b:int((parsed(b)-parsed(a)).total_seconds()/{'SECOND':1,'MINUTE':60,'HOUR':3600,'DAY':86400}[unit])),\n        'DATE_FORMAT':(2,lambda d,f:parsed(d).strftime(f.replace('%i','%M'))),\n        'DATE_ADD':(3,lambda d,n,unit:(parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)+datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'DATE_SUB':(3,lambda d,n,unit:(parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')[:10] if len(str(d))==10 else (parsed(d)-datetime.timedelta(**{unit.lower()+'s':n})).isoformat(sep=' ')),\n        'GREATEST':(-1,lambda *a:max(a)), 'LEAST':(-1,lambda *a:min(a)),\n        'FLOOR':(1,math.floor),'CEIL':(1,math.ceil),'CEILING':(1,math.ceil),\n        'LEFT':(2,lambda s,n:s[:n]),'RIGHT':(2,lambda s,n:s[-n:]),\n        'REGEXP':(2,lambda pattern,value:bool(re.search(pattern,str(value))))\n    }\n    for name,(arity,function) in functions.items():\n        connection.create_function(name,arity,lambda *args,_fn=function,_name=name: None if _name not in ('IF','CONCAT_WS') and any(arg is None for arg in args) else _fn(*args))\n    return connection\n\n_viz_sql_columns = {\"Transactions\":[\"account_id\",\"day\",\"type\",\"amount\"]}\n",
-    "reference": "# Write your MySQL query statement below\nSELECT\n    account_id,\n    day,\n    SUM(IF(type = 'Deposit', amount, -amount)) OVER (\n        PARTITION BY account_id\n        ORDER BY day\n    ) AS balance\nFROM Transactions\nORDER BY 1, 2;",
-    "guideVi": "Đọc các bảng đầu vào, nối hoặc lọc theo điều kiện của truy vấn. Mỗi CTE được hiển thị bằng bảng kết quả thật trước khi truy vấn cuối tạo đáp án; NULL là dữ liệu thiếu, không phải số 0.",
-    "description": "Executes a SQLite adaptation of the reference SQL query; CTE snapshots are actual query results.",
+    "prelude": "import sqlite3\n\ndef _sql_connection():\n    db = sqlite3.connect(':memory:')\n    db.row_factory = sqlite3.Row\n    db.create_function('IF', 3, lambda condition, yes, no: yes if condition else no)\n    return db\n",
+    "reference": "SELECT\n    account_id,\n    day,\n    SUM(IF(type = 'Deposit', amount, -amount))\n    OVER (\n        PARTITION BY account_id\n        ORDER BY day\n        ROWS UNBOUNDED PRECEDING\n    ) AS balance\nFROM Transactions\nORDER BY account_id, day;",
+    "guideVi": "Tách theo tài khoản, xếp theo ngày. Nạp thì cộng, rút thì trừ. Mỗi dòng giữ số dư đến hết ngày đó.",
+    "description": "Group transactions by account and order by date. Add deposits and subtract withdrawals to get each day's closing balance.",
     "focus": [
-      "intermediate",
-      "rows",
-      "result",
-      "stage"
+      "account_id",
+      "day",
+      "delta",
+      "balance"
     ],
     "group": "sql",
     "sample": [
@@ -3139,7 +3142,7 @@
       "Sliding Window"
     ],
     "difficulty": "medium",
-    "code": "class Solution:\n\n    def equalCountSubstrings(self, s, count):\n        maxUnique = len(set(s))\n        ans = 0\n        for unique in range(1, maxUnique + 1):\n            windowSize = unique * count\n            lettersCount = collections.Counter()\n            uniqueCount = 0\n            for i, c in enumerate(s):\n                lettersCount[c] += 1\n                if lettersCount[c] == count:\n                    uniqueCount += 1\n                if i >= windowSize:\n                    lettersCount[s[i - windowSize]] -= 1\n                    if lettersCount[s[i - windowSize]] == count - 1:\n                        uniqueCount -= 1\n                ans += uniqueCount == unique\n        return ans",
+    "code": "class Solution:\n    def equalCountSubstrings(self, s, count):\n        limit = min(len(set(s)), len(s) // count)\n        ans = 0\n\n        for kinds in range(1, limit + 1):\n            width = kinds * count\n            freq = {}\n            matched = 0\n            left = 0\n\n            for right, ch in enumerate(s):\n                freq[ch] = freq.get(ch, 0) + 1\n                if freq[ch] == count:\n                    matched += 1\n                elif freq[ch] == count + 1:\n                    matched -= 1\n\n                if right - left + 1 > width:\n                    old = s[left]\n                    freq[old] -= 1\n                    if freq[old] == count:\n                        matched += 1\n                    elif freq[old] == count - 1:\n                        matched -= 1\n                    left += 1\n\n                if matched == kinds:\n                    ans += 1\n\n        return ans\n",
     "license": "MIT",
     "kinds": [
       null,
@@ -3157,11 +3160,15 @@
       3
     ],
     "expected": 3,
-    "guideVi": "Vùng đang xét di chuyển trên mảng hoặc chuỗi. Thêm ô ở biên phải, bỏ ô ở biên trái và cập nhật bộ đếm để luôn mô tả đúng cửa sổ hiện tại.",
+    "guideVi": "Với k chữ khác nhau, cửa sổ phải dài k × count. Trượt cửa sổ và đếm số chữ xuất hiện đúng count lần.",
     "focus": [
-      "ans",
-      "maxUnique",
-      "windowSize"
+      "left",
+      "right",
+      "freq",
+      "matched",
+      "kinds",
+      "width",
+      "ans"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -3172,7 +3179,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Track exact frequencies and expand both updates and the final check for line-by-line replay."
     }
   },
   {
@@ -3185,7 +3192,7 @@
       "Counting"
     ],
     "difficulty": "easy",
-    "code": "class Solution:\n\n    def checkAlmostEquivalent(self, word1, word2):\n        count = collections.Counter(word1)\n        count.subtract(collections.Counter(word2))\n        return bool(all((abs(freq) <= 3 for freq in count.values())))",
+    "code": "class Solution:\n    def checkAlmostEquivalent(self, word1, word2):\n        first = {}\n        second = {}\n\n        for i in range(len(word1)):\n            a, b = word1[i], word2[i]\n            first[a] = first.get(a, 0) + 1\n            second[b] = second.get(b, 0) + 1\n\n        letters = sorted(first.keys() | second.keys())\n        for ch in letters:\n            x = first.get(ch, 0)\n            y = second.get(ch, 0)\n            gap = abs(x - y)\n            if gap > 3:\n                return False\n\n        return True\n",
     "license": "MIT",
     "kinds": [
       null,
@@ -3203,9 +3210,15 @@
       "bccb"
     ],
     "expected": false,
-    "guideVi": "Mỗi ô là một ký tự. Theo dõi phần chuỗi đang chọn và các biến đếm; khi qua một nhánh, chỉ phần dữ liệu của nhánh đó được cập nhật.",
+    "guideVi": "Đếm từng chữ trong mỗi từ. Nếu có chữ chênh hơn 3 lần, trả về False.",
     "focus": [
-      "count"
+      "i",
+      "first",
+      "second",
+      "ch",
+      "x",
+      "y",
+      "gap"
     ],
     "prelude": "import collections, functools, itertools, heapq, bisect, math, operator, re, string, statistics, random\nfrom collections import *\nfrom functools import *\nfrom itertools import *\nfrom heapq import *\nfrom bisect import *\nfrom math import *\nfrom typing import *\nfrom sortedcontainers import SortedList, SortedSet, SortedDict\nfrom copy import deepcopy\nfrom string import ascii_lowercase,ascii_uppercase\nfrom builtins import pow\n\n",
     "engine": "native",
@@ -3216,7 +3229,7 @@
       "url": "https://github.com/walkccc/LeetCode",
       "license": "MIT",
       "modified": true,
-      "notes": "Normalized source for the teaching runtime; judge adapters, example wrappers and upstream corrections are local modifications."
+      "notes": "Expanded the two frequency tables and per-letter checks for line-by-line replay."
     }
   },
   {
