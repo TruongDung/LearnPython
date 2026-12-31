@@ -17,11 +17,15 @@
       href="shell-ui.css?tools=v1&visualizationTags=v1&interviewPdf=v1&watch=paths-v1&v=phone-shell-responsive-v4&tag-markers-v2"
     />
     <link rel="stylesheet" href="roadmap.css?tools=v1&v=4" />
-    <link rel="stylesheet" href="system-design/page.css?v=4" />
-    <script defer src="system-design/course.js?v=2"></script>
-    <script defer src="system-design/interview.js?v=1"></script>
-    <script defer src="system-design/theory.js?v=2"></script>
-    <script defer src="system-design/page.js?v=4"></script>
+    <link rel="stylesheet" href="system-design/page.css?v=9" />
+    <link rel="stylesheet" href="system-design/basics.css?v=2" />
+    <script defer src="system-design/course.js?v=6"></script>
+    <script defer src="system-design/interview.js?v=3"></script>
+    <script defer src="system-design/theory.js?v=6"></script>
+    <script defer src="system-design/search.js?v=8"></script>
+    <script defer src="system-design/figures.js?v=6"></script>
+    <script defer src="system-design/basics.js?v=2"></script>
+    <script defer src="system-design/page.js?v=13"></script>
   </head>
   <body>
     <div class="app" data-page="design">
@@ -106,13 +110,20 @@
         </div>
       </header>
       <main id="design">
-        <section id="intro"></section>
-        <div id="workspace">
+        <div id="designToolbar">
+          <div id="designMode" role="group"></div>
+          <search id="designSearch"></search>
+        </div>
+        <article id="guide" aria-labelledby="guideTitle" hidden></article>
+        <dialog id="contents" aria-labelledby="contentsTitle"></dialog>
+        <section id="intro" hidden></section>
+        <div id="workspace" hidden>
           <aside id="route"></aside>
           <article id="lesson" tabindex="-1"></article>
         </div>
         <dialog id="mock" aria-labelledby="mockTitle"></dialog>
         <dialog id="gallery" aria-labelledby="galleryTitle"></dialog>
+        <dialog id="zoom" aria-labelledby="zoomTitle"></dialog>
       </main>
     </div>
   </body>

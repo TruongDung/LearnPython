@@ -4,6 +4,7 @@ const systemDesignTheory = [
   // 01
   [
     {
+      figure: "requirements",
       title: ["Yêu cầu chức năng và phi chức năng", "Functional and non-functional requirements"],
       theory: [
         "Yêu cầu chức năng mô tả người dùng làm được gì. Yêu cầu phi chức năng đặt ra giới hạn đo được về tốc độ, độ sẵn sàng hoặc tính đúng đắn.",
@@ -15,6 +16,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "estimate",
       title: ["Ước lượng nhanh", "Back-of-the-envelope estimates"],
       theory: [
         "Bắt đầu với số người dùng hoạt động, nhân với số thao tác mỗi người và số yêu cầu mỗi thao tác. Ghi đơn vị và giả định để người phỏng vấn có thể thay số.",
@@ -26,6 +28,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "peak",
       title: ["RPS trung bình và cao điểm", "Average and peak RPS"],
       theory: [
         "RPS là số yêu cầu mỗi giây. Chia tổng số yêu cầu cho số giây trong khoảng đo. Lấy số liệu theo khung ngắn để tránh che mất đợt tăng tải.",
@@ -37,6 +40,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "storage",
       title: ["Dung lượng và băng thông", "Storage and bandwidth"],
       theory: [
         "Dung lượng tích lũy theo thời gian lưu. Băng thông phụ thuộc số byte truyền mỗi giây. Tách dữ liệu gốc, chỉ mục và bản sao khi tính dung lượng.",
@@ -48,6 +52,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "concurrency",
       title: ["Latency, throughput và concurrency", "Latency, throughput and concurrency"],
       theory: [
         "Latency là thời gian một yêu cầu mất để hoàn tất. Throughput đo số yêu cầu hoàn tất mỗi giây. Khi tải ổn định, số yêu cầu đang xử lý trung bình bằng throughput nhân độ trễ trung bình tính bằng giây.",
@@ -59,6 +64,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "durability",
       title: ["Sẵn sàng, tin cậy và độ bền", "Availability, reliability and durability"],
       theory: [
         "Độ sẵn sàng đo khả năng phục vụ khi cần. Độ tin cậy xét hệ thống có hoạt động đúng suốt một khoảng thời gian. Độ bền xét dữ liệu đã xác nhận có còn sau sự cố.",
@@ -70,6 +76,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "elastic",
       title: ["Khả năng mở rộng và co giãn", "Scalability and elasticity"],
       theory: [
         "Mở rộng là khả năng phục vụ nhiều việc hơn khi thêm tài nguyên. Co giãn là điều chỉnh tài nguyên theo nhu cầu tăng và giảm.",
@@ -81,6 +88,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "scaling",
       title: ["Scale dọc và scale ngang", "Vertical and horizontal scaling"],
       theory: [
         "Scale dọc tăng CPU hoặc RAM trên một máy. Scale ngang phân tải cho nhiều máy và cần cách điều phối yêu cầu, chia sẻ trạng thái.",
@@ -92,6 +100,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "state",
       title: ["Stateful và stateless", "Stateful and stateless services"],
       theory: [
         "Dịch vụ stateful giữ trạng thái cần cho lần gọi tiếp theo. Với API stateless, bất kỳ máy nào cũng có thể xử lý yêu cầu nhờ dữ liệu đi kèm hoặc kho dùng chung.",
@@ -103,6 +112,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cost",
       title: ["Hiệu năng và chi phí", "Performance and cost"],
       theory: [
         "Đặt mục tiêu độ trễ trước, rồi so sánh chi phí trên mỗi yêu cầu thành công ở cùng mức tải. Cải thiện thêm vài mili giây có thể cần nhiều tài nguyên dự phòng.",
@@ -117,6 +127,7 @@ const systemDesignTheory = [
   // 02
   [
     {
+      figure: "dns",
       title: ["Phân giải DNS", "DNS resolution"],
       theory: [
         "Bộ phân giải DNS tra bản ghi của tên miền để tìm địa chỉ máy chủ. Kết quả được lưu tạm theo thời hạn TTL.",
@@ -128,6 +139,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "transport",
       title: ["TCP, UDP và TLS", "TCP, UDP and TLS"],
       theory: [
         "TCP truyền luồng byte tin cậy, đúng thứ tự. UDP gửi từng gói và không tự đảm bảo giao hàng. TLS bảo vệ nội dung truyền và cho phép xác thực máy chủ.",
@@ -139,6 +151,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "http",
       title: ["HTTP/1.1, HTTP/2 và HTTP/3", "HTTP/1.1, HTTP/2 and HTTP/3"],
       ref: ["IETF · HTTP/3", "https://www.rfc-editor.org/rfc/rfc9114.html"],
       theory: [
@@ -151,6 +164,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "proxy",
       title: ["Forward proxy và reverse proxy", "Forward and reverse proxies"],
       theory: [
         "Forward proxy thay mặt máy khách truy cập bên ngoài. Reverse proxy nhận yêu cầu thay cho cụm máy chủ và chọn nơi xử lý.",
@@ -162,6 +176,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cdn",
       title: ["CDN · Mạng phân phối nội dung", "Content delivery network (CDN)"],
       theory: [
         "CDN lưu bản sao nội dung ở các điểm gần người dùng. Khi chưa có bản phù hợp, điểm biên phải lấy dữ liệu từ nguồn.",
@@ -173,6 +188,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "lb",
       title: ["Cân bằng tải L4 và L7", "Layer 4 and Layer 7 load balancing"],
       theory: [
         "L4 điều phối kết nối theo địa chỉ, cổng và giao thức. L7 hiểu yêu cầu ứng dụng nên có thể chọn đích theo tên miền hoặc đường dẫn HTTP.",
@@ -184,6 +200,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "balance",
       title: ["Thuật toán chia tải", "Load balancing algorithms"],
       theory: [
         "Round robin chia lần lượt. Weighted round robin chia theo trọng số. Least connections ưu tiên máy có ít kết nối đang hoạt động.",
@@ -195,6 +212,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "gateway",
       title: ["API gateway", "API gateway"],
       theory: [
         "Gateway là điểm vào chung để định tuyến API, kiểm tra danh tính và áp hạn mức. Mọi yêu cầu đi qua đây nên cần dự phòng.",
@@ -206,6 +224,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "health",
       title: ["Tìm dịch vụ và kiểm tra sức khỏe", "Service discovery and health checks"],
       theory: [
         "Service discovery cập nhật địa chỉ các máy đang chạy. Kiểm tra readiness xác định máy nào sẵn sàng nhận yêu cầu.",
@@ -217,6 +236,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "region",
       title: ["Điều hướng toàn cầu", "Global traffic routing"],
       theory: [
         "DNS theo địa lý hoặc mạng anycast có thể đưa khách đến vùng gần. Việc chọn vùng còn phụ thuộc sức khỏe và nơi có quyền ghi dữ liệu.",
@@ -227,10 +247,99 @@ const systemDesignTheory = [
         "Read menus nearby. When moving checkout writes, fence off the old writer to prevent conflicting histories.",
       ],
     },
+    {
+      figure: "layers",
+      title: ["Các tầng mạng L3, L4 và L7", "Networking essentials · L3, L4 and L7"],
+      ref: [
+        "Hello Interview · Networking Essentials",
+        "https://www.hellointerview.com/learn/system-design/core-concepts/networking-essentials",
+      ],
+      theory: [
+        "IP ở tầng 3 chuyển gói tới đúng máy. Tầng 4 dùng cổng để đưa dữ liệu tới đúng dịch vụ. Tầng 7 định nghĩa cách hai ứng dụng hiểu nhau, chẳng hạn qua HTTP.",
+        "IP at layer 3 routes packets between hosts. Layer 4 uses ports to reach a service. Layer 7 defines how applications interpret messages, for example with HTTP.",
+      ],
+      example: [
+        "Khi tạo đơn qua HTTPS trên TCP, gói IP đi tới máy đích, TCP kết nối tới cổng 443, rồi máy chủ đọc POST /orders sau khi giải mã TLS.",
+        "For HTTPS over TCP, IP reaches the destination, TCP connects to port 443, and the server reads POST /orders after TLS decryption.",
+      ],
+    },
+    {
+      figure: "request",
+      title: ["Hành trình một yêu cầu HTTPS", "An HTTPS request from start to finish"],
+      theory: [
+        "Với kết nối HTTP/2 mới, ứng dụng tìm địa chỉ qua DNS, thiết lập TCP, thương lượng TLS rồi gửi HTTP. Tái sử dụng kết nối giúp giảm số lần phải chờ khứ hồi (RTT).",
+        "For a fresh HTTP/2 connection, resolve the host, establish TCP, negotiate TLS and send HTTP. Connection reuse saves network round trips (RTTs).",
+      ],
+      example: [
+        "Mở thực đơn lần đầu chậm nhưng tải lại nhanh. Đo riêng thời gian DNS, kết nối, TLS và thời gian tới byte đầu tiên (TTFB) trước khi tối ưu truy vấn.",
+        "If the menu loads faster the second time, measure DNS, connection setup, TLS and time to first byte (TTFB) before tuning queries.",
+      ],
+    },
+    {
+      figure: "codes",
+      title: ["HTTP · Phương thức và mã trạng thái", "HTTP methods and status codes"],
+      theory: [
+        "Phương thức mô tả hành động. Nhóm 2xx báo thành công, 4xx thường cần thay đổi yêu cầu hoặc cách gửi, 5xx cho biết phía máy chủ gặp lỗi. Khi thử lại, cần xét cả mã và tính an toàn của thao tác.",
+        "Methods express intent. A 2xx response indicates success, 4xx usually calls for a client change and 5xx signals server trouble. Retry decisions also depend on operation safety.",
+      ],
+      example: [
+        "POST /orders trả 201 khi tạo xong. GET /orders/42 trả 200 nếu tìm thấy, 404 nếu không có. Gặp 503 khi tạo đơn, kiểm tra trạng thái rồi thử lại với cùng khóa.",
+        "POST /orders returns 201 on creation. GET /orders/42 returns 200 if found or 404 if missing. After a 503 on checkout, check status and reuse the key for a retry.",
+      ],
+    },
+    {
+      figure: "quic",
+      title: ["Chọn TCP, UDP hay QUIC", "Choosing TCP, UDP or QUIC"],
+      theory: [
+        "TCP đảm bảo thứ tự byte. UDP cho ứng dụng tự quyết định cách xử lý gói trễ hoặc mất. QUIC chạy trên UDP, bổ sung bảo mật và các luồng tin cậy độc lập cho HTTP/3.",
+        "TCP orders bytes. UDP lets applications decide how to handle late or lost packets. QUIC builds secure independent reliable streams over UDP for HTTP/3.",
+      ],
+      example: [
+        "Đơn hàng cần nhận đủ dữ liệu nên dùng HTTPS. Trong cuộc gọi giao hàng, một đoạn âm thanh tới quá trễ có thể được bỏ qua để giữ hội thoại liền mạch.",
+        "Checkout needs complete delivery over HTTPS. A courier call can skip an audio frame that arrives too late for playback.",
+      ],
+    },
+    {
+      figure: "webrtc",
+      title: ["WebRTC và kết nối ngang hàng", "WebRTC and peer connections"],
+      theory: [
+        "WebRTC giúp hai thiết bị trao đổi âm thanh, hình ảnh hoặc dữ liệu thời gian thực. Ứng dụng cần kênh báo hiệu để trao đổi thông tin kết nối. ICE thử đường trực tiếp và có thể dùng máy chuyển tiếp TURN.",
+        "WebRTC carries real-time audio, video or data. The app needs a signaling channel to exchange connection details. ICE checks candidate paths, including a TURN relay when needed.",
+      ],
+      example: [
+        "Khách gọi tài xế ngay trong app. Hai máy có thể truyền âm thanh trực tiếp. Nếu mạng chặn đường này, TURN chuyển tiếp âm thanh và làm tăng chi phí băng thông.",
+        "A customer calls the courier in the app. Audio can travel directly, or a TURN server can relay it at extra bandwidth cost.",
+      ],
+    },
+    {
+      figure: "clientLB",
+      title: ["Cân bằng tải tại client hay qua máy trung gian", "Client-side or dedicated load balancing"],
+      theory: [
+        "Client có thể chọn một máy từ danh sách đích đang hoạt động. Một bộ cân bằng tải chuyên dụng tập trung quy tắc định tuyến và kiểm tra sức khỏe, đổi lại có thêm một điểm trung chuyển.",
+        "A client can choose a healthy endpoint from a service list. A dedicated load balancer centralizes routing and health checks at the cost of an extra hop.",
+      ],
+      example: [
+        "App trên điện thoại chỉ cần biết một địa chỉ API. Dịch vụ đặt đơn nội bộ có thể tự chọn máy kho nếu nó cập nhật được danh sách máy và loại đích lỗi.",
+        "Mobile clients use one API endpoint. The internal order service can pick an inventory replica itself if it refreshes endpoints and excludes unhealthy ones.",
+      ],
+    },
+    {
+      figure: "rtt",
+      title: ["Độ trễ liên vùng và xử lý lỗi mạng", "Regional latency and network failures"],
+      theory: [
+        "Nhiều lần gọi tuần tự qua hai vùng cộng dồn độ trễ. Đặt xử lý gần dữ liệu, phân bổ thời hạn cho mỗi lần gọi và giới hạn số lần thử lại để tránh dồn tải khi mạng lỗi.",
+        "Sequential cross-region requests accumulate delay. Place compute near data, allocate per-call deadlines and bound retries to avoid amplifying network failures.",
+      ],
+      example: [
+        "Với RTT 80 ms, ba lượt gọi tuần tự đã tốn khoảng 240 ms riêng cho đường truyền. Gom ba lần tra tồn kho vào một yêu cầu. Nếu hết hạn lúc ghi, dùng khóa chống trùng để đối soát.",
+        "At an 80 ms RTT, three sequential calls cost about 240 ms on the network alone. Batch three stock lookups. Use an idempotency key to reconcile a timed-out write.",
+      ],
+    },
   ],
   // 03
   [
     {
+      figure: "rest",
       title: ["REST API", "REST API"],
       theory: [
         "REST tổ chức tài nguyên theo URI và dùng ngữ nghĩa của phương thức HTTP. Mỗi yêu cầu mang đủ ngữ cảnh để máy chủ xử lý.",
@@ -242,6 +351,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "graphql",
       title: ["GraphQL", "GraphQL"],
       theory: [
         "Client chọn các trường từ một schema có kiểu. Bộ xử lý từng trường có thể gây nhiều lần truy vấn nếu thiếu cơ chế gom nhóm.",
@@ -253,6 +363,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "grpc",
       title: ["gRPC và Protocol Buffers", "gRPC and Protocol Buffers"],
       theory: [
         "gRPC mô tả thao tác từ xa bằng hợp đồng dịch vụ. Protobuf định nghĩa trường có số hiệu để mã hóa nhị phân và sinh mã cho nhiều ngôn ngữ.",
@@ -264,6 +375,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "socket",
       title: ["WebSocket", "WebSocket"],
       theory: [
         "Một kết nối duy trì lâu cho phép hai bên chủ động gửi dữ liệu. Máy chủ phải theo dõi kết nối và xử lý khi khách kết nối lại.",
@@ -275,6 +387,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "sse",
       title: ["Server-Sent Events (SSE)", "Server-Sent Events (SSE)"],
       theory: [
         "SSE giữ phản hồi HTTP mở để máy chủ đẩy chuỗi sự kiện văn bản về trình duyệt. Client gửi lệnh bằng yêu cầu riêng.",
@@ -286,6 +399,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "webhook",
       title: ["Webhook", "Webhook"],
       theory: [
         "Webhook là yêu cầu HTTP gửi tới địa chỉ đã đăng ký khi một sự kiện xảy ra. Bên nhận có thể nhận một sự kiện nhiều lần.",
@@ -297,6 +411,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "polling",
       title: ["Polling và long polling", "Polling and long polling"],
       theory: [
         "Polling hỏi lại theo chu kỳ. Long polling giữ yêu cầu đến khi có thay đổi hoặc hết hạn, sau đó khách mở yêu cầu mới.",
@@ -308,6 +423,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "async",
       title: ["Đồng bộ và bất đồng bộ", "Synchronous and asynchronous calls"],
       theory: [
         "Gọi đồng bộ chờ kết quả trước khi tiếp tục. Xử lý bất đồng bộ tách lúc tiếp nhận khỏi lúc hoàn tất nên cần cách báo kết quả và lỗi.",
@@ -319,6 +435,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cursor",
       title: ["Hợp đồng API, phân trang và phiên bản", "API contracts, pagination and versioning"],
       theory: [
         "Hợp đồng quy định dữ liệu vào, phản hồi và lỗi. Phân trang theo con trỏ cần thứ tự ổn định. Đổi phiên bản khi thay đổi phá vỡ hợp đồng cũ.",
@@ -330,6 +447,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "version",
       title: ["Tương thích ngược", "Backward compatibility"],
       theory: [
         "Phiên bản mới cần giữ hành vi mà client cũ dựa vào. Thêm trường tùy chọn thường dễ triển khai hơn đổi kiểu hoặc ý nghĩa trường cũ.",
@@ -341,6 +459,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "idempotency",
       title: ["Idempotency · Gửi lại an toàn", "Idempotency"],
       theory: [
         "Lặp lại cùng một thao tác có hiệu ứng dự kiến như thực hiện một lần. Với POST, lưu khóa theo khách và nội dung yêu cầu, xử lý cả hai lần gửi đồng thời.",
@@ -355,6 +474,7 @@ const systemDesignTheory = [
   // 04
   [
     {
+      figure: "sql",
       title: ["SQL và NoSQL", "SQL and NoSQL"],
       theory: [
         "Cơ sở dữ liệu quan hệ dùng bảng, ràng buộc và phép nối. NoSQL gồm nhiều mô hình như tài liệu, khóa–giá trị và đồ thị. Hãy xét truy vấn và mức nhất quán từng hệ hỗ trợ.",
@@ -366,6 +486,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "model",
       title: ["Mô hình dữ liệu và kiểu truy cập", "Data models and access patterns"],
       theory: [
         "Liệt kê ai đọc, ghi, lọc và sắp xếp theo trường nào. Từ đó xác định thực thể, quan hệ và khóa truy vấn thường dùng.",
@@ -377,6 +498,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "normal",
       title: ["Chuẩn hóa và phi chuẩn hóa", "Normalization and denormalization"],
       theory: [
         "Chuẩn hóa tách dữ liệu để giảm lặp và tránh cập nhật lệch. Phi chuẩn hóa lưu thêm bản sao hoặc kết quả tính trước để đọc nhanh hơn.",
@@ -388,6 +510,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "index",
       title: ["Index và tối ưu truy vấn", "Indexes and query plans"],
       theory: [
         "Chỉ mục giúp tìm hàng hoặc đọc theo thứ tự mà không cần quét toàn bảng. Mỗi chỉ mục tốn dung lượng và thêm việc khi ghi. Kiểm tra kế hoạch bằng EXPLAIN.",
@@ -399,6 +522,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "acid",
       title: ["Giao dịch ACID", "ACID transactions"],
       theory: [
         "Atomicity đảm bảo cùng thành công hoặc cùng hủy. Consistency giữ các ràng buộc. Isolation kiểm soát ảnh hưởng giữa giao dịch. Durability giữ dữ liệu đã cam kết sau sự cố.",
@@ -410,6 +534,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "isolation",
       title: ["Mức cô lập giao dịch", "Transaction isolation levels"],
       theory: [
         "Read Uncommitted có thể đọc dữ liệu chưa cam kết ở một số hệ. Trong PostgreSQL, Read Committed lấy ảnh chụp mới mỗi lệnh, Repeatable Read giữ ảnh chụp ổn định và Serializable đảm bảo kết quả tương đương chạy tuần tự.",
@@ -421,6 +546,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "locking",
       title: ["Khóa lạc quan và bi quan", "Optimistic and pessimistic locking"],
       theory: [
         "Cách lạc quan chỉ ghi nếu phiên bản vẫn khớp. Cách bi quan khóa bản ghi trước khi sửa, buộc bên cạnh tranh chờ hoặc bỏ cuộc.",
@@ -432,6 +558,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "mvcc",
       title: ["MVCC và truy cập đồng thời", "MVCC and concurrency"],
       theory: [
         "MVCC giữ nhiều phiên bản của một dòng. Giao dịch đọc phiên bản phù hợp với ảnh chụp của mình, giảm việc đọc phải chờ ghi. Các lần ghi vẫn có thể xung đột.",
@@ -443,6 +570,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "pool",
       title: ["Nhóm kết nối database", "Database connection pooling"],
       theory: [
         "Pool cho nhiều yêu cầu mượn và trả kết nối sẵn có. Giới hạn tổng kết nối trên tất cả máy ứng dụng theo khả năng của database.",
@@ -454,6 +582,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "objects",
       title: ["Object, block và file storage", "Object, block and file storage"],
       theory: [
         "Object storage truy xuất đối tượng qua khóa. Block storage cung cấp các khối như ổ đĩa. File storage tổ chức tệp thành thư mục với thao tác trên đường dẫn.",
@@ -465,6 +594,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "inverted",
       title: ["Tìm kiếm toàn văn và chỉ mục đảo", "Full-text search and inverted indexes"],
       theory: [
         "Chỉ mục đảo ánh xạ mỗi từ đã xử lý tới danh sách tài liệu chứa từ đó. Giao hoặc hợp các danh sách để tìm kết quả rồi xếp hạng.",
@@ -479,6 +609,7 @@ const systemDesignTheory = [
   // 05
   [
     {
+      figure: "replicate",
       title: ["Sao chép dữ liệu", "Database replication"],
       theory: [
         "Replication duy trì các bản sao của cùng dữ liệu. Đồng bộ chờ xác nhận từ bản sao theo cấu hình. Bất đồng bộ trả sớm hơn nhưng có thể mất ghi mới khi chuyển máy.",
@@ -490,6 +621,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "lag",
       title: ["Bản sao đọc và độ trễ", "Read replicas and replication lag"],
       theory: [
         "Read replica chia tải đọc. Khoảng cách giữa lúc dữ liệu được ghi ở máy chính và lúc bản sao áp dụng xong gọi là replication lag.",
@@ -501,6 +633,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "shard",
       title: ["Partitioning và sharding", "Partitioning and sharding"],
       theory: [
         "Partitioning chia dữ liệu thành phần nhỏ theo quy tắc. Sharding phân các phần theo hàng lên nhiều máy, tăng khả năng ghi nhưng khiến truy vấn nhiều phần phức tạp hơn.",
@@ -512,6 +645,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "shardkey",
       title: ["Chọn shard key", "Choosing a shard key"],
       theory: [
         "Khóa phân mảnh quyết định nơi lưu mỗi hàng. Khóa tốt dàn đều tải và đặt dữ liệu thường truy vấn cùng nhau ở gần nhau.",
@@ -523,6 +657,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "hash",
       title: ["Consistent hashing", "Consistent hashing"],
       theory: [
         "Đặt khóa và máy trên cùng vòng băm. Mỗi khóa thuộc máy kế tiếp theo chiều đã chọn. Thêm máy chỉ chuyển một phần khóa, các nút ảo giúp chia đều hơn.",
@@ -534,6 +669,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "hot",
       title: ["Phân vùng nóng và cân bằng lại", "Hot partitions and rebalancing"],
       theory: [
         "Một phân vùng nóng nhận tải vượt khả năng dù cụm còn dư. Chuyển phân vùng để cân bằng máy hoặc chia nhỏ nếu riêng phân vùng đã quá lớn.",
@@ -545,6 +681,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "localcache",
       title: ["Cache cục bộ và phân tán", "Local and distributed caches"],
       theory: [
         "Cache cục bộ nằm trong tiến trình, đọc nhanh nhưng mỗi máy giữ một bản riêng. Cache phân tán chia sẻ dữ liệu qua mạng và cần xử lý khi mất kết nối.",
@@ -556,6 +693,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cache",
       title: ["Cache-aside, write-through và write-behind", "Cache-aside, write-through and write-behind"],
       theory: [
         "Cache-aside đọc nguồn khi trượt cache rồi lưu kết quả. Write-through ghi xuống nguồn trước khi báo thành công. Write-behind ghi xuống nguồn sau nên có rủi ro mất dữ liệu chưa ghi.",
@@ -567,6 +705,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "ttl",
       title: ["TTL và chính sách loại bỏ", "TTL and eviction"],
       theory: [
         "TTL giới hạn thời gian dùng một bản cache. Khi hết chỗ, LRU ưu tiên bỏ mục lâu chưa dùng, LFU ưu tiên bỏ mục ít được dùng.",
@@ -578,6 +717,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "invalidate",
       title: ["Làm mất hiệu lực cache", "Cache invalidation and consistency"],
       theory: [
         "Khi nguồn thay đổi, xóa hoặc thay bản cache. Một yêu cầu đọc cũ có thể ghi lại dữ liệu lỗi thời sau khi xóa. Kiểm tra phiên bản để tránh ghi đè dữ liệu mới.",
@@ -589,6 +729,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "stampede",
       title: ["Cache stampede và hot key", "Cache stampede and hot keys"],
       theory: [
         "Stampede xảy ra khi nhiều yêu cầu cùng nạp lại dữ liệu hết hạn. Hot key là một khóa nhận quá nhiều truy cập kể cả khi cache còn hạn.",
@@ -599,10 +740,407 @@ const systemDesignTheory = [
         "Coalesce concurrent menu misses into a single read. If the cache node itself is overloaded, add short-lived local copies.",
       ],
     },
+    {
+      figure: "redisIntro",
+      title: ["Redis · Kho dữ liệu trong RAM", "Redis · In-memory data store"],
+      theory: [
+        "Redis lưu giá trị theo khóa trong RAM. Mỗi giá trị có thể là một cấu trúc dữ liệu với các lệnh thao tác ngay trên máy chủ. Chọn kiểu dữ liệu theo câu hỏi ứng dụng cần trả lời và xác định dữ liệu nào có thể dựng lại nếu mất.",
+        "Redis stores values by key in memory. A value can be a data structure with operations executed on the server. Choose a type based on the question the app needs to answer and decide which data can be rebuilt after a loss.",
+      ],
+      example: [
+        "Khách mở món số 42. Nếu Redis có giá 45.000 đồng, API trả ngay giá hiển thị. Khi đặt đơn, hệ thống vẫn xác nhận giá hiện tại từ nguồn chính.",
+        "A buyer opens item 42. Redis has a display price of 45,000 VND, so the API returns it immediately. Checkout still verifies the current price against the authoritative source.",
+      ],
+      ref: ["Hello Interview · Redis", "https://www.hellointerview.com/learn/system-design/deep-dives/redis"],
+      series: "Redis",
+      commands: [["GET price:42", "45000"]],
+      comparison: {
+        prompt: ["Giá có trong cache không?", "Is the price cached?"],
+        options: [
+          ["Có · Hit", "Hit"],
+          ["Không · Miss", "Miss"],
+        ],
+        figure: "redisMiss",
+        example: [
+          "GET không tìm thấy giá. API đọc 45.000 đồng từ database, ghi lại vào Redis với TTL 60 giây rồi trả cho khách. Lượt đọc tiếp theo có thể trúng cache.",
+          "GET finds no price. The API reads 45,000 VND from the database, caches it for 60 seconds and responds. The next request can hit the cache.",
+        ],
+        commands: [
+          ["GET price:42", "(nil)"],
+          ["SET price:42 45000 EX 60", "OK"],
+          ["GET price:42", "45000"],
+        ],
+      },
+    },
+    {
+      figure: "redisTypes",
+      title: ["String, Hash, List và Set", "Strings, hashes, lists and sets"],
+      theory: [
+        "String giữ một giá trị hoặc bộ đếm. Hash nhóm nhiều trường dưới một khóa. List giữ thứ tự và cho phép phần tử lặp. Set loại phần tử trùng và hỗ trợ phép giao, hợp, hiệu.",
+        "A string holds a value or counter. A hash groups fields under one key. A list preserves order and duplicates. A set stores unique members and supports intersection, union and difference.",
+      ],
+      example: [
+        "Dùng Hash để lưu số lượng từng món trong giỏ. Dùng Set cho danh sách yêu thích, vì bấm thích món 42 hai lần vẫn chỉ thêm một món.",
+        "Use a hash for item quantities in a cart. Use a set for favorites because liking item 42 twice should add just one item.",
+      ],
+      ref: ["Redis · Data types", "https://redis.io/docs/latest/develop/data-types/"],
+      series: "Redis",
+      commands: [
+        ["HSET cart:7 item:42 2", "1"],
+        ["HGET cart:7 item:42", "2"],
+        ["SADD likes:7 42 42", "1"],
+      ],
+    },
+    {
+      figure: "redisCommands",
+      title: ["Lệnh, RESP và bộ đếm nguyên tử", "Commands, RESP and atomic counters"],
+      theory: [
+        "Client mã hóa lệnh và đối số theo giao thức RESP. Với INCR, Redis thực hiện cả đọc, tăng và ghi trong một lệnh nguyên tử. Nếu tách thành GET và SET, hai client có thể cùng đọc giá trị cũ rồi ghi đè nhau.",
+        "A client encodes commands and arguments using RESP. INCR reads, increments and writes a counter atomically. Separate GET and SET calls can lose an update when two clients read the same old value.",
+      ],
+      example: [
+        "Hai lượt xem cùng tới khi bộ đếm là 8. Hai lần INCR lần lượt trả 9 và 10. Nếu cả hai client tự tính 8 + 1, chúng có thể cùng ghi 9.",
+        "Two views arrive with the counter at eight. Two INCR calls return nine and ten. If each client computes eight plus one locally, both may write nine.",
+      ],
+      ref: ["Redis · RESP", "https://redis.io/docs/latest/develop/reference/protocol-spec/"],
+      series: "Redis",
+      commands: [
+        ["SET views:42 8", "OK"],
+        ["INCR views:42", "9"],
+        ["INCR views:42", "10"],
+      ],
+    },
+    {
+      figure: "redisPipeline",
+      title: ["Pipelining và độ trễ mạng", "Pipelining and network latency"],
+      theory: [
+        "Pipelining cho phép gửi nhiều lệnh trước khi chờ phản hồi. Nó giảm số lượt chờ mạng. Các lệnh vẫn có thể xen kẽ với client khác, nên cần thao tác nguyên tử riêng nếu các bước phụ thuộc nhau.",
+        "Pipelining sends multiple commands before waiting for replies. It reduces network waits. Other clients can still interleave commands, so dependent operations may need a separate atomic mechanism.",
+      ],
+      example: [
+        "Với RTT giả định 2 ms, mười lệnh đọc tuần tự tốn khoảng 20 ms chờ mạng. Gửi cả nhóm qua một kết nối có thể giảm phần này xuống gần 2 ms. Đo thêm thời gian xử lý và kích thước phản hồi.",
+        "At an assumed 2 ms RTT, ten sequential reads spend about 20 ms waiting on the network. One batch on a connection may bring this near 2 ms. Measure execution time and payload size as well.",
+      ],
+      ref: ["Redis · Pipelining", "https://redis.io/docs/latest/develop/using-commands/pipelining/"],
+      series: "Redis",
+    },
+    {
+      figure: "redisPersistence",
+      title: ["Độ bền dữ liệu với RDB và AOF", "Persistence with RDB and AOF"],
+      theory: [
+        "RDB lưu ảnh chụp dữ liệu từng thời điểm. AOF ghi lại thao tác thay đổi để phát lại khi khởi động. Đồng bộ xuống đĩa thường xuyên hơn thu hẹp khoảng dữ liệu có thể mất và làm tăng chi phí ghi.",
+        "RDB takes point-in-time snapshots. AOF logs mutations for recovery on restart. More frequent disk synchronization shrinks the potential loss window at the cost of additional write work.",
+      ],
+      example: [
+        "Nếu chỉ có bản chụp lúc 12 giờ và máy hỏng sau 5 phút, giỏ mới tạo trong khoảng đó có thể mất. Với AOF everysec, vẫn có thể mất các lần ghi gần nhất. Lưu biên nhận thanh toán ở kho đáp ứng yêu cầu độ bền.",
+        "If the last snapshot was at noon and a machine fails five minutes later, newly created carts may disappear. AOF everysec can still lose recent writes. Keep payment receipts in a store meeting their durability requirements.",
+      ],
+      ref: [
+        "Redis · Persistence",
+        "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+      ],
+      series: "Redis",
+    },
+    {
+      figure: "redisHA",
+      title: ["Primary, replica và failover", "Primary, replica and failover"],
+      theory: [
+        "Một node dễ vận hành nhưng tạo điểm lỗi duy nhất. Có thể thêm replica và dùng Sentinel để giám sát, chuyển vai trò khi primary lỗi trong mô hình không phân mảnh. Sao chép mặc định bất đồng bộ nên bản sao có thể chậm hơn.",
+        "A single node is simple but creates one point of failure. In an unsharded deployment, replicas and Sentinel provide monitoring and failover. Replication is asynchronous by default, so a replica can lag.",
+      ],
+      example: [
+        "Primary báo đã lưu giá mới rồi dừng trước khi replica nhận dữ liệu. Replica lên thay có thể trả giá cũ. Đọc từ replica giúp chia tải khi ứng dụng chấp nhận độ trễ này.",
+        "The primary acknowledges a price change and stops before it reaches the replica. After promotion, the replica may serve the older price. Read replicas help when this lag is acceptable.",
+      ],
+      ref: [
+        "Redis · Replication",
+        "https://redis.io/docs/latest/operate/oss_and_stack/management/replication/",
+      ],
+      series: "Redis",
+    },
+    {
+      figure: "redisCluster",
+      title: ["Redis Cluster và 16.384 hash slot", "Redis Cluster and 16,384 hash slots"],
+      theory: [
+        "Redis Cluster gán mỗi khóa vào một trong 16.384 slot. Client biết node nào quản lý mỗi slot. Khi phân phối lại slot, phản hồi MOVED báo đích mới. ASK chỉ hướng dẫn chuyển tạm yêu cầu đang xử lý trong lúc di chuyển.",
+        "Redis Cluster assigns keys to 16,384 slots. The client maps each slot to its owner. MOVED indicates a new destination. ASK redirects a single request temporarily during migration.",
+      ],
+      example: [
+        "Nếu slot chứa price:42 chuyển từ A sang B, client nhận MOVED từ A rồi gửi lại lệnh đến B và cập nhật bản đồ. Thêm máy chỉ giúp khi chuyển một phần slot cho máy mới.",
+        "When the slot for price:42 moves from A to B, the client follows MOVED to B and refreshes its map. Adding a node helps once some slots are assigned to it.",
+      ],
+      ref: [
+        "Redis · Cluster specification",
+        "https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/",
+      ],
+      series: "Redis",
+    },
+    {
+      figure: "redisTags",
+      title: ["Hash tag và lỗi CROSSSLOT", "Hash tags and CROSSSLOT"],
+      theory: [
+        "Nhiều lệnh thao tác trên nhiều khóa trong Redis Cluster yêu cầu các khóa thuộc cùng slot. Hash tag cho phép dùng phần tên nằm giữa cặp ngoặc nhọn hợp lệ để chọn slot. Gom quá nhiều khóa vào cùng tag dễ làm lệch tải.",
+        "Many multi-key commands in Redis Cluster require all keys to occupy one slot. A hash tag uses the text inside a valid pair of braces to select it. Overusing one tag concentrates load.",
+      ],
+      example: [
+        "Giá tạm tính và mã giảm giá cùng giỏ 7 dùng chung {7}. MGET đọc cả hai trên cùng node. Tránh dùng một tag chung cho mọi giỏ hàng.",
+        "Cart 7’s subtotal and coupon share {7}. MGET can read both on one node. Avoid a single global tag for all carts.",
+      ],
+      ref: ["Redis · Hash tags", "https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/"],
+      series: "Redis",
+      commands: [
+        ["MSET cart:{7}:sum 90000 cart:{7}:off 5000", "OK"],
+        ["MGET cart:{7}:sum cart:{7}:off", "90000, 5000"],
+      ],
+    },
+    {
+      figure: "redisTTL",
+      title: ["Cache-aside, TTL và chính sách loại bỏ", "Cache-aside, TTL and eviction"],
+      theory: [
+        "Ứng dụng đọc Redis trước. Khi không tìm thấy khóa, nó đọc nguồn rồi lưu kết quả có hạn dùng. TTL giới hạn thời gian tồn tại. Khi chạm maxmemory, chính sách như allkeys-lru có thể loại khóa ít được dùng gần đây trước hạn.",
+        "Read Redis first. On a miss, fetch from the source and populate the cache with an expiry. TTL bounds entry lifetime. Under maxmemory pressure, a policy such as allkeys-lru can evict a key earlier based on recent use.",
+      ],
+      example: [
+        "Giá hiển thị sống tối đa 60 giây trong cache. Xóa khóa sau khi cập nhật giá trong database. Nếu nhiều yêu cầu cùng trượt, gộp việc nạp lại theo mã món.",
+        "Cache the display price for up to 60 seconds. Delete the key after committing a price change. Coalesce concurrent misses by item ID.",
+      ],
+      ref: ["Key eviction", "https://redis.io/docs/latest/reference/eviction/"],
+      series: "Redis",
+      commands: [
+        ["SET price:42 45000 EX 60", "OK"],
+        ["DEL price:42", "1"],
+        ["GET price:42", "(nil)"],
+      ],
+    },
+    {
+      figure: "redisLock",
+      title: ["Khóa phân tán với SET NX PX", "Distributed locks with SET NX PX"],
+      theory: [
+        "NX chỉ tạo khóa khi chưa tồn tại. PX đặt thời hạn theo mili giây. Dùng token riêng mỗi lần lấy khóa, sau đó kiểm tra token và xóa trong một thao tác nguyên tử. Worker bị treo có thể tiếp tục sau khi khóa hết hạn.",
+        "NX creates a key only if absent. PX sets a lease in milliseconds. Use a unique owner token per acquisition and compare it before deleting in one atomic operation. A paused worker may resume after expiry.",
+      ],
+      example: [
+        "Hai worker cùng nạp thực đơn. A lấy khóa trước, B chờ rồi đọc lại cache. Nếu A chậm và B đã lấy khóa mới, A không được xóa khóa của B. Với suất cuối cùng, vẫn cần kiểm tra và trừ kho nguyên tử ở nguồn.",
+        "Two workers refill a menu. A wins and B waits to read the result. If A stalls and B acquires a new lease, A must not delete B’s key. Enforce the last-item stock constraint atomically at the source.",
+      ],
+      ref: [
+        "Redis · Distributed locks",
+        "https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/",
+      ],
+      series: "Redis",
+      commands: [
+        ["SET lock:42 token-A NX PX 5000", "OK"],
+        ["SET lock:42 token-B NX PX 5000", "(nil)"],
+      ],
+    },
+    {
+      figure: "redisTop",
+      title: ["Bảng xếp hạng với Sorted Set", "Leaderboards with sorted sets"],
+      theory: [
+        "Sorted Set giữ mỗi thành viên một lần và sắp theo điểm. ZADD đặt điểm, ZINCRBY tăng điểm và ZRANGE với REV đọc từ cao xuống thấp. Khi điểm bằng nhau, thứ tự thành viên quyết định vị trí.",
+        "A sorted set stores each member once and orders members by score. ZADD sets scores, ZINCRBY adds to them and ZRANGE with REV reads highest first. Member ordering breaks ties.",
+      ],
+      example: [
+        "Phở có 8 đơn, cơm có 9. Khi phở thêm 3 đơn, điểm lên 11 và vượt cơm. Nếu cùng một sự kiện được giao hai lần, cần lọc trùng trước khi cộng.",
+        "Pho starts with eight orders and rice has nine. Three more orders move pho to eleven and into first place. Deduplicate repeated order events before adding points.",
+      ],
+      ref: ["Redis · Sorted sets", "https://redis.io/docs/latest/develop/data-types/sorted-sets/"],
+      series: "Redis",
+      commands: [
+        ["ZADD top:7 8 pho 9 rice", "2"],
+        ["ZINCRBY top:7 3 pho", "11"],
+        ["ZRANGE top:7 0 1 REV WITHSCORES", "pho 11, rice 9"],
+      ],
+    },
+    {
+      figure: "redisLimit",
+      title: ["Giới hạn tần suất với INCR và EXPIRE", "Rate limiting with INCR and EXPIRE"],
+      theory: [
+        "Với cửa sổ cố định, ghép mã khách và khoảng thời gian vào khóa. Dùng Lua để tăng bộ đếm và đặt hạn dùng lần đầu một cách nguyên tử. Hai đợt yêu cầu sát ranh giới có thể vượt mức mong muốn trong một khoảng trượt.",
+        "For a fixed window, put the customer ID and time bucket in the key. Increment and set the initial expiry atomically with Lua. Bursts on either side of a boundary can exceed the intended rolling limit.",
+      ],
+      example: [
+        "Cho phép 3 yêu cầu mỗi phút. Khách gửi 3 lần lúc 12:00:59 và 3 lần lúc 12:01:00. Nếu cần giới hạn trong mọi khoảng 60 giây, cân nhắc Sorted Set chứa thời điểm của từng yêu cầu với ID riêng.",
+        "Allow three requests per minute. A customer sends three at 12:00:59 and another three at 12:01:00. For a rolling 60-second limit, consider a sorted set of timestamps with unique request IDs.",
+      ],
+      ref: ["Redis · INCR · Rate limiter", "https://redis.io/docs/latest/commands/incr/"],
+      series: "Redis",
+    },
+    {
+      figure: "redisGeo",
+      title: ["Tìm tài xế gần nhất với GEOSEARCH", "Nearby drivers with GEOSEARCH"],
+      theory: [
+        "GEOADD lưu kinh độ, vĩ độ và mã thành viên. GEOSEARCH tìm theo bán kính hoặc hình chữ nhật, có thể sắp xếp theo khoảng cách. Vị trí cũ cần được cập nhật hoặc loại bỏ khi tài xế ngừng hoạt động.",
+        "GEOADD stores longitude, latitude and member ID. GEOSEARCH can filter by radius or box and sort by distance. Refresh or remove stale driver positions.",
+      ],
+      example: [
+        "Tìm tài xế trong bán kính 2 km quanh quán, rồi dùng thời gian đi đường để chọn. Tài xế gần nhất theo đường chim bay có thể ở bên kia sông.",
+        "Shortlist drivers within two kilometers of the restaurant, then compare travel times. The closest driver by geographic distance may be across a river.",
+      ],
+      ref: ["Redis · GEOSEARCH", "https://redis.io/docs/latest/commands/geosearch/"],
+      series: "Redis",
+      commands: [
+        ["GEOADD drivers 106.713 10.78 D7 106.726 10.78 D8", "2"],
+        ["GEOSEARCH drivers FROMLONLAT 106.701 10.78 BYRADIUS 2 km ASC", "D7"],
+      ],
+    },
+    {
+      figure: "redisStream",
+      title: ["Redis Streams và lịch sử sự kiện", "Redis Streams and event sourcing"],
+      theory: [
+        "XADD nối một mục có ID vào Stream. XRANGE đọc lại các mục còn lưu để dựng trạng thái hoặc chạy lại báo cáo. Khi cắt lịch sử bằng XTRIM, cần biết bên đọc nào vẫn phụ thuộc vào phần sắp xóa.",
+        "XADD appends an entry with an ID. XRANGE reads retained entries to rebuild state or rerun a report. Before trimming with XTRIM, check which readers still rely on the older history.",
+      ],
+      example: [
+        "Đơn 42 đi từ tạo mới tới đã thanh toán. Dùng ID minh họa tăng dần để thấy thứ tự. Nếu phải giữ lịch sử kiểm toán lâu dài, đánh giá riêng độ bền và chi phí lưu toàn bộ sự kiện.",
+        "Order 42 moves from created to paid. Explicit increasing IDs illustrate the order. Long-term auditing requires a separate assessment of durability and retention costs.",
+      ],
+      ref: ["Redis · Streams", "https://redis.io/docs/latest/develop/data-types/streams/"],
+      series: "Redis",
+      commands: [
+        ["XADD order:42 1-0 status created", "1-0"],
+        ["XADD order:42 2-0 status paid", "2-0"],
+        ["XRANGE order:42 - +", "1-0 created, 2-0 paid"],
+      ],
+    },
+    {
+      figure: "redisGroup",
+      title: ["Consumer Group, PEL và XACK", "Consumer groups, pending entries and XACK"],
+      theory: [
+        "Trong một consumer group, XREADGROUP giao mục cho worker và thông thường ghi vào danh sách đang chờ xác nhận (PEL). XACK gỡ mục khỏi PEL của nhóm. Worker khác có thể dùng XAUTOCLAIM nhận lại việc bị bỏ dở đủ lâu.",
+        "Within a consumer group, XREADGROUP normally tracks delivered entries in a pending entries list (PEL). XACK clears the group’s pending record. Another worker can use XAUTOCLAIM to take over sufficiently idle entries.",
+      ],
+      example: [
+        "Worker A đã gửi biên nhận nhưng dừng trước XACK. Worker B nhận lại việc và dùng mã sự kiện làm khóa chống trùng tại dịch vụ gửi. Xác nhận xong, mục vẫn có thể nằm trong Stream.",
+        "Worker A sends a receipt and stops before XACK. Worker B claims the job and uses its event ID as the delivery provider’s idempotency key. Acknowledgement can leave the entry in the stream.",
+      ],
+      ref: ["XREADGROUP", "https://redis.io/docs/latest/commands/xreadgroup/"],
+      series: "Redis",
+    },
+    {
+      figure: "redisSub",
+      title: ["Pub/Sub hay Streams?", "Pub/Sub or Streams?"],
+      theory: [
+        "Pub/Sub đẩy tin đến các kết nối đang đăng ký và không lưu lại cho bên ngoại tuyến. Redis Cluster hỗ trợ kênh phân mảnh qua SPUBLISH và SSUBSCRIBE. Streams cho phép đọc lại từ ID nếu các mục vẫn còn.",
+        "Pub/Sub pushes messages to active subscriptions without storing an inbox for offline clients. Redis Cluster supports sharded channels through SPUBLISH and SSUBSCRIBE. Streams can replay from an ID while entries remain available.",
+      ],
+      example: [
+        "Khi màn hình bếp mất kết nối, nó bỏ lỡ thông báo Pub/Sub. Kết nối lại thì tải danh sách đơn đang chờ từ nguồn. Kết quả 0 nghĩa là không có thuê bao nhận tin trong ví dụ này.",
+        "A disconnected kitchen display misses a Pub/Sub notification. On reconnect it reloads open orders from the source. Zero below is the number of subscribers reached in this example.",
+      ],
+      ref: ["Redis · Pub/Sub", "https://redis.io/docs/latest/develop/pubsub/"],
+      series: "Redis",
+      commands: [["PUBLISH kitchen:7 order-42", "0"]],
+      comparison: {
+        prompt: ["Khi màn hình bếp mất mạng", "While the kitchen display is offline"],
+        options: [
+          ["Pub/Sub", "Pub/Sub"],
+          ["Streams", "Streams"],
+        ],
+        figure: "redisReplay",
+        example: [
+          "Với Stream, bếp ghi nhớ ID 1-0. Khi kết nối lại, bếp đọc tiếp từ sau ID này và nhận đơn 42 nếu mục 2-0 chưa bị xóa.",
+          "With a Stream, the kitchen saves ID 1-0. After reconnecting it reads beyond that ID and receives order 42 if entry 2-0 is still retained.",
+        ],
+        commands: [
+          ["XADD kitchen:7 2-0 order 42", "2-0"],
+          ["XREAD STREAMS kitchen:7 1-0", "2-0 · order 42"],
+        ],
+      },
+    },
+    {
+      figure: "redisHot",
+      title: ["Khóa nóng và phân phối tải đọc", "Hot keys and read scaling"],
+      theory: [
+        "Một khóa chỉ thuộc một slot dù cụm có nhiều máy. Đo tải theo khóa và node trước khi thêm shard. Có thể dùng cache cục bộ, nhân bản khóa sang các slot khác nhau hoặc cho phép đọc từ replica nếu chấp nhận độ trễ.",
+        "A key belongs to one slot even in a large cluster. Measure per-key and per-node load before adding shards. Consider local caching, copies across slots or replica reads if lag is acceptable.",
+      ],
+      example: [
+        "Giả sử món 42 nhận 9.000 lượt đọc mỗi giây. Nếu cache cục bộ phục vụ 90%, Redis còn nhận 900 lượt. Khi đổi giá, cần làm mới các bản cục bộ hoặc đặt TTL đủ ngắn.",
+        "Suppose item 42 gets 9,000 reads per second. A 90% local hit rate leaves Redis with 900 reads per second. Price changes require local invalidation or a suitable short TTL.",
+      ],
+      ref: [
+        "Redis · Client-side caching",
+        "https://redis.io/docs/latest/develop/reference/client-side-caching/",
+      ],
+      series: "Redis",
+      comparison: {
+        prompt: ["Tỷ lệ đọc từ cache cục bộ", "Local cache hit rate"],
+        options: [
+          ["90%", "90%"],
+          ["0%", "0%"],
+        ],
+        figure: "redisHotMiss",
+        example: [
+          "Không có cache cục bộ, cả 9.000 lượt đọc mỗi giây đều tới node giữ khóa. Chỉ thêm node mà không thay đổi cách phân phối khóa sẽ không chia tải này.",
+          "Without local caching, all 9,000 reads per second reach one owner. Adding nodes alone leaves the single hot key on one node.",
+        ],
+      },
+    },
+    {
+      figure: "redisWatch",
+      series: "Redis",
+      title: ["Khóa lạc quan với WATCH", "Optimistic locking with WATCH"],
+      theory: [
+        "WATCH theo dõi khóa trước khi đọc. MULTI bắt đầu gom lệnh và EXEC yêu cầu chạy cả nhóm. Nếu khóa được theo dõi đã thay đổi, EXEC hủy nhóm lệnh và client phải đọc lại trước khi thử tiếp.",
+        "WATCH tracks a key before you read it. MULTI queues commands and EXEC asks Redis to execute them together. A change to the watched key aborts the transaction. Read the latest value before retrying.",
+      ],
+      example: [
+        "Hai thiết bị cùng sửa số lượng món trong giỏ. A đọc được 2, rồi B đổi thành 5 trước khi A gọi EXEC. A nhận kết quả rỗng và phải tính lại từ 5 để tránh ghi đè thay đổi của B.",
+        "Two devices edit the same cart. A reads two items. B changes the count to five before A calls EXEC. A gets a null result and recomputes from five to preserve B’s edit.",
+      ],
+      commands: [
+        ["WATCH qty:7", "OK"],
+        ["GET qty:7", "2"],
+        ["MULTI", "OK"],
+        ["SET qty:7 3", "QUEUED"],
+        ["EXEC", "(nil)"],
+      ],
+      ref: ["Redis · Transactions", "https://redis.io/docs/latest/develop/using-commands/transactions/"],
+    },
+    {
+      figure: "redisBloom",
+      series: "Redis",
+      title: ["Bloom filter và dương tính giả", "Bloom filters and false positives"],
+      theory: [
+        "Bloom filter tiết kiệm bộ nhớ khi kiểm tra phần tử đã xuất hiện chưa. Kết quả âm tính loại được phần tử chưa thêm. Kết quả dương tính vẫn có thể sai vì nhiều phần tử dùng chung vị trí bit.",
+        "A Bloom filter saves memory on membership checks. A negative rules out membership in the filter. A positive can be false because different entries can set the same bits.",
+      ],
+      example: [
+        "Với bộ lọc đã nạp đủ mã món, bỏ qua truy vấn cho mã chắc chắn không có. Nếu bộ lọc báo có thể tồn tại, tra database để xác nhận. Khi tạo món mới, cập nhật bộ lọc trước khi dựa vào kết quả âm tính.",
+        "With a fully populated filter of item IDs, skip lookups for definite misses. Check possible matches against the database. Add new items to the filter before relying on negative results.",
+      ],
+      commands: [
+        ["BF.ADD menu:ids 42", "1"],
+        ["BF.EXISTS menu:ids 42", "1"],
+      ],
+      ref: [
+        "Redis · Bloom filter",
+        "https://redis.io/docs/latest/develop/data-types/probabilistic/bloom-filter/",
+      ],
+    },
+    {
+      figure: "redisChoice",
+      title: ["Phỏng vấn · Khi nào chọn Redis?", "Interview · When to choose Redis"],
+      theory: [
+        "Hỏi dữ liệu có vừa RAM, chấp nhận cũ bao lâu, có thể mất bao nhiêu lần ghi và phục hồi từ đâu. Tính cả chi phí metadata, bản sao và dung lượng dự phòng. So sánh hệ thống khi Redis chạy tốt và khi không truy cập được.",
+        "Ask whether the data fits in memory, how stale it may be, what loss is tolerable and how to rebuild. Budget for metadata, replicas and headroom. Compare the design with Redis available and unavailable.",
+      ],
+      example: [
+        "Dùng Redis cho bảng món bán chạy có thể dựng lại, giao dịch database cho trừ kho, và cân nhắc Kafka khi nhiều nhóm phải đọc lại lượng sự kiện lớn trong thời gian dài.",
+        "Use Redis for rebuildable rankings, a database transaction for stock decrements and consider Kafka for large event histories that many groups replay over long periods.",
+      ],
+      ref: [
+        "Redis · Persistence trade-offs",
+        "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/",
+      ],
+      series: "Redis",
+    },
   ],
   // 06
   [
     {
+      figure: "partition",
       title: ["Phân vùng mạng và lỗi cục bộ", "Network partitions and partial failures"],
       theory: [
         "Khi mạng bị chia cắt, các máy vẫn chạy nhưng không thể trao đổi. Hết thời gian chờ có thể do mất yêu cầu, xử lý chậm hoặc mất phản hồi.",
@@ -614,6 +1152,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cap",
       title: ["Định lý CAP", "CAP theorem"],
       ref: ["Gilbert & Lynch · CAP", "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer6.pdf"],
       theory: [
@@ -626,6 +1165,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "consistency",
       title: ["Nhất quán mạnh và cuối cùng", "Strong and eventual consistency"],
       theory: [
         "Với linearizability, lần đọc bắt đầu sau một lần ghi hoàn tất phải thấy lần ghi đó hoặc mới hơn. Với eventual consistency, các bản sao hội tụ nếu ngừng ghi và liên lạc được phục hồi.",
@@ -637,6 +1177,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "leaders",
       title: ["Mô hình sao chép", "Replication models"],
       theory: [
         "Single-leader có một nơi nhận ghi. Multi-leader nhận ghi ở nhiều nơi nên cần giải quyết xung đột. Leaderless phối hợp trực tiếp giữa các bản sao cho từng thao tác.",
@@ -648,6 +1189,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "quorum",
       title: ["Quorum đọc và ghi", "Read and write quorums"],
       theory: [
         "Với N bản sao cố định, ghi cần W xác nhận và đọc hỏi R bản. R + W lớn hơn N đảm bảo hai tập giao nhau. Vẫn cần quy tắc phiên bản và xử lý ghi đồng thời.",
@@ -659,6 +1201,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "consensus",
       title: ["Đồng thuận phân tán", "Distributed consensus"],
       theory: [
         "Các máy cần thống nhất một quyết định dù có máy gặp lỗi. Giao thức bảo vệ tính an toàn bằng cách không cho phép hai quyết định mâu thuẫn, đôi khi phải dừng để chờ đủ phiếu.",
@@ -670,6 +1213,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "election",
       title: ["Bầu chọn leader", "Leader election"],
       theory: [
         "Trong Raft, ứng viên cần đa số phiếu cho một nhiệm kỳ. Mỗi máy bỏ tối đa một phiếu mỗi nhiệm kỳ. Thiếu phản hồi có thể kích hoạt bầu cử mới.",
@@ -681,6 +1225,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "lease",
       title: ["Khóa phân tán và lease", "Distributed locks and leases"],
       theory: [
         "Khóa giới hạn quyền thao tác. Lease cấp quyền trong thời hạn nhất định. Tiến trình bị treo có thể chạy lại sau khi quyền hết hạn, nên tài nguyên cần kiểm tra thứ tự cấp quyền.",
@@ -692,6 +1237,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "skew",
       title: ["Lệch đồng hồ và thứ tự sự kiện", "Clock skew and event ordering"],
       theory: [
         "Hai máy có thể ghi giờ khác nhau cho cùng thời điểm. Dấu thời gian vật lý riêng lẻ không đủ để suy ra quan hệ nguyên nhân và kết quả.",
@@ -703,6 +1249,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "uuid",
       title: ["Sinh ID phân tán", "Distributed ID generation"],
       theory: [
         "UUID ngẫu nhiên cho phép nhiều máy tạo mã độc lập với xác suất trùng rất nhỏ. Mã gồm thời gian, mã máy và bộ đếm cần quản lý mã máy và trường hợp đồng hồ lùi.",
@@ -714,6 +1261,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "raft",
       title: ["Raft", "Raft"],
       ref: ["Ongaro & Ousterhout · Raft", "https://raft.github.io/raft.pdf"],
       theory: [
@@ -726,6 +1274,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "paxos",
       title: ["Paxos", "Paxos"],
       ref: ["Lamport · Paxos Made Simple", "https://lamport.azurewebsites.net/pubs/paxos-simple.pdf"],
       theory: [
@@ -738,6 +1287,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "lamport",
       title: ["Đồng hồ logic", "Logical clocks"],
       ref: [
         "Lamport · Time, Clocks, and the Ordering of Events",
@@ -756,6 +1306,7 @@ const systemDesignTheory = [
   // 07
   [
     {
+      figure: "queue",
       title: ["Hàng đợi tin nhắn", "Message queue"],
       theory: [
         "Hàng đợi giữ công việc cho tới khi một worker nhận xử lý. Nhiều worker cùng chia việc. Tin chưa xác nhận có thể được giao lại.",
@@ -767,6 +1318,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "pubsub",
       title: ["Phát và đăng ký nhận tin", "Publish-subscribe"],
       theory: [
         "Publisher phát lên một chủ đề. Mỗi subscription phù hợp nhận một bản riêng và có thể xử lý độc lập.",
@@ -778,6 +1330,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "stream",
       title: ["Luồng sự kiện", "Event streaming"],
       theory: [
         "Một luồng lưu sự kiện trong nhật ký có thời hạn. Mỗi bên đọc theo vị trí riêng và có thể quay lại nếu dữ liệu còn được giữ.",
@@ -789,6 +1342,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "broker",
       title: ["Producer, broker và consumer", "Producer, broker and consumer"],
       theory: [
         "Producer tạo tin, broker nhận và phân phối, consumer xử lý. Broker xác nhận đã nhận tin và consumer xác nhận đã làm xong là hai mốc khác nhau.",
@@ -800,6 +1354,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "groups",
       title: ["Partition và consumer group", "Partitions and consumer groups"],
       theory: [
         "Một topic có thể chia thành nhiều nhật ký nhỏ. Trong nhóm Kafka thông thường, mỗi partition được giao cho một consumer tại một thời điểm.",
@@ -811,6 +1366,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "ordering",
       title: ["Thứ tự tin nhắn", "Message ordering"],
       theory: [
         "Thứ tự thường chỉ được đảm bảo trong từng partition. Xử lý song song hoặc thử lại có thể đảo thứ tự hoàn tất.",
@@ -822,6 +1378,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "delivery",
       title: ["Đảm bảo chuyển phát và xử lý", "Delivery and processing guarantees"],
       theory: [
         "At-most-once có thể mất tin. At-least-once có thể lặp tin. Exactly-once chỉ có ý nghĩa trong phạm vi mà hệ thống phối hợp được việc ghi kết quả và xác nhận.",
@@ -833,6 +1390,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "consumer",
       title: ["Consumer idempotent", "Idempotent consumers"],
       theory: [
         "Xử lý lại một tin vẫn giữ cùng kết quả. Với dữ liệu trong một database, lưu mã sự kiện duy nhất và cập nhật nghiệp vụ trong cùng giao dịch.",
@@ -844,6 +1402,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "dlq",
       title: ["Retry và dead-letter queue", "Retries and dead-letter queues"],
       theory: [
         "Thử lại có giới hạn với lỗi tạm thời. Chuyển tin liên tục thất bại sang hàng đợi riêng để điều tra, sửa và phát lại có kiểm soát.",
@@ -855,6 +1414,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "lagQueue",
       title: ["Backpressure và consumer lag", "Backpressure and consumer lag"],
       theory: [
         "Lag đo khoảng cách giữa vị trí mới nhất và vị trí nhóm đã xử lý. Backpressure làm chậm đầu vào khi bên nhận không theo kịp.",
@@ -866,6 +1426,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "replay",
       title: ["Phát lại và tiến hóa schema", "Event replay and schema evolution"],
       theory: [
         "Replay chạy lại sự kiện cũ. Consumer mới phải đọc được các phiên bản dữ liệu cũ và kiểm soát tác dụng phụ khi chạy lại.",
@@ -880,6 +1441,7 @@ const systemDesignTheory = [
   // 08
   [
     {
+      figure: "monolith",
       title: ["Monolith", "Monolith"],
       theory: [
         "Ứng dụng được đóng gói và triển khai như một đơn vị. Gọi hàm và giao dịch nội bộ đơn giản, nhưng thay đổi nhỏ cũng cần triển khai lại cả ứng dụng.",
@@ -891,6 +1453,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "modular",
       title: ["Modular monolith", "Modular monolith"],
       theory: [
         "Vẫn triển khai chung, nhưng mỗi mô-đun có trách nhiệm và giao diện rõ. Quy tắc phụ thuộc giữ mã nguồn không bị đan chéo.",
@@ -902,6 +1465,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "micro",
       title: ["Microservices", "Microservices"],
       theory: [
         "Các dịch vụ độc lập triển khai và mở rộng theo nhu cầu riêng. Đổi lại, lời gọi qua mạng có thể thất bại và dữ liệu liên dịch vụ khó đồng bộ.",
@@ -913,6 +1477,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "events",
       title: ["Kiến trúc hướng sự kiện", "Event-driven architecture"],
       theory: [
         "Thành phần phát thông tin về việc đã xảy ra. Bên quan tâm tự phản ứng nên dễ thêm tính năng, nhưng khó theo dõi toàn bộ luồng hơn.",
@@ -924,6 +1489,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "ownership",
       title: ["Ranh giới và quyền sở hữu dữ liệu", "Service boundaries and data ownership"],
       theory: [
         "Nhóm các quy tắc cần giữ nhất quán vào cùng miền nghiệp vụ. Một dịch vụ chịu trách nhiệm ghi dữ liệu của miền đó và công bố giao diện cho bên khác.",
@@ -935,6 +1501,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "distributed",
       title: ["Giao dịch phân tán", "Distributed transactions"],
       theory: [
         "Một thao tác cập nhật nhiều kho độc lập có thể chỉ thành công một phần. Xác định bước nào cần cam kết cùng nhau và bước nào có thể bù sau.",
@@ -946,6 +1513,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "saga",
       title: ["Saga", "Saga"],
       theory: [
         "Saga chia quy trình thành các giao dịch cục bộ. Nếu một bước thất bại, chạy thao tác bù cho những bước trước. Người dùng có thể thấy trạng thái trung gian.",
@@ -957,6 +1525,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "outbox",
       title: ["Transactional outbox", "Transactional outbox"],
       theory: [
         "Ghi thay đổi nghiệp vụ và bản ghi sự kiện vào cùng giao dịch. Một tiến trình khác đọc outbox để gửi tin. Việc gửi lại vẫn có thể xảy ra.",
@@ -968,6 +1537,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cdc",
       title: ["Change Data Capture (CDC)", "Change Data Capture (CDC)"],
       theory: [
         "CDC theo dõi thay đổi dữ liệu, thường bằng nhật ký giao dịch. Bên tiêu thụ cập nhật bản sao hoặc chỉ mục mà không phải quét lại toàn bộ bảng.",
@@ -979,6 +1549,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "orchestration",
       title: ["Orchestration và choreography", "Orchestration and choreography"],
       theory: [
         "Orchestration dùng bộ điều phối ra lệnh từng bước. Choreography để mỗi dịch vụ phản ứng với sự kiện. Cách sau bớt phụ thuộc trung tâm nhưng khó nhìn toàn luồng.",
@@ -990,6 +1561,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cqrs",
       title: ["CQRS", "CQRS"],
       theory: [
         "CQRS tách mô hình xử lý lệnh ghi và truy vấn đọc. Có thể dùng chung database hoặc tạo bản đọc riêng với độ trễ đồng bộ.",
@@ -1001,6 +1573,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "sourcing",
       title: ["Event sourcing", "Event sourcing"],
       theory: [
         "Lịch sử sự kiện là nguồn dữ liệu gốc. Phát lại theo thứ tự để dựng trạng thái hiện tại. Ảnh chụp định kỳ giúp giảm số sự kiện phải đọc.",
@@ -1012,6 +1585,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "commit",
       title: ["Cam kết hai pha (2PC)", "Two-phase commit (2PC)"],
       theory: [
         "Pha chuẩn bị yêu cầu các bên hứa có thể cam kết. Khi tất cả đồng ý, bộ điều phối có thể quyết định cam kết. Bên đã chuẩn bị có thể phải chờ khi mất liên lạc.",
@@ -1022,10 +1596,217 @@ const systemDesignTheory = [
         "Two compatible databases can commit ledger entries together. An external HTTP payment API may not participate in 2PC.",
       ],
     },
+    {
+      figure: "temporal",
+      title: ["Temporal · Thực thi bền vững", "Temporal · Durable execution"],
+      theory: [
+        "Temporal điều phối quy trình dài qua nhiều lần chạy. Worker thực thi mã ứng dụng, còn dịch vụ Temporal lưu lịch sử của từng Workflow. Khi worker gặp sự cố, worker khác có thể dựng lại trạng thái từ những gì đã được ghi nhận.",
+        "Temporal coordinates a long process across multiple runs of application code. Workers execute that code. The Temporal Service keeps a history for each Workflow so another worker can recover its state.",
+      ],
+      example: [
+        "Đơn #42 đã thanh toán. Temporal đã lưu biên nhận trước khi worker A dừng. Khi replay trên worker B, SDK trả lại biên nhận cũ. B có thể đặt giao hàng mà không gọi ngân hàng thêm lần nào.",
+        "Temporal recorded the receipt for order #42 before worker A stopped. During replay on worker B the SDK supplies the saved receipt. B can arrange delivery without calling the bank again.",
+      ],
+      ref: [
+        "Hello Interview · Temporal",
+        "https://www.hellointerview.com/learn/system-design/deep-dives/temporal",
+      ],
+      series: "Temporal",
+      comparison: {
+        prompt: ["Worker dừng khi nào?", "When does the worker stop?"],
+        options: [
+          ["Sau khi lưu kết quả", "After recording"],
+          ["Trước khi lưu kết quả", "Before recording"],
+        ],
+        figure: "temporalUnreported",
+        example: [
+          "Cổng đã thu tiền nhưng Temporal chưa nhận kết quả. Sau khi hết hạn, hệ thống có thể thử lại. Với cùng khóa pay-42, cổng hỗ trợ chống trùng trả biên nhận cũ. Đổi khóa có thể khiến khách bị thu tiền hai lần.",
+          "The provider charged the card but Temporal has no receipt. A timeout may trigger a retry. A provider supporting idempotency returns the same receipt for pay-42. A new key risks a duplicate charge.",
+        ],
+      },
+    },
+    {
+      figure: "workflowActivity",
+      title: ["Workflow và Activity", "Workflows and Activities"],
+      theory: [
+        "Workflow quyết định bước tiếp theo và xử lý kết quả. Activity làm việc với hệ thống bên ngoài như đọc kho, thu tiền hoặc gửi email. Tách từng thao tác có thể thất bại riêng để cấu hình thời hạn và thử lại phù hợp.",
+        "A Workflow makes decisions and handles outcomes. An Activity performs external work such as reading stock, collecting payment or sending email. Separate operations that can fail independently so each can have its own timeout and retry policy.",
+      ],
+      example: [
+        "Workflow giữ hàng trước rồi mới yêu cầu thu tiền. Nếu ngân hàng từ chối dứt khoát, Workflow gọi Activity trả hàng về kho. Nhóm phát triển phải viết quy tắc bù này.",
+        "The Workflow reserves stock before requesting payment. On a definitive decline, it schedules a release Activity. The application defines that compensation rule.",
+      ],
+      ref: ["Temporal · Activities", "https://docs.temporal.io/activities"],
+      series: "Temporal",
+    },
+    {
+      figure: "workflowReplay",
+      title: ["Event History và Replay", "Event History and Replay"],
+      theory: [
+        "Event History ghi các sự kiện theo thứ tự của một lần chạy. Khi phục hồi, SDK chạy lại phần điều phối và đối chiếu các lệnh với lịch sử. Activity đã có kết quả trong lịch sử sẽ trả lại kết quả đó trong lúc replay.",
+        "Event History records an ordered sequence for a run. During recovery the SDK runs orchestration code again and checks its commands against that history. A completed Activity supplies its recorded result during replay.",
+      ],
+      example: [
+        "Đơn #42 đã giữ hàng và thu tiền. Worker mới dựng lại hai kết quả đã lưu. Nếu chưa có yêu cầu giao hàng, đó là lệnh mới đầu tiên cần phát.",
+        "Order #42 has a reservation and a payment receipt in history. The worker recovers both values. If shipping was never scheduled, booking delivery is the first new command.",
+      ],
+      ref: ["Temporal · Event History", "https://docs.temporal.io/workflow-execution/event"],
+      series: "Temporal",
+    },
+    {
+      figure: "workflowDeterminism",
+      title: ["Tính xác định khi chạy lại", "Determinism during replay"],
+      theory: [
+        "Cùng một lịch sử phải dẫn tới chuỗi lệnh tương thích. Đọc đồng hồ hệ điều hành, gọi API hoặc lấy số ngẫu nhiên trực tiếp có thể làm đổi nhánh. Dùng đồng hồ của Workflow trong SDK và đặt truy vấn bên ngoài trong Activity.",
+        "The same history must produce compatible commands. Reading a machine clock, calling an API or drawing an uncontrolled random value can change a branch. Use the SDK’s Workflow clock and put external lookups in Activities.",
+      ],
+      example: [
+        "Đợt giao cuối chốt lúc 16 giờ. Đơn được xét lúc 15 giờ 58 rồi chạy lại lúc 16 giờ 03. Thời gian logic ở bước xét đơn vẫn là 15 giờ 58, nên chuyến giao giữ nguyên.",
+        "The dispatch cutoff is 4 pm. An order evaluated at 3:58 pm replays at 4:03 pm. The Workflow clock at the decision point still reads 3:58 pm, preserving the original dispatch.",
+      ],
+      ref: ["Temporal · Workflow definition", "https://docs.temporal.io/workflow-definition"],
+      series: "Temporal",
+    },
+    {
+      figure: "activityRetry",
+      title: ["Thử lại Activity và chống thu tiền trùng", "Activity retries and idempotency"],
+      theory: [
+        "Replay dựng lại quyết định. Retry thực hiện lại một Activity khi chưa nhận được kết quả thành công và chính sách cho phép. Nếu tác động bên ngoài đã xảy ra, mỗi lần thử phải dùng cùng khóa nghiệp vụ mà bên nhận hỗ trợ.",
+        "Replay reconstructs decisions. A retry executes an Activity again when success was not reported and policy allows another attempt. If an external effect may already have happened, use a stable business key that the receiver honors.",
+      ],
+      example: [
+        "Ngân hàng đã ghi nợ nhưng worker dừng trước khi báo kết quả. Gửi lại khóa pay-42 để lấy biên nhận cũ từ cổng hỗ trợ chống trùng. Nếu cổng không hỗ trợ, đối soát trước khi thu tiếp.",
+        "The bank charged the card before the worker stopped reporting. Reuse pay-42 to recover the previous receipt from a provider that deduplicates. Otherwise reconcile before attempting another charge.",
+      ],
+      ref: ["Temporal · Retry policies", "https://docs.temporal.io/retry-policies"],
+      series: "Temporal",
+    },
+    {
+      figure: "workflowTimer",
+      title: ["Bộ hẹn giờ bền vững", "Durable timers"],
+      theory: [
+        "Khi Workflow hẹn giờ, Temporal lưu hạn chờ và có thể kết thúc lượt xử lý hiện tại. Đến hạn, sự kiện TimerFired cho phép Workflow tiếp tục trên worker sẵn sàng. Nếu dịch vụ bị gián đoạn, việc xử lý có thể muộn hơn hạn.",
+        "Temporal persists the deadline so the current Workflow Task can finish. Once due, a TimerFired event lets an available worker continue the Workflow. An outage can delay processing past the deadline.",
+      ],
+      example: [
+        "Giữ hàng trong 15 phút. Trong lúc chờ, worker phục vụ đơn khác. Khi hết hạn, Workflow kiểm tra trạng thái thanh toán trước khi giải phóng hàng.",
+        "Hold stock for 15 minutes. Workers serve other orders in the meantime. At expiry the Workflow checks payment status before releasing the hold.",
+      ],
+      ref: [
+        "Temporal · Timer tasks",
+        "https://github.com/temporalio/temporal/blob/main/docs/architecture/history-service.md",
+      ],
+      series: "Temporal",
+    },
+    {
+      figure: "workflowSignal",
+      title: ["Signal từ webhook giao hàng", "Delivery webhooks and Signals"],
+      theory: [
+        "Signal đưa thông tin bất đồng bộ vào Workflow đang chạy. Temporal ghi sự kiện vào lịch sử để Workflow có thể phản ứng ngay cả khi worker vừa khởi động lại. Bên gửi chỉ nhận xác nhận tiếp nhận, còn việc xử lý có thể diễn ra sau.",
+        "A Signal sends asynchronous input to a running Workflow. Temporal records the event in history so a worker can respond after a restart. Acknowledging receipt does not imply that the handler has finished.",
+      ],
+      example: [
+        "Đơn vị vận chuyển gọi webhook. API tra Workflow ID order-42 rồi gửi Signal delivered. Workflow lọc các sự kiện trùng theo mã giao hàng trước khi gửi yêu cầu đánh giá.",
+        "The carrier calls a webhook. The API finds Workflow ID order-42 and sends a delivered Signal. The Workflow deduplicates delivery events by ID before requesting a review.",
+      ],
+      ref: ["Temporal · Message passing", "https://docs.temporal.io/encyclopedia/workflow-message-passing"],
+      series: "Temporal",
+    },
+    {
+      figure: "workflowQueue",
+      title: ["Worker và Task Queue", "Workers and Task Queues"],
+      theory: [
+        "Worker chủ động hỏi Task Queue để nhận việc. Workflow Task yêu cầu chạy logic quyết định bước tiếp theo. Activity Task yêu cầu thực hiện một tác vụ cụ thể. Có thể chia worker theo nhóm quyền truy cập hoặc loại tài nguyên.",
+        "Workers poll named Task Queues. A Workflow Task runs decision logic, while an Activity Task performs a specific operation. Worker pools can be split by resource needs or access permissions.",
+      ],
+      example: [
+        "Worker orders quyết định cần hoàn tiền. Activity hoàn tiền được chuyển sang hàng đợi payments, nơi chỉ nhóm worker thanh toán có quyền gọi ngân hàng.",
+        "The orders worker decides a refund is needed. The refund Activity goes to the payments queue, where a dedicated worker pool has bank access.",
+      ],
+      ref: ["Temporal · Task Queues", "https://docs.temporal.io/task-queue"],
+      series: "Temporal",
+    },
+    {
+      figure: "temporalServices",
+      title: ["Bên trong cụm Temporal", "Inside the Temporal cluster"],
+      theory: [
+        "Frontend nhận yêu cầu từ client và worker rồi định tuyến. History quản lý trạng thái Workflow. Matching ghép tác vụ đang chờ với worker hỏi đúng hàng đợi. Mã xử lý nghiệp vụ chạy trên worker ứng dụng.",
+        "Frontend routes client and worker requests. History owns Workflow state. Matching pairs pending tasks with workers polling the appropriate queue. Application workers run the business code.",
+      ],
+      example: [
+        "Khi có đơn mới, client gửi lệnh qua Frontend. History ghi nhận lần chạy và tạo việc cần giao. Matching chuyển Workflow Task cho worker orders đang chờ.",
+        "A client starts an order through Frontend. History records the run and creates work for dispatch. Matching hands a Workflow Task to a waiting orders worker.",
+      ],
+      ref: ["Temporal · Service architecture", "https://docs.temporal.io/temporal-service"],
+      series: "Temporal",
+    },
+    {
+      figure: "temporalStorage",
+      title: ["Mutable State và Transfer Task", "Mutable State and Transfer Tasks"],
+      theory: [
+        "History lưu trạng thái hiện tại để tra nhanh các Activity và timer còn chờ. Khi cần giao việc, nó ghi thay đổi lịch sử, trạng thái và Transfer Task trong cùng giao dịch. Cơ chế này áp dụng mẫu transactional outbox.",
+        "History keeps current state for fast access to pending Activities and timers. When dispatch is required, it commits history changes, updated state and a Transfer Task together. This applies the transactional outbox pattern.",
+      ],
+      example: [
+        "History đã lưu kết quả thanh toán rồi dừng trước khi báo Matching. Sau phục hồi, tiến trình nền đọc Transfer Task còn tồn để giao lượt xử lý tiếp theo.",
+        "History saves payment completion but crashes before notifying Matching. After recovery, a background processor dispatches the pending task using the durable transfer record.",
+      ],
+      ref: [
+        "Temporal · History Service",
+        "https://github.com/temporalio/temporal/blob/main/docs/architecture/history-service.md",
+      ],
+      series: "Temporal",
+    },
+    {
+      figure: "temporalSticky",
+      title: ["Bộ nhớ đệm và Sticky Execution", "Workflow cache and Sticky Execution"],
+      theory: [
+        "Temporal ưu tiên chuyển Workflow Task tiếp theo về worker đang giữ trạng thái trong RAM. Khi cache còn dữ liệu, SDK xử lý phần lịch sử mới. Nếu worker mất hoặc cache bị loại, SDK có thể dựng lại từ lịch sử bền vững.",
+        "Temporal prefers routing the next Workflow Task to the worker holding the in-memory state. A cache hit lets the SDK process new events. After eviction or worker loss, history allows reconstruction.",
+      ],
+      example: [
+        "Worker A nhận tín hiệu giao hàng và dùng ngay trạng thái đã lưu trong RAM. Nếu A ngừng chạy, tác vụ có thể trở lại hàng đợi chung để B nhận và replay.",
+        "Worker A handles delivery using cached state. If A stops, work can return to the normal queue so B can pick it up and replay.",
+      ],
+      ref: ["Temporal · Sticky Execution", "https://docs.temporal.io/sticky-execution"],
+      series: "Temporal",
+    },
+    {
+      figure: "temporalScale",
+      title: ["Mở rộng History, Matching và worker", "Scaling History, Matching and workers"],
+      theory: [
+        "History phân các Workflow vào shard. Matching có thể chia Task Queue thành nhiều partition. Tăng worker giúp xử lý việc đang chờ khi chính worker thiếu năng lực. Workflow đang đợi Signal vẫn tốn dung lượng lưu trữ.",
+        "History distributes executions across shards. Matching can partition Task Queues. Add workers when task execution is the bottleneck. Workflows awaiting Signals still occupy persistent storage.",
+      ],
+      example: [
+        "Sau giờ cao điểm, hàng đợi email tăng nhưng thanh toán ổn định. Kiểm tra thời gian từ lúc lên lịch tới khi bắt đầu Activity và khả năng gửi của nhà cung cấp trước khi tăng worker email.",
+        "After the rush, the email queue grows while payments remain healthy. Check schedule-to-start latency and provider capacity before adding email workers.",
+      ],
+      ref: [
+        "Temporal · Matching Service",
+        "https://github.com/temporalio/temporal/blob/main/docs/architecture/matching-service.md",
+      ],
+      series: "Temporal",
+    },
+    {
+      figure: "temporalChoice",
+      title: ["Phỏng vấn · Khi nào chọn Temporal?", "Interview · When to choose Temporal"],
+      theory: [
+        "Xác định bước nào phải phục hồi, bước nào có thể thử lại và ai quyết định khi nào dừng. Một tác vụ độc lập thường chỉ cần hàng đợi. Luồng phân tích liên tục phù hợp với hệ thống streaming. Temporal hữu ích khi nhiều bước phụ thuộc nhau và phải tiếp tục sau sự cố.",
+        "Identify recovery points, retry rules and stopping conditions. A standalone job often needs only a queue. Continuous analytics fits a streaming system. Temporal helps when dependent steps must recover together across failures.",
+      ],
+      example: [
+        "Nếu không được dùng Temporal, bạn sẽ thiết kế gì? Với đơn chờ thanh toán, lưu trạng thái và hạn giữ hàng trong database, ghi outbox cùng giao dịch, dùng worker kiểm tra hạn và xử lý lặp an toàn.",
+        "How would you design a payment hold without Temporal? Persist order state and expiry in a database, write an outbox record atomically and let workers check deadlines and handle duplicate jobs safely.",
+      ],
+      ref: ["Temporal · Workflow execution", "https://docs.temporal.io/workflow-execution"],
+      series: "Temporal",
+    },
   ],
   // 09
   [
     {
+      figure: "timeout",
       title: ["Timeout và retry có giới hạn", "Timeouts and bounded retries"],
       theory: [
         "Timeout giới hạn thời gian chờ. Đặt ngân sách cho cả yêu cầu gồm các lần thử, thời gian nghỉ và xử lý nội bộ. Chỉ thử lại lỗi tạm thời khi thao tác an toàn.",
@@ -1037,6 +1818,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "jitter",
       title: ["Exponential backoff và jitter", "Exponential backoff and jitter"],
       theory: [
         "Backoff tăng thời gian nghỉ theo cấp số nhân đến một trần. Jitter thêm tính ngẫu nhiên để các máy không cùng thử lại một lúc.",
@@ -1048,6 +1830,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "breaker",
       title: ["Circuit breaker", "Circuit breaker"],
       theory: [
         "Khi đóng, mạch cho phép gọi. Khi lỗi vượt ngưỡng, mạch mở và từ chối nhanh. Sau thời gian nghỉ, trạng thái nửa mở cho một số yêu cầu thử đi qua.",
@@ -1059,6 +1842,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "rate",
       title: ["Rate limiting và throttling", "Rate limiting and throttling"],
       theory: [
         "Rate limiting đặt hạn mức theo thời gian. Throttling thực thi bằng cách làm chậm hoặc từ chối. Token bucket cho phép bùng tải ngắn trong giới hạn số token tích lũy.",
@@ -1070,6 +1854,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "bulkhead",
       title: ["Bulkhead · Tách tài nguyên", "Bulkhead pattern"],
       theory: [
         "Chia tài nguyên thành các nhóm có giới hạn riêng. Một nhóm hết chỗ không chiếm phần dành cho nhóm khác, đổi lại có thể có tài nguyên nhàn rỗi.",
@@ -1081,6 +1866,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "shed",
       title: ["Load shedding · Giảm tải", "Load shedding"],
       theory: [
         "Khi máy chủ đã quá tải, loại bỏ sớm một phần công việc theo độ ưu tiên để giữ thời gian phản hồi cho phần còn lại.",
@@ -1092,6 +1878,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "pressure",
       title: ["Backpressure · Điều tiết đầu vào", "Backpressure"],
       theory: [
         "Bên xử lý chậm báo ngược lên nguồn để giảm tốc độ gửi. Hàng chờ hữu hạn giúp phát hiện quá tải trước khi cạn bộ nhớ.",
@@ -1103,6 +1890,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "degrade",
       title: ["Giảm chức năng có kiểm soát", "Graceful degradation"],
       theory: [
         "Khi thiếu tài nguyên, giữ chức năng cốt lõi và giảm chất lượng hoặc tắt phần phụ. Xác định rõ tính đúng đắn nào phải giữ.",
@@ -1114,6 +1902,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "isolate",
       title: ["Cô lập lỗi", "Fault isolation"],
       theory: [
         "Chia hệ thống thành các miền lỗi độc lập để một sự cố chỉ ảnh hưởng một phần khách. Xem cả các thành phần dùng chung có thể làm mất sự độc lập.",
@@ -1125,6 +1914,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "failover",
       title: ["Dự phòng và failover", "Redundancy and failover"],
       theory: [
         "Dự phòng chuẩn bị tài nguyên thay thế. Failover phát hiện lỗi và chuyển sang bản dự phòng, cần kiểm tra dữ liệu và ngăn máy cũ tiếp tục ghi.",
@@ -1136,6 +1926,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cascade",
       title: ["Ngăn lỗi dây chuyền", "Preventing cascading failures"],
       theory: [
         "Một dịch vụ chậm giữ tài nguyên của bên gọi. Thử lại ở nhiều tầng làm lượng việc nhân lên. Đặt giới hạn đồng thời và giao trách nhiệm thử lại cho một tầng.",
@@ -1150,6 +1941,7 @@ const systemDesignTheory = [
   // 10
   [
     {
+      figure: "session",
       title: ["Đăng nhập và quản lý phiên", "Authentication and sessions"],
       ref: [
         "OWASP · Session management",
@@ -1165,6 +1957,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "roles",
       title: ["Phân quyền theo vai trò (RBAC)", "Role-based access control (RBAC)"],
       theory: [
         "Phân quyền quyết định người đã xác thực được làm gì. RBAC gán quyền cho vai trò, rồi cấp vai trò phù hợp cho người dùng theo nguyên tắc tối thiểu.",
@@ -1176,6 +1969,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "authz",
       title: ["Quyền trên từng đơn hàng", "Object-level authorization"],
       theory: [
         "Vai trò chưa xác định được quyền trên từng bản ghi. Kiểm tra quan hệ giữa người truy cập, tài nguyên và thao tác ở mỗi yêu cầu. Mặc định từ chối nếu thiếu quyền.",
@@ -1187,6 +1981,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "secrets",
       title: ["Quản lý secret", "Secrets management"],
       theory: [
         "Lưu khóa dịch vụ trong kho bí mật có kiểm soát truy cập và nhật ký sử dụng. Giới hạn quyền đọc, luân chuyển khóa và thu hồi khóa cũ.",
@@ -1201,7 +1996,9 @@ const systemDesignTheory = [
   // 11
   [
     {
+      figure: "ci",
       title: ["Tích hợp liên tục (CI)", "Continuous integration (CI)"],
+      keywords: ["CI/CD"],
       theory: [
         "Mỗi lần tích hợp mã, CI tự động xây dựng và kiểm thử để phát hiện lỗi sớm. Đầu ra thành công cần có phiên bản xác định.",
         "CI builds and tests integrated changes automatically to catch regressions early. Successful artifacts need an identifiable version.",
@@ -1212,6 +2009,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "container",
       title: ["Container và image", "Containers and images"],
       theory: [
         "Image đóng gói ứng dụng và thư viện theo phiên bản. Container là tiến trình chạy từ image đó trong môi trường cô lập. Dữ liệu cần giữ phải có nơi lưu bền.",
@@ -1223,7 +2021,9 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "cd",
       title: ["Phát hành liên tục (CD)", "Continuous delivery and deployment"],
+      keywords: ["CI/CD"],
       theory: [
         "Continuous delivery giữ bản đã kiểm thử luôn sẵn sàng phát hành. Continuous deployment tự đưa thay đổi đạt kiểm tra lên môi trường thật.",
         "Continuous delivery keeps tested builds ready for release. Continuous deployment automatically ships passing changes to production.",
@@ -1234,6 +2034,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "canary",
       title: ["Canary", "Canary"],
       theory: [
         "Chuyển một phần nhỏ lưu lượng sang bản mới và so sánh với bản cũ. Chọn ngưỡng dừng, thời gian theo dõi và số mẫu trước khi tăng tỷ lệ.",
@@ -1245,6 +2046,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "rollback",
       title: ["Rollback và thay đổi schema", "Rollback and schema changes"],
       theory: [
         "Rollback đưa mã về phiên bản ổn định. Trong cửa sổ quay lui, schema phải hỗ trợ cả hai bản. Dữ liệu đã ghi sai cần sửa riêng.",
@@ -1259,6 +2061,7 @@ const systemDesignTheory = [
   // 12
   [
     {
+      figure: "metrics",
       title: ["Metric và cảnh báo", "Metrics and alerts"],
       theory: [
         "Metric đo giá trị theo thời gian. Theo dõi lưu lượng, lỗi, độ trễ và mức bão hòa. Cảnh báo nên chỉ ra tác động và hành động cần thực hiện.",
@@ -1270,6 +2073,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "trace",
       title: ["Log và trace", "Logs and traces"],
       theory: [
         "Log ghi sự kiện tại từng thành phần. Trace nối các đoạn xử lý của một yêu cầu qua nhiều dịch vụ và cho biết thời gian từng đoạn.",
@@ -1281,6 +2085,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "p95",
       title: ["Độ trễ p95", "p95 latency"],
       theory: [
         "p95 là phân vị thứ 95. Theo cách tính nearest rank, sắp xếp 100 số đo từ nhỏ đến lớn rồi lấy giá trị thứ 95. Trung bình có thể che mất các lần chờ lâu.",
@@ -1292,6 +2097,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "backup",
       title: ["Backup và khôi phục", "Backup and restore"],
       theory: [
         "Backup giữ dữ liệu ở thời điểm cũ để khôi phục sau hỏng hoặc xóa nhầm. Kiểm tra bằng cách phục hồi vào môi trường riêng và đối chiếu dữ liệu.",
@@ -1303,6 +2109,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "recovery",
       title: ["RPO và RTO", "RPO and RTO"],
       theory: [
         "RPO là khoảng dữ liệu tối đa chấp nhận mất tính theo thời gian. RTO là thời gian mục tiêu để dịch vụ hoạt động trở lại sau gián đoạn.",
@@ -1314,6 +2121,7 @@ const systemDesignTheory = [
       ],
     },
     {
+      figure: "unitcost",
       title: ["Chi phí trên mỗi đơn", "Cost per order"],
       theory: [
         "Chia tổng chi phí vận hành trong kỳ cho số đơn thành công cùng kỳ. Tách chi phí máy, lưu trữ, truyền dữ liệu và giám sát để tìm nguyên nhân thay đổi.",

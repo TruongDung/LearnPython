@@ -56,6 +56,8 @@
         : tr("Không thể lưu vào trình duyệt", "Browser storage unavailable");
   }
   const shapes = {
+    search: "M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0M16 16l6 6",
+    expand: "M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6",
     phone: "M7 2h10v20H7zM11 18h2",
     server: "M3 4h18v6H3zM3 14h18v6H3zM6 7h1m-1 10h1",
     database: "M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0",
@@ -82,6 +84,65 @@
     edit: "M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4",
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${shapes[name]}"/></svg>`;
+
+  // Introductory lessons have their own progress. Opening a reference must not mark a stage done.
+  const basicsKey = "lc-system-design-basics-v1";
+  let basics, profile;
+  try {
+    basics = JSON.parse(read(basicsKey));
+    profile = JSON.parse(read("lc.studyProfile.v1"))?.profile;
+  } catch {
+    // Use the introductory view if saved preferences cannot be read.
+  }
+  let guided = (read("lc-system-design-view") || profile) !== "advanced";
+  const renderGuide = createDesignGuide(
+    $("guide"),
+    $("contents"),
+    basics,
+    icon,
+    (state) => store(basicsKey, JSON.stringify(state)),
+    function study(index, figure, advanced = false) {
+      const id = index + 1;
+      const topic = systemDesignTheory[index].findIndex((entry) => entry.figure === figure);
+      if (!advanced) {
+        const entry = systemDesignTheory[index][topic];
+        const { svg } = designFigure(figure, vi, shapes);
+        showDiagram(tr(...entry.title), svg, tr(...entry.example), tr(...entry.theory), () =>
+          study(index, figure, true),
+        );
+        return;
+      }
+      if (!paths[track].includes(id)) track = "all";
+      reading[id] = topic + 1;
+      setMode(false);
+      select(id);
+    },
+  );
+  function setMode(useGuide) {
+    guided = useGuide;
+    $("guide").hidden = !guided;
+    $("intro").hidden = $("workspace").hidden = guided;
+    $("design").classList.toggle("guided", guided);
+    $("guidedMode").setAttribute("aria-pressed", guided);
+    $("advancedMode").setAttribute("aria-pressed", !guided);
+    if (guided) renderGuide(tr);
+  }
+  function setupMode() {
+    $("designMode").setAttribute("aria-label", tr("Chế độ học", "Study mode"));
+    $("designMode").innerHTML =
+      `<button id="guidedMode">${icon("book")}${tr("Học từng bước", "Step by step")}</button>
+      <button id="advancedMode">${icon("layers")}${tr("Chuyên sâu", "Advanced")}</button>`;
+    for (const btn of $("designMode").children) {
+      btn.onclick = () => {
+        const useGuide = btn.id === "guidedMode";
+        store("lc-system-design-view", useGuide ? "beginner" : "advanced");
+        if (guided === useGuide) return;
+        setMode(useGuide);
+        if (!guided) select(current, false);
+      };
+    }
+    setMode(guided);
+  }
 
   function theme() {
     if (auto) {
@@ -195,7 +256,38 @@
         ? `${fmt(avg)} RPS × ${peak} = ${fmt(avg * peak)} RPS ${tr("đỉnh", "peak")} · ${fmt((daily * 2 * 30) / 1000000)} GB / 30 ${tr("ngày", "days")}`
         : tr("Dùng số nguyên dương cho cả hai ô.", "Enter a positive integer in both fields.");
   }
-  function theoryReader() {
+  function showDiagram(title, art, example, definition, explore) {
+    const zoom = $("zoom");
+    zoom.classList.toggle("preview", !!explore);
+    zoom.innerHTML = `<div class="bar"><h3 id="zoomTitle"></h3>
+      <button aria-label="${tr("Đóng", "Close")}">${icon("close")}</button></div>
+      <div class="zoom-art">${art}</div><p class="zoom-example"></p>`;
+    $("zoomTitle").textContent = title;
+    zoom.querySelector(".zoom-example").textContent = example;
+    zoom.querySelector("button").onclick = () => zoom.close();
+    zoom.onclick = (e) => {
+      if (e.target === zoom) zoom.close();
+    };
+    if (explore) {
+      const text = document.createElement("p");
+      text.textContent = definition;
+      zoom.querySelector(".zoom-art").after(text);
+      zoom.insertAdjacentHTML(
+        "beforeend",
+        `<div class="bar">
+        <button id="closeTheory">${icon("back")}${tr("Về bài học", "Back to lesson")}</button>
+        <button id="exploreTheory">${tr("Chuyên sâu", "Advanced")}${icon("next")}</button></div>`,
+      );
+      $("closeTheory").onclick = () => zoom.close();
+      $("exploreTheory").onclick = () => {
+        zoom.close();
+        explore();
+      };
+    }
+    zoom.showModal();
+    zoom.scrollTop = 0;
+  }
+  function theoryReader(onTopic) {
     const entries = systemDesignTheory[current - 1];
     const name = tr("Lý thuyết", "Theory");
     const titles = entries.map((entry) => tr(...entry.title));
@@ -219,8 +311,11 @@
               ${titles.map((title, i) => `<option value="${i + 1}">${pad(i + 1)} · ${title}</option>`).join("")}
             </select>
           </div>
+          <div id="comparison" hidden></div>
           <div aria-live="polite" aria-atomic="true">
+            <button id="viewConcept" aria-haspopup="dialog"></button>
             <p id="definition"></p>
+            <div id="sampleCommands" hidden></div>
             <div class="case"><strong>${icon("box")} ${tr("Ứng dụng đặt hàng", "Ordering app")}</strong><p id="example"></p></div>
             <a id="topicRef" target="_blank" rel="noopener noreferrer"></a>
           </div>
@@ -230,13 +325,59 @@
     const buttons = [...list.children];
     const shortcuts = [...$("lesson").querySelectorAll("[data-shortcut]")];
     let number = reading[current];
+    function showExample({ figure, example, commands = [] }) {
+      const { svg: art, labels } = designFigure(figure, vi, shapes);
+      const enlarge = tr("Phóng to hình minh họa", "Enlarge diagram");
+      $("viewConcept").innerHTML = art + icon("expand");
+      $("viewConcept").setAttribute("aria-label", enlarge + " · " + titles[number - 1]);
+      $("viewConcept").setAttribute("aria-description", labels);
+      $("viewConcept").title = enlarge;
+      $("viewConcept").onclick = () => showDiagram(titles[number - 1], art, tr(...example));
+      $("example").textContent = tr(...example);
+      const samples = $("sampleCommands");
+      samples.hidden = !commands.length;
+      samples.replaceChildren();
+      if (commands.length) {
+        const label = document.createElement("strong");
+        label.textContent = tr("Lệnh và kết quả mẫu", "Sample commands and results");
+        samples.append(label);
+        for (const [command, result] of commands) {
+          const row = document.createElement("div");
+          const code = document.createElement("code");
+          const output = document.createElement("samp");
+          code.textContent = command;
+          output.textContent = "→ " + result;
+          row.append(code, output);
+          samples.append(row);
+        }
+      }
+    }
     function show(n) {
       number = n;
       reading[current] = n;
       const entry = entries[n - 1];
+      onTopic(entry.series);
       $("topicTitle").textContent = titles[n - 1];
+      const comparison = $("comparison");
+      comparison.hidden = !entry.comparison;
+      comparison.replaceChildren();
+      if (entry.comparison) {
+        const { prompt, options } = entry.comparison;
+        comparison.innerHTML = `<span id="comparisonLabel">${tr(...prompt)}</span>
+          <div role="group" aria-labelledby="comparisonLabel">${options
+            .map((option, i) => `<button aria-pressed="${i === 0}">${tr(...option)}</button>`)
+            .join("")}</div>`;
+        const choices = comparison.querySelectorAll("button");
+        choices.forEach(
+          (btn, i) =>
+            (btn.onclick = () => {
+              choices.forEach((choice) => choice.setAttribute("aria-pressed", choice === btn));
+              showExample(i === 0 ? entry : entry.comparison);
+            }),
+        );
+      }
+      showExample(entry);
       $("definition").textContent = tr(...entry.theory);
-      $("example").textContent = tr(...entry.example);
       $("topicRef").hidden = !entry.ref;
       if (entry.ref) {
         $("topicRef").href = entry.ref[1];
@@ -247,7 +388,12 @@
       $("nextTopic").disabled = n === entries.length;
       $("mobileTopic").value = n;
       buttons.forEach((btn, i) => btn.setAttribute("aria-current", i === n - 1));
-      shortcuts.forEach((btn) => btn.setAttribute("aria-pressed", Number(btn.dataset.shortcut) === n));
+      shortcuts.forEach((btn) =>
+        btn.setAttribute(
+          "aria-pressed",
+          Number(btn.dataset.shortcut) === n || btn.textContent === entry.series,
+        ),
+      );
       const active = buttons[n - 1];
       if (
         active.offsetTop < list.scrollTop ||
@@ -263,26 +409,10 @@
     $("nextTopic").onclick = () => show(number + 1);
     show(Number.isInteger(number) && entries[number - 1] ? number : 1);
   }
-  function lesson() {
-    const path = paths[track],
-      pos = path.indexOf(current),
-      stage = course[current - 1];
-    const doneHere = done.has(current);
+  function showPractice(stage, noteKey) {
     const refs = [stage.ref, stage.extra].filter(Boolean);
-    const fields = [
-      ["Chọn gì?", "What did you choose?"],
-      ["Vì sao?", "Why?"],
-      ["Đánh đổi gì?", "What is the trade-off?"],
-    ];
-    $("lesson").innerHTML = `<div class="lesson-head">
-       <div><div class="kicker">${tr("CHẶNG", "STAGE")} ${pad(current)} <span>·</span> ${tr("TUẦN", "WEEK")} ${pos + 1}/${path.length}</div>
-       <h2>${tr(...stage.title)}</h2></div>
-       <button id="sheet" aria-label="${tr("Minh họa", "Visual")}">${icon("image")} ${tr("Minh họa", "Visual")}</button></div>
-       <div class="concepts">${Object.entries(stage.topics)
-         .map(([text, number]) => `<button data-shortcut="${number}" aria-controls="theory">${text}</button>`)
-         .join("")}</div>
-       <section id="theory" aria-labelledby="theoryHeading"></section>
-       <div class="scenario"><h3>${tr("Câu hỏi phỏng vấn", "Interview question")}</h3>
+    $("practiceCase").innerHTML =
+      `<div class="scenario"><h3>${tr("Câu hỏi phỏng vấn", "Interview question")}</h3>
        <p>${tr(...stage.question)}</p></div>
        <section class="diagram"><div class="nodes">${stage.flow.map(([type, name], index) => `<button data-node="${index}" aria-pressed="${index === 0}">${icon(type)}<span>${name}</span></button>`).join("")}</div>
        <div class="explain"><button id="previousNode" aria-label="${tr("Bước trước", "Previous step")}">${icon("back")}</button>
@@ -300,15 +430,9 @@
        <section class="exercise"><h3>${icon("edit")} ${tr("Bài tập tuần này", "This week’s exercise")}</h3>
          <p>${tr(...stage.task)}</p>
          <details><summary>${tr("Gợi ý trả lời", "Sample answer")}</summary><p>${tr(...stage.answer)}</p></details>
-       </section>
-       <section class="notes">
-       <h3>${tr("Quyết định trong 3 dòng", "Your decision in 3 lines")}</h3>
-       ${fields.map((text, i) => `<label>${tr(...text)}<textarea rows="1" maxlength="1000" data-field="${i}"></textarea></label>`).join("")}
-       <small id="storage"></small></section>
-       <div class="resources">${icon("book")}${refs.map(([name, url]) => `<a target="_blank" rel="noopener noreferrer" href="${url}">${name} ↗</a>`).join("")}</div>
-       <footer><button id="finish" aria-pressed="${doneHere}">${icon("check")} ${doneHere ? tr("Đã hoàn thành", "Completed") : tr("Đánh dấu hoàn thành", "Mark complete")}</button>
-       ${pos < path.length - 1 ? `<button class="primary" id="next">${tr("Chặng tiếp", "Next stage")} ${icon("next")}</button>` : ""}</footer>`;
-
+       </section>`;
+    $("readingLinks").innerHTML =
+      `<div class="resources">${icon("book")}${refs.map(([name, url]) => `<a target="_blank" rel="noopener noreferrer" href="${url}">${name} ↗</a>`).join("")}</div>`;
     const nodes = [...$("lesson").querySelectorAll("[data-node]")];
     let active = 0;
     function showNode(index) {
@@ -328,12 +452,40 @@
     $("lesson")
       .querySelectorAll("textarea")
       .forEach((el, i) => {
-        el.value = notes[current]?.[i] || "";
+        el.value = notes[noteKey]?.[i] || "";
         el.oninput = () => {
-          (notes[current] ??= [])[i] = el.value;
+          (notes[noteKey] ??= [])[i] = el.value;
           save();
         };
       });
+  }
+  function lesson() {
+    const path = paths[track],
+      pos = path.indexOf(current),
+      stage = course[current - 1];
+    const doneHere = done.has(current);
+    const fields = [
+      ["Chọn gì?", "What did you choose?"],
+      ["Vì sao?", "Why?"],
+      ["Đánh đổi gì?", "What is the trade-off?"],
+    ];
+    $("lesson").innerHTML = `<div class="lesson-head">
+       <div><div class="kicker">${tr("CHẶNG", "STAGE")} ${pad(current)} <span>·</span> ${tr("TUẦN", "WEEK")} ${pos + 1}/${path.length}</div>
+       <h2>${tr(...stage.title)}</h2></div>
+       <button id="sheet" aria-label="${tr("Minh họa", "Visual")}">${icon("image")} ${tr("Minh họa", "Visual")}</button></div>
+       <div class="concepts">${Object.entries(stage.topics)
+         .map(([text, number]) => `<button data-shortcut="${number}" aria-controls="theory">${text}</button>`)
+         .join("")}</div>
+       <section id="theory" aria-labelledby="theoryHeading"></section>
+       <div id="practiceCase"></div>
+       <section class="notes">
+       <h3>${tr("Quyết định trong 3 dòng", "Your decision in 3 lines")}</h3>
+       ${fields.map((text, i) => `<label>${tr(...text)}<textarea rows="1" maxlength="1000" data-field="${i}"></textarea></label>`).join("")}
+       <small id="storage"></small></section>
+       <div id="readingLinks"></div>
+       <footer><button id="finish" aria-pressed="${doneHere}">${icon("check")} ${doneHere ? tr("Đã hoàn thành", "Completed") : tr("Đánh dấu hoàn thành", "Mark complete")}</button>
+       ${pos < path.length - 1 ? `<button class="primary" id="next">${tr("Chặng tiếp", "Next stage")} ${icon("next")}</button>` : ""}</footer>`;
+
     $("sheet").onclick = () => openGallery(current);
     $("finish").onclick = () => {
       if (done.has(current)) done.delete(current);
@@ -347,7 +499,13 @@
         (done.has(current) ? tr("Đã hoàn thành", "Completed") : tr("Đánh dấu hoàn thành", "Mark complete"));
     };
     if ($("next")) $("next").onclick = () => select(path[pos + 1]);
-    theoryReader();
+    let currentCase;
+    theoryReader((series) => {
+      const selected = stage.cases?.[series] || stage;
+      if (currentCase === selected) return;
+      currentCase = selected;
+      showPractice(selected, series ? current + "-" + series : current);
+    });
   }
   const gallery = $("gallery");
   let slide = 0;
@@ -387,9 +545,38 @@
   };
   function render() {
     language();
-    intro();
-    route();
-    lesson();
+    setupMode();
+    setupDesignSearch($("designSearch"), tr, icon, (hit) => {
+      if (hit.round !== undefined) {
+        openDesignInterview($("mock"), tr, icon, hit.round);
+        if (hit.field >= 4) $("round").querySelectorAll("details")[Math.floor(hit.field / 2) - 2].open = true;
+        return;
+      }
+      setMode(false);
+      if (!paths[track].includes(hit.id)) track = "all";
+      if (hit.topic) reading[hit.id] = hit.topic;
+      else if (hit.series) reading[hit.id] = course[hit.id - 1].topics[hit.series];
+      else if (systemDesignTheory[hit.id - 1][reading[hit.id] - 1]?.series) reading[hit.id] = 1;
+      select(hit.id, false);
+      $("designToolbar").scrollIntoView({ block: "start" });
+      $("lesson").focus({ preventScroll: true });
+      if (hit.alternate) $("comparison").querySelector("button:last-child").click();
+      if (hit.node !== undefined) {
+        const button = $("lesson").querySelectorAll("[data-node]")[hit.node];
+        button.click();
+        button.focus({ preventScroll: true });
+        button.scrollIntoView({ block: "center" });
+      } else if (hit.exercise) {
+        const details = $("lesson").querySelector(".exercise details");
+        details.open = hit.field >= 4;
+        details.parentElement.scrollIntoView({ block: "center" });
+      } else if (!hit.topic) {
+        $("lesson")
+          .querySelector(hit.field >= 4 ? ".resources" : ".scenario")
+          .scrollIntoView({ block: "center" });
+      }
+    });
+    if (!guided) select(current, false);
   }
   render();
 })();

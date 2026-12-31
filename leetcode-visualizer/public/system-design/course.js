@@ -46,7 +46,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Mạng & điều phối tải", "Networking & traffic"],
-    topics: { DNS: 1, HTTPS: 2, CDN: 5, "Load balancer": 6 },
+    topics: { "Networking Essentials": 11, DNS: 1, HTTPS: 12, CDN: 5, "Load balancer": 6, WebRTC: 15 },
     question: [
       "Ảnh món ăn vẫn tải nhanh nhưng khách không gửi được đơn. Bạn kiểm tra phần nào trên đường đi của yêu cầu?",
       "Menu photos load quickly but checkout fails. Which part of the request path would you check?",
@@ -178,7 +178,52 @@ const systemDesignCourse = [
   },
   {
     title: ["Mở rộng & cache", "Scaling & caching"],
-    topics: { Replication: 1, Sharding: 3, "Cache-aside": 8, TTL: 9 },
+    topics: { Replication: 1, Sharding: 3, "Cache-aside": 8, TTL: 9, Redis: 12 },
+    cases: {
+      Redis: {
+        title: ["Redis · Món bán chạy", "Redis · Popular menu item"],
+        question: [
+          "Một món nhận 9.000 lượt xem mỗi giây nhưng chỉ còn 10 suất. Nếu Redis mất kết nối, làm sao giữ trang món hoạt động mà không bán quá số lượng?",
+          "An item gets 9,000 views per second with only ten portions left. How would you keep the page available during a Redis outage without overselling?",
+        ],
+        flow: [
+          [
+            "phone",
+            "9k GET/s",
+            "Mỗi máy API giữ bản thực đơn ngắn hạn. Nếu 90% lượt xem dùng bản cục bộ, còn 900 yêu cầu mỗi giây cần tới Redis.",
+            "Keep a short-lived menu copy on each API server. A 90% local hit rate leaves 900 reads per second for Redis.",
+          ],
+          [
+            "layers",
+            "Redis",
+            "Tra khóa price:42. Khi trượt cache, một yêu cầu nạp lại giá cho những yêu cầu cùng khóa trên máy đó.",
+            "Look up price:42. On a miss, coalesce requests on that instance so one read refreshes the shared result.",
+          ],
+          [
+            "alert",
+            "Timeout",
+            "Nếu Redis chậm, giới hạn thời gian chờ và số lượt đọc nguồn. Chỉ hiện giá cũ trong khoảng cho phép, kèm thông báo cần xác nhận lại.",
+            "If Redis stalls, bound timeouts and fallback reads. Show stale prices only within a defined window and flag them for confirmation.",
+          ],
+          [
+            "database",
+            "Checkout",
+            "Khi mua, xác nhận lại giá và trừ kho có điều kiện trong giao dịch. Chỉ tạo đơn nếu trừ kho thành công. Dùng khóa chống trùng cho yêu cầu mua.",
+            "Recheck price and conditionally decrement stock in a transaction. Create the order only if stock was reserved. Deduplicate checkout requests.",
+          ],
+        ],
+        task: [
+          "Nếu tỷ lệ trúng cache cục bộ giảm từ 90% xuống 50%, Redis phải nhận thêm bao nhiêu lượt đọc mỗi giây? Hai khách cùng mua suất cuối thì ai được xác nhận?",
+          "If the local hit rate falls from 90% to 50%, how many additional reads per second reach Redis? Which buyer gets confirmed when two race for the last portion?",
+        ],
+        answer: [
+          "Tải tăng từ 900 lên 4.500 lượt đọc mỗi giây, thêm 3.600. Với suất cuối, chỉ giao dịch cập nhật được dòng có stock > 0 và cam kết thành công mới được xác nhận. Nếu không kiểm tra được kho, tạm dừng xác nhận đơn.",
+          "Load rises from 900 to 4,500 reads per second, an increase of 3,600. Confirm only the transaction that successfully updates a row with stock > 0 and commits. Pause confirmation if inventory cannot be verified.",
+        ],
+        ref: ["Hello Interview · Redis", "https://www.hellointerview.com/learn/system-design/deep-dives/redis"],
+        extra: ["Redis · Data types", "https://redis.io/docs/latest/develop/data-types/"],
+      },
+    },
     question: [
       "Một món ăn được xem hàng nghìn lần mỗi phút. Làm sao giảm tải mà vẫn tính đúng giá?",
       "A dish gets thousands of views per minute. How can you lower load while still charging the right price?",
@@ -313,7 +358,55 @@ const systemDesignCourse = [
   },
   {
     title: ["Kiến trúc ứng dụng", "Application architecture"],
-    topics: { Monolith: 1, Microservices: 3, Saga: 7, CQRS: 11 },
+    topics: { Monolith: 1, Microservices: 3, Saga: 7, CQRS: 11, Temporal: 14 },
+    cases: {
+      Temporal: {
+        title: ["Temporal · Khôi phục đơn hàng", "Temporal · Order recovery"],
+        question: [
+          "Bạn giữ hàng 15 phút. Worker gặp sự cố sau khi ngân hàng thu tiền, còn thông báo thanh toán đến muộn. Khi nào có thể trả hàng về kho?",
+          "Stock is held for 15 minutes. A worker fails after charging the card and the payment notification is late. When can you release the stock?",
+        ],
+        flow: [
+          [
+            "lock",
+            "Reserve",
+            "Lưu mã giữ hàng và thời hạn. Workflow đặt timer 15 phút cho đơn #42.",
+            "Record the reservation ID and deadline. The Workflow starts a 15-minute timer for order #42.",
+          ],
+          [
+            "key",
+            "Charge",
+            "Activity gửi khóa pay-42. Worker dừng trước khi báo kết quả nên chưa biết giao dịch đã thành công hay chưa.",
+            "The Activity sends pay-42. Its worker stops before reporting the result, leaving payment status uncertain.",
+          ],
+          [
+            "clock",
+            "Timeout",
+            "Timer kết thúc trong lúc thiếu Signal. Workflow yêu cầu một Activity tra cứu giao dịch bằng khóa cũ.",
+            "The timer fires before a Signal arrives. The Workflow schedules an Activity to look up the transaction using the original key.",
+          ],
+          [
+            "check",
+            "Reconcile",
+            "Nếu ngân hàng xác nhận đã thu, chốt đơn một lần. Khi Signal đến muộn, kiểm tra mã giao dịch để tránh giao hàng lần hai.",
+            "If payment is confirmed, finalize once. Check the transaction ID when the late Signal arrives to avoid duplicate shipping.",
+          ],
+        ],
+        task: [
+          "Vẽ hai nhánh cho kết quả đã thu và từ chối. Nếu trạng thái vẫn chưa rõ khi hết hạn giữ hàng, bạn sẽ làm gì?",
+          "Draw the paid and declined paths. What happens if the payment is still unresolved when the hold expires?",
+        ],
+        answer: [
+          "Đã thu và còn giữ hàng thì xác nhận đơn. Nếu bị từ chối dứt khoát, giải phóng hàng. Khi chưa rõ, chuyển sang chờ đối soát với thời hạn cụ thể. Nếu buộc phải nhả hàng mà tiền đã thu, thực hiện hoàn tiền có khóa chống trùng. Kiểm tra cả hai thứ tự đến của Signal và timer.",
+          "Confirm a paid order if the hold is valid. Release on a final decline. For an unknown outcome, reconcile within a defined deadline. If stock must be released despite a charge, issue an idempotent refund. Test both arrival orders of the Signal and timer.",
+        ],
+        ref: [
+          "Hello Interview · Temporal",
+          "https://www.hellointerview.com/learn/system-design/deep-dives/temporal",
+        ],
+        extra: ["Temporal · Workflow execution", "https://docs.temporal.io/workflow-execution"],
+      },
+    },
     question: [
       "Nhóm ba người đang phục vụ vài chục khách. Có nên tách thanh toán, kho và đơn hàng ngay?",
       "A team of three serves a few dozen customers. Should payment, stock and orders become separate services now?",
