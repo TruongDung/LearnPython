@@ -126,3 +126,34 @@ test('4050 validates visual input and includes responsive scoped styles', () => 
   assert.match(css, /\.md4050-day\.skip/);
   assert.match(css, /@container \(max-width: 390px\)/);
 });
+
+test('4050 snapshots match Python lines and locals, including loop exhaustion and break', () => {
+  const script = `import json, sys, math
+scope = {}
+exec(compile(${JSON.stringify(problem.code.join('\n'))}, 'days.py', 'exec'), scope)
+def clean(x):
+    if isinstance(x, (tuple, list)):
+        return [clean(v) for v in x]
+    return '∞' if x == math.inf else x
+def trace(frame, event, arg):
+    global pending
+    if frame.f_code.co_name == 'minDays' and event in ('line', 'return'):
+        if pending is not None:
+            rows.append([pending, {k: clean(v) for k,v in frame.f_locals.items() if k != 'self'}])
+        pending = frame.f_lineno if event == 'line' else None
+    return trace
+for n in (1, 2, 9, 12):
+    pending, rows = None, []
+    sys.settrace(trace)
+    scope['Solution']().minDays(n)
+    sys.settrace(None)
+    print(json.dumps([n, rows]))`;
+  const run = spawnSync('python3', ['-c', script], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  for (const line of run.stdout.trim().split('\n')) {
+    const [n, rows] = JSON.parse(line);
+    const { steps } = problem.builder([n]);
+    assert.deepEqual(steps.map(s => s.codeLines[0]), rows.map(r => r[0]));
+    steps.forEach((s, i) => assert.deepEqual(Object.fromEntries(s.vars.map(x => [x.name, x.value])), rows[i][1]));
+  }
+});

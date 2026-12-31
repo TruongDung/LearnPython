@@ -3166,3 +3166,46 @@ test("2077 counts increasing triangles once and marks the missing corridor", () 
   for (const input of ["[3,[[0,2]]]", "[2,[[1,1]]]", "[3,[[1,4]]]", "[3,[[1]]]"])
     assert.throws(() => p.builder(input), /2077/);
 });
+
+test("2078 shows both best distances on a tie and keeps the ends of long streets", () => {
+  for (const approach of [1, 2]) {
+    const p = SUPPORTED[2078];
+    const { steps } = (approach === 1 ? p.builder : p.builder2)(p.defaultInput);
+    const scene = lesson(steps, 2078);
+    const html = scene.board(scene.frames.at(-1), null, "vi");
+    assert.match(html, /data-pair="0-3" data-study-state="best"/);
+    assert.match(html, /data-pair="3-6" data-study-state="best"/);
+    assert.equal(check(2078, [0, 100], { approach }), 1);
+    const street = [...Array(99).fill(0), 100];
+    assert.equal(check(2078, street, { approach }), 99);
+    assert.match(host.innerHTML, /data-house="99" data-color="100"/);
+  }
+});
+
+test("9025 starts after warm-up and displays returned IDs in order for each approach", () => {
+  const p = SUPPORTED[9025];
+  for (const approach of [1, 2, 3]) {
+    const { steps } = (p["builder" + approach] || p.builder)("2 | 1:3, 2:3, 3:4 | 1");
+    const scene = lesson(steps, 9025);
+    assert.equal(steps[scene.frames[0].index].yt9025View.event, "call");
+    const initial = scene.board(scene.frames[0], null, "vi");
+    assert.match(initial, /data-video="3"/);
+    assert.doesNotMatch(initial, /#1/);
+    const result = scene.board(scene.frames.at(-1), null, "en");
+    assert.match(result, /#1  ▶ 3.*#2  ▶ 1/s);
+    assert.deepEqual(check(9025, "2 | | A, B, A", { approach }), [["A"], ["B", "A"], ["A", "B"]]);
+  }
+});
+
+test("4050 removes only the last rest day", () => {
+  for (const n of [1, 2, 9, 60]) {
+    const { steps, answer } = SUPPORTED[4050].builder([n]);
+    const scene = lesson(steps, 4050);
+    const html = scene.board(scene.frames.at(-1), null, "en");
+    const days = [...html.matchAll(/data-points="(\d+)"/g)].map(m => Number(m[1]));
+    assert.equal(days.length, answer + 1);
+    assert.equal(days.at(-1), 0);
+    assert.equal(days.reduce((a, b) => a + b), n);
+    assert.equal((html.match(/data-points="0" data-study-state="invalid"/g) || []).length, 1);
+  }
+});

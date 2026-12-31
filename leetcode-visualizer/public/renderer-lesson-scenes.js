@@ -6952,6 +6952,140 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
+  function streakDaysBoard(v, t, predict) {
+    const { operation: op, activeScore: score, activeOption, points, cost, predecessor, dp, n, final } = v;
+    const goal = math(t("Mục tiêu", "Target"), chip(n, "best"), t("điểm", "points"));
+    // Each column is a day. A zero breaks a run, including the provisional rest at the end.
+    function calendar(days, base, tentative = false, remove = false) {
+      const cols = Math.min(days.length, 8);
+      const gap = Math.min(75, 512 / cols);
+      const height = Math.ceil(days.length / cols) * 119;
+      const cells = days
+        .map((p, i) => {
+          const col = i % cols,
+            row = Math.floor(i / cols),
+            count = Math.min(cols, days.length - row * cols);
+          const x = 256 + (col - (count - 1) / 2) * gap;
+          const end = i === days.length - 1;
+          const tone =
+            remove && end ? "invalid" : p === 0 ? "" : i < base ? "visited" : final ? "correct" : "current";
+          let stack = "";
+          for (let j = 0; j < p; j++)
+            stack += `<path d="M-14 ${74 - j * 4.6}h28" stroke="var(--state-line)" stroke-width="3.6" stroke-linecap="round"/>`;
+          if (!p)
+            stack = `<path d="M-5 42v20 M5 42v20" stroke="var(--state-ink,var(--ls-muted))" stroke-width="6"/>`;
+          return `<g transform="translate(${x} ${row * 119 + 4})" data-day="${i + 1}" data-points="${p}" ${state(tone)}>
+          <rect x="-28" width="56" height="108" rx="11" ${tentative && end ? 'stroke-dasharray="5 4"' : ""}/>
+          ${mark(0, 20, `${t("N", "D")}${i + 1}`, tone, 14)}${stack}
+          ${mark(0, 99, p ? `+${p}` : t("Nghỉ", "Rest"), tone, p ? 19 : 15)}
+          ${remove && end ? stroke("M-22 90 L22 22", "invalid") : ""}</g>`;
+        })
+        .join("");
+      return sketch(512, height, cells, t("Điểm từng ngày", "Points per day") + " " + days.join(", "), 0);
+    }
+    const earnings = (len) => seq(len).map((i) => i + 1);
+    if (predict)
+      return (
+        goal +
+        calendar([1, 2, 3, 0, 1], 0) +
+        row(t("Ví dụ · Nghỉ một ngày rồi bắt đầu lại từ 1", "Example · After a rest, restart at 1"))
+      );
+    if (final)
+      return (
+        goal +
+        calendar([...v.schedule.map((day) => day.points), 0], 0, true, true) +
+        math(chip(dp[n], "visited"), "−", chip(1, "invalid"), "=", chip(v.answer, "best"), t("ngày", "days"))
+      );
+    if (!dp.length) {
+      const len = v.length;
+      const tooBig = op === "while-stop";
+      const added = op === "append-option";
+      const choices = row(
+        ...v.streaks.map((s) =>
+          chip(`+${s.points} · ${s.cost}${t(" ngày", "d")}`, s.length === len ? "correct" : "visited"),
+        ),
+      );
+      if (op === "init-streaks") return goal + row("streaks", chip("∅"));
+      return (
+        goal +
+        calendar([...earnings(len), ...(added ? [0] : [])], 0, added) +
+        math(
+          chip(points ?? "?", tooBig ? "invalid" : added ? "correct" : "current"),
+          t("điểm", "points"),
+          tooBig ? `> ${n}` : added ? `· ${cost} ${t("ngày", "days")}` : "",
+        ) +
+        choices
+      );
+    }
+    const start = Math.max(0, Math.min((score ?? 0) - 5, dp.length - 9));
+    const slots = dp.slice(start, start + 9);
+    const table = sketch(
+      512,
+      93,
+      slots
+        .map((val, j) => {
+          const i = start + j,
+            x = 256 + (j - (slots.length - 1) / 2) * 54;
+          const tone =
+            i === score
+              ? v.updated || op === "scores-end"
+                ? "best"
+                : "current"
+              : i === predecessor
+                ? "correct"
+                : val !== null
+                  ? "visited"
+                  : "";
+          return `<g ${state(tone)} data-score="${i}">${mark(x, 22, i, tone, 16)}
+        <rect x="${x - 24}" y="33" width="48" height="48" rx="10"/>${mark(x, 64, val ?? "∞", tone, 20)}</g>`;
+        })
+        .join(""),
+      "dp " + slots.map((val, i) => `${i + start} → ${val ?? "∞"}`).join(", "),
+      0,
+    );
+    const header = math(t("Điểm", "Score"), chip(score ?? "–", "current"), "/", chip(n, "best"));
+    if (activeOption < 0)
+      return header + table + row("dp", t("Số ngày gồm cả ngày nghỉ cuối", "Days including the final rest"));
+    const len = v.streaks[activeOption].length;
+    if (op !== "relax") {
+      const fits = points <= score;
+      const tone = op === "option-loop" ? "current" : fits ? "correct" : "invalid";
+      return (
+        header +
+        table +
+        calendar([...earnings(len), 0], 0, true) +
+        math(
+          chip(`+${points}`, tone),
+          op === "option-loop" ? "?" : fits ? "≤" : ">",
+          score,
+          "·",
+          chip(cost),
+          t("ngày", "days"),
+        )
+      );
+    }
+    const prefix = [];
+    for (let p = predecessor; p > 0;) {
+      const size = v.parent[p];
+      prefix.unshift(...earnings(size), 0);
+      p -= (size * (size + 1)) / 2;
+    }
+    const previous = v.bestBefore ?? "∞";
+    return (
+      header +
+      table +
+      calendar([...prefix, ...earnings(len), 0], prefix.length, true) +
+      math(
+        chip(`dp[${predecessor}] = ${dp[predecessor]}`, "correct"),
+        "+",
+        chip(cost, "current"),
+        "=",
+        chip(v.candidate, v.updated ? "correct" : ""),
+      ) +
+      row(`dp[${score}]`, chip(previous), "→", chip(dp[score], "best"))
+    );
+  }
+
   function videoRankingBoard(v, t, predict) {
     const { event, approach, k, ci, videoId, out, heap, ranked, chain } = v;
     const label = ["", "Min-heap", "SortedList", t("Nhóm điểm", "Score buckets")][approach];
