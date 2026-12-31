@@ -1,8 +1,9 @@
 // Vietnamese and English copies share one ordering-app exercise and diagram per stage.
+// Each topic shortcut points to a one-based entry in the corresponding theory chapter.
 const systemDesignCourse = [
   {
     title: ["Nền tảng & ước lượng", "Requirements & sizing"],
-    topics: "RPS · Latency · Throughput · Storage",
+    topics: { RPS: 3, Latency: 5, Throughput: 5, Storage: 4 },
     question: [
       "Giờ cao điểm có tải gấp 8 lần trung bình. Bạn cần hỏi gì trước khi chọn số máy chủ cho app đặt hàng?",
       "Peak traffic is 8× the average. What would you ask before sizing the servers for an ordering app?",
@@ -45,7 +46,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Mạng & điều phối tải", "Networking & traffic"],
-    topics: "DNS · HTTPS · CDN · Load balancer",
+    topics: { DNS: 1, HTTPS: 2, CDN: 5, "Load balancer": 6 },
     question: [
       "Ảnh món ăn vẫn tải nhanh nhưng khách không gửi được đơn. Bạn kiểm tra phần nào trên đường đi của yêu cầu?",
       "Menu photos load quickly but checkout fails. Which part of the request path would you check?",
@@ -91,7 +92,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Thiết kế API", "API design"],
-    topics: "REST · GraphQL · gRPC · WebSocket · Idempotency",
+    topics: { REST: 1, GraphQL: 2, gRPC: 3, WebSocket: 4, Idempotency: 11 },
     question: [
       "Khách bấm đặt hàng hai lần vì lần đầu mất kết nối. Làm sao chỉ tạo một đơn?",
       "A customer retries checkout after losing the response. How do you avoid a second order?",
@@ -134,7 +135,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Cơ sở dữ liệu", "Databases"],
-    topics: "SQL · NoSQL · Index · Transaction · ACID",
+    topics: { SQL: 1, NoSQL: 1, Index: 4, Transaction: 5, ACID: 5 },
     question: [
       "Hai khách cùng mua sản phẩm cuối cùng. Làm sao chỉ một người đặt thành công?",
       "Two customers want the last item. How can only one order succeed?",
@@ -177,7 +178,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Mở rộng & cache", "Scaling & caching"],
-    topics: "Replication · Sharding · Cache-aside · TTL",
+    topics: { Replication: 1, Sharding: 3, "Cache-aside": 8, TTL: 9 },
     question: [
       "Một món ăn được xem hàng nghìn lần mỗi phút. Làm sao giảm tải mà vẫn tính đúng giá?",
       "A dish gets thousands of views per minute. How can you lower load while still charging the right price?",
@@ -223,7 +224,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Hệ phân tán", "Distributed systems"],
-    topics: "CAP · Consensus · Quorum · Distributed lock · Lease",
+    topics: { CAP: 2, Consensus: 6, Quorum: 5, "Distributed lock": 8, Lease: 8 },
     question: [
       "Một cụm ba nút bị chia thành hai phía. Phía nào được phép xác nhận đơn cuối cùng?",
       "A three-node cluster splits in two. Which side can confirm the last order?",
@@ -266,7 +267,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Hàng đợi & sự kiện", "Messaging & events"],
-    topics: "Queue · Pub/Sub · Retry · Dead-letter queue",
+    topics: { Queue: 1, "Pub/Sub": 2, Retry: 9, "Dead-letter queue": 9 },
     question: [
       "Email xác nhận bị lỗi. Làm sao vẫn nhận đơn và tránh gửi hai email khi thử lại?",
       "Email delivery fails. How can checkout proceed without sending duplicates on retry?",
@@ -312,7 +313,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Kiến trúc ứng dụng", "Application architecture"],
-    topics: "Monolith · Microservices · Saga · CQRS",
+    topics: { Monolith: 1, Microservices: 3, Saga: 7, CQRS: 11 },
     question: [
       "Nhóm ba người đang phục vụ vài chục khách. Có nên tách thanh toán, kho và đơn hàng ngay?",
       "A team of three serves a few dozen customers. Should payment, stock and orders become separate services now?",
@@ -355,7 +356,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Độ tin cậy & chịu lỗi", "Reliability & resilience"],
-    topics: "Timeout · Retry · Circuit breaker · Rate limiting",
+    topics: { Timeout: 1, Retry: 1, "Circuit breaker": 3, "Rate limiting": 4 },
     question: [
       "Cổng thanh toán phản hồi chậm trong giờ cao điểm. Làm sao bảo vệ những đơn còn lại?",
       "The payment gateway slows down at peak time. How do you protect other orders?",
@@ -401,7 +402,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Bảo mật", "Security"],
-    topics: "Authentication · Authorization · RBAC · Secrets",
+    topics: { Authentication: 1, Authorization: 3, RBAC: 2, Secrets: 4 },
     question: [
       "Một khách sửa mã đơn trên URL. Điều gì ngăn họ xem đơn của người khác?",
       "A customer changes an order ID in the URL. What stops them reading someone else’s order?",
@@ -451,7 +452,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Triển khai", "Deployment"],
-    topics: "Container · CI/CD · Canary · Rollback",
+    topics: { Container: 2, CI: 1, CD: 3, Canary: 4, Rollback: 5 },
     question: [
       "Phiên bản mới tính sai phí giao hàng. Làm sao giới hạn số đơn bị ảnh hưởng?",
       "A release calculates delivery fees incorrectly. How do you limit the number of affected orders?",
@@ -494,7 +495,7 @@ const systemDesignCourse = [
   },
   {
     title: ["Giám sát, phục hồi & chi phí", "Monitoring, recovery & cost"],
-    topics: "Logs · Metrics · p95 · Backup · RPO/RTO",
+    topics: { Logs: 2, Metrics: 1, p95: 3, Backup: 4, "RPO/RTO": 5 },
     question: [
       "Người dùng báo tạo đơn chậm, còn chi phí lưu trữ tăng gấp đôi. Bạn bắt đầu điều tra ở đâu?",
       "Checkout is slow and storage cost has doubled. Where do you start investigating?",

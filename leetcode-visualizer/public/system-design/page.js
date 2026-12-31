@@ -41,6 +41,7 @@
   let track = Object.hasOwn(paths, saved?.track) ? saved.track : "all";
   const done = new Set(Array.isArray(saved?.done) ? saved.done : []);
   const notes = saved?.notes || {};
+  const reading = { ...saved?.reading };
   let current = paths[track].includes(saved?.current) ? saved.current : 1;
   let vi = (params.get("lang") || saved?.lang || "vi") !== "en";
   let auto = read("themeMode") === "auto";
@@ -48,7 +49,7 @@
   const tr = (a, b) => (vi ? a : b);
   const pad = (n) => String(n).padStart(2, "0");
   function save() {
-    store(key, JSON.stringify({ track, current, done: [...done], notes, lang: vi ? "vi" : "en" }));
+    store(key, JSON.stringify({ track, current, done: [...done], notes, reading, lang: vi ? "vi" : "en" }));
     if ($("storage"))
       $("storage").textContent = local
         ? tr("Tự lưu trên trình duyệt này", "Saved in this browser")
@@ -194,6 +195,74 @@
         ? `${fmt(avg)} RPS × ${peak} = ${fmt(avg * peak)} RPS ${tr("đỉnh", "peak")} · ${fmt((daily * 2 * 30) / 1000000)} GB / 30 ${tr("ngày", "days")}`
         : tr("Dùng số nguyên dương cho cả hai ô.", "Enter a positive integer in both fields.");
   }
+  function theoryReader() {
+    const entries = systemDesignTheory[current - 1];
+    const name = tr("Lý thuyết", "Theory");
+    const titles = entries.map((entry) => tr(...entry.title));
+    $("theory").innerHTML = `
+      <div class="bar">
+        <h3 id="theoryHeading">${icon("book")} ${name}</h3>
+        <div class="reader-controls">
+          <span id="topicCount"></span>
+          <button id="prevTopic" aria-label="${tr("Mục trước", "Previous topic")}">${icon("back")}</button>
+          <button id="nextTopic" aria-label="${tr("Mục tiếp", "Next topic")}">${icon("next")}</button>
+        </div>
+      </div>
+      <div class="reader">
+        <nav id="topicList" aria-label="${name}">
+          ${titles.map((title, i) => `<button data-topic="${i + 1}"><span>${pad(i + 1)}</span>${title}</button>`).join("")}
+        </nav>
+        <div class="reading">
+          <div class="topic-picker">
+            <h4 id="topicTitle"></h4>
+            <select id="mobileTopic" aria-label="${tr("Chọn mục lý thuyết", "Select a topic")}">
+              ${titles.map((title, i) => `<option value="${i + 1}">${pad(i + 1)} · ${title}</option>`).join("")}
+            </select>
+          </div>
+          <div aria-live="polite" aria-atomic="true">
+            <p id="definition"></p>
+            <div class="case"><strong>${icon("box")} ${tr("Ứng dụng đặt hàng", "Ordering app")}</strong><p id="example"></p></div>
+            <a id="topicRef" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+        </div>
+      </div>`;
+    const list = $("topicList");
+    const buttons = [...list.children];
+    const shortcuts = [...$("lesson").querySelectorAll("[data-shortcut]")];
+    let number = reading[current];
+    function show(n) {
+      number = n;
+      reading[current] = n;
+      const entry = entries[n - 1];
+      $("topicTitle").textContent = titles[n - 1];
+      $("definition").textContent = tr(...entry.theory);
+      $("example").textContent = tr(...entry.example);
+      $("topicRef").hidden = !entry.ref;
+      if (entry.ref) {
+        $("topicRef").href = entry.ref[1];
+        $("topicRef").textContent = entry.ref[0] + " ↗";
+      }
+      $("topicCount").textContent = n + " / " + entries.length;
+      $("prevTopic").disabled = n === 1;
+      $("nextTopic").disabled = n === entries.length;
+      $("mobileTopic").value = n;
+      buttons.forEach((btn, i) => btn.setAttribute("aria-current", i === n - 1));
+      shortcuts.forEach((btn) => btn.setAttribute("aria-pressed", Number(btn.dataset.shortcut) === n));
+      const active = buttons[n - 1];
+      if (
+        active.offsetTop < list.scrollTop ||
+        active.offsetTop + active.offsetHeight > list.scrollTop + list.clientHeight
+      )
+        list.scrollTop = active.offsetTop - (list.clientHeight - active.offsetHeight) / 2;
+      save();
+    }
+    buttons.forEach((btn, i) => (btn.onclick = () => show(i + 1)));
+    shortcuts.forEach((btn) => (btn.onclick = () => show(Number(btn.dataset.shortcut))));
+    $("mobileTopic").onchange = (e) => show(Number(e.target.value));
+    $("prevTopic").onclick = () => show(number - 1);
+    $("nextTopic").onclick = () => show(number + 1);
+    show(Number.isInteger(number) && entries[number - 1] ? number : 1);
+  }
   function lesson() {
     const path = paths[track],
       pos = path.indexOf(current),
@@ -208,11 +277,11 @@
     $("lesson").innerHTML = `<div class="lesson-head">
        <div><div class="kicker">${tr("CHẶNG", "STAGE")} ${pad(current)} <span>·</span> ${tr("TUẦN", "WEEK")} ${pos + 1}/${path.length}</div>
        <h2>${tr(...stage.title)}</h2></div>
-       <button id="sheet">${icon("image")} ${tr("Minh họa", "Visual")}</button></div>
-       <div class="concepts">${stage.topics
-         .split(" · ")
-         .map((text) => `<span>${text}</span>`)
+       <button id="sheet" aria-label="${tr("Minh họa", "Visual")}">${icon("image")} ${tr("Minh họa", "Visual")}</button></div>
+       <div class="concepts">${Object.entries(stage.topics)
+         .map(([text, number]) => `<button data-shortcut="${number}" aria-controls="theory">${text}</button>`)
          .join("")}</div>
+       <section id="theory" aria-labelledby="theoryHeading"></section>
        <div class="scenario"><h3>${tr("Câu hỏi phỏng vấn", "Interview question")}</h3>
        <p>${tr(...stage.question)}</p></div>
        <section class="diagram"><div class="nodes">${stage.flow.map(([type, name], index) => `<button data-node="${index}" aria-pressed="${index === 0}">${icon(type)}<span>${name}</span></button>`).join("")}</div>
@@ -278,7 +347,7 @@
         (done.has(current) ? tr("Đã hoàn thành", "Completed") : tr("Đánh dấu hoàn thành", "Mark complete"));
     };
     if ($("next")) $("next").onclick = () => select(path[pos + 1]);
-    save();
+    theoryReader();
   }
   const gallery = $("gallery");
   let slide = 0;
@@ -296,7 +365,7 @@
         ${stage.flow.map(([type, label, a, b]) => `<div>${icon(type)}<div><strong>${label}</strong>${tr(a, b)}</div></div>`).join("")}</div>`
       }</div>
       <div class="bar"><button id="prevImage" aria-label="${tr("Hình trước", "Previous visual")}">${icon("back")}</button>
-      <button id="openStage">${slide ? tr("Học chặng", "Open stage") + " " + pad(slide) : tr("Bắt đầu", "Start learning")}</button>
+      <button id="openStage">${slide ? tr("Lý thuyết chặng", "Stage theory") + " " + pad(slide) : tr("Bắt đầu", "Start learning")}</button>
       <button id="nextImage" aria-label="${tr("Hình tiếp", "Next visual")}">${icon("next")}</button></div>`;
     $("close").onclick = () => gallery.close();
     $("prevImage").onclick = () => openGallery(slide - 1);

@@ -272,7 +272,7 @@
 .concepts {
   margin: 14px 0 23px;
 }
-.concepts span {
+#lesson .concepts button {
   border-radius: 7px;
   padding: 4px 9px;
   color: var(--muted);
@@ -280,6 +280,163 @@
   border: 1px solid var(--stroke);
   font-size: 12px;
   font-weight: 600;
+}
+#lesson .concepts button:is([aria-pressed="true"], :hover) {
+  background: var(--path-active);
+  color: var(--accent);
+  border-color: currentColor;
+}
+#theory {
+  container-type: inline-size;
+  margin-bottom: 25px;
+}
+#theory .bar {
+  padding: 0 0 10px;
+}
+#theory :is(h3, .reader-controls, strong) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#theory h3 svg {
+  color: var(--accent);
+}
+#topicCount {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin-right: 5px;
+}
+#theory .reader-controls button {
+  border-radius: 50%;
+  padding: 7px;
+}
+#theory .reader-controls button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.reader {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  border: 1px solid var(--stroke);
+  border-radius: 15px;
+  overflow: hidden;
+}
+#topicList {
+  position: relative;
+  background: var(--soft);
+  padding: 7px;
+  overflow-y: auto;
+  height: 0;
+  min-height: 100%;
+  border-right: 1px solid var(--stroke);
+  scrollbar-width: thin;
+}
+#topicList button {
+  width: 100%;
+  background: transparent;
+  color: var(--muted);
+  justify-content: flex-start;
+  text-align: left;
+  align-items: baseline;
+  border-radius: 8px;
+  padding: 10px 9px;
+  border-color: transparent;
+  font-size: 13px;
+}
+#topicList button span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#topicList button:is([aria-current="true"], :hover) {
+  background: var(--path-active);
+  color: var(--accent);
+}
+#mobileTopic {
+  display: none;
+}
+#topicRef:not([hidden]) {
+  display: inline-block;
+  margin-top: 12px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.reading {
+  min-height: 305px;
+  padding: 20px 23px;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.reading h4 {
+  font-size: 19px;
+  margin: 0 0 8px;
+  line-height: 1.35;
+  letter-spacing: -0.4px;
+}
+.reading .case {
+  margin-top: 16px;
+  padding: 12px 15px;
+  background: color-mix(in srgb, var(--green) 8%, transparent);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.case strong {
+  color: var(--green);
+  margin-bottom: 5px;
+}
+@container (max-width: 650px) {
+  .reader {
+    display: block;
+    padding: 9px;
+  }
+  #topicList {
+    display: none;
+  }
+  .topic-picker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 13px;
+    margin: 0 0 13px;
+    border-radius: 9px;
+    background: var(--path-active);
+    color: var(--accent);
+  }
+  .topic-picker::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .topic-picker:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  #design #mobileTopic {
+    display: block;
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .reading {
+    padding: 0 4px 4px;
+    min-height: 0;
+  }
+  .reading h4 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .reading .case {
+    padding: 11px;
+  }
 }
 #lesson .scenario h3 {
   color: var(--accent);
