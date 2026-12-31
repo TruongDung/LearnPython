@@ -2999,3 +2999,49 @@ test("2073 stops the queue at k and the Python trace counts the same sales by pe
   for (const bad of ["[[],0]", "[[0],0]", "[[1],1]", "[[101],0]", "[[1],-1]"])
     assert.throws(() => p.builder(bad), /2073/);
 });
+
+test("2074 measures the final group and preserves node identity through each splice", () => {
+  const p = SUPPORTED[2074];
+  const executed = new Set();
+  for (const values of [[1], [2,2], [1,2,3,4,5], [0,4,4,0,2,1,7,0], [1,2,3,4,5,6,7,8,9],
+    JSON.parse(p.defaultInput)[0]]) {
+    const input = JSON.stringify([values]);
+    const order = [], lengths = [];
+    for (let size = 1; order.length < values.length; size++) {
+      const group = values.map((_, i) => i).slice(order.length, order.length + size);
+      lengths.push(group.length);
+      order.push(...(group.length % 2 ? group : group.reverse()));
+    }
+    assert.deepEqual(check(2074, input), order.map(i => values[i]));
+    const { steps } = p.builder(input);
+    const views = steps.map(s => s.catalogLessonView);
+    assert.deepEqual(views.at(-1).group.order, order);
+    assert.deepEqual(views.filter(v => v.line === 14).map(v => v.locals.length), lengths);
+    for (const v of views) {
+      executed.add(v.line);
+      assert.equal(v.source, p.code[v.line - 1]);
+      const g = v.group;
+      assert.equal(g.order.length, values.length - Number([18,19].includes(v.line)));
+      assert.equal(new Set(g.order).size, g.order.length);
+      if (v.line === 14) {
+        assert.equal(g.actual, v.locals.length);
+        assert.equal(v.branch, g.actual % 2 === 0);
+      }
+      if (v.line === 18 || v.line === 19) assert.ok(!g.order.includes(g.move));
+      if (v.line === 19) assert.equal(g.moveNext, g.order[g.start]);
+      if (v.line === 20) assert.equal(g.order[g.start], g.move);
+    }
+    const scene = lesson(steps, 2074);
+    for (const frame of scene.frames) {
+      const html = scene.board(frame, null, "vi");
+      const ids = [...html.matchAll(/data-node="(\d+)"/g)].map(m => Number(m[1]));
+      assert.equal(ids.length, values.length);
+      assert.equal(new Set(ids).size, ids.length);
+      if (frame.kind === "result") assert.deepEqual(ids, order);
+    }
+  }
+  p.code.forEach((line, i) => {
+    if (i > 1 && line.trim() && line.trim() !== "else:") assert.ok(executed.has(i + 1), line);
+  });
+  for (const bad of ["[[]]", "[[1,null,2]]", "[[1.5]]", "[3]"]) assert.throws(() => p.builder(bad), /2074/);
+});

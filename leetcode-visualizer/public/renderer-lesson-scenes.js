@@ -6928,8 +6928,145 @@ window.lessonScenes = (() => {
     return limit + diagram + detail;
   }
 
-  // The queue is a Learn preview. Debug steps through the linear-time sum, not through simulated sales.
-  // The queue is a Learn preview. Debug steps through the linear-time sum, not through simulated sales.
+  function evenGroupsBoard(v, t, predict, learn) {
+    const values = v.args[0],
+      { line, locals, final } = v;
+    const { start, size, actual, order, last, tail, move, moveNext, before } = v.group;
+    const detached = line === 18 || line === 19;
+    const groups = [];
+    for (let i = 0, n = 1; i < values.length; i += n, n++) {
+      const end = Math.min(values.length, i + n);
+      groups.push({ n, begin: i, length: end - i, ids: order.filter((id) => id >= i && id < end) });
+    }
+    const active = final || predict || !size || line === 25 || (line === 7 && !v.branch) ? null : size;
+    const counting = active && line < 14;
+    const length = counting ? (line >= 9 ? locals.length : 0) : actual;
+    const even = actual % 2 === 0;
+    const focus = active ?? Math.min(locals.size ?? 1, groups.length);
+    const first = Math.max(0, Math.min(focus - 3, groups.length - 5));
+    const visible = final || predict ? groups : groups.slice(first, first + 5);
+    const tag = (id) => (id == null ? "∅" : id === -1 ? "dummy" : values[id] + " (#" + id + ")");
+    const maxNodes = Math.max(...visible.map((g) => g.length));
+    const gap = Math.max(66, Math.min(96, Math.floor(380 / maxNodes)));
+    const width = Math.max(474, 96 + gap * maxNodes);
+    const x = (j) => 84 + gap * (j + 0.5);
+    const node = (id, cx, cy, tone, highlight = false) => {
+      const val = values[id],
+        font = Math.min(21, 68 / String(val).length);
+      return `<g data-node="${id}" transform="translate(${cx} ${cy})" ${state(tone)} ${highlight ? "data-ls-focus" : ""}>
+       <circle r="22"/>${mark(0, 7, val, "", font)}</g>`;
+    };
+    const arrow = (from, to, y, tone) => stroke(`M${from + 25} ${y}H${to - 26}m-6-5 6 5-6 5`, tone);
+    let body = "",
+      y = 6;
+    const labels = [];
+    for (const g of visible) {
+      const current = active === g.n;
+      const done = final || g.begin < start || (!active && size >= g.n);
+      const tone = final ? "best" : current ? "current" : done ? "visited" : "";
+      const lifting = current && detached;
+      const cy = y + 33 + (lifting ? 66 : 0);
+      body += mark(36, cy + 6, "G" + g.n, tone, 18);
+      if (current) body += stroke(`M67 ${cy - 21}v42`, "current");
+      const iMove = g.ids.indexOf(move);
+      g.ids.forEach((id, j) => {
+        const pick = current && (id === move || (counting && id === last));
+        const saved = current && id < start + length;
+        const color = final
+          ? "best"
+          : pick
+            ? "current"
+            : current && tail != null && j <= g.ids.indexOf(tail)
+              ? "correct"
+              : saved || done
+                ? "visited"
+                : "";
+        if (j > 0) body += arrow(x(j - 1), x(j), cy, current && j === 1 && line === 20 ? "correct" : tone);
+        body += node(id, x(j), cy, color, pick);
+        if (!current || learn) return;
+        const pointer =
+          id === move ? "move" : id === tail ? "tail" : id === last ? "last" : id === before ? "before" : "";
+        if (pointer) body += mark(x(j), cy + 41, pointer, color, 15);
+      });
+      if (lifting) {
+        const dest = g.ids.indexOf(moveNext),
+          dx = dest < 0 ? x(g.ids.length) : x(dest);
+        const mx = line === 19 ? x(0) + gap * 0.65 : x(g.ids.length);
+        body +=
+          node(move, mx, cy - 65, "current", true) +
+          (learn ? "" : mark(mx - 53, cy - 60, "move", "current", 15));
+        if (dest < 0) body += mark(dx, cy + 6, moveNext == null ? "∅" : "G" + (size + 1), "visited", 16);
+        body += stroke(
+          `M${mx} ${cy - 41} C${mx} ${cy - 31} ${dx} ${cy - 43} ${dx} ${cy - 25}m-5 -6 5 6 5-6`,
+          "correct",
+        );
+      }
+      if (current && line === 20 && iMove === 0) {
+        const to = x(0) - 26;
+        body += stroke(`M${to - 21} ${cy}h21m-6-5 6 5-6 5`, "correct");
+      }
+      labels.push("G" + g.n + " " + g.ids.map((id) => values[id]).join(" → "));
+      y = cy + (current ? 50 : 30);
+    }
+    const board = sketch(width, y + 5, body, labels.join(", "), width > 490 ? width * 0.8 : 0);
+    if (predict)
+      return (
+        math(chip("1"), "→", chip("2"), "→", chip("3"), "→", "…") +
+        board +
+        row(chip(t("Lẻ · giữ", "Odd · keep"), "visited"), chip(t("Chẵn · đảo", "Even · reverse"), "correct"))
+      );
+    if (final)
+      return (
+        math(t("Kết quả", "Result"), chip("✓", "best")) +
+        board +
+        (values.length <= 14 ? math(chip(v.result.join(" → "), "best")) : "")
+      );
+    if (!active)
+      return (
+        (line === 7 && !v.branch
+          ? math(chip(t("Hết nút", "End of list"), "correct"))
+          : math(t("Kích thước nhóm", "Group size"), chip(locals.size ?? 1, "current"))) + board
+      );
+    const title = math(
+      chip(t("Nhóm ", "Group ") + size, "current"),
+      chip(length + " / " + size, "visited"),
+      counting
+        ? t("Đếm nút", "Counting")
+        : even
+          ? chip(t("Chẵn · đảo", "Even · reverse"), "correct")
+          : chip(t("Lẻ · giữ", "Odd · keep"), "visited"),
+    );
+    if (learn) {
+      const detail =
+        line === 14
+          ? math(chip(actual), "% 2 =", chip(actual % 2, even ? "correct" : "visited"))
+          : math(
+              chip(values[move], "current"),
+              "→",
+              line === 19 ? t("Đưa lên đầu", "Move to front") : t("Đầu nhóm mới", "New head"),
+            );
+      return title + board + detail;
+    }
+    const pointers = detached
+      ? math(chip("move " + tag(move), "current"), "→", chip(tag(moveNext), "correct"))
+      : line === 20
+        ? math("before", "→", chip("move " + tag(move), "correct"))
+        : line === 14 || line === 23
+          ? math(chip(actual), "% 2 =", chip(actual % 2, even ? "correct" : "visited"))
+          : row(
+              ...[
+                ["before", before],
+                ["last", last],
+                ["tail", tail],
+                ["move", move],
+              ]
+                .filter(([, id]) => id != null)
+                .map(([name, id]) => chip(name + " " + tag(id), id === move ? "current" : "visited")),
+            );
+    return title + board + pointers;
+  }
+
+  // Learn previews each ticket sale. Debug follows the linear-time sum.
   function ticketQueueFrames([tickets, k], total) {
     const remaining = tickets.slice(),
       order = seq(tickets.length),
@@ -9029,7 +9166,6 @@ window.lessonScenes = (() => {
     4022: digitBoard,
     4023: liftBoard,
     1791: starCenterBoard,
-    2074: evenGroupsBoard,
     2072: universityBoard,
     2071: taskAssignmentBoard,
     2070: beautyBoard,
@@ -9068,7 +9204,7 @@ window.lessonScenes = (() => {
     4022: (v, l) => [6, 12, 17, 19, 20].includes(l),
     4023: (v, l) => [19, 20, 24, 25].includes(l),
     1791: () => true,
-    2074: (v, l) => [13, 19, 22].includes(l),
+    2074: (v, l) => [14, 19, 20].includes(l),
     2072: (v, l) => [2, 4, 7, 9, 18].includes(l),
     2071: (v, l) => [6, 9, 16, 20, 21, 23, 25, 34, 36].includes(l) || (l === 15 && !v.branch),
     2070: (v) =>
@@ -9621,6 +9757,7 @@ window.lessonScenes = (() => {
     if (id === 2058) html = criticalBoard(v, t, predict, step.locals);
     if (id === 2055) html = candleBoard(v, t, predict, frame);
     if (id === 2054) html = eventTimeline(v, t, predict, frame, step.locals);
+    if (id === 2074) html = evenGroupsBoard(v, t, predict, !!frame);
     if (id === 2073) html = ticketBoard(v, t, frame);
     if (id === 2069) html = walkingRobotBoard(v, t, predict, frame);
     if (sequenceBoards[id]) html = sequenceBoards[id](v, t, predict);
@@ -9788,7 +9925,7 @@ window.lessonScenes = (() => {
     const stride = Math.ceil(frames.length / 42);
     const sample = frames.filter((f, i) => {
       if (i % stride === 0 || i === frames.length - 1) return true;
-      if (id === 2074) return trace[f.index].codeLines[0] === 13;
+      if (id === 2074) return trace[f.index].codeLines[0] === 14;
       if (id === 2073) {
         const v = view(trace[f.index], id);
         return f.queue || v.line === 10 || v.tickets.active === v.locals.k;
