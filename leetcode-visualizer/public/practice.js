@@ -695,7 +695,484 @@ function practiceMatches(id, args, expected, actual, design) {
   return equal(expected,actual);
 }
 
+// Only use the visible draft and language vocabulary. Never inspect the reference solution.
+const practiceVocabulary = {
+  python: {
+    keywords:
+      "return for in if elif else while break continue pass def class self True False None and or not is lambda from import as try except finally raise with yield async await nonlocal global del assert",
+    functions:
+      "len range enumerate max min sum sorted print list dict set tuple str int float bool zip map filter reversed abs all any round pow divmod isinstance type ord chr next iter super frozenset bytes bin hex input",
+    methods:
+      "append pop get add sort extend remove insert index count reverse copy clear keys values items update setdefault popitem discard union intersection difference split join strip replace find startswith endswith isdigit isalpha isalnum upper lower format bit_count bit_length appendleft popleft",
+    fields: "val next left right",
+    containers: {
+      list: "append pop sort extend remove insert index count reverse copy clear",
+      dict: "get keys values items update setdefault pop popitem copy clear",
+      set: "add discard remove pop union intersection difference update copy clear",
+    },
+    modules: {
+      heapq: "heappush heappop heapify heappushpop heapreplace nlargest nsmallest",
+      collections: "Counter defaultdict deque OrderedDict namedtuple",
+      bisect: "bisect_left bisect_right insort insort_left insort_right",
+      math: "ceil floor sqrt isqrt gcd lcm factorial comb log log2 log10 prod pow",
+      itertools: "accumulate combinations permutations product chain groupby pairwise",
+      functools: "cache lru_cache reduce",
+    },
+  },
+  javascript: {
+    keywords:
+      "return const let var function if else for of in while do break continue class this new true false null undefined async await yield try catch finally throw typeof switch case default import export",
+    functions:
+      "Number String Boolean Array Object Set Map Date Promise parseInt parseFloat isNaN setTimeout clearTimeout",
+    methods:
+      "push pop map filter reduce forEach sort slice splice shift unshift join split reverse concat includes indexOf find findIndex some every at fill get set add has delete keys entries values clear trim replace startsWith endsWith toLowerCase toUpperCase charCodeAt toString then catch",
+    fields: "length size val next left right",
+    modules: {
+      Math: "max min floor ceil round abs pow sqrt log random trunc",
+      Array: "from isArray of",
+      Object: "keys values entries assign create fromEntries",
+      console: "log error warn table",
+      JSON: "parse stringify",
+    },
+  },
+  sql: {
+    keywords:
+      "SELECT FROM WHERE JOIN LEFT RIGHT INNER OUTER CROSS ON AS AND OR NOT NULL IS IN CASE WHEN THEN ELSE END DISTINCT GROUP BY ORDER HAVING ASC DESC LIMIT OFFSET UNION ALL WITH OVER PARTITION ROWS BETWEEN LIKE EXISTS",
+    functions:
+      "COUNT SUM AVG MAX MIN ROUND RANK DENSE_RANK ROW_NUMBER LEAD LAG COALESCE IFNULL IF CAST LENGTH SUBSTR",
+  },
+};
+
+// Skip quoted text and comments, including unfinished ones while typing.
+function practiceCodePrefix(text, language) {
+  const python = language === "python",
+    sql = language === "sql";
+  const comment = python ? "#" : sql ? "--" : "//";
+  let clean = "",
+    start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const line = text.startsWith(comment, i);
+    const block = !python && text.startsWith("/*", i);
+    if (!line && !block && ch !== "'" && ch !== '"' && (python || ch !== "\x60")) continue;
+    clean += text.slice(start, i) + " ";
+    if (line || block) {
+      const end = text.indexOf(line ? "\n" : "*/", i + (line ? comment.length : 2));
+      if (end === -1) return null;
+      i = end + (block ? 1 : 0);
+      if (line) clean += "\n";
+    } else {
+      const quote = python && text.startsWith(ch.repeat(3), i) ? ch.repeat(3) : ch;
+      i += quote.length;
+      while (i < text.length && !text.startsWith(quote, i)) {
+        if (!sql && text[i] === "\\") i++;
+        i++;
+      }
+      if (i >= text.length) return null;
+      i += quote.length - 1;
+    }
+    start = i + 1;
+  }
+  return clean + text.slice(start);
+}
+
+function practiceCompletions(text, cursor, language, manual = false) {
+  const vocab = practiceVocabulary[language];
+  const before = text.slice(0, cursor);
+  const prefix = before.match(/[\w$]*$/)[0];
+  const start = cursor - prefix.length;
+  const member = before[start - 1] === ".";
+  if ((!manual && !member && prefix.length < 2) || /^\d/.test(prefix)) return null;
+  const code = practiceCodePrefix(before.slice(0, start), language);
+  if (code === null || /\b(?:def|class|function|const|let|var)\s+$/.test(code)) return null;
+  const receiver = member && code.match(/([\w$]+)\??\.$/)?.[1];
+  if (receiver && /^\d+$/.test(receiver)) return null;
+  const tail = text.slice(cursor);
+  const end = cursor + tail.match(/^[\w$]*/)[0].length;
+  const options = new Map();
+  const fragment = prefix.toLowerCase();
+  function add(name, kind) {
+    const key = name.toLowerCase();
+    if (!key.startsWith(fragment) || options.has(name)) return;
+    const callable = kind === "function" || kind === "method";
+    const parens = callable && !/^\s*\(/.test(text.slice(end)) && !/\bimport\s+[^;\n]*$/.test(code);
+    options.set(name, { name, kind, parens });
+  }
+  function words(list, kind) {
+    for (const word of list?.split(" ") || []) add(word, kind);
+  }
+  const module = receiver && Object.hasOwn(vocab.modules || {}, receiver) && vocab.modules[receiver];
+  const instance = receiver === "self" || receiver === "this";
+  if (member) {
+    if (receiver) {
+      for (const match of code.matchAll(/([\w$]+)\.([a-zA-Z_$][\w$]*)(\()?/g)) {
+        if (match[1] === receiver) add(match[2], match[3] ? "method" : "field");
+      }
+    }
+    if (instance) {
+      for (const match of code.matchAll(/\bdef\s+(\w+)\s*\(\s*self\b/g)) add(match[1], "method");
+    } else if (module) {
+      words(module, "method");
+      if (receiver === "math") words("inf pi e", "field");
+    } else {
+      // Narrow suggestions only for simple, explicit container initializers.
+      let container;
+      if (vocab.containers && receiver) {
+        for (const match of code.matchAll(/\b(\w+)\s*=(?!=)\s*(\[\]|\{\}|list\(|dict\(|set\(|.)/g)) {
+          if (match[1] !== receiver) continue;
+          const init = match[2];
+          const type = init === "[]" ? "list" : init === "{}" ? "dict" : init.slice(0, -1);
+          container = vocab.containers[type];
+        }
+      }
+      words(container || vocab.methods, "method");
+      if (!container) words(vocab.fields, "field");
+    }
+  } else {
+    const reserved = new Set((vocab.keywords + " " + vocab.functions).split(" "));
+    for (const match of code.matchAll(/\b(?:def|function)\s+([a-zA-Z_$][\w$]*)/g)) add(match[1], "function");
+    for (const match of code.matchAll(/[a-zA-Z_$][\w$]*/g)) {
+      const name = match[0];
+      if (code[match.index - 1] !== "." && !reserved.has(language === "sql" ? name.toUpperCase() : name))
+        add(name, "local");
+    }
+    words(vocab.keywords, "keyword");
+    words(vocab.functions, "function");
+    if (vocab.modules) {
+      for (const name of Object.keys(vocab.modules)) add(name, "module");
+      const imported = code.match(/\bfrom\s+(\w+)\s+import\s+[^;\n]*$/)?.[1];
+      if (Object.hasOwn(vocab.modules, imported)) words(vocab.modules[imported], "function");
+    }
+  }
+  // A finished identifier should not steal Enter from the editor.
+  if (!manual && options.has(prefix) && !options.get(prefix).parens && cursor === end) return null;
+  const items = [...options.values()]
+    .filter((item) => item.parens || item.name !== prefix || end > cursor)
+    .sort((a, b) => Number(b.name.startsWith(prefix)) - Number(a.name.startsWith(prefix)));
+  return items.length ? { start, end, prefix, items: items.slice(0, 40) } : null;
+}
+
+// Match the editor's four-column tab stops, including mixed spaces and tabs.
+function practiceIndentLevels(rows) {
+  let previous = -1;
+  const levels = [];
+  rows.forEach((line, i) => {
+    let column = 0;
+    for (const ch of line) {
+      if (ch === " ") column++;
+      else if (ch === "\t") column += 4 - column % 4;
+      else break;
+    }
+    levels.push(Math.floor(column / 4));
+    if (!line.trim()) return;
+    // Across blank rows, continue only the blocks shared by both sides.
+    if (previous >= 0) {
+      const shared = Math.min(levels[previous], levels[i]);
+      for (let j = previous + 1; j < i; j++) levels[j] = Math.max(levels[j], shared);
+    }
+    previous = i;
+  });
+  return levels;
+}
+
+// Expand a plain delete only in leading whitespace. Native editing handles undo,
+// selections, word deletion, line joins and single characters in the code.
+function practiceIndentRange(text, cursor, forward) {
+  const line = text.slice(0, cursor).split("\n").at(-1);
+  if (!/^[ \t]*$/.test(line)) return null;
+  const column = line.split("\t").at(-1).length;
+  if (forward) {
+    const count = 4 - (column % 4);
+    return count > 1 && text.startsWith(" ".repeat(count), cursor) ? [cursor, cursor + count] : null;
+  }
+  const count = column % 4 || 4;
+  return column && count > 1 ? [cursor - count, cursor] : null;
+}
+
+function practiceParentheses(text, start, end, key, language) {
+  if (key !== "(" && key !== ")") return null;
+  if (practiceCodePrefix(text.slice(0, start), language) === null) return null;
+  if (key === ")") return start === end && text[start] === ")" ? {skip: true} : null;
+  if (start === end && /[\w$]/.test(text[start] || "")) return null;
+  return {insert: "(" + text.slice(start, end) + ")", cursor: end + 1};
+}
+
+// Use the letter key before an IME can combine it with the preceding word.
+// Preserve other keyboard layouts, shortcuts, punctuation and virtual input.
+function practiceDirectLetter(event) {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented ||
+      !event.cancelable || !/^Key[A-Z]$/.test(event.code)) return "";
+  if (/^[a-zA-Z]$/.test(event.key)) return event.key;
+  if (!["Process", "Unidentified"].includes(event.key) &&
+      !/^[a-zđ]\p{M}+$/iu.test(event.key.normalize("NFD")) && !/^[đĐ]$/.test(event.key)) return "";
+  const letter = event.code.slice(3);
+  return Boolean(event.shiftKey) !== Boolean(event.getModifierState?.("CapsLock"))
+    ? letter : letter.toLowerCase();
+}
+
+function bindPracticeTyping(area, button, preferences) {
+  let pending;
+  function refresh() {
+    button.setAttribute("aria-pressed", String(preferences.direct));
+    if (preferences.direct) area.lang = "en";
+    else area.removeAttribute("lang");
+  }
+  refresh();
+  button.onclick = () => {
+    preferences.direct = !preferences.direct;
+    refresh();
+    area.focus();
+  };
+  function clear() { pending = null; }
+  area.addEventListener("blur", clear);
+  area.addEventListener("keyup", clear);
+  area.addEventListener("pointerdown", clear);
+  area.addEventListener("keydown", event => {
+    clear();
+    if (!preferences.direct || area.readOnly) return;
+    const letter = practiceDirectLetter(event);
+    if (!letter) return;
+    event.preventDefault();
+    // Keep typing in the native undo history and use the regular input handler.
+    if (!document.execCommand?.("insertText", false, letter)) {
+      area.setRangeText(letter, area.selectionStart, area.selectionEnd, "end");
+      area.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: letter, bubbles: true }));
+    }
+    pending = { text: area.value, cursor: area.selectionStart };
+  });
+  // Some IMEs send a non-cancelable composition update despite preventDefault.
+  // Only correct a rewrite during this physical keypress, never pasted text.
+  area.addEventListener("input", event => {
+    if (!pending || !preferences.direct || area.readOnly) return;
+    if (event.inputType !== "insertCompositionText" && event.inputType !== "insertFromComposition") {
+      clear();
+      return;
+    }
+    if (area.value !== pending.text) {
+      area.value = pending.text;
+      area.setSelectionRange(pending.cursor, pending.cursor);
+    }
+  }, true);
+}
+
+function createPracticeAutocomplete(area, toggle, language, tr, preferences) {
+  toggle.setAttribute("aria-pressed", String(preferences.autocomplete));
+  toggle.onclick = () => {
+    preferences.autocomplete = !preferences.autocomplete;
+    toggle.setAttribute("aria-pressed", String(preferences.autocomplete));
+    area.focus();
+  };
+
+  const menu = document.createElement("div");
+  menu.className = "pr-completions";
+  menu.hidden = true;
+  menu.innerHTML =
+    '<div role="listbox" id="practiceSuggestions"></div><small>↑ ↓ &nbsp; · &nbsp; Tab / Enter &nbsp; · &nbsp; Esc</small>';
+  const list = menu.firstElementChild;
+  list.setAttribute("aria-label", tr("Gợi ý code", "Code suggestions"));
+  area.setAttribute("aria-controls", list.id);
+  area.setAttribute("aria-autocomplete", "list");
+  const measure = document.createElement("pre");
+  measure.className = "pr-measure";
+  measure.setAttribute("aria-hidden", "true");
+  const span = document.createElement("span");
+  measure.append(span);
+  area.after(measure, menu);
+  let result,
+    selected,
+    inserting = false;
+  const kinds = {
+    local: tr("Tên", "Name"),
+    keyword: tr("Từ khóa", "Keyword"),
+    function: tr("Hàm", "Function"),
+    method: tr("Phương thức", "Method"),
+    field: tr("Thuộc tính", "Field"),
+    module: "Module",
+  };
+
+  function hide() {
+    result = null;
+    menu.hidden = true;
+    area.removeAttribute("aria-activedescendant");
+  }
+
+  function select(index) {
+    const rows = list.children;
+    rows[selected]?.setAttribute("aria-selected", "false");
+    selected = (index + rows.length) % rows.length;
+    const row = rows[selected];
+    row.setAttribute("aria-selected", "true");
+    area.setAttribute("aria-activedescendant", row.id);
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+  }
+
+  function position() {
+    if (!result) return;
+    const style = getComputedStyle(area);
+    const height = parseFloat(style.lineHeight);
+    const before = area.value.slice(0, area.selectionStart).split("\n");
+    span.textContent = before.at(-1);
+    const x = area.offsetLeft + parseFloat(style.paddingLeft) + span.offsetWidth - area.scrollLeft;
+    const y = parseFloat(style.paddingTop) + (before.length - 1) * height - area.scrollTop;
+    const below = area.clientHeight - y - height;
+    if (y < -height || below < -height) return hide();
+    const above = below < menu.scrollHeight && y > below;
+    const space = (above ? y : below) - menu.lastElementChild.offsetHeight - 10;
+    list.style.maxHeight = Math.max(32, Math.min(160, space)) + "px";
+    menu.style.left = Math.max(4, Math.min(x, area.parentElement.clientWidth - menu.offsetWidth - 4)) + "px";
+    menu.style.top = (above ? y - menu.offsetHeight - 3 : y + height + 3) + "px";
+  }
+
+  function update(manual = false) {
+    hide();
+    if (!preferences.autocomplete || inserting || area.readOnly || area.selectionStart !== area.selectionEnd) return;
+    result = practiceCompletions(area.value, area.selectionStart, language, manual);
+    if (!result) return;
+    list.replaceChildren();
+    for (const [i, item] of result.items.entries()) {
+      const row = document.createElement("div");
+      row.setAttribute("role", "option");
+      row.id = "pr-option-" + i;
+      row.dataset.index = i;
+      const label = document.createElement("code");
+      const match = document.createElement("b");
+      match.textContent = item.name.slice(0, result.prefix.length);
+      label.append(match, item.name.slice(result.prefix.length) + (item.parens ? "()" : ""));
+      const type = document.createElement("small");
+      type.textContent = kinds[item.kind];
+      row.append(label, type);
+      list.append(row);
+    }
+    menu.hidden = false;
+    list.scrollTop = 0;
+    position();
+    if (result) select(0);
+  }
+
+  function accept(index) {
+    const { start, end, items } = result;
+    const item = items[index];
+    const insert = item.name + (item.parens ? "()" : "");
+    replace(start, end, insert, start + insert.length - Number(item.parens));
+  }
+
+  function replace(start, end, insert, cursor) {
+    hide();
+    area.focus();
+    area.setSelectionRange(start, end);
+    inserting = true;
+    try {
+      // Use the native undo stack where the browser supports insertText.
+      if (!document.execCommand?.("insertText", false, insert)) {
+        area.setRangeText(insert, start, end, "end");
+        area.oninput();
+      }
+      area.setSelectionRange(cursor, cursor);
+    } finally {
+      inserting = false;
+    }
+  }
+
+  area.addEventListener("beforeinput", event => {
+    if (inserting || area.readOnly || event.isComposing || !event.cancelable || event.inputType !== "insertText") return;
+    const {selectionStart: start, selectionEnd: end} = area;
+    const pair = practiceParentheses(area.value, start, end, event.data, language);
+    if (!pair) return;
+    event.preventDefault();
+    if (pair.skip) {
+      hide();
+      area.setSelectionRange(end + 1, end + 1);
+    } else replace(start, end, pair.insert, pair.cursor);
+  });
+
+  function keydown(event) {
+    const key = event.key;
+    if (preferences.autocomplete && (event.ctrlKey || event.metaKey) && event.code === "Space") {
+      event.preventDefault();
+      update(true);
+      return true;
+    }
+    if (!result) return false;
+    if (
+      event.shiftKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey ||
+      !["ArrowUp", "ArrowDown", "Enter", "Tab", "Escape"].includes(key)
+    ) {
+      if (key !== "Shift") hide();
+      return false;
+    }
+    event.preventDefault();
+    if (key === "Escape") hide();
+    else if (key === "Tab" || key === "Enter") accept(selected);
+    else select(selected + (key === "ArrowDown" ? 1 : -1));
+    return true;
+  }
+  list.onmousedown = (event) => event.preventDefault();
+  list.onclick = (event) => {
+    const row = event.target.closest("[role=option]");
+    if (result && row) accept(Number(row.dataset.index));
+  };
+  area.onblur = area.onpointerdown = area.oncompositionstart = hide;
+  area.addEventListener("selectionchange", () => {
+    if (
+      result &&
+      (area.selectionStart !== area.selectionEnd || area.selectionEnd !== result.start + result.prefix.length)
+    )
+      hide();
+  });
+  area.addEventListener("scroll", position);
+  return { hide, update, keydown };
+}
+
+// Keep the original editor and debugger controls so selection, test state and
+// event handlers survive the switch to a viewport-sized modal.
+function bindCodeFullscreen(button, host, nodes, tr) {
+  const expand = tr("Code toàn màn hình", "Full screen code");
+  const collapse = tr("Thoát toàn màn hình", "Exit full screen");
+  let dialog;
+  function icon(open) {
+    const label = open ? collapse : expand;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-expanded", String(open));
+    const path = open ? "M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6" : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6";
+    button.innerHTML =
+      '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      path +
+      '"/></svg>';
+  }
+  icon(false);
+  button.onclick = () => {
+    if (dialog) return dialog.close();
+    dialog = document.createElement("dialog");
+    dialog.className = "code-fullscreen";
+    dialog.setAttribute("aria-label", expand);
+    host.append(dialog);
+    const anchors = nodes.map((node) => {
+      const anchor = document.createComment("code");
+      node.before(anchor);
+      dialog.append(node);
+      return anchor;
+    });
+    dialog.onclose = () => {
+      nodes.forEach((node, i) => anchors[i].replaceWith(node));
+      dialog.remove();
+      dialog = null;
+      icon(false);
+      button.focus({ preventScroll: true });
+    };
+    icon(true);
+    dialog.showModal();
+    (dialog.querySelector("textarea") || button).focus({ preventScroll: true });
+  };
+}
+
 function createPracticeSession(problem, run, answer) {
+  const preferences = { autocomplete: true, direct: true };
   const root = document.createElement("section");
   root.className = "practice";
   const find = selector => root.querySelector(selector);
@@ -847,8 +1324,13 @@ function createPracticeSession(problem, run, answer) {
     function sync() {
       const rows = area.value.split("\n");
       lines.textContent = rows.map((_,i) => i+1).join("\n");
-      paint.innerHTML = rows.map(spec.js ? line => esc(line).replace(/\b(async|await|new|class|function|let|const|var|yield|return|if|else|for|of|this|true|false|null)\b/g,
-        '<span class="py-kw">$1</span>') : line => highlightPython(line, spec.sql ? "sql" : "python")).join("\n") + "\n";
+      const levels = practiceIndentLevels(rows);
+      paint.innerHTML = rows.map((line, i) => {
+        const guides = levels[i] ? `<span class="pr-guides" style="--levels:${levels[i]}"></span>` : "";
+        const html = spec.js ? esc(line).replace(/\b(async|await|new|class|function|let|const|var|yield|return|if|else|for|of|this|true|false|null)\b/g,
+          '<span class="py-kw">$1</span>') : highlightPython(line, spec.sql ? "sql" : "python");
+        return guides + html;
+      }).join("\n") + "\n";
       scroll();
     }
     function scroll() {
@@ -856,14 +1338,37 @@ function createPracticeSession(problem, run, answer) {
       paint.scrollLeft = area.scrollLeft;
     }
     area.onscroll = scroll;
-    area.oninput = () => { sync(); remember(); };
+    const language = spec.js ? "javascript" : spec.sql ? "sql" : "python";
+    if (!sample) bindPracticeTyping(area, find(".pr-direct"), preferences);
+    const complete = sample ? null : createPracticeAutocomplete(area, find(".pr-complete-toggle"), language, tr, preferences);
+    area.oninput = event => {
+      sync();
+      remember();
+      if (event?.inputType === "insertText" && !event.isComposing) complete?.update();
+      else complete?.hide();
+    };
+    area.onbeforeinput = event => {
+      if (area.readOnly || event.isComposing || area.selectionStart !== area.selectionEnd) return;
+      if (!["deleteContentBackward","deleteContentForward"].includes(event.inputType)) return;
+      const cursor = area.selectionStart;
+      if (event.inputType === "deleteContentBackward" && area.value[cursor - 1] === "(" && area.value[cursor] === ")"
+          && practiceCodePrefix(area.value.slice(0, cursor - 1), language) !== null) {
+        area.setSelectionRange(cursor - 1, cursor + 1);
+        return;
+      }
+      const range = practiceIndentRange(area.value, area.selectionStart, event.inputType === "deleteContentForward");
+      if (range) area.setSelectionRange(...range);
+    };
     area.onkeydown = event => {
+      if (event.defaultPrevented || event.isComposing) return;
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
+        complete?.hide();
         execute();
         return;
       }
-      if (busy || sample || event.isComposing || event.shiftKey || !["Tab","Enter"].includes(event.key)) return;
+      if (busy || sample || complete.keydown(event)) return;
+      if (event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || !["Tab","Enter"].includes(event.key)) return;
       event.preventDefault();
       const before = area.value.slice(0,area.selectionStart).split("\n").at(-1);
       const indent = before.match(/^\s*/)[0] + (/[:{]\s*$/.test(before) ? "    " : "");
@@ -874,6 +1379,7 @@ function createPracticeSession(problem, run, answer) {
   }
 
   function render() {
+    const expanded = !!find(".code-fullscreen[open]");
     const goal = String(pick(problem.statement) || pick(problem.title))
       .split(/Nhập các tham số theo thứ tự|Enter arguments in order|JavaScript thực thi thật|Executes a SQLite adaptation/)[0];
     root.innerHTML = `<div class="pr-goal"><span>${esc(goal)}</span></div>
@@ -883,18 +1389,27 @@ function createPracticeSession(problem, run, answer) {
           ${sample && paired ? `<select class="pr-approach" aria-label="${tr("Cách giải", "Approach")}">
             ${[1,2].map(n => `<option value="${n}" ${sampleBlock === n ? "selected" : ""}>${tr("Cách", "Approach")} ${n}</option>`).join("")}
           </select>` : ""}
+          ${sample ? "" : `<button class="pr-complete-toggle" aria-label="${tr("Gợi ý code", "Autocomplete")}" title="${tr("Gợi ý code", "Autocomplete")} · Ctrl + Space"><span>${tr("Gợi ý code", "Autocomplete")}</span></button>`}
           <button class="pr-sample" aria-controls="practiceCode" aria-pressed="${sample}">${sample ? tr("← Bài của tôi", "← My code") : tr("Code mẫu", "Sample code")}</button>
-          <button class="pr-reset">↺ ${tr("Làm lại", "Reset")}</button></div>
+          <button class="pr-reset" aria-label="${tr("Làm lại", "Reset")}" title="${tr("Làm lại", "Reset")}">↺ <span>${tr("Làm lại", "Reset")}</span></button>
+          <button class="code-full-btn" type="button" aria-controls="practiceCode"></button></div>
           <div class="pr-editor">
             <pre class="pr-lines" aria-hidden="true"></pre><pre class="pr-paint" aria-hidden="true"></pre>
-            <textarea id="practiceCode" aria-label="${tr("Code của bạn", "Your code")}" spellcheck="false" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
+            <textarea id="practiceCode" aria-label="${tr("Code của bạn", "Your code")}" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"></textarea>
           </div>
-          <div class="pr-bar"><span class="pr-status" role="status"></span><button class="pr-run"></button></div>
+          <div class="pr-bar">
+            ${sample ? "" : `<button type="button" class="pr-direct" aria-label="${tr("Gõ ABC, bỏ qua Telex", "Direct ABC typing, bypass Telex")}"
+              title="${tr("Bật ABC để bỏ qua Telex. Tắt để gõ tiếng Việt.", "Enable ABC to bypass Telex. Turn off for Vietnamese input.")}">ABC</button>`}
+            <span class="pr-status" role="status"></span><button class="pr-run"></button>
+          </div>
         </div>
         <div class="pr-tests"><div class="pr-tabs"></div><div class="pr-case"></div></div>
       </div>`;
     editor();
     status();
+    const fullscreen = find(".code-full-btn");
+    bindCodeFullscreen(fullscreen, root, [find(".pr-work")], tr);
+    if (expanded) fullscreen.click();
     function switchSource(focus) {
       message = "";
       results = [];

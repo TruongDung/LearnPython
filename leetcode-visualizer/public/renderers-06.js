@@ -2347,77 +2347,159 @@ function renderClosestBst270View(step) {
 }
 
 function renderInorderSuccessor285View(step) {
-  const v = step.inorderSuccessor285View;
   const t = (vi, en) => lang === "vi" ? vi : en;
-  const { p, current, successor, from, next, direction, comparison, oldSuccessor } = v;
-  const choose = direction === "left" ? "↙" : "↘";
-  const value = item => item?.value ?? "None";
-  const byRank = [...step.tree.nodes].sort((a, b) => a.x - b.x);
-  const rank = byRank.findIndex(node => node.id === p.id);
-  const start = Math.max(0, Math.min(rank - 5, byRank.length - 11));
-  const end = start + 11;
-  const order = byRank.slice(start, end).map(node => {
-    const classes = [
-      "cb285-chip", node.id === p.id && "target", node.id === successor?.id && "candidate",
-      node.id === current?.id && "current",
-    ].filter(Boolean).join(" ");
-    return `<span class="${classes}" title="${escapeHtml(node.label)}">${escapeHtml(node.label)}</span>`;
-  }).join("");
-
-  let action = "";
-  if (v.operation === "compare") {
-    action = `<div class="cb285-compare ${comparison ? "valid" : ""}"><b>${value(from)}</b>
-      <strong>${comparison ? "&gt;" : "≤"}</strong><b>${p.value}</b><span>${choose}</span></div>`;
-  } else if (v.operation === "update-successor") {
-    action = `<div class="cb285-compare valid"><code>successor</code><b>${oldSuccessor ?? "None"}</b>
-      <strong>→</strong><b>${value(successor)}</b></div>`;
-  } else if (direction) {
-    action = `<div class="cb285-compare"><b>${value(from)}</b><strong>${choose}</strong>
-      <b>${value(next)}</b><code>node.${direction}</code></div>`;
-  }
-  const jump = event => steps.findIndex((frame, i) => i > stepIndex && frame.inorderSuccessor285View?.operation === event);
+  const jump = op => steps.findIndex((s, i) => i > stepIndex && s.inorderSuccessor285View?.operation === op);
   const sample = "5,3,6,2,4,null,null,1";
   const examples = [
     [t("Mẫu", "Sample"), sample, 3],
-    [t("Ứng viên là tổ tiên", "Ancestor is the successor"), sample, 4],
+    [t("Tổ tiên", "Ancestor"), sample, 4],
     [t("Phải rồi trái", "Right then left"), "8,4,12,2,6,10,14,1,3,5,7,9,11,13,15", 8],
     [t("Không có", "No successor"), sample, 6],
   ];
   const host = $("treeView");
-  const result = v.final ? `<div class="replay-result cb285-result ${v.answer === null ? "empty" : ""}">
-    <code>successor(${p.value})</code><b>${v.answer ?? "None"}</b></div>` : "";
-  host.innerHTML = `<section class="lookup-replay cb285-viz" data-operation="${v.operation}">
-    <nav class="replay-controls" aria-label="${t("Điều khiển minh họa", "Replay controls")}">
-      ${pictureReplayButton(t("So sánh tiếp →", "Next comparison →"), jump("compare"))}
-      ${pictureReplayButton(t("Ứng viên tiếp →", "Next candidate →"), jump("update-successor"))}
-      ${pictureReplayButton(t("Kết quả →", "Result →"), steps.length - 1, v.final)}
+  const board = successor285Board(step, t);
+  host.innerHTML = `<section class="lookup-replay cb285-viz" data-operation="${step.inorderSuccessor285View.operation}">
+    ${board.body}
+    <nav class="replay-controls" aria-label="${t("Tua nhanh", "Jump to")}">
+      ${pictureReplayButton(t("So sánh tiếp", "Next comparison"), jump("compare"))}
+      ${pictureReplayButton(t("Lưu tiếp", "Next candidate"), jump("update-successor"))}
+      ${pictureReplayButton(t("Kết quả", "Result"), steps.length - 1, step.final)}
     </nav>
-    <section class="replay-card cb285-tree-card">
-      <header><b class="target">p = ${p.value}</b><b class="candidate">successor = ${value(successor)}</b></header>
-      <div id="cb285Tree" class="cb285-tree replay-scroll" aria-label="${t("Đường tìm kiếm trên BST", "BST search path")}"></div>
-      <div class="cb285-key"><span class="target">◆ p</span><span class="current">● node</span>
-        <span class="candidate">✓ ${t("Ứng viên", "Candidate")}</span><span>━ ${t("Đường đã đi", "Search path")}</span></div>
-    </section>
-    ${action}
-    <div class="cb285-order replay-scroll" aria-label="${t("Thứ tự inorder", "Inorder sequence")}"><b>Inorder</b>
-      ${start > 0 ? "…" : ""}${order}${end < byRank.length ? "…" : ""}</div>
-    ${result}
     ${pictureReplayExamples(examples.map(([label]) => label))}
   </section>`;
-
-  renderTree({ tree: step.tree }, "cb285Tree");
-  const board = $("cb285Tree");
-  const focus = board.querySelector(".tree-node.hl") ?? board.querySelector(".tree-node.word");
-  if (focus) {
-    const viewport = board.getBoundingClientRect();
-    const bounds = focus.getBoundingClientRect();
-    board.scrollLeft += bounds.left - viewport.left + (bounds.width - viewport.width) / 2;
-    board.scrollTop += bounds.top - viewport.top + (bounds.height - viewport.height) / 2;
-  }
+  $("cb285Tree").innerHTML = board.svg;
+  centerSuccessor285($("cb285Tree"));
   pictureReplayBind(host, examples.map(([, input, target]) => () => {
     $("arrInput").value = input;
     $("param-p").value = String(target);
   }));
+}
+
+function centerSuccessor285(board) {
+  const focus = board.querySelector("[data-focus]");
+  if (!focus) return;
+  const box = board.getBoundingClientRect();
+  const node = focus.getBoundingClientRect();
+  board.scrollLeft += node.left - box.left + (node.width - box.width) / 2;
+  board.scrollTop += node.top - box.top + (node.height - box.height) / 2;
+}
+
+// Learn and Debug use the very same coordinates, labels and trace snapshots.
+function successor285Lesson(trace) {
+  const { p } = trace[0].inorderSuccessor285View;
+  const frames = [];
+  trace.forEach((step, index) => {
+    const op = step.inorderSuccessor285View.operation;
+    if (op === "while-check" || op === "while-stop") return;
+    frames.push({index, kind: index === 0 ? "predict" : step.final ? "result" : "walk"});
+  });
+  return {
+    frames,
+    goal: tr => tr(`Trong cây BST, số nào nhỏ nhất trong các số lớn hơn <b>${p.value}</b>?`,
+      `Which value in the BST is the smallest one greater than <b>${p.value}</b>?`),
+    board(frame, guess, language) {
+      const t = (vi, en) => language === "vi" ? vi : en;
+      const step = trace[frame.index];
+      const board = successor285Board(step, t, frame.kind, guess);
+      return `<section class="cb285-viz" data-operation="${step.inorderSuccessor285View.operation}">${board.body}</section>`;
+    },
+    center: header => centerSuccessor285(header.querySelector(".cb285-tree")),
+  };
+}
+
+function successor285Board(step, t, kind, guess) {
+  const v = step.inorderSuccessor285View;
+  const { p, current, successor, from, next, direction, comparison } = v;
+  const predict = kind === "predict";
+  const nodes = [...step.tree.nodes].sort((a, b) => a.x - b.x);
+  const rank = nodes.findIndex(n => n.id === p.id);
+  const start = Math.max(0, Math.min(rank - 4, nodes.length - 9));
+  const state = tone => tone ? `data-study-state="${tone}"` : "";
+  const tone = n => {
+    if (n.isWord && v.final) return "best";
+    if (n.hl) return "current";
+    if (n.isWord) return "correct";
+    if (n.edgeTrail) return "visited";
+    return "";
+  };
+  const mark = (text, color) => `<b ${state(color)}>${text}</b>`;
+  const saved = successor?.value ?? "None";
+  const arrow = direction === "left" ? "↙" : "↘";
+  const side = direction === "left" ? t("Trái", "Left") : t("Phải", "Right");
+
+  // Inorder ranks keep every node still, even when whole branches are discarded.
+  const radius = Math.max(19, ...nodes.map(n => n.label.length * 5 + 6));
+  const dx = Math.max(radius + 17, Math.min(78, 396 / Math.max(1, nodes.length - 1)));
+  const pad = radius + 15;
+  const width = (nodes.length - 1) * dx + 2 * pad;
+  const height = 60 + 61 * Math.max(...nodes.map(n => n.y));
+  const positions = new Map(nodes.map(n => [n.id, {x:pad + dx * n.x, y:30 + 61 * n.y}]));
+  const focus = current ?? successor ?? p;
+  const edges = nodes.map(n => {
+    const parent = positions.get(n.parentId);
+    if (!parent) return "";
+    const {x,y} = positions.get(n.id);
+    const branch = n.edgeActive ? "active-branch" : n.isPruned ? "pruned-branch" : n.edgeTrail ? "visited-branch" : "";
+    const color = n.edgeActive ? "current" : n.isPruned ? "invalid" : n.edgeTrail ? "visited" : "";
+    return `<line class="tree-edge ${branch}" ${state(color)} x1="${parent.x}" y1="${parent.y}" x2="${x}" y2="${y}"/>`;
+  }).join("");
+  const dots = nodes.map(n => {
+    const {x,y} = positions.get(n.id);
+    const target = n.id === p.id;
+    const r = Math.max(19, n.label.length * 5 + 6);
+    const ring = n.hl && n.isWord ? `<rect class="cb285-ring tree-ring" x="${-r-4}" y="-23" width="${2*r+8}" height="46" rx="23"/>` : "";
+    const pin = target ? `<g class="cb285-pin" transform="translate(${-r+1},-14)"><circle r="10"/><text y="4">p</text></g>` : "";
+    return `<g class="cb285-dot${n.isPruned ? " cb285-dim" : ""}" ${state(tone(n))}
+        ${n.id === focus.id ? "data-focus" : ""} transform="translate(${x},${y})">
+      ${ring}<rect class="cb285-face" x="${-r}" y="-19" width="${r*2}" height="38" rx="19"/>
+      <text y="6">${escapeHtml(n.label)}</text>${pin}</g>`;
+  }).join("");
+  const svg = `<svg class="tree-svg" role="img" aria-label="BST · p = ${p.value}" viewBox="0 0 ${width} ${height}"
+    style="width:${width}px;max-width:max(100%,${Math.min(width, nodes.length * 46 + 32)}px);height:auto">${edges}${dots}</svg>`;
+
+  const order = nodes.slice(start, start + 9).map(n =>
+    `<b class="cb285-chip${n.id === p.id ? " cb285-target" : ""}" ${state(tone(n))}>${escapeHtml(n.label)}</b>`
+  ).join("");
+  let action;
+  if (predict) {
+    const answer = nodes[rank + 1]?.id ?? -1;
+    const choices = nodes.slice(rank, rank + 3).map(n => n.id);
+    if (choices.length < 3) choices.push(-1);
+    if (choices.length < 3 && rank) choices.unshift(nodes[rank - 1].id);
+    const options = choices.map(id => {
+      const name = id === -1 ? "None" : nodes.find(n => n.id === id).label;
+      const color = guess === id ? id === answer ? "correct" : "invalid" : "";
+      return `<button data-action="guess" data-value="${id}" aria-pressed="${guess === id}" ${state(color)}>${escapeHtml(name)}</button>`;
+    }).join("");
+    const feedback = guess === undefined ? t("Chọn một đáp án", "Pick a value")
+      : guess === answer ? t("✓ Chính xác", "✓ Correct")
+      : guess === p.id ? t("Cần lớn hơn p", "Must be greater than p")
+      : t("Thử lại", "Try again");
+    action = `<span aria-live="polite">${feedback}</span>${options}`;
+  } else if (v.final) {
+    action = `${mark(p.value)} → ${mark(saved, "best")} ${successor ? t("Kế tiếp", "Successor") : t("p lớn nhất", "p is the maximum")}`;
+  } else if (v.operation === "compare") {
+    action = `${mark(from.value, "current")} ${comparison ? ">" : "≤"} ${mark(p.value)}
+      ${mark(comparison ? t("✓ Có thể chọn", "✓ Candidate") : t("× Bỏ qua", "× Skip"), comparison ? "correct" : "invalid")} ${arrow} ${side}`;
+  } else if (v.operation === "update-successor") {
+    action = `${t("Lưu", "Save")} ${mark(v.oldSuccessor ?? "None")} → ${mark(saved, "correct")}`;
+  } else if (direction) {
+    action = `${side} ${mark(from.value, "visited")} ${arrow} ${mark(next?.value ?? "None", next ? "current" : "")}`;
+  } else if (current) {
+    action = `${v.operation === "set-node" ? t("Gốc", "Root") : t("Đang xét", "Inspect")} ${mark(current.value, "current")}`;
+  } else {
+    action = v.operation === "while-stop" ? t("Hết nhánh · Dừng", "End of branch · Stop") : t("Chưa có ứng viên", "No candidate yet");
+  }
+  const body = `<div class="cb285-card">
+    <div class="cb285-head"><span>p ${mark(p.value)}</span>
+      <span>node ${mark(current?.value ?? "None", current && "current")}</span>
+      <span>successor ${mark(saved, v.final ? "best" : successor && "correct")}</span></div>
+    <div class="cb285-tree" ${kind ? "" : 'id="cb285Tree"'}>${kind ? svg : ""}</div>
+    <div class="cb285-order"><small>Inorder</small>${start ? "…" : ""}${order}${start + 9 < nodes.length ? "…" : ""}</div>
+    <div class="cb285-compare${v.operation === "update-successor" ? " valid" : ""}${v.final ? " cb285-result" : ""}"
+      ${state(v.operation === "update-successor" ? "correct" : "")}>${action}</div>
+  </div>`;
+  return {body, svg};
 }
 
 function renderInorderSuccessor510View(step) {

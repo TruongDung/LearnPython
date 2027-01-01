@@ -1567,67 +1567,64 @@
   .cb272-result span { grid-column: 1 / -1; }
 }
 
-/* #285: inorder successor in a BST */
-.cb285-viz { --cb285-active: var(--replay-gold); }
-.cb285-tree-card > header, .cb285-key, .cb285-order {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px 11px;
+/* #285: the same board in Learn and Debug. */
+#treeView:has(> .cb285-viz) { padding:0; border:0; background:transparent; min-height:0 }
+.cb285-viz {
+  --board:var(--tool-bg); --edge:var(--tool-line); --subtle:var(--tool-muted);
+  color:var(--tool-ink); font:500 14px/1.4 system-ui,sans-serif; min-width:0;
 }
-.cb285-tree-card > header { justify-content: space-between; font: 700 13px ui-monospace, monospace; }
-.cb285-tree {
-  max-height: 355px;
-  overflow: auto;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--replay-blue) 4%, var(--replay-bg));
+.cb285-card {
+  display:grid; grid-template-columns:minmax(0,1fr); border:1px solid var(--edge);
+  background:var(--board); border-radius:14px; overflow:hidden;
 }
-.cb285-tree .tree-svg { display: block; width: auto; max-width: none; height: auto; margin-inline: auto; }
-.cb285-tree .tree-svg-fit { max-width: 100%; }
-.cb285-tree .tree-node > :is(circle, rect):not(.tree-ring) { fill: var(--replay-bg); stroke: var(--replay-border); stroke-width: 1.5; }
-.cb285-tree .tree-node > text { fill: var(--replay-text); }
-.cb285-tree .tree-node.hl > :is(circle, rect):not(.tree-ring) { stroke: var(--cb285-active); stroke-width: 3; }
-.cb285-tree .tree-node.word .tree-ring { fill: none; stroke: var(--replay-green); stroke-width: 3; }
-.cb285-tree .tree-node.pruned, .cb285-tree .tree-edge.pruned-branch { opacity: .36; }
-.cb285-tree .tree-edge { stroke: var(--replay-border); }
-.cb285-tree .tree-edge.visited-branch { stroke: var(--replay-blue); stroke-width: 2.6; }
-.cb285-tree .tree-edge.active-branch { stroke: var(--cb285-active); stroke-width: 3.5; }
-.cb285-tree .tree-annotation.target, .cb285-tree .tree-node:has(.tree-annotation.target) > text:not(.tree-annotation) { fill: var(--replay-purple); }
-.cb285-tree .tree-annotation.current { fill: var(--cb285-active); }
-.cb285-tree .tree-annotation.answer { fill: var(--replay-green); }
-.cb285-key { margin-top: 7px; color: var(--replay-muted); font-size: 11px; }
-.cb285-viz .target { color: var(--replay-purple); }
-.cb285-viz .current { color: var(--cb285-active); }
-.cb285-viz .candidate { color: var(--replay-green); }
-.cb285-order { flex-wrap: nowrap; padding: 3px 1px; font: 12px ui-monospace, monospace; }
-.cb285-order > b { color: var(--replay-muted); }
-.cb285-chip {
-  flex: none;
-  padding: 4px 6px;
-  border: 1px solid var(--replay-border);
-  border-radius: 6px;
-  background: var(--replay-bg);
+.cb285-head, .cb285-order, .cb285-compare, .cb285-head span {
+  display:flex; justify-content:center; align-items:center; gap:7px; flex-wrap:wrap;
 }
-.cb285-chip.target { border-color: var(--replay-purple); }
-.cb285-chip.current { border-color: var(--cb285-active); }
-.cb285-chip.candidate { border-color: var(--replay-green); }
-.cb285-compare, .cb285-result {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 7px 11px;
-  padding: 8px;
-  border: 1px solid var(--replay-border);
-  border-radius: 8px;
-  background: var(--replay-bg);
-  font-family: ui-monospace, monospace;
+.cb285-head { justify-content:space-evenly; padding:10px 6px; border-bottom:1px solid var(--edge) }
+.cb285-head span { color:var(--subtle); font:600 13px ui-monospace,monospace }
+.cb285-card b, .cb285-card button {
+  display:inline-grid; place-items:center; min-width:30px; min-height:30px;
+  box-sizing:border-box; padding:3px 7px; background:var(--state-bg,var(--board));
+  color:var(--state-ink,var(--tool-ink)); border:1px solid var(--state-line,var(--edge));
+  font:700 15px ui-monospace,monospace; border-radius:8px;
 }
-.cb285-compare strong { color: var(--cb285-active); }
-.cb285-compare b, .cb285-compare strong { font-size: 17px; }
-.cb285-compare.valid, .cb285-result:not(.empty) { border-color: var(--replay-green); color: var(--replay-green); }
-.cb285-result { justify-content: space-between; }
-.cb285-result.empty { color: var(--replay-muted); }
+.cb285-tree { overflow:auto; max-height:310px; scrollbar-width:thin; padding:5px 0 }
+.cb285-tree .tree-svg { display:block; margin:auto; max-width:none; overflow:visible }
+.cb285-tree .tree-edge { stroke:color-mix(in srgb,var(--subtle) 65%,transparent); stroke-width:2; fill:none }
+.cb285-tree .tree-edge.visited-branch { stroke:var(--visited-line); stroke-width:3 }
+.cb285-tree .tree-edge.active-branch { stroke:var(--current-line); stroke-width:4 }
+.cb285-tree .tree-edge.pruned-branch { stroke:var(--invalid-line); opacity:.55; stroke-dasharray:4 5 }
+.cb285-tree .cb285-face {
+  fill:var(--state-bg,var(--board)); stroke:var(--state-line,var(--subtle)); stroke-width:2;
+}
+.cb285-dot > text { fill:var(--state-ink,var(--tool-ink)); font:700 17px ui-monospace,monospace; text-anchor:middle }
+.cb285-tree .cb285-ring { fill:none; stroke:var(--correct-line); stroke-width:2 }
+.cb285-dim { opacity:.38 }
+.cb285-pin circle { fill:var(--tool-ink); stroke:var(--board); stroke-width:1.5 }
+.cb285-pin text { fill:var(--board); text-anchor:middle; font:700 13px ui-monospace,monospace }
+.cb285-order { padding:6px 8px 14px; gap:5px }
+.cb285-order small { font-weight:650; color:var(--subtle); margin-right:4px }
+.cb285-order .cb285-target { box-shadow:0 3px var(--tool-ink) }
+.cb285-compare {
+  min-height:58px; box-sizing:border-box; padding:9px; border-top:1px solid var(--edge);
+  background:color-mix(in srgb,var(--tool-soft) 40%,var(--board)); font-weight:600;
+}
+.cb285-compare.valid { border-top-color:var(--correct-line); color:var(--correct-ink); background:var(--correct-bg) }
+.cb285-result { border-top-color:var(--best-line) }
+#learnHeader .cb285-compare button { min-width:48px; padding:7px 12px; font-size:16px }
+#learnHeader .cb285-compare button:hover { border-color:var(--tool-accent) }
+.cb285-viz .replay-controls { justify-content:center }
+.cb285-viz .replay-controls button { background:var(--board); border-color:var(--edge); color:var(--subtle); box-shadow:none }
+#vizPanel:has(#treeView > .cb285-viz) :is(#stepNote,#answer,#kbdHint) { display:none }
+@media(max-width:560px) {
+  .cb285-head span { font-size:12px; gap:4px; flex-direction:column }
+  .cb285-tree { max-height:262px }
+  .cb285-card b { font-size:13px; min-width:25px; min-height:26px; padding:3px 5px }
+  .cb285-order { gap:4px }
+  .cb285-order small { font-size:11px }
+  .cb285-compare { font-size:13px; gap:5px }
+  #learnHeader .cb285-compare button { min-width:37px; padding:6px 8px }
+}
 
 /* #298: top-down DFS carrying the consecutive-chain length. */
 .tree-view:has(> .lc298-viz) { min-width: 0; padding: 0; overflow: visible; border: 0; background: transparent; }

@@ -387,7 +387,8 @@ body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,
 .practice .pr-sample { margin-left: auto }
 .practice .pr-approach { width: auto; font: inherit; padding: 6px 8px; color: var(--ink); background: var(--well); border: 1px solid var(--line); border-radius: 8px }
 .practice .pr-sample[aria-pressed="true"] { border-color: var(--accent); color: var(--accent) }
-.practice .pr-status { font-size: 14px; color: var(--hint); overflow-wrap: anywhere }
+.practice .pr-status { flex: 1; min-width: 0; font-size: 14px; color: var(--hint); overflow-wrap: anywhere }
+.practice .pr-bar .pr-direct { font: 650 13px ui-monospace, monospace; padding: 7px 9px; border-color: var(--line) }
 .practice .pr-run { background: #7440c7; color: #fff; padding: 11px 18px }
 .practice .pr-run:hover:not(:disabled) { background: #5a2bb0; color: white }
 .practice .pr-editor {
@@ -408,6 +409,15 @@ body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,
 .practice .pr-editor textarea { color: transparent; caret-color: var(--ink); overflow: auto; scrollbar-gutter: stable }
 .practice .pr-editor textarea::selection { color: transparent; background: color-mix(in srgb,var(--fill) 32%,transparent) }
 .practice .pr-paint { scrollbar-gutter: stable }
+/* Paint behind the indentation without shifting any text or caret positions. */
+.practice .pr-paint .pr-guides { position: relative }
+.practice .pr-guides::before {
+  content: ""; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  height: 1lh; width: calc(var(--levels) * 4ch); pointer-events: none;
+  color: var(--hint); opacity: .36;
+  background: repeating-linear-gradient(to right, currentColor 0 1px, transparent 1px 4ch);
+  mask-image: repeating-linear-gradient(to bottom, #000 0 3px, transparent 3px 6px);
+}
 .practice .pr-tabs { flex-wrap: wrap; padding: 10px; gap: 3px; border-bottom: 1px solid var(--line) }
 .practice .pr-tabs button { padding: 8px 10px }
 .practice .pr-tabs [aria-pressed="true"] { background: var(--paper); border-color: var(--line) }
@@ -439,3 +449,87 @@ body:has(#vizPanel[data-study-mode="practice"]:not(.hidden)) :is(#debugControls,
 .practice .pr-editor :is(.pr-lines, .pr-paint, textarea) { font-weight: 400 }
 .practice .pr-editor .pr-paint span { font-weight: inherit }
 .practice .pr-goal span { max-height: 8em }
+
+/* Practice suggestions share the editor's type metrics and theme. */
+.practice .pr-measure { visibility: hidden; pointer-events: none }
+.practice :is(.pr-complete-toggle, .pr-direct)::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--hint);
+}
+.practice :is(.pr-complete-toggle, .pr-direct)[aria-pressed="true"] { color: var(--accent); background: var(--tint) }
+.practice :is(.pr-complete-toggle, .pr-direct)[aria-pressed="true"]::before { background: var(--success) }
+.practice .pr-completions {
+  position: absolute; z-index: 4; width: min(280px, calc(100% - 46px)); box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: var(--well);
+  overflow: hidden; box-shadow: 0 5px 18px #11153624; text-align: left;
+}
+.practice .pr-completions [role="listbox"] { position: relative; overflow: auto; overscroll-behavior: contain }
+.practice .pr-completions [role="option"] {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: 32px; padding: 0 10px; cursor: pointer;
+}
+.practice .pr-completions [role="option"]:hover { background: var(--paper) }
+.practice .pr-completions [aria-selected="true"] { background: var(--tint); box-shadow: inset 3px 0 var(--fill) }
+.practice .pr-completions code {
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 14px ui-monospace, monospace;
+  background: transparent; color: inherit; padding: 0;
+}
+.practice .pr-completions b { color: var(--accent) }
+.practice .pr-completions small { color: var(--hint); white-space: nowrap; font-size: 12px }
+.practice .pr-completions > small { display: block; padding: 4px 10px; border-top: 1px solid var(--line) }
+.practice .pr-code { container-type: inline-size }
+@container (max-width: 540px) {
+  .practice .pr-bar { gap: 3px; padding: 6px }
+  .practice .pr-bar button:not(.pr-run) { font-size: 12px; gap: 4px; padding: 7px 5px }
+  .practice .pr-bar strong { font-size: 13px }
+}
+@container (max-width: 390px) {
+  .practice :is(.pr-complete-toggle, .pr-reset) span { display: none }
+  .practice .pr-complete-toggle::after { content: "</>"; font: bold 12px monospace }
+  .practice .pr-bar button.pr-reset { font-size: 16px; min-width: 30px }
+}
+@media (pointer: coarse) {
+  .practice .pr-completions > small { display: none }
+}
+
+/* Use the original controls and code panel in a full-window dialog. */
+html:has(.code-fullscreen[open]) { overflow: hidden }
+#vizPanel .code-fullscreen[open] {
+  position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none;
+  box-sizing: border-box; padding: 0; margin: 0; border: 0; background: var(--tool-bg);
+  color: var(--tool-ink); display: flex; flex-direction: column; overscroll-behavior: contain;
+}
+.practice .code-fullscreen .pr-work {
+  flex: 1; min-height: 240px; gap: 1px; background: var(--line);
+  grid-template-columns: minmax(0, 1fr) clamp(310px, 31%, 480px);
+  grid-template-rows: minmax(0, 1fr);
+}
+.practice .code-fullscreen :is(.pr-code, .pr-tests) {
+  display: flex; flex-direction: column; border: none; border-radius: 0; min-height: 0;
+}
+.practice .code-fullscreen .pr-editor { flex: 1; min-height: 0 }
+.practice .code-fullscreen .pr-tabs { flex: none; max-height: 35%; overflow: auto }
+.practice .code-fullscreen .pr-case { overflow: auto; overscroll-behavior: contain }
+@media (max-width: 760px) {
+  .practice .code-fullscreen .pr-work {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(240px, 1fr) clamp(160px, 40dvh, 360px);
+    min-height: 401px;
+  }
+  .practice .code-fullscreen .pr-tabs { padding: 5px }
+  .practice .code-fullscreen .pr-case { gap: 8px; padding: 10px }
+  .practice .code-fullscreen .pr-case :is(pre, textarea) { margin-top: 3px; padding: 6px }
+}
+#vizPanel .code-full-btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px }
+#debugControls .debug-code-actions { display: flex; align-items: center; justify-content: end; gap: 3px }
+#debugControls .debug-code-actions button { flex-shrink: 0 }
+#debugControls .debug-code-actions:has(.hidden),
+#debugControls #codeBlurBtn[aria-expanded="false"] + #codeFullBtn,
+#vizPanel .code-fullscreen #codeBlurBtn { display: none }
+#vizPanel .code-fullscreen #debugControls { position: static; margin: 6px }
+#vizPanel .code-fullscreen #codePanel {
+  position: static !important; width: 100% !important; flex: 1; box-sizing: border-box; margin: 0;
+  max-height: none !important; min-height: 0 !important; overflow: auto !important; border-radius: 0;
+}
+@media (max-width: 800px) {
+  #debugControls .debug-code-actions { grid-column: 4 / 6 }
+}

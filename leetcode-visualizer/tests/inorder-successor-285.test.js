@@ -130,6 +130,13 @@ test('285 custom renderer covers every state in English and Vietnamese', () => {
     context.lang = language;
     for (const run of runs) {
       context.steps = run.steps;
+      const lesson = context.successor285Lesson(run.steps);
+      assert.equal(lesson.frames[0].kind, 'predict');
+      assert.equal(lesson.frames.at(-1).index, run.steps.length - 1);
+      const prediction = lesson.board(lesson.frames[0], undefined, language);
+      assert.match(prediction, /data-action="guess"/);
+      assert.match(prediction, /cb285-pin/);
+      assert.doesNotMatch(prediction, /data-study-state="best"/);
       for (const [i, step] of run.steps.entries()) {
         context.stepIndex = i;
         context.renderInorderSuccessor285View(step);
@@ -139,6 +146,10 @@ test('285 custom renderer covers every state in English and Vietnamese', () => {
         const view = step.inorderSuccessor285View;
         const tree = elementFor('cb285Tree').innerHTML;
         assert.match(tree, /tree-svg/);
+        const frame = lesson.frames.find(f => f.index === i) || {index:i, kind:'walk'};
+        const learn = lesson.board(frame, undefined, language);
+        assert.ok(learn.includes(tree), 'Learn and Debug should use identical tree markup');
+        if (step.final) assert.match(learn, /data-study-state="best"/);
         if (view.next) assert.match(tree, /tree-edge active-branch/);
         if (view.operation === 'move-left' && view.from.value === 5) assert.match(tree, /tree-edge pruned-branch/);
         if (step.final) assert.match(html, /cb285-result/);

@@ -2436,6 +2436,11 @@ function updateCodeBlurButton() {
   button.setAttribute("aria-label", label);
   button.setAttribute("aria-expanded", String(!codeSnippetBlurred));
   button.textContent = label;
+  const full = $("codeFullBtn");
+  if (full && !full.closest("dialog")) {
+    bindCodeFullscreen(full, $("vizPanel"), [$("debugControls"), $("codePanel")],
+      (vi, en) => lang === "vi" ? vi : en);
+  }
 }
 
 function readCodeSnippetBlurPreference() {

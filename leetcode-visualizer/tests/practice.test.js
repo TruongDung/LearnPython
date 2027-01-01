@@ -103,3 +103,91 @@ test("Practice uses the named standalone function with converted arguments", () 
   assert.deepEqual(plain(practiceCall(loyal,loyal.cases[0]).design),
     {functionName:"loyal",args:[[["ann","A"]],[["ann","B"]]]});
 });
+
+test("Practice completes draft names and language-specific calls at the caret", () => {
+  const suggest = (s, lang = "python", cursor = s.length) => context.practiceCompletions(s, cursor, lang);
+  assert.equal(suggest("def f(nums):\n    return nu").items[0].name, "nums");
+  assert.equal(suggest("seen = {}\nseen.").items[0].name, "get");
+  assert.equal(suggest("seen = set()\nseen.ap"), null);
+  assert.equal(suggest("seen = []\nseen.ap").items[0].name, "append");
+  assert.equal(suggest("self.cache = {}\nself.ca").items[0].name, "cache");
+  assert.equal(suggest("heapq.heappu").items[0].parens, true);
+  assert.equal(suggest("from collections import de").items[0].parens, false);
+  assert.equal(suggest("Math.fl", "javascript").items[0].name, "floor");
+  assert.equal(suggest("sel", "sql").items[0].name, "SELECT");
+  const call = suggest("lenx(nums)", "python", 2);
+  assert.deepEqual([call.start, call.end, call.items[0].name, call.items[0].parens], [0, 4, "len", false]);
+});
+
+test("Practice ignores comments, strings and completed keywords", () => {
+  for (const [s, lang] of [
+    ["# ret","python"], ["'''ret","python"], ['"ret',"python"], ["return","python"],
+    ["def ret","python"], ["/* ret","javascript"], ["// ret","javascript"], ["-- sel","sql"]
+  ]) assert.equal(context.practiceCompletions(s, s.length, lang), null);
+  const draft = "#\n# secret\nx = 'secret'\nse";
+  const names = context.practiceCompletions(draft, draft.length, "python").items.map(item => item.name);
+  assert.ok(names.includes("self") && !names.includes("secret"));
+  assert.equal(context.practiceCompletions("",0,"python"), null);
+  assert.ok(context.practiceCompletions("",0,"python",true).items.length);
+});
+
+test("Practice ABC preserves letter keys when Telex starts composing", () => {
+  const raw = (code, key, options = {}) => context.practiceDirectLetter({code, key, cancelable:true, ...options});
+  assert.equal(raw("KeyR", "Process", {isComposing:true}), "r");
+  assert.equal(raw("KeyS", "á"), "s");
+  assert.equal(raw("KeyD", "đ"), "d");
+  assert.equal(raw("KeyO", "ô", {shiftKey:true}), "O");
+  assert.equal(raw("KeyW", "Unidentified", {getModifierState: () => true}), "W");
+  assert.equal(raw("KeyF", "Process", {shiftKey:true, getModifierState: () => true}), "f");
+  assert.equal(raw("KeyQ", "a"), "a");
+  assert.equal(raw("KeyA", "A"), "A");
+});
+
+test("Practice ABC leaves paste, shortcuts, punctuation and unknown keys to the browser", () => {
+  const event = {code:"KeyV", key:"v", cancelable:true};
+  for (const patch of [{metaKey:true}, {ctrlKey:true}, {altKey:true}, {defaultPrevented:true},
+    {cancelable:false}, {code:"Digit9", key:"("}, {code:"", key:"Process"}, {key:"Dead"}]) {
+    assert.equal(context.practiceDirectLetter({...event, ...patch}), "");
+  }
+});
+
+test("Practice pairs parentheses, wraps selections and skips an existing closing parenthesis", () => {
+  const pair = (text, start, end, key = "(", lang = "python") =>
+    plain(context.practiceParentheses(text, start, end, key, lang));
+  assert.deepEqual(pair("len", 3, 3), {insert: "()", cursor: 4});
+  assert.deepEqual(pair("len()", 4, 4, ")"), {skip: true});
+  assert.deepEqual(pair("f()", 2, 2), {insert: "()", cursor: 3});
+  assert.deepEqual(pair("a + b", 0, 5), {insert: "(a + b)", cursor: 6});
+  assert.equal(pair("# comment ", 10, 10), null);
+  assert.equal(pair("'text", 5, 5), null);
+  assert.equal(pair("/* ", 3, 3, "(", "javascript"), null);
+  assert.equal(pair("-- ", 3, 3, "(", "sql"), null);
+  assert.equal(pair("nums", 0, 0), null);
+});
+
+test("Practice guides follow nested blocks across blank lines and stop at dedents", () => {
+  const rows = ["class Solution:", "    def f(self):", "        while x:", "            x -= 1",
+    "", "", "            if x:", "                break", "", "        return x", ""];
+  assert.deepEqual(plain(context.practiceIndentLevels(rows)), [0,1,2,3,3,3,3,4,2,2,0]);
+});
+
+test("Practice guides use complete tab stops without changing the source", () => {
+  const rows = ["", "  \tx", "   x", "     \tx", "\t\t    ", "x"];
+  const source = rows.join("\n");
+  assert.deepEqual(plain(context.practiceIndentLevels(rows)), [0,1,0,2,3,0]);
+  assert.equal(rows.join("\n"), source);
+});
+
+test("Practice expands deletion only to a tab stop in leading whitespace", () => {
+  const range = (s, cursor, forward = false) => plain(context.practiceIndentRange(s, cursor, forward));
+  assert.deepEqual(range("        x",8), [4,8]);
+  assert.deepEqual(range("a\n      x",8), [6,8]);
+  assert.deepEqual(range("\t    x",5), [1,5]);
+  assert.deepEqual(range("        x",0,true), [0,4]);
+  assert.deepEqual(range("    x",1,true), [1,4]);
+  assert.equal(range("     x",5), null);
+  assert.equal(range("x    ",5), null);
+  assert.equal(range("x    ",1,true), null);
+  assert.equal(range("  x",0,true), null);
+  assert.equal(range("x\n    ",2), null);
+});

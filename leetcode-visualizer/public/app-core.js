@@ -2804,7 +2804,7 @@ async function runViz() {
     window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
     const first = data.steps[0];
-    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
+    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.inorderSuccessor285View || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
       [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
       window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
       first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View || first?.square9013View || first?.loyal9014View ||
