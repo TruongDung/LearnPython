@@ -161,14 +161,14 @@ test("displayed Python agrees with randomized oracles for all new algorithms", (
 test("378 and 977 trace the actual Python state after each executable line", () => {
   const cases = [ [378, "1,5,9;10,11,13;12,13,15", { k: 8 }], [378, "1,1;1,1", { k: 4 }], [378, "-9", { k: 1 }], [977, [-4, -1, 0, 3, 10], {}], [977, [-2, -2, 2, 2], {}], [977, [0], {}] ];
   const payload = cases.map(([id, input, params]) => ({ id, code: SUPPORTED[id].code.join("\n"), args: SUPPORTED[id].liveArgs(input, params), method: id === 378 ? "kthSmallest" : "sortedSquares" }));
-  const python = `import sys,json,copy\nout=[]\nfor case in json.load(sys.stdin):\n scope={};filename='<study>';exec(compile(case['code'],filename,'exec'),scope);events=[];pending=None\n keys=['n','heap','rank','val','r','c'] if case['id']==378 else ['n','result','left','right','pos']\n def trace(frame,event,arg):\n  global pending\n  if frame.f_code.co_filename!=filename or frame.f_code.co_name!=case['method']:return trace\n  if event in ('line','return'):\n   if pending is not None:events.append([pending,copy.deepcopy({k:frame.f_locals[k] for k in keys if k in frame.f_locals})])\n   pending=frame.f_lineno if event=='line' else None\n  return trace\n sys.settrace(trace);getattr(scope['Solution'](),case['method'])(*case['args']);sys.settrace(None)\n out.append([e for e in events if e[0]>=4] if case['id']==378 else [e for e in events if e[0]>=3])\nprint(json.dumps(out))`;
+  const python = `import sys,json,copy\nout=[]\nfor case in json.load(sys.stdin):\n scope={};filename='<study>';exec(compile(case['code'],filename,'exec'),scope);events=[];pending=None\n keys=['n','heap','rank','val','r','c','nxt'] if case['id']==378 else ['n','result','left','right','pos']\n def trace(frame,event,arg):\n  global pending\n  if frame.f_code.co_filename!=filename or frame.f_code.co_name!=case['method']:return trace\n  if event in ('line','return'):\n   if pending is not None:events.append([pending,copy.deepcopy({k:frame.f_locals[k] for k in keys if k in frame.f_locals})])\n   pending=frame.f_lineno if event=='line' else None\n  return trace\n sys.settrace(trace);getattr(scope['Solution'](),case['method'])(*case['args']);sys.settrace(None)\n out.append([e for e in events if e[0]>=4] if case['id']==378 else [e for e in events if e[0]>=3])\nprint(json.dumps(out))`;
   const run = spawnSync(process.env.PYTHON || "python3", ["-c", python], { input: JSON.stringify(payload), encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   const reference = JSON.parse(run.stdout);
   cases.forEach(([id, input, params], i) => {
     const actual = build(id, input, params).steps.map(s => {
       const v = s.pictureStudyView, vars = Object.fromEntries(s.vars.filter(x => x.value !== "—").map(x => [x.name, x.value]));
-      if (id === 378) return [s.codeLines[0], { n: v.matrix.length, ...(v.heapReady ? { heap: v.heap } : {}), ...Object.fromEntries(["rank", "val", "r", "c"].filter(k => Object.hasOwn(vars, k)).map(k => [k, vars[k]])) }];
+      if (id === 378) return [s.codeLines[0], { n: v.matrix.length, ...(v.heapReady ? { heap: v.heap } : {}), ...(v.nxt !== undefined ? { nxt: v.nxt } : {}), ...Object.fromEntries(["rank", "val", "r", "c"].filter(k => Object.hasOwn(vars, k)).map(k => [k, vars[k]])) }];
       return [s.codeLines[0], { n: v.nums.length, ...(s.codeLines[0] === 3 ? {} : { result: v.result }), ...Object.fromEntries(["left", "right", "pos"].filter(k => Object.hasOwn(vars, k)).map(k => [k, vars[k]])) }];
     });
     assert.deepEqual(actual, reference[i], `#${id}`);
@@ -185,7 +185,12 @@ test("all picture renderers work in day/night languages without changing trace s
       for (const step of run.steps) {
         context.renderPictureStudy(step);
         assert.match(host.innerHTML, /class="study-viz"/);
-        assert.doesNotMatch(host.innerHTML, /undefined|NaN|<p\b|<table\b/);
+        assert.doesNotMatch(host.innerHTML, /undefined|NaN/);
+        // The FoodRatings dictionary intentionally includes help text and a table.
+        const diagram = id === 2353
+          ? host.innerHTML.replace(/<section class="study-panel study-food-map">[\s\S]*?<\/section>/g, "")
+          : host.innerHTML;
+        assert.doesNotMatch(diagram, /<p\b|<table\b/);
       }
       assert.equal(JSON.stringify(run), before);
     }
@@ -196,4 +201,33 @@ test("all picture renderers work in day/night languages without changing trace s
   for (const id of ids) assert.ok(assetIds.includes(String(id)), `lazy loader must match #${id}`);
   assert.match(css, /\[data-theme="light"\] \.study-viz/);
   assert.match(css, /position:sticky/);
+});
+
+test("378 connects each Learn milestone to its exact matrix, heap and pop order in Debug", () => {
+  const host = { innerHTML: "", querySelectorAll: () => [] };
+  const context = vm.createContext({ $: () => host, escapeHtml: String });
+  vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-picture-study.js"), "utf8"), context);
+  const big = Array.from({length:10}, (_,r) => Array.from({length:10}, (_,c) => r * 10 + c));
+  for (const run of [build(378), build(378, "-9", {k:1}), build(378, big, {k:100})]) {
+    const { board, frames } = context.matrix378Lesson(run.steps);
+    assert.equal(frames.at(-1).index, run.steps.length - 1);
+    for (const language of ["vi", "en"]) {
+      context.lang = language;
+      const prediction = board(frames[0], run.answer, language);
+      assert.match(prediction, /data-study-state="correct"/);
+      assert.doesNotMatch(prediction, /data-from=/);
+      for (const frame of frames.slice(1)) {
+        const step = run.steps[frame.index], v = step.pictureStudyView;
+        context.renderPictureStudy(step);
+        assert.equal(board(frame, undefined, language), host.innerHTML);
+        assert.equal((host.innerHTML.match(/data-cell=/g) || []).length, v.matrix.length ** 2);
+        assert.equal((host.innerHTML.match(/data-heap-index=/g) || []).length, v.heap.length);
+        assert.doesNotMatch(host.innerHTML, /undefined|NaN|null/);
+      }
+      if (run.answer === 13) {
+        assert.match(host.innerHTML, /data-from="1,2"[\s\S]*?data-from="2,1"/);
+        assert.match(host.innerHTML, /#8 = 13/);
+      }
+    }
+  }
 });

@@ -13,231 +13,54 @@ function parseBookings(input) {
 
 function buildSteps729(input) {
   const bookings = parseBookings(input);
-  const calendar = [];
-  const answer = [];
-  const steps = [];
-  const rawMinimum = Math.min(...bookings.flat());
-  const rawMaximum = Math.max(...bookings.flat());
-  const padding = Math.max(1, Math.ceil((rawMaximum - rawMinimum) * 0.08));
-  const minimum = Math.max(0, rawMinimum - padding);
-  const maximum = rawMaximum + padding;
-
-  const snap = ({
-    phase,
-    currentCall = -1,
-    compared = -1,
-    codeLines,
-    note,
-    checkStart = null,
-    checkEnd = null,
-    activeCheck = '',
-    overlap = null,
-    intersection = null,
-    relationship = '',
-    justAdded = -1,
-    final = false,
-  }) => {
-    const current = currentCall >= 0 ? bookings[currentCall] : null;
-    const phaseIndex = phase === 'init' || phase === 'request'
-      ? 0
-      : phase === 'select' || phase === 'check-start' || phase === 'check-end'
-        ? 1
-        : phase === 'decision'
-          ? 2
-          : 3;
-    const callStates = bookings.map((range, index) => ({
-      index,
-      range: [...range],
-      state: index < answer.length
-        ? (answer[index] ? 'accepted' : 'rejected')
-        : index === currentCall ? 'current' : 'pending',
-    }));
+  const calendar = [], answer = [], steps = [];
+  let currentCall = -1;
+  function snap(line, phase, detail = {}) {
+    const current = bookings[currentCall] ?? null;
+    const pair = calendar[detail.compared]?.range;
+    const title = current ? `book(${current.join(', ')})` : 'MyCalendar()';
     steps.push({
-      title: both(
-        phase === 'done' ? 'Hoàn tất mọi lần book' : current ? `book(${current[0]}, ${current[1]}) · ${phase}` : 'Khởi tạo MyCalendar',
-        phase === 'done' ? 'All book calls complete' : current ? `book(${current[0]}, ${current[1]}) · ${phase}` : 'Initialize MyCalendar',
-      ),
-      codeLines: Array.isArray(codeLines) ? codeLines : [codeLines],
-      final,
-      note,
+      title: both(title, title), note: both('', ''), codeLines: [line], final: false,
       vars: [
-        { name: 'start', value: current ? current[0] : '-' },
-        { name: 'end', value: current ? current[1] : '-' },
+        ...(current ? [{ name: 'start', value: current[0] }, { name: 'end', value: current[1] }] : []),
+        ...(pair ? [{ name: 's', value: pair[0] }, { name: 'e', value: pair[1] }] : []),
         { name: 'calendar', value: JSON.stringify(calendar.map(entry => entry.range)) },
         { name: 'results', value: JSON.stringify(answer) },
       ],
       calendar729View: {
-        phase,
-        phaseIndex,
-        bookings: bookings.map(range => [...range]),
-        callStates,
-        currentCall,
-        current: current && [...current],
-        compared,
-        calendar: calendar.map(entry => ({ range: [...entry.range], callIndex: entry.callIndex })),
-        results: [...answer],
-        checkStart,
-        checkEnd,
-        activeCheck,
-        overlap,
-        intersection: intersection && [...intersection],
-        relationship,
-        justAdded,
-        minimum,
-        maximum,
-        explanation: note,
+        phase, bookings, currentCall, current, calendar: calendar.slice(), results: answer.slice(),
+        compared: -1, intersection: null, overlap: null, ...detail,
       },
-    });
-  };
-
-  snap({
-    phase: 'init',
-    codeLines: 3,
-    note: both(
-      'calendar bắt đầu rỗng. Mỗi khoảng dùng dạng [start, end): lấy start nhưng không lấy end.',
-      'calendar starts empty. Every interval is [start, end): start is included, end is excluded.',
-    ),
-  });
-
-  for (let currentCall = 0; currentCall < bookings.length; currentCall += 1) {
-    const current = bookings[currentCall];
-    const [start, end] = current;
-    snap({
-      phase: 'request',
-      currentCall,
-      codeLines: 5,
-      note: both(
-        `Nhận yêu cầu [${start}, ${end}). Chưa sửa calendar; trước tiên phải kiểm tra mọi lịch đã nhận.`,
-        `Receive [${start}, ${end}). Do not mutate calendar yet; first check every accepted booking.`,
-      ),
-    });
-
-    let conflict = false;
-    for (let compared = 0; compared < calendar.length; compared += 1) {
-      const [s, e] = calendar[compared].range;
-      snap({
-        phase: 'select',
-        currentCall,
-        compared,
-        codeLines: 6,
-        note: both(
-          `Lấy lịch #${calendar[compared].callIndex + 1} [${s}, ${e}) để so sánh với request.`,
-          `Select booking #${calendar[compared].callIndex + 1} [${s}, ${e}) and compare it with the request.`,
-        ),
-      });
-
-      const checkStart = start < e;
-      snap({
-        phase: 'check-start',
-        currentCall,
-        compared,
-        codeLines: 7,
-        checkStart,
-        activeCheck: 'start',
-        note: both(
-          `${start} < ${e} là ${checkStart}. Start của request phải nằm trước end của lịch cũ.`,
-          `${start} < ${e} is ${checkStart}. The request start must be before the existing booking's end.`,
-        ),
-      });
-
-      const checkEnd = s < end;
-      snap({
-        phase: 'check-end',
-        currentCall,
-        compared,
-        codeLines: 7,
-        checkStart,
-        checkEnd,
-        activeCheck: 'end',
-        note: both(
-          `${s} < ${end} là ${checkEnd}. Start của lịch cũ phải nằm trước end của request.`,
-          `${s} < ${end} is ${checkEnd}. The existing booking's start must be before the request end.`,
-        ),
-      });
-
-      conflict = checkStart && checkEnd;
-      const intersectionStart = Math.max(start, s);
-      const intersectionEnd = Math.min(end, e);
-      const relationship = conflict ? 'overlap' : end <= s ? 'before' : 'after';
-      const intersection = conflict ? [intersectionStart, intersectionEnd] : null;
-      snap({
-        phase: 'decision',
-        currentCall,
-        compared,
-        codeLines: 7,
-        checkStart,
-        checkEnd,
-        activeCheck: 'and',
-        overlap: conflict,
-        intersection,
-        relationship,
-        note: conflict
-          ? both(
-            `Cả hai điều kiện đều True nên có phần giao [${intersectionStart}, ${intersectionEnd}).`,
-            `Both conditions are True, so the intervals intersect on [${intersectionStart}, ${intersectionEnd}).`,
-          )
-          : both(
-            relationship === 'before'
-              ? `${end} ≤ ${s}: request kết thúc trước hoặc vừa chạm start của lịch cũ.`
-              : `${e} ≤ ${start}: lịch cũ kết thúc trước hoặc vừa chạm start của request.`,
-            relationship === 'before'
-              ? `${end} ≤ ${s}: the request ends before or exactly at the existing start.`
-              : `${e} ≤ ${start}: the existing booking ends before or exactly at the request start.`,
-          ),
-      });
-
-      if (conflict) {
-        answer.push(false);
-        snap({
-          phase: 'rejected',
-          currentCall,
-          compared,
-          codeLines: 8,
-          checkStart,
-          checkEnd,
-          overlap: true,
-          intersection,
-          relationship,
-          note: both(
-            `Từ chối [${start}, ${end}) và giữ nguyên calendar.`,
-            `Reject [${start}, ${end}) and leave calendar unchanged.`,
-          ),
-        });
-        break;
-      }
-    }
-
-    if (conflict) continue;
-    calendar.push({ range: [...current], callIndex: currentCall });
-    snap({
-      phase: 'append',
-      currentCall,
-      justAdded: calendar.length - 1,
-      codeLines: 9,
-      note: both(
-        `Mọi lịch cũ đều pass. Thêm [${start}, ${end}) vào calendar.`,
-        `Every accepted booking passed. Append [${start}, ${end}) to calendar.`,
-      ),
-    });
-    answer.push(true);
-    snap({
-      phase: 'accepted',
-      currentCall,
-      justAdded: calendar.length - 1,
-      codeLines: 10,
-      note: both(
-        `book(${start}, ${end}) trả True. Calendar hiện có ${calendar.length} lịch.`,
-        `book(${start}, ${end}) returns True. Calendar now contains ${calendar.length} booking(s).`,
-      ),
     });
   }
 
-  snap({
-    phase: 'done',
-    codeLines: [],
-    note: both('Kết quả theo đúng thứ tự gọi book.', 'Results are listed in book-call order.'),
-    final: true,
-  });
+  snap(3, 'init');
+  requests: for (currentCall = 0; currentCall < bookings.length; currentCall++) {
+    const [start, end] = bookings[currentCall];
+    for (let compared = 0; compared < calendar.length; compared++) {
+      const [s, e] = calendar[compared].range;
+      snap(6, 'select', { compared });
+      const checkStart = start < e;
+      const checkEnd = checkStart ? s < end : null;
+      const overlap = checkStart && checkEnd;
+      const intersection = overlap ? [Math.max(start, s), Math.min(end, e)] : null;
+      const check = { compared, checkStart, checkEnd, overlap, intersection };
+      snap(7, 'decision', check);
+      if (overlap) {
+        answer.push(false);
+        snap(8, 'rejected', check);
+        continue requests;
+      }
+    }
+    // Python visits the for line once more when the iterator is exhausted.
+    const compared = calendar.length - 1;
+    snap(6, 'exhausted', { compared });
+    calendar.push({ range: bookings[currentCall], callIndex: currentCall });
+    snap(9, 'append', { compared });
+    answer.push(true);
+    snap(10, 'accepted', { compared });
+  }
+  steps.at(-1).final = true;
   return { original: bookings, answer, steps };
 }
 
@@ -256,6 +79,6 @@ module.exports = {
       both('Điểm end không thuộc khoảng: [10,20) và [20,30) không giao nhau.', 'The end is excluded: [10,20) and [20,30) do not overlap.')],
     complexity: { time: 'O(n) / book', space: 'O(n)', note: both('n là số lịch đã nhận; q lần gọi tốn O(q²) tổng. Minh họa giới hạn 100 lần gọi.', 'n is the accepted booking count; q calls take O(q²) total. Visualization is limited to 100 calls.') },
     code: ['class MyCalendar:', '    def __init__(self):', '        self.calendar = []', '', '    def book(self, start: int, end: int) -> bool:', '        for s, e in self.calendar:', '            if start < e and s < end:', '                return False', '        self.calendar.append((start, end))', '        return True'],
-    builder: buildSteps729, parseBookings,
+    debugMode: 'line-by-line', builder: buildSteps729, parseBookings,
   },
 };

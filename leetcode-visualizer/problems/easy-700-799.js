@@ -153,19 +153,30 @@ add(719,'Find K-th Smallest Pair Distance','search',[[1,3,1],1],0,`
 class Solution:
     def smallestDistancePair(self, nums, k):
         nums = sorted(nums)
-        low, high = 0, nums[-1]-nums[0]
+        low, high = 0, nums[-1] - nums[0]
         while low < high:
-            mid, count, left = (low+high)//2, 0, 0
-            for right in range(len(nums)):
-                while nums[right]-nums[left] > mid:
+            mid = (low + high) // 2
+            count = left = 0
+            for right, num in enumerate(nums):
+                while num - nums[left] > mid:
                     left += 1
-                count += right-left
+                count += right - left
             if count >= k:
                 high = mid
             else:
-                low = mid+1
+                low = mid + 1
         return low
-`,'Thử khoảng cách mid; cửa sổ đếm số cặp có khoảng cách ≤mid. Đủ k cặp thì tìm khoảng cách nhỏ hơn.','O(n log n+n log D)','O(n)');
+`,'Thử khoảng cách mid; cửa sổ đếm số cặp có khoảng cách ≤ mid. Đủ k cặp thì tìm khoảng cách nhỏ hơn.','O(n log n + n log(D + 1))','O(n)', {
+  difficulty: 'hard',
+  vi: 'Tìm khoảng cách nhỏ thứ k trong tất cả các cặp số',
+  guide: 'Count pairs at most mid apart using a sliding window. If there are at least k, try a smaller distance.',
+  validate([nums, k]) {
+    if (!Array.isArray(nums) || !nums.every(n => Number.isInteger(n) && n >= 0 && n <= 1000000)
+      || !Number.isInteger(k) || k < 1 || k > nums.length * (nums.length - 1) / 2) {
+      throw new Error('Cần mảng số nguyên và thứ hạng hợp lệ / Use integers 0..10⁶ and 1 ≤ k ≤ n(n−1)/2.');
+    }
+  },
+});
 add(722,'Remove Comments','string',[['/*Test program */','int main()','{ ','  // variable declaration ','int a, b, c;','/* This is a test','   multiline  ','   comment for ','   testing */','a = b + c;','}']],['int main()','{ ','  ','int a, b, c;','a = b + c;','}'],`
 class Solution:
     def removeComments(self, source):
@@ -386,13 +397,24 @@ class Solution:
     def nextGreatestLetter(self, letters, target):
         left, right = 0, len(letters)
         while left < right:
-            mid = (left+right)//2
+            mid = (left + right) // 2
             if letters[mid] <= target:
-                left = mid+1
+                left = mid + 1
             else:
                 right = mid
         return letters[left % len(letters)]
-`,'Tìm vị trí đầu có chữ lớn hơn target; không có thì quay về chữ đầu mảng.','O(log n)','O(1)',{difficulty:'easy'});
+`,'Tìm vị trí đầu có chữ lớn hơn target; không có thì quay về chữ đầu mảng.','O(log n)','O(1)',{
+  difficulty: 'easy',
+  vi: 'Tìm chữ cái nhỏ nhất lớn hơn target',
+  guide: 'Find the first letter strictly greater than target. Wrap to index 0 if none exists.',
+  validate([letters, target]) {
+    const letter = value => typeof value === 'string' && /^[a-z]$/.test(value);
+    if (!Array.isArray(letters) || !letters.length || !letter(target) ||
+        !letters.every((c, i) => letter(c) && (!i || letters[i - 1] <= c))) {
+      throw new Error('Nhập mảng chữ thường đã sắp xếp và một chữ đích / Use sorted lowercase letters and one target letter.');
+    }
+  },
+});
 add(747,'Largest Number At Least Twice of Others','array',[[3,6,1,0]],1,`
 class Solution:
     def dominantIndex(self, nums):

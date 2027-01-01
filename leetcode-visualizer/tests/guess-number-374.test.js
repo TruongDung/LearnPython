@@ -5,7 +5,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const { spawnSync } = require("node:child_process");
 const problem = require("../problems").SUPPORTED[374];
-const PYTHON = "C:/Users/david.truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe";
+const PYTHON = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
 const cases = [[10,6],[1,1],[2,1],[2,2],[20,1],[20,20],[2147483647,1],[2147483647,2147483647],[2147483647,1073741824],[2147483647,1073741825]];
 function python(program, input) {
   const run = spawnSync(PYTHON,["-c",program],{encoding:"utf8",input:JSON.stringify(input)});
@@ -135,4 +135,47 @@ test("374 dedicated assets load lazily and renderer precedes generic binary sear
   assert.doesNotMatch(html.replace(/<template[\s\S]*?<\/template>/g,""),/(?:renderer-)?guess-number-374\.(?:js|css)/);
   const script=fs.readFileSync(require.resolve("../public/script.js"),"utf8");
   assert.ok(script.indexOf("step.guessNumber374View")<script.indexOf("step.shipPackages1011View"));
+});
+
+test("374 prediction tests the midpoint without disclosing the oracle's pick", () => {
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-guess-number-374.js"), "utf8"), context);
+  function prediction(pick, guess) {
+    const lesson = context.guessNumber374Lesson(problem.builder([10], { pick }).steps);
+    return lesson.board(lesson.frames[0], guess, "en");
+  }
+  assert.equal(prediction(1), prediction(10));
+  assert.equal(prediction(5, 5), prediction(6, 5));
+  assert.match(prediction(6, 5), /✓ mid = 5/);
+  assert.match(prediction(6, 6), /Not the midpoint/);
+  assert.doesNotMatch(prediction(6, 6), /gn374-secret revealed/);
+});
+
+test("374 Learn and Debug share frames and eliminate exactly the rejected half", () => {
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-guess-number-374.js"), "utf8"), context);
+  const Renderer = vm.runInContext("GuessNumber374Visualizer", context);
+  for (const [n, pick] of cases) {
+    const { steps, calls } = problem.builder([n], { pick });
+    const lesson = context.guessNumber374Lesson(steps);
+    assert.equal(lesson.frames.length, calls * 2 + 1);
+    assert.equal(lesson.frames.at(-1).index, steps.length - 1);
+    for (const language of ["vi", "en"]) {
+      const host = {};
+      const renderer = new Renderer({ host, language });
+      for (const frame of lesson.frames.slice(1)) {
+        const step = steps[frame.index];
+        const v = step.guessNumber374View;
+        renderer.render(step);
+        const html = lesson.board(frame, undefined, language);
+        assert.equal(html, host.innerHTML);
+        const numbers = [...html.matchAll(/data-number="(\d+)" data-removed="(true|false)"/g)];
+        assert.ok(numbers.length > 0 && numbers.length <= 12);
+        if (v.phase === "call") assert.match(html, /guess\(\w+\) = \?/);
+        for (const [, number, removed] of numbers) {
+          assert.equal(removed === "true", number < (v.nextLo ?? v.lo) || number > (v.nextHi ?? v.hi));
+        }
+      }
+    }
+  }
 });

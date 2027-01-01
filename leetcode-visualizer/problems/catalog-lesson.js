@@ -27,6 +27,7 @@ function parseArguments(input, entry) {
     else if (typeof value === "string" && value.length > 2000) throw new Error("Chuỗi ≤2000 ký tự / String ≤2000 characters.");
   }
   check(args);
+  entry.validate?.(args);
   return args;
 }
 function define(id, title, group, sample, expected, source, options = {}) {

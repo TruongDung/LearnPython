@@ -1,54 +1,152 @@
+function guessNumber374Lesson(trace) {
+  const firstCall = trace.find(step => step.guessNumber374View.phase === "call").guessNumber374View;
+  const frames = [{ index: 0, kind: "predict" }];
+  trace.forEach(({ guessNumber374View: v, final }, index) => {
+    if (["call", "higher", "lower", "found"].includes(v.phase)) {
+      frames.push({ index, kind: final ? "result" : "walk" });
+    }
+  });
+  return {
+    frames,
+    goal: tr => firstCall.n === 1
+      ? tr("Chỉ còn một số để đoán.", "There is just one possible number.")
+      : tr(`Tìm số bí mật từ 1 đến ${firstCall.n} bằng cách chia đôi khoảng tìm kiếm.`,
+        `Find the hidden number from 1 to ${firstCall.n} by halving the search range.`),
+    board(frame, guess, language) {
+      const prediction = frame.kind === "predict" ? { guess, midpoint: firstCall.mid } : null;
+      return new GuessNumber374Visualizer({ language }).board(trace[frame.index].guessNumber374View, prediction);
+    },
+  };
+}
+
 class GuessNumber374Visualizer {
-  constructor({ host, language = "en", escape = escapeHtml }) { this.host = host; this.language = language; this.escape = escape; }
+  constructor({ host, language = "en" }) {
+    this.host = host;
+    this.language = language;
+  }
+
   t(vi, en) { return this.language === "vi" ? vi : en; }
-  arrow(feedback) { return feedback === -1 ? "←" : feedback === 1 ? "→" : feedback === 0 ? "✓" : "…"; }
-  feedbackValue(feedback) { return feedback === 1 ? "+1" : feedback ?? "?"; }
-  range(v) {
-    const ids = v.n <= 20 ? Array.from({ length: v.n }, (_, i) => i + 1)
-      : [...new Set([1, v.lo, v.mid, v.hi, v.lo === null ? null : v.lo - 1, v.hi === null ? null : v.hi + 1, v.n])].filter(i => Number.isInteger(i) && i >= 1 && i <= v.n).sort((a, b) => a - b);
-    let previous = null;
-    const cells = ids.map(number => {
-      const gap = previous !== null && number > previous + 1 ? '<span class="gn374-gap">…</span>' : ""; previous = number;
-      const removed = v.lo !== null && (number < v.lo || number > v.hi);
-      const correct = v.feedback === 0 && number === v.mid;
-      const active = number === v.mid;
-      const label = correct ? "✓" : active ? "mid" : number === v.lo && number === v.hi ? "lo=hi" : number === v.lo ? "lo" : number === v.hi ? "hi" : "·";
-      return `${gap}<div class="gn374-number${removed ? " removed" : ""}${active ? " active" : ""}${correct ? " correct" : ""}" data-number="${number}" data-removed="${removed}"><small>${label}</small><b>${number}</b><span>${removed ? "✕" : correct ? "✓" : "?"}</span></div>`;
+
+  // Snapshots are taken before each Python line. While choosing a new midpoint
+  // the previous guess still exists in locals, but belongs only in the history.
+  board(v, prediction = null) {
+    const current = ["init", "while", "mid"].includes(v.phase) ? null : v.mid;
+    const feedback = current === null ? null : v.feedback;
+    const exact = feedback === 0;
+    const symbol = exact ? "=" : feedback === 1 ? "&lt;" : feedback === -1 ? "&gt;" : "?";
+    const reply = feedback === 1 ? "+1" : feedback ?? "?";
+    const guess = prediction?.guess ?? current;
+    const call = current === null ? "guess(mid)" : `guess(${current > 999 ? "mid" : current}) = ${reply}`;
+    return `<section class="gn374-viz" data-phase="${v.phase}">
+      <div class="gn374-match">
+        <div class="gn374-attempt">
+          <small>${this.t("Số đoán", "Guess")}</small>
+          <b${guess > 999 ? " data-long" : ""}>${guess ?? "–"}</b>
+        </div>
+        <div class="gn374-relation">
+          <strong>${symbol}</strong>
+          <span>${call}</span>
+        </div>
+        <div class="gn374-secret${exact ? " revealed" : ""}">
+          <small>${this.t("Số bí mật", "Hidden number")}</small>
+          <b${exact && current > 999 ? " data-long" : ""}>${exact ? current : "?"}</b>
+        </div>
+      </div>
+      ${this.range(v, current, prediction)}
+      <div class="gn374-action" role="status">${this.caption(v, prediction)}</div>
+      ${this.history(v)}
+    </section>`;
+  }
+
+  range(v, current, prediction) {
+    const lo = v.lo ?? 1, hi = v.hi ?? v.n;
+    const shrinking = v.nextLo !== undefined;
+    const from = v.n <= 12 ? 1 : lo, to = v.n <= 12 ? v.n : hi;
+    const count = to - from + 1;
+    // Zoom into the live interval for large n. Only show representative cards.
+    let ids;
+    if (count <= (to > 999 ? 3 : to > 99 ? 6 : 12)) {
+      ids = Array.from({ length: count }, (_, i) => from + i);
+    } else if (prediction) {
+      const middle = prediction.midpoint;
+      ids = [middle - 1, middle, middle + 1];
+    } else {
+      ids = current === null ? [lo, hi] : [lo, current, hi];
+    }
+    const cells = ids.map((number, i) => {
+      const previous = number < lo || number > hi;
+      const cut = shrinking && (number < v.nextLo || number > v.nextHi);
+      const selected = prediction?.guess === number;
+      const hit = current === number && v.feedback === 0;
+      const state = selected ? (number === prediction.midpoint ? "correct" : "invalid")
+        : previous ? "" : cut ? "invalid" : hit ? (v.final ? "best" : "correct")
+        : number === current ? "current" : "visited";
+      const gap = number > ids[i - 1] + 1 ? '<i aria-hidden="true">…</i>' : "";
+      const tag = prediction ? "button" : "b";
+      const attrs = prediction
+        ? `type="button" data-action="guess" data-value="${number}" aria-pressed="${selected}"` : "";
+      return `${gap}<${tag} ${attrs} data-number="${number}" data-removed="${previous || cut}"
+        ${state ? `data-study-state="${state}"` : ""} ${number === current ? "data-mid" : ""}>${number}</${tag}>`;
     }).join("");
-    return `<section class="gn374-card"><header><strong>${this.t("Các số còn có thể đúng", "Remaining candidates")}</strong><small>[${v.lo ?? "?"}, ${v.hi ?? "?"}]</small></header><div class="gn374-numbers">${cells}</div>${v.nextLo !== undefined ? `<div class="gn374-shrink">[${v.lo}, ${v.hi}] → <b>[${v.nextLo}, ${v.nextHi}]</b><small>${this.t("sau dòng này", "after this line")}</small></div>` : ""}</section>`;
+
+    const left = 100 * (lo - from) / count, width = 100 * (hi - lo + 1) / count;
+    const discard = shrinking ? 100 * ((v.nextLo - lo) + (hi - v.nextHi)) / (hi - lo + 1) : 0;
+    return `<div class="gn374-range">
+      <div class="gn374-labels">
+        <span>${v.lo === null ? "1" : `lo = ${lo}`}</span>
+        ${current === null ? "" : `<b>mid = ${current}</b>`}
+        <span>${v.hi === null ? "n" : "hi"} = ${hi}</span>
+      </div>
+      <div class="gn374-track${to > 999 ? " gn374-wide" : ""}">${cells}</div>
+      <div class="gn374-rail" aria-hidden="true">
+        <div style="left:${left}%;width:${width}%">${shrinking
+          ? `<i style="${v.phase === "higher" ? "left" : "right"}:0;width:${discard}%"></i>` : ""}</div>
+      </div>
+    </div>`;
   }
-  oracle(v) {
-    const feedback = v.feedback;
-    const label = feedback === -1 ? this.t("Đoán quá cao", "Guess too high") : feedback === 1 ? this.t("Đoán quá thấp", "Guess too low") : feedback === 0 ? this.t("Đúng số!", "Correct!") : this.t("Chờ phản hồi", "Awaiting reply");
-    const secret = feedback === 0 ? v.mid : "?";
-    return `<section class="gn374-card"><div class="gn374-api"><div class="gn374-guess"><small>guess(${v.mid ?? "mid"})</small><b>${v.mid ?? "?"}</b><span>${this.t("Số đang đoán", "Current guess")}</span></div><div class="gn374-reply${feedback === 0 ? " correct" : ""}"><small>API</small><div><b>${this.feedbackValue(feedback)}</b><strong>${this.arrow(feedback)}</strong></div><span>${label}</span></div><div class="gn374-secret${feedback === 0 ? " revealed" : ""}"><small>${this.t("Số bí mật", "Hidden number")}</small><b>${secret}</b><span>${feedback === 0 ? "✓" : "● ● ●"}</span></div></div></section>`;
+
+  caption(v, prediction) {
+    if (prediction) {
+      const { guess, midpoint } = prediction;
+      if (guess === undefined) {
+        if (v.n === 1) return this.t("Chọn số 1", "Choose 1");
+        if (v.n % 2) return this.t("Chọn số ở giữa", "Pick the middle number");
+        return this.t("Chọn số nhỏ hơn trong hai số ở giữa.", "Pick the lower of the two middle numbers.");
+      }
+      return guess === midpoint
+        ? `<b data-study-state="correct">✓ mid = ${guess}</b>`
+        : `<b data-study-state="invalid">${this.t("Chưa ở giữa", "Not the midpoint")} · ${guess < midpoint ? "→" : "←"}</b>`;
+    }
+    switch (v.phase) {
+      case "init": return this.t("Bắt đầu với cả dải số", "Start with every number");
+      case "while": return `${v.lo} ≤ ${v.hi} · ${this.t("Còn", "Remaining")} ${v.hi - v.lo + 1}`;
+      case "mid": return `mid = ${v.lo} + (${v.hi} − ${v.lo}) // 2`;
+      case "call": return `mid = ${v.lo} + (${v.hi} − ${v.lo}) // 2 = ${v.mid}`;
+      case "check-equal": return v.feedback === 0
+        ? `<b data-study-state="correct">✓ ${this.t("Đoán đúng", "Correct guess")}</b>`
+        : `${v.feedback} ≠ 0 · ${this.t("Chưa trúng", "Try again")}`;
+      case "check-direction": return v.feedback === 1
+        ? this.t("Số bí mật lớn hơn →", "The hidden number is higher →")
+        : this.t("← Số bí mật nhỏ hơn", "← The hidden number is lower");
+      case "higher": return `${this.t("Tìm bên phải", "Search right")} → <b data-study-state="current">lo = ${v.mid} + 1 = ${v.nextLo}</b>`;
+      case "lower": return `← ${this.t("Tìm bên trái", "Search left")} <b data-study-state="current">hi = ${v.mid} − 1 = ${v.nextHi}</b>`;
+      case "found": return `<b data-study-state="best">✓ ${this.t("Tìm thấy", "Found")} ${v.answer}</b>`;
+    }
   }
-  halves(v) {
-    if (v.feedback !== -1 && v.feedback !== 1) return "";
-    const last = v.history.at(-1);
-    const higher = v.feedback === 1;
-    const left = { lo: last.lo, hi: higher ? last.number : last.number - 1, keep: !higher };
-    const right = { lo: higher ? last.number + 1 : last.number, hi: last.hi, keep: higher };
-    const tile = half => `<div class="gn374-half ${half.keep ? "keep" : "discard"}" data-start="${half.lo}" data-end="${half.hi}"><span class="gn374-half-symbol">${half.keep ? higher ? "→" : "←" : "✕"}</span><b>[${half.lo}, ${half.hi}]</b><span>${half.keep ? this.t("Giữ", "Keep") : this.t("Loại", "Remove")} · ${Math.max(0, half.hi - half.lo + 1)} ${this.t("số", "numbers")}</span></div>`;
-    return `<div class="gn374-halves" aria-label="${this.t("API chỉ hướng cần tìm", "The API points to the correct half")}">${tile(left)}${tile(right)}</div>`;
-  }
+
   history(v) {
-    if (!v.calls) return "";
-    const ids = v.calls <= 8 ? v.history.map((_, i) => i) : [0, 1, ...Array.from({ length: 6 }, (_, i) => v.calls - 6 + i)];
-    let previous = -1;
-    const items = ids.map(i => {
-      const gap = i > previous + 1 ? '<span class="gn374-gap">…</span>' : ""; previous = i;
-      const call = v.history[i];
-      return `${gap}<div class="gn374-history-item${call.feedback === 0 ? " correct" : ""}" data-call="${i + 1}" data-feedback="${call.feedback}"><small>#${i + 1}</small><b>${call.number}</b><span>${this.feedbackValue(call.feedback)} ${this.arrow(call.feedback)}</span></div>`;
-    }).join("");
-    return `<section class="gn374-card"><header><strong>${v.calls} ${this.t("lần gọi guess", "guess calls")}</strong>${v.final ? '<span class="gn374-found">✓</span>' : ""}</header><div class="gn374-history">${items}</div>${ids.length < v.calls ? `<small>${this.t("Lịch sử rút gọn · trace vẫn đầy đủ", "History condensed · full line trace preserved")}</small>` : ""}</section>`;
+    const items = v.history.slice(-4).map(({ number, feedback }) =>
+      `<b data-study-state="${feedback === 0 ? "correct" : "visited"}">${number} ${feedback === 0 ? "✓" : feedback === 1 ? "→" : "←"}</b>`
+    ).join("");
+    return `<div class="gn374-history"><span>${this.t("Lượt đoán", "Guesses")} · ${v.calls}</span>
+      ${v.calls > 4 ? "…" : ""}${items}</div>`;
   }
+
   render(step) {
-    const v = step.guessNumber374View; if (!v) return;
-    const phases = { init: this.t("Bắt đầu", "Start"), while: this.t("Kiểm tra khoảng", "Check range"), mid: this.t("Chọn số giữa", "Choose the midpoint"), call: this.t("Gọi API", "Call the API"), "check-equal": this.t("Đã đoán đúng?", "Found it?"), "check-direction": this.t("Chọn hướng", "Choose a direction"), lower: this.t("Tìm số nhỏ hơn", "Search lower"), higher: this.t("Tìm số lớn hơn", "Search higher"), found: this.t("Đã tìm thấy", "Found the number") };
-    this.host.innerHTML = `<section class="gn374-viz" aria-label="374 Guess Number Higher or Lower"><header><strong>374 · ${phases[v.phase]}</strong><span>${this.t("Trước dòng", "Before line")} ${v.source.line}</span></header><div class="gn374-source"><code>${this.escape(v.source.text.trim())}</code></div>${this.range(v)}${this.oracle(v)}${this.halves(v)}${this.history(v)}</section>`;
+    if (step.guessNumber374View) this.host.innerHTML = this.board(step.guessNumber374View);
   }
 }
+
 function renderGuessNumber374View(step) {
-  new GuessNumber374Visualizer({ host: $("treeView"), language: lang, escape: escapeHtml }).render(step);
+  new GuessNumber374Visualizer({ host: $("treeView"), language: lang }).render(step);
 }

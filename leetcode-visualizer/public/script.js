@@ -171,6 +171,8 @@ const ORDERED_RENDERER_REGISTRY = [
     { predicate: (step) => Boolean(step.bulbSwitcher672View), surface: "treeView", render: (step) => renderBulbSwitcher672(step) },
     { predicate: (step) => Boolean(step.chalkboardXor810View), surface: "treeView", render: (step) => renderChalkboardXor810(step) },
     { predicate: (step) => [465, 488].includes(step.catalogLessonView?.id), surface: "treeView", render: step => window.searchPictures.debug(step) },
+    { predicate: (step) => step.catalogLessonView?.id === 719, surface: "treeView", render: step => renderDistance719View(step) },
+    { predicate: (step) => step.catalogLessonView?.id === 744, surface: "treeView", render: step => renderLetter744View(step) },
     { predicate: (step) => Boolean(step.catalogLessonView), surface: "treeView", render: (step) => { renderCatalogLesson(step); } },
     { predicate: (step) => Boolean(step.firstHundredView), surface: "treeView", render: (step) => { renderFirstHundredView(step); } },
     { predicate: (step) => Boolean(step.meetingRooms2402View), surface: "treeView", render: (step) => { renderMeetingRooms2402Pictures(step); } },
@@ -2481,89 +2483,6 @@ function renderGoodSubseqView(step) {
     ${tr && v.buckets ? `<div class="ugs-replace"><strong>${vi ? "Nhóm cũ đã nằm trong nhóm mới" : "Old bucket is included in the new bucket"}</strong><div class="ugs-set">${chips(tr.previous, tr.repeated)}</div><p>${vi ? "Các chuỗi tô vàng đã được tạo lại. Không cộng chúng lần nữa. Nhóm còn lại giữ nguyên." : "Amber strings were generated again. Do not add them twice. The other bucket stays unchanged."}</p></div>` : ""}
     <div class="ugs-zero"><code>hasZero = ${v.hasZero}</code><span>${v.hasZero ? (vi ? 'Thêm đúng một chuỗi "0"' : 'Include exactly one string "0"') : (vi ? 'Chưa có chuỗi "0"' : 'No string "0" yet')}</span></div>
     <div class="ugs-total"><span>${vi ? "Tổng số dãy con tốt" : "Total good subsequences"}</span><strong>${v.end0} + ${v.end1} + ${v.hasZero} ≡ ${v.total}</strong><small>modulo 1,000,000,007</small></div>
-  </section>`;
-}
-
-function renderCalendar729View(step) {
-  const view = step.calendar729View || {};
-  const vi = lang === 'vi';
-  const current = Array.isArray(view.current) ? view.current : null;
-  const calendar = Array.isArray(view.calendar) ? view.calendar : [];
-  const calls = Array.isArray(view.callStates) ? view.callStates : [];
-  const results = Array.isArray(view.results) ? view.results : [];
-  const minimum = Number(view.minimum || 0);
-  const maximum = Number(view.maximum || minimum + 1);
-  const span = Math.max(1, maximum - minimum);
-  const comparedEntry = Number.isInteger(view.compared) && view.compared >= 0 ? calendar[view.compared] : null;
-  const phaseIndex = Number.isInteger(view.phaseIndex) ? view.phaseIndex : 0;
-  const final = view.phase === 'done';
-  const rejected = view.phase === 'rejected';
-  const accepted = view.phase === 'accepted';
-  const phases = (vi
-    ? ['Nhận request', 'So với lịch cũ', 'Kết luận overlap', 'Lưu / Trả về']
-    : ['Read request', 'Compare old booking', 'Decide overlap', 'Save / Return'])
-    .map((label, index) => `<span class="${index < phaseIndex ? 'done' : index === phaseIndex ? 'active' : ''}"><b>${index < phaseIndex ? '✓' : index + 1}</b>${escapeHtml(label)}</span>`).join('');
-
-  const position = (value) => 100 * (value - minimum) / span;
-  const rangeBar = (range, state) => {
-    if (!Array.isArray(range)) return '';
-    const left = Math.max(0, Math.min(100, position(range[0])));
-    const width = Math.max(1.2, Math.min(100 - left, 100 * (range[1] - range[0]) / span));
-    return `<span class="mc729-bar ${state}" style="left:${left}%;width:${width}%"><i></i></span>`;
-  };
-  const timelineRow = (range, label, state, detail = '') => `<div class="mc729-timeline-row"><header><strong>${escapeHtml(label)}</strong><span>[${range[0]}, ${range[1]})${detail ? ` · ${escapeHtml(detail)}` : ''}</span></header><div class="mc729-track">${rangeBar(range, state)}</div></div>`;
-
-  const callCards = calls.map((call) => {
-    const stateLabel = call.state === 'accepted' ? 'TRUE' : call.state === 'rejected' ? 'FALSE' : call.state === 'current' ? 'CURRENT' : vi ? 'chờ' : 'pending';
-    return `<article class="mc729-call ${call.state}"><small>book #${call.index + 1}</small><strong>[${call.range[0]}, ${call.range[1]})</strong><span>${stateLabel}</span></article>`;
-  }).join('');
-
-  const boolValue = (value) => value == null ? '?' : value ? 'TRUE' : 'FALSE';
-  const conditionA = current && comparedEntry ? `${current[0]} < ${comparedEntry.range[1]}` : 'start < old_end';
-  const conditionB = current && comparedEntry ? `${comparedEntry.range[0]} < ${current[1]}` : 'old_start < end';
-  const conditions = `<section class="mc729-conditions"><header><strong>${vi ? 'HAI ĐIỀU KIỆN ĐỀU PHẢI TRUE' : 'BOTH CONDITIONS MUST BE TRUE'}</strong><span>overlap = A AND B</span></header><div><article class="${view.activeCheck === 'start' ? 'active' : ''} ${view.checkStart === true ? 'pass' : view.checkStart === false ? 'fail' : ''}"><small>A · request bắt đầu trước old kết thúc</small><b>${escapeHtml(conditionA)}</b><strong>${boolValue(view.checkStart)}</strong></article><i>AND</i><article class="${view.activeCheck === 'end' ? 'active' : ''} ${view.checkEnd === true ? 'pass' : view.checkEnd === false ? 'fail' : ''}"><small>B · old bắt đầu trước request kết thúc</small><b>${escapeHtml(conditionB)}</b><strong>${boolValue(view.checkEnd)}</strong></article><i>=</i><article class="decision ${view.overlap === true ? 'conflict' : view.overlap === false ? 'safe' : ''}"><small>OVERLAP?</small><b>A AND B</b><strong>${boolValue(view.overlap)}</strong></article></div></section>`;
-
-  let relationshipText = vi ? 'Chưa so sánh hai khoảng.' : 'No interval pair is being compared yet.';
-  if (view.relationship === 'overlap' && view.intersection) relationshipText = vi
-    ? `Có thời gian chung [${view.intersection[0]}, ${view.intersection[1]}). Request phải bị từ chối.`
-    : `They share [${view.intersection[0]}, ${view.intersection[1]}). The request must be rejected.`;
-  if (view.relationship === 'before' && current && comparedEntry) relationshipText = vi
-    ? `${current[1]} ≤ ${comparedEntry.range[0]}: request nằm trước hoặc chỉ chạm biên trái.`
-    : `${current[1]} ≤ ${comparedEntry.range[0]}: the request is before or only touches the left boundary.`;
-  if (view.relationship === 'after' && current && comparedEntry) relationshipText = vi
-    ? `${comparedEntry.range[1]} ≤ ${current[0]}: lịch cũ nằm trước hoặc chỉ chạm biên phải.`
-    : `${comparedEntry.range[1]} ≤ ${current[0]}: the old booking is before or only touches the right boundary.`;
-
-  const comparisonRows = current
-    ? `${timelineRow(current, vi ? 'REQUEST MỚI' : 'NEW REQUEST', rejected ? 'rejected' : 'request')}${comparedEntry ? timelineRow(comparedEntry.range, `${vi ? 'LỊCH CŨ' : 'OLD BOOKING'} #${comparedEntry.callIndex + 1}`, 'compared') : ''}${view.intersection ? timelineRow(view.intersection, vi ? 'PHẦN GIAO' : 'INTERSECTION', 'intersection', vi ? 'thời gian bị đặt hai lần' : 'double-booked time') : ''}`
-    : `<p>${vi ? 'Chọn một request để bắt đầu.' : 'Select a request to begin.'}</p>`;
-
-  const calendarRows = calendar.length
-    ? calendar.map((entry, index) => timelineRow(entry.range, `${vi ? 'LỊCH' : 'BOOKING'} #${entry.callIndex + 1}`, index === view.compared ? 'compared' : index === view.justAdded ? 'added' : 'accepted')).join('')
-    : `<p>${vi ? 'Calendar đang rỗng.' : 'The calendar is empty.'}</p>`;
-  const resultCells = calls.map((call) => `<span class="${call.state}"><small>#${call.index + 1}</small><b>${call.state === 'accepted' ? 'true' : call.state === 'rejected' ? 'false' : '—'}</b></span>`).join('');
-
-  let action = vi ? 'Khởi tạo calendar = []' : 'Initialize calendar = []';
-  if (view.phase === 'request') action = vi ? 'Chưa thêm request; bắt đầu quét calendar.' : 'Do not add the request yet; start scanning calendar.';
-  if (view.phase === 'select') action = vi ? 'Lấy một lịch đã nhận để kiểm tra.' : 'Pick one accepted booking to inspect.';
-  if (view.phase === 'check-start') action = `A: ${conditionA} → ${boolValue(view.checkStart)}`;
-  if (view.phase === 'check-end') action = `B: ${conditionB} → ${boolValue(view.checkEnd)}`;
-  if (view.phase === 'decision') action = `${boolValue(view.checkStart)} AND ${boolValue(view.checkEnd)} → ${boolValue(view.overlap)}`;
-  if (view.phase === 'append') action = `calendar.append((${current[0]}, ${current[1]}))`;
-  if (rejected) action = 'return False · calendar unchanged';
-  if (accepted) action = 'return True';
-  if (final) action = `results = [${results.join(', ')}]`;
-
-  $('treeView').innerHTML = `<section class="mc729-viz" role="img" aria-label="My Calendar I overlap visualization">
-    <header><div><small>INTERVAL DESIGN · #729</small><strong>MY CALENDAR I</strong></div><span>${escapeHtml(pick(step.title))}</span></header>
-    <div class="mc729-phases">${phases}</div>
-    <section class="mc729-half-open"><div><span class="closed-dot"></span><strong>start</strong><i></i><strong>end</strong><span class="open-dot"></span></div><p><b>[start, end)</b><span>${vi ? 'Lấy start · không lấy end · hai lịch chạm tại end/start vẫn hợp lệ.' : 'Include start · exclude end · bookings touching at end/start are valid.'}</span></p></section>
-    <section class="mc729-calls"><header><strong>${vi ? 'CÁC LẦN GỌI BOOK' : 'BOOK CALLS'}</strong><span>${results.filter(Boolean).length} ${vi ? 'đã nhận' : 'accepted'} · ${results.filter(value => !value).length} ${vi ? 'từ chối' : 'rejected'}</span></header><div>${callCards}</div></section>
-    ${conditions}
-    <section class="mc729-compare"><header><strong>${vi ? 'CÙNG MỘT TRỤC THỜI GIAN' : 'ONE SHARED TIME AXIS'}</strong><span>${minimum} → ${maximum}</span></header><div class="mc729-axis"><span>${minimum}</span><span>${Math.round((minimum + maximum) / 2)}</span><span>${maximum}</span></div>${comparisonRows}<footer class="${view.overlap === true ? 'conflict' : view.overlap === false ? 'safe' : ''}">${escapeHtml(relationshipText)}</footer></section>
-    <section class="mc729-calendar"><header><strong>CALENDAR</strong><span>${calendar.length} ${vi ? 'lịch đã lưu' : 'saved booking(s)'}</span></header><div class="mc729-axis"><span>${minimum}</span><span>${Math.round((minimum + maximum) / 2)}</span><span>${maximum}</span></div><div>${calendarRows}</div></section>
-    <section class="mc729-action"><small>${vi ? 'DÒNG CODE HIỆN TẠI' : 'CURRENT CODE ACTION'}</small><strong>${escapeHtml(action)}</strong><span>${escapeHtml(pick(view.explanation))}</span></section>
-    <footer class="mc729-results ${final ? 'done' : ''}"><header><strong>${vi ? 'KẾT QUẢ THEO THỨ TỰ GỌI' : 'RESULTS IN CALL ORDER'}</strong><span>${final ? `[${results.join(', ')}]` : vi ? 'đang xử lý…' : 'in progress…'}</span></header><div>${resultCells}</div></footer>
   </section>`;
 }
 

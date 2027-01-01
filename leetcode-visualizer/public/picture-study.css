@@ -12,15 +12,15 @@
 .study-viz * { box-sizing:border-box; }
 #treeView:has(> .study-viz) { min-height:0; padding:0; border:0; overflow:visible; background:transparent; }
 #vizPanel:has(.study-viz) #stepNote, #vizPanel:has(.study-viz) #answer { display:none; }
-#vizPanel:has(.study-viz) #codePanel { height:auto; max-height:440px; max-width:100%; overflow-x:auto; overflow-y:auto; position:static; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #codePanel { height:auto; max-height:440px; max-width:100%; overflow-x:auto; overflow-y:auto; position:static; }
 #vizPanel:has(.study-island-grid) #codePanel { max-height:none; overflow-y:hidden; }
-#vizPanel:has(.study-viz) #codePanel .code-line { width:max-content; min-width:100%; white-space:pre; }
-#vizPanel:has(.study-viz) #codePanel .txt { flex:0 0 auto; white-space:pre; overflow-wrap:normal; word-break:normal; }
-#vizBody:has(.study-viz) { display:flex; flex-direction:column; }
-#vizPanel:has(.study-viz) #varsPanel { display:block; order:-1; max-height:none; overflow:visible; margin:0 0 14px; background:#171d30; position:sticky; top:8px; z-index:30; }
-[data-theme="light"] #vizPanel:has(.study-viz) #varsPanel { background:#f8fafc; }
-#vizPanel:has(.study-viz) #varsGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr)); }
-[data-theme="light"] #vizPanel:has(.study-viz) .var-name { color:#4338ca; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #codePanel .code-line { width:max-content; min-width:100%; white-space:pre; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #codePanel .txt { flex:0 0 auto; white-space:pre; overflow-wrap:normal; word-break:normal; }
+#vizBody:has(.study-viz:not([data-study-id="378"])) { display:flex; flex-direction:column; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #varsPanel { display:block; order:-1; max-height:none; overflow:visible; margin:0 0 14px; background:#171d30; position:sticky; top:8px; z-index:30; }
+[data-theme="light"] #vizPanel:has(.study-viz:not([data-study-id="378"])) #varsPanel { background:#f8fafc; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #varsGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr)); }
+[data-theme="light"] #vizPanel:has(.study-viz:not([data-study-id="378"])) .var-name { color:#4338ca; }
 body:has(.study-viz) #catalogJumpNav.is-visible { position:static; display:flex; flex-wrap:wrap; justify-content:center; max-width:calc(100% - 24px); max-height:none; overflow:visible; margin:12px auto calc(90px + env(safe-area-inset-bottom)); }
 body:has(.study-viz) #catalogJumpNav .catalog-quick-jump { position:static; }
 .study-heading, .study-panel > header { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font:12px ui-monospace,monospace; }
@@ -188,10 +188,10 @@ body:has(.study-viz) #catalogJumpNav .catalog-quick-jump { position:static; }
 @media (max-width:768px) { #vizPanel:has(.study-access2353) #varsPanel { position:static; } }
 
 /* Small, stable debug cards: the expression and its value keep their places. */
-#vizPanel:has(.study-viz) #varsGrid .var-item { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px; min-height:32px; padding:6px 8px; }
-#vizPanel:has(.study-viz) #varsGrid .var-name { font-size:9px; overflow-wrap:anywhere; }
-#vizPanel:has(.study-viz) #varsGrid .var-eq { display:none; }
-#vizPanel:has(.study-viz) #varsGrid .var-value { font-size:12px; font-weight:650; overflow-wrap:anywhere; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #varsGrid .var-item { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px; min-height:32px; padding:6px 8px; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #varsGrid .var-name { font-size:9px; overflow-wrap:anywhere; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #varsGrid .var-eq { display:none; }
+#vizPanel:has(.study-viz:not([data-study-id="378"])) #varsGrid .var-value { font-size:12px; font-weight:650; overflow-wrap:anywhere; }
 .study-panel { background:var(--study-panel); }
 .study-node.root rect { stroke-width:2.5; }
 .study-stale-cross { fill:none; stroke:var(--study-red); stroke-width:2; }
@@ -250,9 +250,9 @@ body:has(.study-viz) #catalogJumpNav .catalog-quick-jump { position:static; }
 .study-cuisine-heap > header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; font:12px ui-monospace,monospace; }
 .study-cuisine-heap > header small { color:var(--study-muted); font-size:10px; }
 @media (max-width:520px) {
-  #vizPanel:has(.study-viz) #varsGrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
-  #vizPanel:has(.study-viz) #varsPanel { padding:8px; }
-  #vizPanel:has(.study-viz) #codePanel { max-height:300px; }
+  #vizPanel:has(.study-viz:not([data-study-id="378"])) #varsGrid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+  #vizPanel:has(.study-viz:not([data-study-id="378"])) #varsPanel { padding:8px; }
+  #vizPanel:has(.study-viz:not([data-study-id="378"])) #codePanel { max-height:300px; }
 }
 
 .study-mini-heap { width:38px; height:32px; }
@@ -264,3 +264,91 @@ body:has(.study-viz) #catalogJumpNav .catalog-quick-jump { position:static; }
 
 .study-grid-scroll:has(> .study-island-grid) { max-height:none; }
 #study-island-reject path { fill:var(--study-red); }
+
+/* 378 — the same matrix, heap slots and rank strip in Learn and Debug. */
+#vizPanel:has(#treeView > [data-study-id="378"]) #kbdHint { display:none }
+#vizPanel .study-viz[data-study-id="378"] {
+  display:block; overflow:hidden; color:var(--tool-ink); background:var(--tool-bg);
+  border:1px solid var(--tool-line); border-radius:16px; font:500 15px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; padding-bottom:12px;
+}
+.m378-pair {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); background:var(--tool-soft);
+}
+.m378-pair > div { display:grid; grid-template-rows:auto 1fr; min-width:0; padding-bottom:12px }
+.m378-pair > div + div { border-left:1px solid var(--tool-line) }
+.study-viz[data-study-id="378"] header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:11px 16px 6px; font-weight:700; font-size:14px;
+}
+.study-viz[data-study-id="378"] header small,.m378-grid > small,.m378-order small {
+  color:var(--tool-muted); font-size:12px; font-weight:550;
+}
+.m378-scroll {
+  min-width:0; max-width:100%; max-height:310px; align-self:center; overflow:auto;
+  scrollbar-width:thin; overscroll-behavior:contain;
+}
+.m378-grid {
+  width:max-content; margin:auto; display:grid; padding:6px 8px 10px;
+  grid-template-columns:23px repeat(var(--size),max(var(--cell),min(8cqi,54px)));
+  gap:6px; text-align:center; align-items:center;
+}
+#vizPanel .m378-grid [data-cell],.m378-node,.m378-order b,.m378-status b {
+  display:grid; place-content:center; position:relative; text-align:center;
+  color:var(--state-ink,var(--tool-ink)); border:1px solid var(--state-line,var(--tool-line));
+  background:var(--state-bg,var(--tool-bg)); border-radius:9px; box-shadow:none;
+  font-size:16px; line-height:1.15; font-weight:700; padding:0; min-width:0;
+}
+#vizPanel .m378-grid [data-cell] { height:clamp(42px,8cqi,54px) }
+#vizPanel .m378-grid [data-focus] { box-shadow:0 3px var(--state-line) }
+#vizPanel .m378-grid button:is(:hover,:focus-visible) { outline:2px solid var(--tool-accent); transform:translateY(-2px) }
+#vizPanel .m378-grid [data-cell] small,.m378-node small {
+  display:block; font-size:11px; font-weight:550; color:inherit; margin-top:2px;
+}
+.m378-tree { position:relative; margin:auto; max-width:340px }
+.m378-tree svg { position:absolute; inset:0; stroke:var(--tool-muted); stroke-width:1.6 }
+.m378-tree .m378-node { position:absolute; transform:translate(-50%,-50%); width:var(--node); height:46px }
+.m378-node[data-empty] { color:var(--tool-muted); border:1px dashed var(--tool-muted); background:transparent; opacity:.55 }
+.m378-status { display:grid; place-items:center; background:var(--tool-soft); padding:3px 8px 13px }
+.m378-status b { padding:8px 15px; font-size:15px }
+.m378-order,.m378-jumps { display:flex; gap:6px; align-items:center; justify-content:center }
+.m378-order { width:max-content; margin:auto; padding:0 12px; text-align:center }
+.m378-order b { min-width:max(clamp(36px,7cqi,56px),calc(var(--digits) * 9px + 12px)); margin-top:4px; height:38px }
+.m378-order b:not([data-study-state]) { border-style:dashed; color:var(--tool-muted) }
+.m378-order i { font-style:normal; color:var(--tool-muted) }
+.m378-jumps { margin-top:10px; flex-wrap:wrap }
+.m378-jumps button {
+  font-size:13px; padding:7px 11px; border-radius:8px; border:1px solid var(--tool-line);
+  background:var(--tool-soft); color:var(--tool-ink); box-shadow:none;
+}
+.m378-jumps button:disabled { opacity:.45 }
+.m378-jumps button:hover:not(:disabled) { border-color:var(--tool-accent) }
+@container study (max-width:480px) {
+  .m378-pair { grid-template-columns:53% 47% }
+  .study-viz[data-study-id="378"] header { padding:10px 8px 6px; font-size:13px }
+  .m378-grid { padding:5px; grid-template-columns:18px repeat(var(--size),max(calc(var(--cell) - 7px),11cqi)); gap:4px }
+  .m378-grid > small { font-size:10px }
+  #vizPanel .m378-grid [data-cell],.m378-order b,.m378-tree .m378-node { font-size:14px }
+  .m378-order { gap:3px; padding:0 6px }
+  .m378-order b { min-width:max(30px,calc(var(--digits) * 8px + 9px)) }
+  .m378-scroll { max-height:215px }
+}
+@media(max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.m378-pair) { --lesson-offset:12px }
+  #vizPanel:has(.m378-pair) #learnFooter:not([hidden]) { position:static }
+}
+
+.m378-large .m378-grid {
+  grid-template-columns:20px repeat(var(--size),var(--cell)); gap:3px; padding:4px;
+}
+#vizPanel .m378-large .m378-grid [data-cell] { font-size:13px; height:36px; border-radius:6px }
+#vizPanel .m378-large .m378-grid [data-cell] small { font-size:10px }
+.m378-tree.m378-dense .m378-node { font-size:13px }
+.m378-tree.m378-dense small { white-space:nowrap; font-size:10px }
+@container study (max-width:670px) {
+  .m378-pair.m378-large { grid-template-columns:minmax(0,1fr) }
+  .m378-large > div + div { border-left:0; border-top:1px solid var(--tool-line) }
+  .m378-large .m378-scroll { max-height:228px }
+  .m378-large .m378-grid { gap:2px; padding:4px 2px }
+  .m378-large .m378-tree { zoom:.9 }
+}

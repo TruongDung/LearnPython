@@ -47,3 +47,45 @@ test('715 plots actual coverage on both sides of every boundary and keeps unknow
   assert.match(html,/rm715p-cap open|points = \[\]/);
  }assert.equal(JSON.stringify(built),before);}}
 });
+
+test('715 Learn and Debug share the axis and actual coverage at each milestone', () => {
+  const host = {};
+  const context = vm.createContext({ $: () => host, escapeHtml: String });
+  vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-range-module-715.js'), 'utf8'), context);
+  const axis = html => html.match(/<svg class="rm715-axis"[\s\S]*?<\/svg>/)[0];
+  for (const ops of cases) {
+    const { steps } = build(ops);
+    const { board, frames } = context.range715Lesson(steps);
+    assert.equal(frames.length, 1 + 2 * ops.length);
+    assert.equal(frames.at(-1).index, steps.length - 1);
+    for (const language of ['en', 'vi']) {
+      context.lang = language;
+      if (ops.length) {
+        const [, left, right] = ops[0];
+        assert.match(board(frames[0], left, language), /aria-pressed="true" data-study-state="correct"/);
+        assert.match(board(frames[0], right, language), /aria-pressed="true" data-study-state="invalid"/);
+      }
+      for (const frame of frames.slice(1)) {
+        context.renderRangeModuleView(steps[frame.index]);
+        const html = board(frame, undefined, language);
+        assert.equal(axis(html), axis(host.innerHTML));
+        assert.doesNotMatch(html, /NaN|Infinity|undefined/);
+      }
+    }
+  }
+});
+
+test('715 failed queries identify the first uncovered subinterval, even at a boundary', () => {
+  const context = vm.createContext({ escapeHtml: String });
+  vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-range-module-715.js'), 'utf8'), context);
+  const { steps } = build([
+    ['addRange', 10, 14], ['addRange', 16, 20],
+    ['queryRange', 13, 15], ['queryRange', 14, 18], ['queryRange', 20, 30],
+    ['queryRange', 1, 11], ['queryRange', 10, 14],
+  ]);
+  const { board, frames } = context.range715Lesson(steps);
+  for (const [index, missing] of ['[14, 15)', '[14, 16)', '[20, 30)', '[1, 10)'].entries()) {
+    assert.ok(board(frames[6 + index * 2], undefined, 'en').includes('Missing ' + missing));
+  }
+  assert.match(board(frames.at(-1), undefined, 'en'), /Fully covered/);
+});

@@ -103,6 +103,15 @@ window.learnMode = (() => {
     const signal = problemData.id === 3894 && window.traffic3894;
     const lessons = {
       285: steps[0]?.inorderSuccessor285View && window.successor285Lesson,
+      352: steps[0]?.dataStream352View && window.stream352Lesson,
+      367: steps[0]?.sqrtBinaryView && window.square367Lesson,
+      374: steps[0]?.guessNumber374View && window.guessNumber374Lesson,
+      375: steps[0]?.guessCost375View && window.guessCost375Lesson,
+      378: steps[0]?.pictureStudyView && window.matrix378Lesson,
+      715: steps[0]?.rangeModuleView && window.range715Lesson,
+      719: steps[0]?.catalogLessonView && window.distance719Lesson,
+      729: steps[0]?.calendar729View && window.calendar729Lesson,
+      744: steps[0]?.catalogLessonView && window.letter744Lesson,
       4000: steps[0]?.digitSum4000View && window.digitSumLesson4000,
       207: steps[0]?.courseSchedule207View && window.graphStudio?.lesson,
       210: steps[0]?.topoView && window.topoGraphs?.lesson,

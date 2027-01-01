@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),{spawnSync}=require("node:child_process");
 const {SUPPORTED}=require("../problems"),p375=SUPPORTED[375],p464=SUPPORTED[464];
-const PYTHON="C:/Users/david.truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe";
+const PYTHON = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
 const cases375=[1,2,3,6,10],cases464=[[10,11],[4,6],[1,1],[10,0],[2,4],[5,7],[6,12]];
 function python(program,input){const p=spawnSync(PYTHON,["-c",program],{encoding:"utf8",input:JSON.stringify(input),maxBuffer:32*1024*1024});assert.equal(p.status,0,p.stderr);return JSON.parse(p.stdout);}
 function brute375(lo,hi){if(lo>=hi)return 0;let answer=Infinity;for(let x=lo;x<=hi;x++)answer=Math.min(answer,x+Math.max(brute375(lo,x-1),brute375(x+1,hi)));return answer;}
@@ -109,4 +109,40 @@ test("both game assets are lazy and registered before generic renderers",()=>{
   const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8'),active=html.replace(/<template[\s\S]*?<\/template>/g,'');
   for(const name of ['guess-number-ii-375','can-i-win-464']){assert.match(html,new RegExp('renderer-'+name+'\\.js'));assert.match(html,new RegExp(name+'\\.css'));assert.doesNotMatch(active,new RegExp('(?:renderer-)?'+name+'\\.(?:js|css)'));}
   const source=fs.readFileSync(require.resolve('../public/script.js'),'utf8');assert.ok(source.indexOf('step.guessCost375View')<source.indexOf('step.predictWinnerView'));assert.ok(source.indexOf('step.canIWin464View')<source.indexOf('step.predictWinnerView'));
+});
+
+test("375 Learn previews individual guesses and shares the Debug diagrams", () => {
+  const context = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve("../public/renderer-guess-number-ii-375.js"), "utf8"), context);
+  const Renderer = vm.runInContext("GuessCost375Visualizer", context);
+  for (const n of [1, 2, 10, 200]) {
+    const { steps, answer } = p375.builder([n]);
+    const { frames, board } = context.guessCost375Lesson(steps);
+    assert.equal(frames[0].kind, "predict");
+    assert.equal(frames.at(-1).index, steps.length - 1);
+    if (n === 10) {
+      assert.match(board(frames[0], 5, "vi"), /\$5 \+ max\(\$4, \$16\)[\s\S]*?\$21/);
+      assert.match(board(frames[0], 7, "vi"), /\$7 \+ max\(\$8, \$9\)[\s\S]*?\$16/);
+    }
+    for (const language of ["vi", "en"]) {
+      const host = {};
+      const renderer = new Renderer({ host, language });
+      for (const frame of frames.slice(1)) {
+        renderer.render(steps[frame.index]);
+        assert.equal(board(frame, undefined, language), host.innerHTML);
+        assert.doesNotMatch(host.innerHTML, /NaN|undefined|Infinity/);
+      }
+      assert.ok(host.innerHTML.includes("$" + answer));
+    }
+    if (n === 1) continue;
+    const views = steps.map(step => step.guessCost375View);
+    const openings = views.filter(v => v.phase === "min" && v.focus.lo === 1 && v.focus.hi === n);
+    assert.equal(openings.length, n);
+    assert.equal(Math.min(...openings.map(v => v.total)), answer);
+    for (const v of openings) assert.equal(v.total, v.focus.pick + Math.max(v.locals.left, v.locals.right));
+    if (n === 200) {
+      assert.equal(views.find(v => v.skippedBefore).skippedBefore, views[0].trace.omitted);
+      assert.equal(views.length + views[0].trace.omitted, views[0].trace.events);
+    }
+  }
 });

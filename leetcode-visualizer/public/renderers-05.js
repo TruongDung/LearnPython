@@ -5666,85 +5666,175 @@ function fmtSafe(idx, points) {
   return Array.isArray(points[idx]) ? ` (${points[idx][0]},${points[idx][1]})` : "";
 }
 
+// One column per value for the entire replay. Large gaps cost only one column.
+function stream352Axis(ops) {
+  const additions = [];
+  ops.forEach((op, index) => {
+    if (op.startsWith("addNum(")) additions.push({ index, value: Number(op.slice(7, -1)) });
+  });
+  const values = [...new Set(additions.map(a => a.value))].sort((a,b) => a-b);
+  const ticks = [];
+  for (const value of values) {
+    const prior = ticks.at(-1);
+    if (value > prior + 1) {
+      if (value - prior <= 4) {
+        for (let gap = prior + 1; gap < value; gap++) ticks.push(gap);
+      } else ticks.push(null);
+    }
+    ticks.push(value);
+  }
+  const columns = new Map(ticks.map((value, i) => [value, i+1]));
+  return { additions, ticks, columns, values };
+}
+
+function stream352Lesson(trace) {
+  const axis = stream352Axis(trace[0].dataStream352View.ops);
+  const answer = trace.at(-1).dataStream352View.intervals;
+  const frames = [{index:0, kind:"predict"}];
+  trace.forEach((step, index) => {
+    const v = step.dataStream352View;
+    if (v.event === "init") return;
+    const finished = v.completedOps > v.opIndex;
+    const joining = v.branch && ["bridge-check", "touch-check", "extend-next-check", "extend-prev-check"].includes(v.event);
+    if (finished || joining) frames.push({index, kind:step.final ? "result" : "walk"});
+  });
+  if (frames.length === 1) frames.push({index:0, kind:"result"});
+  return {
+    frames,
+    goal: tr => tr("Gộp các số liên tiếp. Sau khi thêm hết, còn mấy đoạn rời nhau?",
+      "Group consecutive numbers. How many separate intervals remain after all additions?"),
+    board: (frame, guess, language) => stream352Board(trace[frame.index], axis, language,
+      frame.kind === "predict" ? {answer, guess} : null),
+    center: centerStream352,
+  };
+}
+
+function centerStream352(root) {
+  for (const el of root.querySelectorAll(".dsr352-track, .dsr352-stream")) {
+    const marker = el.querySelector("[data-focus]");
+    if (!marker || el.scrollWidth <= el.clientWidth) continue;
+    el.scrollLeft += marker.getBoundingClientRect().left - el.getBoundingClientRect().left
+      + (marker.offsetWidth - el.clientWidth) / 2;
+  }
+}
+
+function stream352Board(step, axis, language, question = null) {
+  const v = step.dataStream352View;
+  const { intervals, before, value, event, bs, scan } = v;
+  const { additions, columns, ticks } = axis;
+  const t = (vi, en) => language === "vi" ? vi : en;
+  const state = tone => tone ? `data-study-state="${tone}"` : "";
+  const badge = (text, tone) => `<b ${state(tone)}>${text}</b>`;
+  const fmt = iv => iv ? `[${iv.join(", ")}]` : "∅";
+  const result = step.final || event === "query";
+  const done = v.opIndex >= 0 && v.completedOps > v.opIndex;
+  const stream = additions.map(a => {
+    const here = v.opIndex === a.index;
+    const color = here ? "current" : a.index < v.completedOps ? "visited" : "";
+    return `<b ${state(color)} ${here ? "data-focus" : ""}>${a.value}</b>`;
+  }).join('<i>→</i>');
+  const call = event === "init" ? "SummaryRanges()" : v.ops[v.opIndex];
+  const touched = ([a,b]) => value !== null && a <= value + 1 && b >= value - 1;
+  const original = new Map(before);
+  const slots = ticks.map(n => `<i class="dsr352-slot">${n === null ? "…" : ""}</i>`).join("");
+  function rail(list, color) {
+    const bars = list.map(([a,b],i) => {
+      const left = columns.get(a), right = columns.get(b);
+      // During a binary bridge the right interval stays until pop(lo).
+      const lane = i > 0 && list[i-1][1] >= a ? 2 : 1;
+      return `<b class="dsr352-bar" style="grid-column:${left}/${right + 1};grid-row:${lane}"
+        ${state(color(list[i], i))} title="${fmt(list[i])}">${a === b ? a : fmt(list[i])}</b>`;
+    }).join("");
+    return `<div class="dsr352-grid dsr352-rail"><div class="dsr352-grid dsr352-slots">${slots}</div>${bars}</div>`;
+  }
+  const preview = event === "init";
+  const singles = preview ? axis.values.map(n => [n,n]) : null;
+  const first = rail(singles || before, iv => preview ? "" : touched(iv) ? "current" : "visited");
+  const reveal = question && question.guess === question.answer.length;
+  const second = rail(reveal ? question.answer : intervals, (iv,i) => {
+    if (result || reveal) return "best";
+    if (event === "bridge" && i === v.insertion) return "invalid";
+    if (original.get(iv[0]) !== iv[1]) return "correct";
+    if (i === bs?.mid || (i === scan && !done)) return "current";
+    return "visited";
+  });
+  const tickRow = ticks.map(n => {
+    if (n === null) return "<span>…</span>";
+    const here = n === value;
+    return `<span ${state(here ? "current" : "")} ${here ? "data-focus" : ""}>${n}</span>`;
+  }).join("");
+  const unit = Math.max(36, ...ticks.map(n => n === null ? 0 : String(n).length * 10 + 24));
+  const drop = v.pending && !done
+    ? `<span class="dsr352-pending" style="grid-column:${columns.get(v.pending[0])}/${columns.get(v.pending[1]) + 1}"
+          title="pending = ${fmt(v.pending)}">${v.pending[0] === v.pending[1] ? value : fmt(v.pending)}</span>`
+    : `<strong style="grid-column:${columns.get(value) || "1/-1"}">${value === null ? "↓" : "⬇"}</strong>`;
+  const chart = !ticks.length ? '<div class="dsr352-empty">∅</div>' :
+    `<div class="dsr352-track"><div class="dsr352-canvas" style="--cols:${ticks.length};--unit:${unit}px">
+      <div class="dsr352-grid dsr352-ticks">${tickRow}</div>
+      <small>${preview ? t("Các số sẽ thêm", "Input values") : t("Trước", "Before")}</small>
+      ${first}
+      <div class="dsr352-grid dsr352-drop">${drop}</div>
+      <small>${preview ? t("Các đoạn", "Intervals") : "self.intervals"}</small>
+      ${second}
+    </div></div>`;
+  const footer = question ? stream352Choices(question, t) : stream352Detail(v, done, t, badge, fmt);
+  return `<section class="dsr352-board" data-event="${event}" data-approach="${v.approach}">
+    <div class="dsr352-head"><strong>${escapeHtml(call)}</strong>
+      <div class="dsr352-stream" aria-label="${t("Thứ tự thêm", "Insertion order")}">${stream || "∅"}</div></div>
+    ${chart}
+    <div class="dsr352-detail" aria-live="polite">${footer}</div>
+  </section>`;
+}
+
+function stream352Choices({answer, guess}, t) {
+  const count = answer.length;
+  const start = Math.max(0, count - 1);
+  const message = guess === undefined ? t("Số đoạn", "Intervals")
+    : guess === count ? t("✓ Chính xác", "✓ Correct") : t("Thử lại", "Try again");
+  const choices = [start,start+1,start+2].map(n => {
+    const selected = guess === n;
+    const color = selected ? `data-study-state="${n === count ? "correct" : "invalid"}"` : "";
+    return `<button data-action="guess" data-value="${n}" aria-pressed="${selected}" ${color}>${n}</button>`;
+  }).join("");
+  return message + choices;
+}
+
+function stream352Detail(v, done, t, badge, fmt) {
+  const {event, intervals, before, value, bs, pending, scan, branch} = v;
+  if (event === "query" || event === "init") {
+    return event === "init" ? t("Bắt đầu với danh sách rỗng ∅", "Start with an empty list ∅")
+      : badge(JSON.stringify(v.returned), "best");
+  }
+  if (done) {
+    const diff = intervals.length - before.length;
+    const label = diff < 0 ? t("Nối hai đoạn", "Bridge")
+      : diff > 0 ? t("Đoạn mới", "New interval")
+      : before.some(([a,b]) => a <= value && value <= b) ? t("Đã có", "Duplicate") : t("Mở rộng", "Extend");
+    return label + badge(JSON.stringify(intervals), "correct");
+  }
+  const check = typeof branch === "boolean" ? badge(branch ? "✓" : "×", branch ? "correct" : "invalid") : "";
+  if (bs) {
+    const {lo,hi,mid} = bs;
+    const probe = mid == null ? "" : badge(`mid = ${mid}`, "current");
+    const comparison = event === "compare" ? badge(`${intervals[mid][0]} ≤ ${value}`, branch ? "correct" : "invalid") : "";
+    return `lo = ${lo} ${probe} hi = ${hi} ${comparison} ${check}`;
+  }
+  if (pending) {
+    const cursor = scan === null ? "" : `i = ${scan} ${badge(fmt(intervals[scan]), "visited")}`;
+    return `${cursor} pending ${badge(fmt(pending), "current")} ${check}`;
+  }
+  if (event === "bridge") return `pop(${v.insertion}) → ${badge(fmt(v.next), "invalid")}`;
+  const prev = badge(fmt(v.prev), "visited");
+  const next = event === "prev" ? "…" : badge(fmt(v.next), "visited");
+  return `prev ${prev} ← ${badge(value, "current")} → ${next} nxt ${check}`;
+}
+
 function renderDataStream352View(step) {
   const v = step.dataStream352View;
   const t = (vi, en) => lang === "vi" ? vi : en;
   const host = $("treeView");
-  const fmt = interval => interval ? `[${interval[0]}, ${interval[1]}]` : "∅";
-  const key = interval => interval.join(",");
-  const originalKeys = new Set(v.before.map(key));
-  const currentKeys = new Set(v.intervals.map(key));
-  const changed = JSON.stringify(v.before) !== JSON.stringify(v.intervals);
-  const working = v.event !== "insert" ? v.pending : null;
-  const points = [...new Set([...v.before.flat(), ...v.intervals.flat(), ...(working || []), v.value]
-    .filter(Number.isSafeInteger))].sort((a, b) => a - b);
-  const focus = v.value === null ? 0 : points.indexOf(v.value);
-  const offset = Math.max(0, Math.min(points.length - 13, focus - 6));
-  const visible = points.slice(offset, offset + 13);
-  const axis = [];
-  const compact = points.length > 13 || points.at(-1) - points[0] > 16;
-  for (const [i, value] of visible.entries()) {
-    const previous = visible[i - 1];
-    if (previous !== undefined && value > previous + 1) {
-      if (compact) axis.push({ start: previous + 1, end: value - 1, gap: true });
-      else for (let tick = previous + 1; tick < value; tick++) axis.push({ start: tick, end: tick });
-    }
-    axis.push({ start: value, end: value });
-  }
-  const columns = Math.max(1, axis.length);
-  const axisStyle = `--axis-cols:${columns}`;
-  const ticks = axis.map(({ start, end, gap }) => {
-    const incoming = start === v.value && !gap;
-    return `<span class="dsr352-tick ${incoming ? "incoming" : ""}" title="${gap ? `${start}–${end}` : start}">
-      ${gap ? "…" : start}</span>`;
-  }).join("");
-
-  function rail(intervals, classFor) {
-    const ends = [];
-    let labels = "";
-    for (const interval of intervals) {
-      const [a, b] = interval;
-      const left = axis.findIndex(cell => cell.start >= a && cell.end <= b);
-      if (left < 0) continue;
-      let right = left;
-      while (axis[right + 1]?.end <= b) right++;
-      let lane = ends.findIndex(end => end < left);
-      if (lane < 0) lane = ends.length;
-      ends[lane] = right;
-      labels += `<span class="dsr352-seg ${classFor(interval)}" style="grid-column:${left + 1}/${right + 2};grid-row:${lane + 1}" title="${fmt(interval)}">${fmt(interval)}</span>`;
-    }
-    return `<div class="dsr352-rail" style="${axisStyle}">${labels || '<b class="dsr352-empty">∅</b>'}</div>`;
-  }
-  const before = changed && v.value !== null
-    ? `<small>${t("Trước", "Before")}</small>${rail(v.before, iv => currentKeys.has(key(iv)) ? "muted" : "old")}` : "";
-  const pending = working
-    ? `<small>pending</small>${rail([working], () => "pending")}` : "";
-  const after = rail(v.intervals, iv => originalKeys.has(key(iv)) ? "" : "changed");
-
-  let detail = "";
-  if (v.bs) {
-    const { lo, hi, mid } = v.bs;
-    const cards = v.intervals.slice(Math.max(0, (mid ?? lo) - 5), (mid ?? lo) + 6).map(iv => {
-      const i = v.intervals.indexOf(iv);
-      const pointer = [i === lo && "lo", i === mid && "mid", i === hi && "hi"].filter(Boolean).join("/");
-      return `<span class="dsr352-index ${i === mid ? "active" : ""}"><small>${pointer || i}</small><b>${iv[0]}</b></span>`;
-    }).join("");
-    const comparison = v.event === "compare" ? `<code>${v.intervals[mid][0]} ${v.branch ? "≤" : "&gt;"} ${v.value}</code>` : "";
-    detail = `<div class="dsr352-locals"><b>[${lo}, ${hi})</b>${cards}${comparison}</div>`;
-  } else if (v.insertion !== null && ["prev", "next", "covered-check", "bridge-check", "extend-prev-check", "extend-next-check"].includes(v.event)) {
-    detail = `<div class="dsr352-neighbors"><span><small>prev</small><b>${fmt(v.prev)}</b></span><i>+</i>
-      <span class="incoming"><b>${v.value}</b></span><i>+</i><span><small>nxt</small><b>${fmt(v.next)}</b></span></div>`;
-  } else if (v.scan !== null && working) {
-    detail = `<div class="dsr352-locals"><b>i = ${v.scan}</b><code>${fmt(v.intervals[v.scan])}</code></div>`;
-  }
-
   const nextOp = steps.findIndex((frame, i) => i > stepIndex && frame.dataStream352View.opIndex > v.opIndex);
   const nextQuery = steps.findIndex((frame, i) => i > stepIndex && frame.dataStream352View.event === "query");
-  const opStart = Math.max(0, Math.min(v.ops.length - 7, v.opIndex - 3));
-  const stream = v.ops.slice(opStart, opStart + 7).map((label, i) => {
-    const index = i + opStart;
-    return `<span class="dsr352-op ${v.opIndex === index ? "active" : index < v.completedOps ? "done" : ""}">${escapeHtml(label)}</span>`;
-  }).join("");
   const examples = [
     [t("Mẫu", "Sample"), "addNum(1)|getIntervals()|addNum(3)|getIntervals()|addNum(7)|getIntervals()|addNum(2)|getIntervals()|addNum(6)|getIntervals()"],
     [t("Nối hai đoạn", "Bridge"), "addNum(1)|addNum(3)|getIntervals()|addNum(2)|getIntervals()"],
@@ -5752,34 +5842,16 @@ function renderDataStream352View(step) {
     [t("Thêm trùng", "Duplicate"), "addNum(2)|addNum(3)|addNum(2)|getIntervals()"],
     [t("Khoảng cách lớn", "Wide gap"), "addNum(-2)|addNum(10000)|addNum(-1)|getIntervals()"],
   ];
-  const result = v.returned !== null
-    ? `<div class="replay-result">${escapeHtml(JSON.stringify(v.returned))}</div>`
-    : step.final ? `<div class="replay-result">self.intervals = ${escapeHtml(JSON.stringify(v.intervals))}</div>` : "";
-  const origin = v.opIndex < 0 ? "SummaryRanges()" : v.ops[v.opIndex];
-  host.innerHTML = `<section class="lookup-replay dsr352-viz" data-approach="${v.approach}" data-event="${v.event}">
-    <nav class="replay-controls" aria-label="${t("Điều khiển minh họa", "Replay controls")}">
-      ${pictureReplayButton(t("Lệnh tiếp →", "Next call →"), nextOp)}
-      ${pictureReplayButton("getIntervals() →", nextQuery)}
-      ${pictureReplayButton(t("Kết quả →", "Result →"), steps.length - 1, step.final)}
+  host.innerHTML = `<section class="lookup-replay dsr352-viz" data-approach="${v.approach}">
+    ${stream352Board(step, stream352Axis(v.ops), lang)}
+    <nav class="replay-controls" aria-label="${t("Tua nhanh", "Jump to")}">
+      ${pictureReplayButton(t("Lệnh tiếp", "Next call"), nextOp)}
+      ${pictureReplayButton("getIntervals()", nextQuery)}
+      ${pictureReplayButton(t("Kết quả", "Result"), steps.length - 1, step.final)}
     </nav>
-    <div class="dsr352-stream replay-scroll">${opStart > 0 ? "…" : ""}${stream || origin}${opStart + 7 < v.ops.length ? "…" : ""}</div>
-    <section class="replay-card dsr352-board">
-      <header><b>${escapeHtml(origin)}</b>${visible.length < points.length ? "<span>…</span>" : ""}</header>
-      <div class="dsr352-axis replay-scroll"><div class="dsr352-grid-wrap">
-        <div class="dsr352-ticks" style="${axisStyle}">${ticks}</div>
-        ${before}${pending}<small>self.intervals</small>${after}
-      </div></div>
-    </section>
-    ${detail}
-    ${result}
     ${pictureReplayExamples(examples.map(([label]) => label))}
   </section>`;
-  const chart = host.querySelector(".dsr352-axis");
-  const marker = chart?.querySelector(".dsr352-tick.incoming");
-  if (marker) {
-    const bounds = chart.getBoundingClientRect();
-    chart.scrollLeft += marker.getBoundingClientRect().left - bounds.left - bounds.width / 2;
-  }
+  centerStream352(host);
   pictureReplayBind(host, examples.map(([, input]) => () => { $("arrInput").value = input; }));
 }
 

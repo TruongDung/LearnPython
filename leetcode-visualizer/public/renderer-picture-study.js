@@ -35,21 +35,156 @@ function studyNumberLine(values, { left = null, right = null, focus = null, low 
   return `<svg class="study-numberline" viewBox="0 0 400 78" role="img" aria-label="${escapeHtml(studyWord("Vị trí các giá trị trên trục số", "Values on the number line"))}">${band}<path class="study-number-axis" d="M14 40H388m-7-4 7 4-7 4"/>${includeZero ? `<path class="study-zero-axis" d="M${x(0)} 23V48"/>${values.includes(0) ? "" : `<text class="study-zero-label" x="${x(0)}" y="73">0</text>`}` : ""}${dots}</svg>`;
 }
 
-function study378Picture(v) {
-  const n = v.matrix.length, taken = new Set(v.taken.map(e => `${e.r},${e.c}`)), queued = new Set(v.heap.map(e => `${e[1]},${e[2]}`)), a = v.action;
-  const cells = v.matrix.map((row, r) => `<span class="study-axis">${r}</span>${row.map((val, c) => {
-    const key = `${r},${c}`, focus = a && a.r === r && a.c === c;
-    return `<div class="study-matrix-cell ${taken.has(key) ? "done" : ""} ${queued.has(key) ? "queued" : ""} ${focus ? "focus" : ""}" data-matrix-cell="${key}" style="--study-tone:var(--study-c${r % 6})"><b>${val}</b>${queued.has(key) ? '<i>↓</i>' : taken.has(key) ? '<i>✓</i>' : ""}</div>`;
-  }).join("")}`).join("");
-  const stream = v.taken.map((entry, i) => studyToken(entry.val, `#${i + 1}`, i === v.k - 1 ? "winner" : "", entry.r)).join("");
-  const root = v.heap[0];
-  const action = a?.kind === "push" ? `${studyToken(a.val, `(${a.r},${a.c})`, "focus", a.r)}<strong>→</strong><svg class="study-mini-heap" viewBox="0 0 44 36" aria-hidden="true"><path d="M22 8 9 27M22 8 35 27"/><circle cx="22" cy="8" r="5"/><circle cx="9" cy="27" r="5"/><circle cx="35" cy="27" r="5"/></svg><b>heap</b>`
-    : a?.kind === "pop" ? `<span>heap[0]</span><strong>→</strong>${studyToken(a.val, `(${a.r},${a.c})`, "focus", a.r)}<strong>→</strong><b>#${v.taken.length}</b>`
-    : a?.kind === "check" ? `${studyToken(v.matrix[a.r][a.c], `(${a.r},${a.c})`, "", a.r)}<strong>→</strong>${a.pass ? studyToken(v.matrix[a.r][a.c + 1], `(${a.r},${a.c + 1})`, "queued", a.r) : `<strong>⊣</strong><span>${studyWord("Hết hàng", "Row ends")}</span>`}`
-    : v.taken.length === v.k ? `<strong class="study-good">✓ #${v.k}</strong>${studyToken(v.taken.at(-1).val, "", "winner")}`
-    : `<b>↓ ${n} ${studyWord("hàng", "rows")}</b><strong>→</strong><span>${studyWord("mỗi hàng 1 ứng viên", "one candidate per row")}</span>`;
-  return `<div class="study-pair"><section class="study-panel"><header><b>${studyWord("Ma trận", "Matrix")}</b><small>→ ↓</small></header><div class="study-grid-scroll"><div class="study-matrix study-matrix-axes" style="--study-cols:${n}"><span class="study-axis">r/c</span>${Array.from({ length: n }, (_, c) => `<span class="study-axis">${c}</span>`).join("")}${cells}</div></div><div class="study-legend">↓ heap · ✓ ${studyWord("đã lấy", "popped")}</div></section><section class="study-panel"><header><b>MIN-HEAP</b><small>${root ? `★ ${root[0]}` : "∅"}</small></header>${v.heapReady ? studyHeapPicture(v.heap, e => [e[0], `(${e[1]},${e[2]})`], { selected: a?.kind === "push" ? [v.heap.findIndex(e => e[1] === a.r && e[2] === a.c)] : [0], tones: e => e[1] }) : '<div class="study-empty">—</div>'}</section></div><div class="study-action">${action}</div><section class="study-panel"><header><b>${studyWord("Thứ tự lấy ra", "Pop order")}</b><small>#${v.taken.length} / ${v.k}</small></header><div class="study-stream">${stream || "∅"}</div><div class="study-progress"><i style="width:${100 * v.taken.length / v.k}%"></i></div></section>`;
+function matrix378Lesson(trace) {
+  const { k } = trace[0].pictureStudyView;
+  const answer = trace.at(-1).pictureStudyView.taken.at(-1).val;
+  const frames = [{ index: 0, kind: "predict" }];
+  trace.forEach(({ pictureStudyView: v, final }, index) => {
+    // Keep the first and last rounds in detail. Debug retains every operation.
+    const sample = k <= 10 || v.rank <= 3 || v.rank >= k - 2;
+    if (final || v.phase === "heapify" ||
+        (sample && (v.phase === "pop" || (v.phase === "push" && v.rank < k)))) {
+      frames.push({ index, kind: final ? "result" : "walk" });
+    }
+  });
+  return {
+    frames,
+    goal: tr => tr(`Chọn số nhỏ thứ ${k} trong ma trận. Mỗi ô được tính một lần.`,
+      `Select the ${k === 1 ? "smallest value" : `value at rank ${k} in ascending order`}. Count each cell once.`),
+    board: (frame, guess, language) => study378Picture(trace[frame.index].pictureStudyView, language,
+      frame.kind === "predict" ? { guess, answer } : null),
+    center: center378Picture,
+  };
 }
+
+function center378Picture(host) {
+  for (const box of host.querySelectorAll(".m378-scroll")) {
+    const cell = box.querySelector("[data-focus]") || box.querySelector(".m378-node");
+    if (!cell) continue;
+    const rect = cell.getBoundingClientRect(), outer = box.getBoundingClientRect();
+    box.scrollLeft += rect.left - outer.left + (rect.width - box.clientWidth) / 2;
+    box.scrollTop += rect.top - outer.top + (rect.height - box.clientHeight) / 2;
+  }
+}
+
+function matrix378Tree(v, active, digits) {
+  const n = v.matrix.length;
+  const levels = Math.floor(Math.log2(n)) + 1;
+  const nodeWidth = Math.max(n >= 8 ? 36 : 54, digits * 10 + 10);
+  const treeWidth = Math.max(128, 2 ** (levels - 1) * (nodeWidth + 2));
+  const height = levels * 62;
+  const point = i => {
+    const level = Math.floor(Math.log2(i + 1));
+    return { x: ((i + 1.5) / 2 ** level - 1) * 100, y: level * 62 + 30 };
+  };
+  const links = [], nodes = [];
+  for (let i = 0; i < n; i++) {
+    const { x, y } = point(i), item = v.heap[i];
+    if (i) {
+      const parent = point(Math.floor((i - 1) / 2));
+      links.push(`<line x1="${parent.x}%" y1="${parent.y}" x2="${x}%" y2="${y}" ${item ? "" : 'stroke-dasharray="4 4"'}/>`);
+    }
+    const focused = item && active === `${item[1]},${item[2]}`;
+    const tone = focused ? "current" : "visited";
+    nodes.push(`<div class="m378-node" style="left:${x}%;top:${y}px"
+      ${item ? `data-heap-index="${i}" data-study-state="${tone}"` : "data-empty"}
+      ${focused || (!active && !i) ? "data-focus" : ""}>
+      ${item ? `<b>${item[0]}</b><small>(${item[1]}, ${item[2]})</small>` : "·"}</div>`);
+  }
+  return `<div class="m378-scroll"><div class="m378-tree${n >= 8 ? " m378-dense" : ""}" style="min-width:${treeWidth}px;height:${height}px;--node:${nodeWidth}px">
+    <svg width="100%" height="100%" aria-hidden="true">${links.join("")}</svg>${nodes.join("")}
+  </div></div>`;
+}
+
+function study378Picture(v, language, prediction = null) {
+  const tr = (vi, en) => language === "vi" ? vi : en;
+  const { matrix, heap, taken, k, phase, action: a } = v;
+  const n = matrix.length, digits = Math.max(...matrix.flat().map(x => String(x).length));
+  const popped = new Map(taken.map(({ r, c }, i) => [`${r},${c}`, i + 1]));
+  const inHeap = new Set(heap.map(([, r, c]) => `${r},${c}`));
+  const root = heap[0];
+  const target = a ? [a.r, a.c + (a.kind === "check" && a.pass ? 1 : 0)]
+    : ["heapify", "rank"].includes(phase) ? root.slice(1) : v.cursor;
+  const active = target?.join(",");
+  const axes = matrix.map((_, i) => `<small>${i}</small>`).join("");
+  const cells = matrix.map((row, r) => `<small>${r}</small>` + row.map((value, c) => {
+    const key = `${r},${c}`, rank = popped.get(key), focus = active === key;
+    const selected = prediction?.guess === value;
+    const state = selected ? (value === prediction.answer ? "correct" : "invalid")
+      : rank === k ? "best" : focus ? (a?.kind === "check" && !a.pass ? "invalid" : "current")
+      : rank ? "correct" : inHeap.has(key) ? "visited" : "";
+    const tag = prediction ? "button" : "b";
+    const attrs = prediction ? `type="button" data-action="guess" data-value="${value}" aria-pressed="${selected}"` : "";
+    return `<${tag} ${attrs} data-cell="${key}" ${focus ? "data-focus" : ""} ${state ? `data-study-state="${state}"` : ""}>
+      ${value}${rank ? `<small>#${rank}</small>` : ""}</${tag}>`;
+  }).join("")).join("");
+
+  const ids = k <= 12 ? Array.from({ length: k }, (_, i) => i + 1)
+    : [...new Set([1, taken.length - 2, taken.length - 1, taken.length, taken.length + 1, k])]
+      .filter(i => i >= 1 && i <= k).sort((a, b) => a - b);
+  const order = ids.map((rank, i) => {
+    const entry = taken[rank - 1], latest = rank === taken.length;
+    const state = rank === k ? "best" : latest && phase === "pop" ? "current" : "correct";
+    return `${rank > ids[i - 1] + 1 ? "<i>…</i>" : ""}<div ${latest ? "data-focus" : ""}>
+      <small>#${rank}</small><b ${entry ? `data-study-state="${state}" data-from="${entry.r},${entry.c}"` : ""}>
+      ${entry ? entry.val : rank === k ? "?" : "·"}</b></div>`;
+  }).join("");
+
+  function action() {
+    if (prediction) {
+      if (prediction.guess === undefined) return tr("Chạm vào một ô để đoán", "Pick a cell to guess");
+      if (prediction.guess === prediction.answer) return `✓ #${k} = ${prediction.guess}`;
+      return prediction.guess < prediction.answer ? tr("↑ Thử số lớn hơn", "↑ Try a larger value")
+        : tr("↓ Thử số nhỏ hơn", "↓ Try a smaller value");
+    }
+    switch (phase) {
+      case "size": return `${n} × ${n} · k = ${k}`;
+      case "empty": return "heap = [ ]";
+      case "row": return `matrix[${a.r}][0] = ${matrix[a.r][0]}`;
+      case "seed":
+      case "push": return `(${a.r}, ${a.c}) · ${a.val} → heap`;
+      case "rows-done": return tr("Mỗi hàng một ứng viên", "One candidate per row");
+      case "heapify":
+      case "rank": return `min = ${root[0]} → #${taken.length + 1}`;
+      case "pop": return `${a.val} → #${taken.length}`;
+      case "check": return a.pass ? `(${a.r}, ${a.c}) → (${a.r}, ${a.c + 1})` : tr("⊣ Hết hàng", "⊣ End of row");
+      case "next": return `nxt = ${a.val}`;
+      case "done":
+      case "return": return `✓ #${k} = ${taken.at(-1).val}`;
+    }
+  }
+  const tone = prediction ? (prediction.guess === undefined ? "" : prediction.guess === prediction.answer ? "correct" : "invalid")
+    : taken.length === k && ["pop","done","return"].includes(phase) ? "best" : a?.kind === "check" && !a.pass ? "invalid" : "current";
+  return `<section class="study-viz" data-study-id="378" data-phase="${phase}">
+    <div class="m378-pair${n > 3 || digits >= 5 ? " m378-large" : ""}">
+      <div><header>${tr("Ma trận", "Matrix")} <small>${n} × ${n}</small></header>
+        <div class="m378-scroll"><div class="m378-grid" style="--size:${n};--cell:${Math.max(n >= 7 ? 25 : 39, digits * 9 + 7)}px">
+          <small>r/c</small>${axes}${cells}
+        </div></div>
+      </div>
+      <div><header>Min-heap <small>${heap.length} / ${n}</small></header>
+        ${matrix378Tree(v, active, digits)}
+      </div>
+    </div>
+    <div class="m378-status" role="status"><b ${tone ? `data-study-state="${tone}"` : ""}>${action()}</b></div>
+    <header>${tr("Thứ tự lấy ra", "Pop order")} <small>${taken.length} / ${k}</small></header>
+    <div class="m378-scroll"><div class="m378-order" style="--digits:${digits}">${order}</div></div>
+  </section>`;
+}
+
+function renderMatrix378(step, host) {
+  host.innerHTML = study378Picture(step.pictureStudyView, lang);
+  center378Picture(host);
+  if (typeof pictureReplayButton !== "function") return;
+  const next = kind => steps.findIndex((s, i) => i > stepIndex && s.pictureStudyView.phase === kind);
+  host.insertAdjacentHTML("beforeend", `<nav class="m378-jumps">
+    ${pictureReplayButton(studyWord("Lấy min", "Pop min"), next("pop"))}
+    ${pictureReplayButton(studyWord("Thêm vào heap", "Push to heap"), next("push"))}
+    ${pictureReplayButton(`#${step.pictureStudyView.k}`, steps.length - 1, step.final)}
+  </nav>`);
+  pictureReplayBind(host, []);
+}
+
 
 function study977Picture(v) {
   const used = new Set(v.used), a = v.action;
@@ -184,12 +319,13 @@ function study2407Picture(v) {
 
 function renderPictureStudy(step) {
   const v = step.pictureStudyView, host = $("treeView"), esc = escapeHtml;
+  if (v.id === 378) return renderMatrix378(step, host);
   if (v.id === 2353 && renderedFoodRatingsStep2353 !== step) {
     selectedFoodRatingsCuisine2353 = null;
     renderedFoodRatingsStep2353 = step;
   }
-  const names = { 378: "▦ → heap → #k", 3619: "🏝 → Σ → ✓", 2407: "[x−k, x−1] → MAX → +1", 977: "L ⇢ 0 ⇠ R → x²", 2353: "🍽 → ★ → 🏆" };
-  const render = { 378: study378Picture, 3619: study3619Picture, 2407: study2407Picture, 977: study977Picture, 2353: study2353Picture }[v.id];
+  const names = { 3619: "🏝 → Σ → ✓", 2407: "[x−k, x−1] → MAX → +1", 977: "L ⇢ 0 ⇠ R → x²", 2353: "🍽 → ★ → 🏆" };
+  const render = { 3619: study3619Picture, 2407: study2407Picture, 977: study977Picture, 2353: study2353Picture }[v.id];
   host.innerHTML = `<section class="study-viz" data-study-id="${v.id}" aria-label="#${v.id} ${esc(names[v.id])}"><header class="study-heading"><b>#${v.id} · ${names[v.id]}</b><small>${lang === "vi" ? "Dòng" : "Line"} ${v.line}</small></header>${render(v)}</section>`;
   for (const tree of host.querySelectorAll(".study-tree-scroll")) {
     const target = tree.querySelector(".study-node.focus") || tree.querySelector(".study-node");

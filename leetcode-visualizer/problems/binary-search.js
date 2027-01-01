@@ -3418,22 +3418,26 @@ function buildSteps367(input) {
       codeLines: [6],
       mid,
       square,
-      vars: [{ name: "mid", value: mid }, { name: "mid * mid", value: square }],
+      vars: [{ name: "mid", value: mid }, { name: "square", value: square }],
       note: { vi: "So sánh bình phương với num.", en: "Compare the square with num." },
     });
 
-    if (comparison === "equal") {
-      addStep({
-        event: "exact-check",
-        phase: "compare",
-        title: { vi: `${mid}² = ${num} ✓`, en: `${mid}² = ${num} ✓` },
-        codeLines: [7],
-        mid,
-        square,
-        comparison,
-        vars: [{ name: "mid * mid == num", value: true }],
-        note: { vi: `${num} là số chính phương.`, en: `${num} is a perfect square.` },
-      });
+    const equal = comparison === "equal";
+    const equation = `${square} ${equal ? "=" : "≠"} ${num}`;
+    addStep({
+      event: "exact-check",
+      phase: "compare",
+      title: { vi: equation, en: equation },
+      codeLines: [7],
+      mid,
+      square,
+      comparison: equal ? "equal" : null,
+      vars: [{ name: "square == num", value: equal }],
+      note: equal
+        ? { vi: `${num} là số chính phương.`, en: `${num} is a perfect square.` }
+        : { vi: "Cạnh này chưa khớp.", en: "This side length does not fit." },
+    });
+    if (equal) {
       addStep({
         event: "return-true",
         phase: "done",
@@ -3460,7 +3464,7 @@ function buildSteps367(input) {
       mid,
       square,
       comparison,
-      vars: [{ name: "mid * mid < num", value: comparison === "less" }],
+      vars: [{ name: "square < num", value: comparison === "less" }],
       note: comparison === "less"
         ? { vi: "mid quá nhỏ · bỏ nửa trái.", en: "mid is too small · discard the left half." }
         : { vi: "mid quá lớn · bỏ nửa phải.", en: "mid is too large · discard the right half." },

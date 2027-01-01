@@ -15,7 +15,7 @@ test('282 lessons are registered and every ID from 500 through 1000 is available
   assert.deepEqual(groups.map(g=>Object.keys(require('../problems/easy-'+g)).length),[60,57,51,61,53]);
   for(let id=500;id<=1000;id++)assert.equal(typeof SUPPORTED[id]?.builder,'function',`Missing #${id}`);
   for(const p of Object.values(lessons)){
-    const dedicated = require('../problems/k-empty-slots-683')[p.id] || require('../problems/sequence-choice-pictures')[p.id] || require('../problems/dp-picture-refresh')[p.id];
+    const dedicated = (p.id === 810 && require('../problems/bitmask')[810]) || require('../problems/k-empty-slots-683')[p.id] || require('../problems/sequence-choice-pictures')[p.id] || require('../problems/dp-picture-refresh')[p.id];
     assert.equal(SUPPORTED[p.id],dedicated || p);assert.ok(p.__catalog.teaching.vi.length>20,`Guide #${p.id}`);
     const r=p.builder(p.defaultInput);expected(r.answer,p.__catalog.expected,`#${p.id}`);assert.ok(r.steps.length);assert.equal(r.steps.filter(s=>s.final).length,1);
     for(const s of r.steps){const v=s.catalogLessonView;assert.equal(v.trace.truncated,false);assert.equal(v.source,p.code[s.codeLines[0]-1]);assert.ok(v.teaching);}
@@ -44,7 +44,23 @@ test('281 Python solutions agree with native CPython answers and executed data s
   });
 });
 test('lazy assets include all 281 IDs and provide real navigation between source events',()=>{
-  const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');for(const name of['catalog-lessons.css','renderer-catalog-lessons.js']){const tag=html.split('\n').find(line=>line.includes(name));assert.ok(tag);const ids=new Set(tag.match(/data-problem-ids="([^"]+)"/)[1].split(' '));for(const id of Object.keys(lessons))assert.ok(ids.has(id),`Missing lazy asset ${name} #${id}`);}
+  const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');
+  const assets = new Map();
+  for (const tag of html.split('\n')) {
+    const ids = tag.match(/data-problem-ids="([^"]+)"/)?.[1];
+    const name = tag.match(/(?:href|src)="([^"?]+)/)?.[1];
+    if (ids && name) assets.set(name, new Set(ids.split(' ')));
+  }
+  const dedicated = {
+    719: ['interval-pictures.css', 'renderer-interval-pictures.js'],
+    744: ['interval-pictures.css', 'renderer-interval-pictures.js'],
+    810: ['bit-game-pictures.css', 'renderer-bit-games.js'],
+  };
+  for (const id of Object.keys(lessons)) {
+    for (const name of dedicated[id] || ['catalog-lessons.css','renderer-catalog-lessons.js']) {
+      assert.ok(assets.get(name)?.has(id), `Missing lazy asset ${name} #${id}`);
+    }
+  }
   const r=run(763,['ababcbacadefegdehijhklij']);for(const kind of['change','decision','answer']){const host={innerHTML:'',querySelectorAll:()=>[]};let calls=0;const ctx=vm.createContext({steps:r.steps,stepIndex:0,renderStep:()=>calls++,stopPlay:()=>{}});vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-catalog-lessons.js'),'utf8'),ctx);ctx.catalogLessonJump(kind);assert.equal(calls,1);const v=r.steps[ctx.stepIndex].catalogLessonView;if(kind==='answer')assert.ok(v.final);else if(kind==='decision')assert.notEqual(v.branch,null);else assert.ok(v.changed.length);}
 });
 let seed=500;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n;};

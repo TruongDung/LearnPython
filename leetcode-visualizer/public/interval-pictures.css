@@ -1,0 +1,90 @@
+/* 719, 729 and 744 use the same board in the lesson and debugger. */
+#treeView:has(> .iv-board) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .iv-board) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .iv-board {
+  container-type:inline-size; min-width:0; overflow:hidden; text-align:center;
+  color:var(--tool-ink); background:var(--tool-bg); border:1px solid var(--tool-line); border-radius:16px;
+  font:500 15px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.iv-board * { box-sizing:border-box }
+.iv-board small { color:var(--tool-muted); font-size:12px }
+.iv-scroll { overflow-x:auto; scrollbar-width:thin; overscroll-behavior-x:contain }
+.iv-calls,.iv-summary,.iv-jumps,.iv-top,.iv-meter > div:first-child,.iv-quiz > div {
+  display:flex; justify-content:safe center; align-items:center; gap:9px;
+}
+.iv-calls,.iv-top,.iv-summary { padding:14px }
+.iv-plot { padding:14px 10px; background:var(--tool-soft) }
+.iv-plot > strong,.iv-top strong { font-size:18px }
+.iv-board [data-study-state],#learnHeader .iv-quiz button,.iv-jumps button {
+  flex:none; border-radius:9px; white-space:nowrap; font-weight:650; padding:5px 10px;
+  color:var(--state-ink,var(--tool-ink)); background:var(--state-bg,var(--tool-bg));
+  border:1px solid var(--state-line,var(--tool-line)); box-shadow:none;
+}
+.iv-calls { font-size:13px }
+.iv-calls [aria-current] { box-shadow:0 3px var(--state-line) }
+.iv-summary,.iv-jumps,.iv-top { flex-wrap:wrap }
+.iv-summary { min-height:68px; font-size:16px }
+.iv-quiz > div { margin-top:10px }
+#learnHeader .iv-quiz button { min-width:54px; font-size:16px; padding:8px 14px }
+.iv-quiz small { display:block; min-height:17px; margin-top:5px }
+.iv-jumps { margin-top:10px }
+.iv-jumps button { font-size:13px; padding:8px 10px }
+.iv-jumps button:disabled { opacity:.5 }
+#learnHeader .iv-quiz button:hover,.iv-jumps button:hover:not(:disabled) { border-color:var(--tool-accent) }
+.iv-chart { display:grid; grid-template-columns:66px minmax(0,1fr); margin:10px 0 5px; font-size:13px }
+.iv-labels { display:grid; grid-template-rows:repeat(3,48px); padding-top:25px; align-items:center; text-align:left }
+.iv-axis > div { position:relative; height:170px; background:repeating-linear-gradient(to bottom,transparent 0 47px,var(--tool-line) 47px 48px) 0 25px }
+.iv-axis span { position:absolute; transform:translateX(-50%); font-weight:650 }
+.iv-axis span::after { content:""; display:block; width:0; height:145px; margin:5px auto; border-left:1px dashed var(--tool-line) }
+.iv-board .iv-bar { position:absolute; height:18px; padding:0; border:none; background:var(--state-line) }
+.iv-bar::before,.iv-bar::after {
+  content:""; position:absolute; top:50%; transform:translate(-50%,-50%); left:0;
+  width:9px; height:9px; background:var(--tool-ink); border:2px solid var(--tool-ink); border-radius:50%;
+}
+.iv-bar::after { left:100%; background:var(--tool-bg) }
+.iv-top { justify-content:space-between }
+.iv-top span { color:var(--tool-muted); font-size:14px }
+.iv-numbers { display:flex; position:relative; margin:auto; padding-top:54px }
+.iv-numbers svg { position:absolute; top:0; left:0 }
+.iv-numbers > div { flex:1; padding:0 4px; display:grid; gap:3px }
+.iv-numbers b[data-study-state] { font:700 21px/1.5 ui-monospace,monospace; padding:8px 0 }
+.iv-numbers strong { height:20px; font:700 14px/20px ui-monospace,monospace }
+.iv-meter { padding:14px 24px 6px; font-size:14px }
+.iv-meter > div:first-child { justify-content:space-between; min-height:32px }
+.iv-track { position:relative; height:7px; border-radius:5px; background:var(--tool-line); margin-top:14px }
+.iv-track i,.iv-track em { position:absolute; top:0; height:100%; border-radius:5px; background:var(--visited-line); min-width:4px }
+.iv-track em { transform:translate(-50%,-4px); width:15px; height:15px; border-radius:50%; background:var(--current-line); border:2px solid var(--current-ink) }
+#learnHeader:has(.iv-board) .ts-progress:has(i:nth-child(36)) { gap:0 }
+@container (max-width:480px) {
+  .iv-top,.iv-calls,.iv-summary { padding:10px; gap:6px }
+  .iv-top { justify-content:center }
+  .iv-top strong,.iv-summary { font-size:14px }
+  .iv-meter { padding:10px 12px; font-size:12px }
+  .iv-plot { padding:9px 6px }
+  .iv-chart { grid-template-columns:50px minmax(0,1fr); font-size:12px }
+  .iv-calls span[data-study-state] { font-size:12px; padding:4px 6px }
+}
+@media(max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.iv-board) { --lesson-offset:12px }
+  #vizPanel:has(.iv-board) #learnFooter:not([hidden]) { position:static }
+}
+#vizPanel .iv-board .iv-bar { --state-bg:var(--state-line) }
+.iv-question { position:absolute; top:133px; left:50%; color:var(--tool-muted) }
+
+/* 744 — keep the boundary slot and return arrow aligned with the array. */
+.iv-letters .iv-top { padding:18px; justify-content:space-between }
+.iv-alpha { display:grid; grid-template-columns:repeat(26,1fr); gap:2px; padding:0 10px 14px }
+.iv-letters .iv-alpha span { padding:3px 0; font:650 14px/1.4 ui-monospace,monospace; border-radius:6px }
+.iv-alpha span:not([data-study-state]) { color:var(--tool-muted); border:1px solid transparent }
+.iv-letters .iv-numbers { padding:0 0 40px }
+.iv-letters .iv-numbers svg { top:auto; bottom:0 }
+.iv-letters .iv-numbers strong:first-child { color:var(--current-ink) }
+.iv-letters .iv-numbers b { font-size:25px }
+.iv-letters .iv-end b { border-style:dashed; color:var(--tool-muted) }
+.iv-letters .iv-quiz > div { flex-wrap:wrap }
+.iv-letters .iv-quiz { min-width:0 }
+@container (max-width:570px) {
+  .iv-alpha { grid-template-columns:repeat(13,1fr) }
+  .iv-letters .iv-top { padding:14px 10px }
+  .iv-letters .iv-top span { font-size:12px }
+}

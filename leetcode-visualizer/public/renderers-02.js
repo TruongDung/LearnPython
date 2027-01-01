@@ -3583,17 +3583,114 @@ function renderBlockQueriesView(step) {
   </section>`;
 }
 
+function square367Lesson(trace) {
+  const num = trace[0].sqrtBinaryView.x;
+  const frames = [{ index: 0, kind: "predict" }];
+  trace.forEach(({ sqrtBinaryView: v, final }, index) => {
+    if (final || ["compute-mid", "compute-square", "move-lo", "move-hi"].includes(v.event)) {
+      frames.push({ index, kind: final ? "result" : "walk" });
+    }
+  });
+  return {
+    frames,
+    goal: tr => tr(`Có thể ghép đúng ${num} ô thành một hình vuông không?`,
+      `Can you arrange all ${num} tiles into a perfect square?`),
+    board: (frame, guess, language) => square367Board(trace[frame.index].sqrtBinaryView, language,
+      frame.kind === "predict" ? { guess, answer: trace.at(-1).sqrtBinaryView.answer } : null),
+  };
+}
+
+function square367Board(v, language, prediction = null) {
+  const tr = (vi, en) => language === "vi" ? vi : en;
+  const { x: num, event, lo, hi, mid, square, comparison, answer } = v;
+  const moved = event === "move-lo" || event === "move-hi";
+  const found = comparison === "equal";
+  const state = answer === true ? "best" : found ? "correct" : moved || answer === false ? "invalid" : "current";
+  const sign = found ? "=" : event === "exact-check" ? "≠"
+    : comparison === "less" ? "&lt;" : comparison === "greater" ? "&gt;" : "?";
+
+  // Keep the same tile size on both sides. Large areas get a scaled silhouette.
+  const side = answer === false ? hi : mid;
+  const tiled = num <= 256 && side <= 16;
+  const targetSide = Math.sqrt(num); // Layout only. The trace determines the answer.
+  const width = tiled ? Math.ceil(targetSide) : targetSide;
+  const scale = Math.max(width, side, 1);
+  function picture(edge, count, tone) {
+    if (edge == null) return '<div class="sq367-unknown" aria-hidden="true">?</div>';
+    const size = Math.max(4, 100 * edge / scale);
+    const cells = tiled ? Array.from({ length: edge * edge }, (_, i) =>
+      `<rect x="${i % edge + .06}" y="${Math.floor(i / edge) + .06}" width=".88" height=".88" rx=".14"${i >= count ? ' class="sq367-gap"' : ""}/>`
+    ).join("") : '<rect width="1" height="1" rx=".05"/>';
+    const units = tiled ? edge : 1;
+    return `<svg class="sq367-grid" aria-hidden="true" style="fill:var(--${tone}-line)" width="${size}%" height="${size}%" viewBox="0 0 ${units} ${units}">${cells}</svg>`;
+  }
+
+  const left = side == null ? tr("cạnh × cạnh", "side × side")
+    : answer === false ? `${hi}² = ${hi * hi}`
+    : square == null ? `${mid} × ${mid}` : square.length > 10 ? square : `${mid}² = ${square}`;
+  const caption = {
+    "init-range": tr("Thử độ dài cạnh", "Possible side lengths"),
+    "while-check": lo <= hi ? tr("Còn cạnh để thử", "More sides to try") : tr("Hết cạnh để thử", "No sides left"),
+    "compute-mid": `(${lo} + ${hi}) // 2 = ${mid}`,
+    "compute-square": tr(`So sánh ${square} với ${num}`, `Compare ${square} with ${num}`),
+    "exact-check": found ? tr("Vừa khít ✓", "Exact fit ✓") : tr("Chưa khớp", "No match"),
+    "compare": comparison === "less" ? tr("Cạnh quá ngắn →", "Too short →") : tr("← Cạnh quá dài", "← Too long"),
+    "move-lo": tr(`Quá nhỏ → lo = ${lo}`, `Too small → lo = ${lo}`),
+    "move-hi": tr(`← Quá lớn · hi = ${hi}`, `← Too large · hi = ${hi}`),
+    "return-true": `${mid} × ${mid} = ${num} · True ✓`,
+    "done-not-square": `${hi}² &lt; ${num} &lt; ${lo}² · False`,
+  }[event];
+
+  // Keep positions fixed for small inputs. Collapse long runs between markers.
+  const values = num <= 16 ? Array.from({ length: num }, (_, i) => i + 1)
+    : [...new Set([lo, hi, mid].filter(Number.isInteger))].sort((a, b) => a - b);
+  const track = values.map((value, i) => {
+    const removed = value < lo || value > hi;
+    const fresh = removed && moved && value >= v.previousLo && value <= v.previousHi;
+    const tone = fresh ? "invalid" : removed ? "" : value === mid ? state : "visited";
+    const gap = value - values[i - 1] > 1 ? "<span>…</span>" : "";
+    return `${gap}<b ${tone ? `data-study-state="${tone}"` : ""} ${removed ? "data-cut" : ""}>${value}</b>`;
+  }).join("");
+
+  let detail = `<strong data-study-state="${state}">${caption}</strong>`;
+  if (prediction) {
+    const { guess, answer: expected } = prediction;
+    const good = guess === Number(expected);
+    detail = [1, 0].map(n => `<button type="button" data-action="guess" data-value="${n}"
+      aria-pressed="${guess === n}" ${guess === n ? `data-study-state="${good ? "correct" : "invalid"}"` : ""}>
+      ${n ? tr("Có", "Yes") : tr("Không", "No")}</button>`).join("");
+    if (guess !== undefined) detail += `<strong role="status" data-study-state="${good ? "correct" : "invalid"}">
+      ${good ? tr("Đúng ✓", "Correct ✓") : tr("Thử lại", "Try again")}</strong>`;
+  }
+
+  return `<section class="sqrt-binary-viz sq367" data-event="${event}">
+    <div class="sq367-pair">
+      <div><small>${square?.length > 10 ? `${mid}²` : tr("Hình vuông thử", "Trial square")}</small>
+        <div class="sq367-area">${picture(side, side * side, state)}</div>
+        <b ${left.length > 15 ? 'class="sq367-long"' : ""}>${left}</b></div>
+      <strong>${answer === false ? "&lt;" : sign}</strong>
+      <div><small>${tiled ? tr("Số ô cần xếp", "Target tiles") : tr("Diện tích thu nhỏ", "Scaled area")}</small>
+        <div class="sq367-area">${picture(width, num, "visited")}</div>
+        <b>num = ${num}</b></div>
+    </div>
+    <div class="sq367-range">
+      <div class="sq367-labels"><span>lo = ${lo}</span>${mid == null ? "" : `<b>mid = ${mid}</b>`}<span>hi = ${hi}</span></div>
+      <div class="sq367-track" ${num <= 16 ? "data-small" : ""}>${track}</div>
+    </div>
+    <div class="sq367-detail">${detail}</div>
+  </section>`;
+}
+
 function renderSqrtBinaryView(step) {
   const view = step.sqrtBinaryView;
   const el = $("treeView");
   const vi = lang === "vi";
-  const isPerfectSquare = view.problemId === 367;
+  if (view.problemId === 367) {
+    el.innerHTML = square367Board(view, lang);
+    return;
+  }
   const phaseIndex = { setup: 0, range: 1, compare: 2, shrink: 3, done: 4 }[view.phase] ?? 0;
-  const phaseLabels = isPerfectSquare
-    ? vi
-      ? ["1 · Khoảng", "2 · Mid", "3 · So sánh", "4 · Kết quả"]
-      : ["1 · Range", "2 · Mid", "3 · Compare", "4 · Result"]
-    : vi
+  const phaseLabels = vi
       ? ["1 · Tạo [lo, hi]", "2 · Kiểm tra while / mid", "3 · So mid² với x", "4 · Thu hẹp / trả về"]
       : ["1 · Build [lo, hi]", "2 · Check while / mid", "3 · Compare mid² to x", "4 · Shrink / return"];
   const phases = phaseLabels.map((label, index) => {
@@ -3631,9 +3728,7 @@ function renderSqrtBinaryView(step) {
   const rejectedStart = baseCase ? domainHi + 1 : Math.max(domainLo, view.hi + 1);
   const activeFrom = Math.max(domainLo, view.lo);
   const activeTo = Math.min(domainHi, view.hi);
-  const zones = isPerfectSquare && (view.answer === true || (view.event === "exact-check" && view.comparison === "equal"))
-    ? segment(view.mid, view.mid, "answer")
-    : baseCase
+  const zones = baseCase
     ? segment(view.answer, view.answer, "answer")
     : `${segment(domainLo, confirmedEnd, "confirmed")}${segment(activeFrom, activeTo, "active")}${segment(rejectedStart, domainHi, "rejected")}`;
 
@@ -3653,7 +3748,7 @@ function renderSqrtBinaryView(step) {
   const ticks = tickValues.map((value) => `<g class="sqrt-tick${value === view.answer ? " answer" : ""}">
     <line x1="${centerX(value)}" y1="${axisY - 23}" x2="${centerX(value)}" y2="${axisY + 23}"></line>
     <text class="value" x="${centerX(value)}" y="${axisY + 43}">${value}</text>
-    ${candidateCount <= 12 ? `<text class="square" x="${centerX(value)}" y="${axisY + 68}">${value}²=${isPerfectSquare ? (BigInt(value) * BigInt(value)).toString() : value * value}</text>` : ""}
+    ${candidateCount <= 12 ? `<text class="square" x="${centerX(value)}" y="${axisY + 68}">${value}²=${value * value}</text>` : ""}
   </g>`).join("");
 
   let markers = "";
@@ -3675,11 +3770,7 @@ function renderSqrtBinaryView(step) {
     markers += `<g class="sqrt-pointer mid"><line x1="${centerX(view.mid)}" y1="${axisY - 20}" x2="${centerX(view.mid)}" y2="${axisY - 62}"></line><path d="M ${centerX(view.mid) - 8} ${axisY - 61} L ${centerX(view.mid) + 8} ${axisY - 61} L ${centerX(view.mid)} ${axisY - 48} Z"></path><text x="${centerX(view.mid)}" y="${axisY - 72}">mid=${view.mid} · ${view.mid}²=${view.square}</text></g>`;
   }
 
-  const axisLabel = isPerfectSquare
-    ? vi
-      ? `Tìm căn nguyên của ${view.x}; xanh dương còn ứng viên, xanh lá và đỏ đã loại.`
-      : `Search for the integer root of ${view.x}; blue is active, green and red are eliminated.`
-    : vi
+  const axisLabel = vi
       ? `Binary search các số nguyên từ ${domainLo} đến ${domainHi}; vùng xanh lá đã xác nhận nhỏ, vùng xanh dương đang tìm, vùng đỏ quá lớn.`
       : `Binary search over integers ${domainLo} through ${domainHi}; green is confirmed low, blue is active, and red is too large.`;
   const rangeSvg = `<svg class="sqrt-range-svg" viewBox="0 0 ${graphWidth} ${graphHeight}" role="img" aria-label="${escapeHtml(axisLabel)}">
@@ -3687,29 +3778,7 @@ function renderSqrtBinaryView(step) {
   </svg>`;
 
   let actionHtml;
-  if (isPerfectSquare && view.event === "init-range") {
-    actionHtml = `<div class="sqrt-action setup"><small>${vi ? "ỨNG VIÊN" : "CANDIDATES"}</small><strong>[${view.lo}, ${view.hi}]</strong><b>num = ${view.x}</b></div>`;
-  } else if (isPerfectSquare && view.event === "while-check") {
-    actionHtml = `<div class="sqrt-action condition ${view.whileResult ? "yes" : "no"}"><small>lo ≤ hi</small><strong>${view.lo} ≤ ${view.hi} → ${view.whileResult}</strong></div>`;
-  } else if (isPerfectSquare && view.event === "compute-mid") {
-    actionHtml = `<div class="sqrt-action mid"><small>MID</small><strong>(${view.lo} + ${view.hi}) // 2</strong><b>mid = ${view.mid}</b></div>`;
-  } else if (isPerfectSquare && view.event === "compute-square") {
-    actionHtml = `<div class="sqrt-action mid"><small>${vi ? "BÌNH PHƯƠNG" : "SQUARE"}</small><strong>${view.mid} × ${view.mid}</strong><b>${view.square}</b></div>`;
-  } else if (isPerfectSquare && view.event === "compare") {
-    actionHtml = `<div class="sqrt-action compare"><small>${vi ? "SO VỚI NUM" : "COMPARE TO NUM"}</small><strong>${view.square} ${view.comparison === "less" ? "&lt;" : "&gt;"} ${view.x}</strong><b>${view.comparison === "less" ? "→" : "←"}</b></div>`;
-  } else if (isPerfectSquare && view.event === "exact-check") {
-    actionHtml = `<div class="sqrt-action compare exact"><small>${vi ? "CHÍNH PHƯƠNG" : "PERFECT SQUARE"}</small><strong>${view.mid}² = ${view.x}</strong><b>${vi ? "đúng" : "true"} ✓</b></div>`;
-  } else if (isPerfectSquare && view.event === "return-true") {
-    actionHtml = `<div class="sqrt-action result"><small>${vi ? "KẾT QUẢ" : "RESULT"}</small><strong>${view.mid}² = ${view.x}</strong><b>true ✓</b></div>`;
-  } else if (isPerfectSquare && view.event === "else-branch") {
-    actionHtml = `<div class="sqrt-action compare"><small>else</small><strong>${view.square} &gt; ${view.x}</strong><b>←</b></div>`;
-  } else if (isPerfectSquare && view.event === "done-not-square") {
-    actionHtml = `<div class="sqrt-action result"><small>${vi ? "HẾT ỨNG VIÊN" : "NO CANDIDATES"}</small><strong>${vi ? `${view.x} không phải số chính phương` : `${view.x} is not a perfect square`}</strong><b>false ✕</b></div>`;
-  } else if (isPerfectSquare && view.event === "move-lo") {
-    actionHtml = `<div class="sqrt-action move right"><small>${view.square} &lt; ${view.x}</small><strong>lo = ${view.lo} →</strong></div>`;
-  } else if (isPerfectSquare && view.event === "move-hi") {
-    actionHtml = `<div class="sqrt-action move left"><small>${view.square} &gt; ${view.x}</small><strong>hi = ${view.hi} ←</strong></div>`;
-  } else if (view.event === "base-case") {
+  if (view.event === "base-case") {
     actionHtml = `<div class="sqrt-action result"><small>BASE CASE</small><strong>x = ${view.x} &lt; 2</strong><b>return ${view.answer}</b></div>`;
   } else if (view.event === "init-range") {
     actionHtml = `<div class="sqrt-action setup"><small>${vi ? "KHOẢNG BAN ĐẦU" : "INITIAL RANGE"}</small><strong>[1, x // 2]</strong><b>[${view.lo}, ${view.hi}]</b><span>${vi ? "Đáp án không thể lớn hơn x // 2 khi x ≥ 2" : "For x ≥ 2, the answer cannot exceed x // 2"}</span></div>`;
@@ -3729,9 +3798,7 @@ function renderSqrtBinaryView(step) {
   }
 
   const rangeText = baseCase ? "—" : view.lo <= view.hi ? `[${view.lo}, ${view.hi}]` : "∅";
-  const bestConfirmed = isPerfectSquare
-    ? view.answer === true ? "true ✓" : view.answer === false ? "false ✕" : "—"
-    : baseCase ? view.answer : view.answer ?? Math.max(1, view.lo - 1);
+  const bestConfirmed = baseCase ? view.answer : view.answer ?? Math.max(1, view.lo - 1);
   const equation = Number.isInteger(view.mid) && view.square !== null
     ? `<div class="sqrt-equation ${view.comparison || "pending"}"><span><small>mid</small><strong>${view.mid}</strong></span><i>→</i><span><small>mid²</small><strong>${view.square}</strong></span><i>${view.comparison === "less" ? "<" : view.comparison === "greater" ? ">" : view.comparison === "equal" ? "=" : "?"}</i><span><small>x</small><strong>${view.x}</strong></span></div>`
     : "";
@@ -3739,11 +3806,11 @@ function renderSqrtBinaryView(step) {
   el.innerHTML = `<div class="sqrt-binary-viz">
     <div class="sqrt-phases">${phases}</div>
     <div class="sqrt-summary">
-      <span><small>${isPerfectSquare ? "NUM" : "TARGET x"}</small><strong>${view.x}</strong></span>
+      <span><small>TARGET x</small><strong>${view.x}</strong></span>
       <span><small>${vi ? "KHOẢNG ĐANG TÌM" : "ACTIVE RANGE"}</small><strong>${rangeText}</strong></span>
-      <span><small>${isPerfectSquare ? (vi ? "ĐÁP ÁN" : "ANSWER") : (vi ? "ỨNG VIÊN ĐÃ XÁC NHẬN" : "CONFIRMED CANDIDATE")}</small><strong>${bestConfirmed ?? "—"}</strong></span>
+      <span><small>${(vi ? "ỨNG VIÊN ĐÃ XÁC NHẬN" : "CONFIRMED CANDIDATE")}</small><strong>${bestConfirmed ?? "—"}</strong></span>
     </div>
-    <div class="sqrt-chart">${rangeSvg}<div class="sqrt-legend"><span><i class="confirmed"></i>${isPerfectSquare ? (vi ? "quá nhỏ" : "too small") : (vi ? "đã tìm bên phải" : "searched right")}</span><span><i class="active"></i>${vi ? "đang tìm" : "active"}</span><span><i class="rejected"></i>${vi ? "quá lớn" : "too large"}</span></div></div>
+    <div class="sqrt-chart">${rangeSvg}<div class="sqrt-legend"><span><i class="confirmed"></i>${(vi ? "đã tìm bên phải" : "searched right")}</span><span><i class="active"></i>${vi ? "đang tìm" : "active"}</span><span><i class="rejected"></i>${vi ? "quá lớn" : "too large"}</span></div></div>
     ${equation}
     ${actionHtml}
   </div>`;
