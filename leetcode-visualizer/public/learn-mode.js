@@ -349,8 +349,8 @@ window.learnMode = (() => {
         break;
       case "debug-start":
       case "debug":
-        if (mode === "debug") return;
-        if (action === "debug-start") stepIndex = 0;
+        stepIndex = 0;
+        position = 0;
         mode = "debug";
         setCodeSnippetBlurred(false);
         break;
@@ -389,6 +389,10 @@ window.learnMode = (() => {
       default: return;
     }
     renderStep();
+    if (action === "debug" || action === "debug-start") {
+      const code = $("codePanel");
+      code.scrollTop = code.scrollLeft = 0;
+    }
     const focus = action === "island" ? `[data-tile="${tile}"]`
       : action === "guess" ? `[data-action="guess"][data-value="${value}"]`
         : `[data-action="${action}"]:not(:disabled)`;

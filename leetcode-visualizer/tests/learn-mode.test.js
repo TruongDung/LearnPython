@@ -53,8 +53,11 @@ test("Two Sum keeps its interactive four-step lesson and exact Python lines", ()
   assert.match(html(), /2 → 0/);
   click("debug");
   assert.equal(panel.dataset.studyMode, "debug");
-  assert.equal(line(), 8);
+  assert.equal(line(), 3);
   click("learn");
+  assert.equal(line(), 5);
+  click("next");
+  assert.equal(line(), 8);
   click("next");
   assert.equal(line(), 6);
   click("code");
@@ -83,7 +86,7 @@ test("duplicates, negative values and missing pairs use the solver's indices", (
   }
 });
 
-test("Learn walks a real trace, including custom jumps and switching to Debug between milestones", () => {
+test("Debug restarts the trace and Learn can follow a later step between milestones", () => {
   const { context, panel, html, click } = lesson(5, "babad", { approach: 1 });
   assert.match(html(), /bao nhiêu ký tự/);
   const guess = html().match(/data-value="(\d+)"[^>]*>3<\/button>/)[1];
@@ -94,8 +97,8 @@ test("Learn walks a real trace, including custom jumps and switching to Debug be
   const milestone = context.stepIndex;
   assert.ok(milestone > 1);
   click("debug");
-  assert.equal(context.stepIndex, milestone);
-  context.stepIndex++;
+  assert.equal(context.stepIndex, 0);
+  context.stepIndex = milestone + 1;
   click("learn");
   assert.equal(context.stepIndex, milestone + 1);
   context.stepIndex = context.steps.length - 1;
@@ -266,7 +269,23 @@ test("interactive ranges evaluate the chosen endpoints without advancing the tra
   assert.equal(context.stepIndex, 0);
 });
 
-test("Learn opens without code and Practice preserves the Debug cursor across switches", () => {
+test("Clicking Debug again reveals the snippet and rewinds both the trace and scroll position", () => {
+  const {context, click} = lesson(5, "babad", {approach:1});
+  click("debug");
+  context.stepIndex = context.steps.length - 1;
+  const code = context.$("codePanel");
+  code.scrollTop = 200;
+  code.scrollLeft = 80;
+  let hidden = true;
+  context.setCodeSnippetBlurred = value => { hidden = value; };
+  click("debug");
+  assert.equal(context.stepIndex, 0);
+  assert.equal(code.scrollTop, 0);
+  assert.equal(code.scrollLeft, 0);
+  assert.equal(hidden, false);
+});
+
+test("Learn opens without code and Debug restarts after Practice without replacing its session", () => {
   const {context, panel, html, click} = lesson(5, "babad", {approach:1});
   let created = 0, stopped = 0;
   context.createPracticeSession = () => {
@@ -282,8 +301,9 @@ test("Learn opens without code and Practice preserves the Debug cursor across sw
   assert.equal(panel.dataset.studyMode, "practice");
   assert.equal(panel.footer.hidden, true);
   context.window.learnMode.handleKey({key:"ArrowRight"});
-  click("debug");
   assert.equal(context.stepIndex, 3);
+  click("debug");
+  assert.equal(context.stepIndex, 0);
   click("practice");
   assert.equal(created, 1);
   click("learn");
