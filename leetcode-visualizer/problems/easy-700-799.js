@@ -465,17 +465,26 @@ class Solution:
             n -= size
         return answer
 `,'Mỗi bước lấy khối lũy thừa 2 lớn nhất vừa căn đúng địa chỉ đầu vừa không vượt số IP còn lại.','O(log n)','O(log n)');
-add(754,'Reach a Number','math',[3],2,`
+add(754,'Reach a Number','math',[2],3,`
 class Solution:
     def reachNumber(self, target):
         target = abs(target)
-        assert target <= 1000000
-        total, steps = 0, 0
-        while total < target or (total-target)%2:
+        total = steps = 0
+        gap = total - target
+        while gap < 0 or gap % 2:
             steps += 1
             total += steps
+            gap = total - target
         return steps
-`,'Đi tất cả sang phải được tổng 1+...+k. Đổi hướng một bước giảm tổng đi số chẵn, nên phần dư phải chẵn.','O(√|target|)','O(1)');
+`,'Tổng phải tới đích hoặc vượt đích một số chẵn. Đổi bước +i thành −i làm tổng giảm 2i.','O(√|target|)','O(1)', {
+  vi: 'Số bước ít nhất để tới đích',
+  guide: 'Reach or pass the target with an even surplus. Reversing jump i reduces the total by 2i.',
+  validate([target]) {
+    if (!Number.isInteger(target) || Math.abs(target) > 1000000) {
+      throw new Error('Mô phỏng cần số nguyên |target| ≤ 10⁶ / Use an integer |target| ≤ 10⁶ for the visualization.');
+    }
+  },
+});
 add(756,'Pyramid Transition Matrix','backtracking',['BCD',['BCC','CDE','CEA','FFF']],true,`
 class Solution:
     def pyramidTransition(self, bottom, allowed):
@@ -600,21 +609,39 @@ class Solution:
                     queue.append((following,distance+1))
         return -1
 `,'BFS trên trạng thái bảng 2×3. Mỗi cạnh đổi ô trống với ô kề; lần đầu tới 123450 cho số bước ít nhất.','O(6!)','O(6!)',{focus:['state','queue','seen'],traceOptions:{maxEvents:30000,summarizeLocals:{seen:20,queue:20}}});
-add(774,'Minimize Max Distance to Gas Station','search',[[1,2,3,4,5,6,7,8,9,10],9],0.5,`
+add(774,'Minimize Max Distance to Gas Station','search',[[0,6,14],3],3,`
 class Solution:
     def minmaxGasDist(self, stations, k):
-        import math
-        gaps = [b-a for a,b in zip(stations,stations[1:])]
+        from itertools import pairwise
+        from math import ceil
+
+        gaps = [b - a for a, b in pairwise(stations)]
         low, high = 0, max(gaps)
+
         for iteration in range(50):
-            mid = (low+high)/2
-            required = sum(math.ceil(gap/mid)-1 for gap in gaps)
+            mid = (low + high) / 2
+            needs = [ceil(d / mid) - 1 for d in gaps]
+            required = sum(needs)
+
             if required <= k:
                 high = mid
             else:
                 low = mid
+
         return high
-`,'Thử khoảng cách tối đa mid; một đoạn gap cần ceil(gap/mid)−1 trạm mới. Đủ ngân sách thì giảm mid.','O(n log(D/ε))','O(n)',{focus:['stations','gaps','low','high','required']});
+`,'Mỗi đoạn dài d cần ceil(d / mid) − 1 trạm mới. Nếu tổng không vượt k, thử giảm giới hạn mid.','O(n log(D/ε))','O(n)',{
+  difficulty: 'hard',
+  vi: 'Thêm trạm xăng để thu ngắn đoạn đường dài nhất',
+  guide: 'A gap of length d needs ceil(d / mid) − 1 new stations. Try a smaller limit if the total fits within k.',
+  focus: ['stations','gaps','low','high','mid','needs','required'],
+  validate([stations, k]) {
+    if (!Array.isArray(stations) || stations.length < 2 ||
+        !stations.every((x, i) => Number.isInteger(x) && x >= 0 && x <= 1e8 && (!i || stations[i - 1] < x)) ||
+        !Number.isInteger(k) || k < 0 || k > 1e6) {
+      throw new Error('Cần ít nhất 2 vị trí nguyên tăng dần / Use increasing integer positions in [0, 10⁸] and integer k in [0, 10⁶].');
+    }
+  },
+});
 add(779,'K-th Symbol in Grammar','bits',[4,5],1,`
 class Solution:
     def kthGrammar(self, n, k):
@@ -671,15 +698,38 @@ add(786,'K-th Smallest Prime Fraction','array',[[1,2,3,5],3],[2,5],`
 class Solution:
     def kthSmallestPrimeFraction(self, arr, k):
         from fractions import Fraction
-        import heapq
-        heap = [(Fraction(arr[0],arr[j]),0,j) for j in range(1,len(arr))]
-        heapq.heapify(heap)
-        for rank in range(k):
-            fraction, i, j = heapq.heappop(heap)
-            if i+1 < j:
-                heapq.heappush(heap,(Fraction(arr[i+1],arr[j]),i+1,j))
-        return [arr[i],arr[j]]
-`,'Mỗi mẫu số tạo một dãy phân số tăng theo tử số; min-heap trộn các dãy và lấy phần tử thứ k.','O((n+k) log n)','O(n)');
+        from heapq import heapify, heappop, heappush
+
+        heap = []
+        for j in range(1, len(arr)):
+            value = Fraction(arr[0], arr[j])
+            heap.append((value, 0, j))
+        heapify(heap)
+
+        for rank in range(1, k + 1):
+            value, i, j = heappop(heap)
+            if rank == k:
+                return [arr[i], arr[j]]
+
+            if i + 1 < j:
+                nxt = Fraction(arr[i + 1], arr[j])
+                heappush(heap, (nxt, i + 1, j))
+`,'Mỗi hàng có cùng mẫu số. Lấy phân số nhỏ nhất từ heap rồi thêm phân số kế tiếp của hàng đó.','O(n + k log n)','O(n)',{
+  vi: 'Phân số nhỏ thứ k',
+  guide: 'Each row has one denominator. Pop the smallest fraction and push the next one from its row.',
+  focus: ['arr','k','heap','rank','i','j','value','nxt'],
+  validate([arr, k]) {
+    const prime = x => {
+      for (let d = 2; d * d <= x; d++) if (x % d === 0) return false;
+      return x >= 2;
+    };
+    if (!Array.isArray(arr) || arr.length < 2 || arr[0] !== 1 ||
+        !arr.slice(1).every((x,i) => Number.isInteger(x) && x <= 30000 && x > arr[i] && prime(x)) ||
+        !Number.isInteger(k) || k < 1 || k > arr.length * (arr.length - 1) / 2) {
+      throw new Error('Nhập 1 rồi các số nguyên tố tăng dần và k hợp lệ / Use 1 followed by increasing primes ≤ 30000 and 1 ≤ k ≤ n(n−1)/2.');
+    }
+  },
+});
 add(788,'Rotated Digits','math',[10],4,`
 class Solution:
     def rotatedDigits(self, n):

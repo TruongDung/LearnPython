@@ -1,0 +1,40 @@
+#treeView:has(> .rn-board) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .rn-board) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .rn-board {
+  container-type:inline-size; min-width:0; overflow:hidden; text-align:center;
+  color:var(--tool-ink); background:var(--tool-bg); border:1px solid var(--tool-line); border-radius:16px;
+  font:500 15px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.rn-head,.rn-detail,.rn-jumps,.rn-choices {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; padding:14px;
+}
+.rn-head { justify-content:space-between; font-size:14px }
+.rn-detail { min-height:55px; font-size:16px }
+.rn-detail small,.rn-detail strong:has(+ .rn-choices),.rn-choices { flex-basis:100% }
+.rn-detail small { min-height:17px }
+.rn-board small { color:var(--tool-muted); font-size:12px }
+.rn-choices,.rn-jumps { padding:0 }
+.rn-jumps { margin-top:12px }
+.rn-board b[data-study-state],#learnHeader .rn-choices button,.rn-jumps button {
+  border-radius:9px; padding:6px 11px; font-weight:650;
+  color:var(--state-ink,var(--tool-ink)); background:var(--state-bg,var(--tool-soft));
+  border:1px solid var(--state-line,var(--tool-line)); box-shadow:none;
+}
+#learnHeader .rn-choices button { min-width:55px; padding:8px; font-size:16px }
+.rn-jumps button { font-size:13px }
+.rn-jumps button:disabled { opacity:.5 }
+#learnHeader .rn-choices button:hover,.rn-jumps button:hover:not(:disabled) { border-color:var(--tool-accent) }
+.rn-plot { background:var(--tool-soft); padding:6px; overflow-x:auto }
+.rn-plot svg { display:block; width:100%; max-width:620px; margin:auto }
+.rn-plot text { font:650 16px system-ui,sans-serif; text-anchor:middle }
+.rn-arc text { paint-order:stroke; stroke:var(--tool-soft); stroke-width:4px }
+.rn-arc path { stroke-width:3; stroke-linecap:round; stroke-linejoin:round; fill:none }
+@container (max-width:450px) {
+  .rn-head { padding:10px; font-size:13px }
+  .rn-plot text { font-size:20px }
+  .rn-detail { font-size:14px; padding:10px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.rn-board) { --lesson-offset:12px }
+  #vizPanel:has(.rn-board) #learnFooter:not([hidden]) { position:static }
+}

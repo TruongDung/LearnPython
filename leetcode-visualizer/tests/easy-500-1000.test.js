@@ -54,6 +54,9 @@ test('lazy assets include all 281 IDs and provide real navigation between source
   const dedicated = {
     719: ['interval-pictures.css', 'renderer-interval-pictures.js'],
     744: ['interval-pictures.css', 'renderer-interval-pictures.js'],
+    754: ['reach-number-754.css', 'renderer-reach-number-754.js'],
+    774: ['gas-stations-774.css', 'renderer-gas-stations-774.js'],
+    786: ['fractions-786.css', 'renderer-fractions-786.js'],
     810: ['bit-game-pictures.css', 'renderer-bit-games.js'],
   };
   for (const id of Object.keys(lessons)) {

@@ -1,0 +1,50 @@
+#treeView:has(> .gs774-board) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .gs774-board) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .gs774-board {
+  container-type:inline-size; min-width:0; overflow:hidden; text-align:center;
+  color:var(--tool-ink); background:var(--tool-bg); border:1px solid var(--tool-line); border-radius:16px;
+  font:500 15px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.gs774-board * { box-sizing:border-box }
+.gs774-top,.gs774-detail,.gs774-legend,.gs774-jumps,.gs774-choices,.gs774-meter > div:first-child {
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px;
+}
+.gs774-top,.gs774-detail { padding:14px }
+.gs774-top,.gs774-meter > div:first-child { justify-content:space-between }
+.gs774-top span { font-weight:650 }
+.gs774-detail { min-height:60px; font-size:16px }
+.gs774-detail small,.gs774-detail strong,.gs774-choices { flex-basis:100% }
+.gs774-detail small { min-height:17px }
+.gs774-board small { color:var(--tool-muted); font-size:12px }
+.gs774-jumps { margin-top:10px }
+.gs774-board b[data-study-state],#learnHeader .gs774-choices button,.gs774-jumps button {
+  border-radius:9px; padding:6px 11px; font-weight:650;
+  color:var(--state-ink,var(--tool-ink)); background:var(--state-bg,var(--tool-soft));
+  border:1px solid var(--state-line,var(--tool-line)); box-shadow:none;
+}
+#learnHeader .gs774-choices button { min-width:55px; padding:8px; font-size:16px }
+.gs774-jumps button { font-size:13px }
+.gs774-jumps button:disabled { opacity:.5 }
+#learnHeader .gs774-choices button:hover,.gs774-jumps button:hover:not(:disabled) { border-color:var(--tool-accent) }
+.gs774-road,.gs774-legend { background:var(--tool-soft) }
+.gs774-road { padding:8px 0 0; overflow-x:auto; scrollbar-width:thin; overscroll-behavior-x:contain }
+.gs774-road svg { display:block; width:100%; max-width:650px; margin:auto }
+.gs774-road text { font:650 16px system-ui,sans-serif; text-anchor:middle; font-variant-numeric:tabular-nums }
+.gs774-legend { padding:6px 0 12px; font-weight:650; font-size:13px; color:var(--visited-ink); gap:18px }
+.gs774-meter { padding:12px 24px 6px; font-size:14px }
+.gs774-track { position:relative; height:7px; background:var(--tool-line); border-radius:8px; margin-top:12px }
+.gs774-track i,.gs774-track em { position:absolute; top:0; height:100%; min-width:3px; border-radius:5px; background:var(--visited-line) }
+.gs774-track em { transform:translate(-50%,-4px); width:15px; height:15px; border-radius:50%; box-shadow:0 0 0 2px var(--tool-bg) }
+@container (max-width:450px) {
+  .gs774-top { padding:10px; font-size:13px }
+  .gs774-meter { padding:10px 14px 4px; font-size:12px }
+  .gs774-road text { font-size:18px }
+  .gs774-detail { font-size:14px; padding:10px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.gs774-board) { --lesson-offset:12px }
+  #vizPanel:has(.gs774-board) #learnFooter:not([hidden]) { position:static }
+}
+@media (min-width:1100px) {
+  #vizPanel .viz-split:has(.gs774-board) .viz-left { flex-basis:48% }
+}

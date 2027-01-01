@@ -1,7 +1,7 @@
 "use strict";
 const bi=(vi,en)=>({vi,en});
 const CODE=Object.freeze([
-  "import heapq",
+  "from heapq import heappop, heappush",
   "from typing import List",
   "",
   "class Solution:",
@@ -12,7 +12,7 @@ const CODE=Object.freeze([
   "        heap = [(grid[0][0], 0, 0)]",
   "        directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]",
   "        while heap:",
-  "            time, r, c = heapq.heappop(heap)",
+  "            time, r, c = heappop(heap)",
   "            if time != best[r][c]:",
   "                continue",
   "            if r == n - 1 and c == n - 1:",
@@ -23,7 +23,7 @@ const CODE=Object.freeze([
   "                    new_time = max(time, grid[nr][nc])",
   "                    if new_time < best[nr][nc]:",
   "                        best[nr][nc] = new_time",
-  "                        heapq.heappush(heap, (new_time, nr, nc))",
+  "                        heappush(heap, (new_time, nr, nc))",
   "        return -1",
 ]);
 function parseInput(input){
@@ -54,6 +54,13 @@ function buildSteps(input){
   let level=null,probeActive=false,oldBest=null,events=0,omitted=0,popped=0;
   const cap=2000;
   const axis=coord=>size<=8?Array.from({length:size},(_,i)=>i):[...new Set([0,1,size-1,coord===undefined?null:coord-1,coord,coord===undefined?null:coord+1])].filter(i=>Number.isInteger(i)&&i>=0&&i<size).sort((a,b)=>a-b);
+  function routeTo(row, col) {
+    const route = [];
+    for (let cell = [row, col]; cell; cell = parent[cell[0]][cell[1]]) {
+      route.push([...cell, grid[cell[0]][cell[1]]]);
+    }
+    return route.reverse();
+  }
   function emit(line,phase,extra={}){
     events++;if(steps.length>=cap&&!extra.final){omitted++;return;}
     const locals={};for(const [name,value]of Object.entries({n,directions,time,r,c,dr,dc,nr,nc,new_time,_:rowIndex}))if(value!==undefined)locals[name]=copy(value);
@@ -63,6 +70,8 @@ function buildSteps(input){
     const view={n:size,phase,source:{line,text:CODE[line-1],scope:"swimInWater",timing:"before"},locals,
       level,current:r===undefined?null:[r,c],probe,heap:heap?copy(heap):[],popped,rows,cols,
       cells:rows.map(rr=>cols.map(cc=>({r:rr,c:cc,height:grid[rr][cc],best:best?copy(best[rr][cc]):null,wet:level!==null&&grid[rr][cc]<=level,settled:settled.has(rr*size+cc),queued:queued.has(rr*size+cc)}))),
+      // Large traces already use cropped coordinates. Keep the full route for the result only.
+      trail:size<=8 && r!==undefined && !extra.final ? routeTo(r,c) : [],
       cropped:rows.length<size||cols.length<size,final:false,answer:null,path:[],previousReachable:null,...extra};
     steps.push({arr:[],highlight:[],mark:[],codeLines:[line],final:!!extra.final,title:bi("Bơi với mực nước nhỏ nhất","Swim at the minimum water level"),note:bi("",""),vars:Object.entries(locals).filter(([name])=>name!=="_").map(([name,value])=>({name,value})),swimDijkstra778View:view});
   }
@@ -78,7 +87,7 @@ function buildSteps(input){
     emit(13,"stale");if(time!==best[r][c]){emit(14,"skip-stale");continue;}
     settled.add(r*n+c);emit(15,"target");
     if(r===n-1&&c===n-1){
-      const path=[];for(let cur=[r,c];cur;cur=parent[cur[0]][cur[1]])path.push([...cur,grid[cur[0]][cur[1]]]);path.reverse();probeActive=false;
+      const path=routeTo(r,c);probeActive=false;
       emit(16,"found",{final:true,answer:time,path,previousReachable:reachableAt(grid,time-1)});
       const trace={events,captured:steps.length,omitted,truncated:omitted>0};for(const step of steps)step.swimDijkstra778View.trace=trace;
       return{original:grid,grid,answer:time,steps};

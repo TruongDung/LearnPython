@@ -1,0 +1,80 @@
+#treeView:has(> .pf786) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .pf786) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .pf786 {
+  container-type:inline-size; min-width:0; overflow:hidden; border-radius:16px;
+  color:var(--tool-ink); background:var(--tool-bg); border:1px solid var(--tool-line);
+  font:500 15px/1.4 system-ui,sans-serif; text-align:center; font-variant-numeric:tabular-nums;
+}
+.pf786 * { box-sizing:border-box }
+.pf786 header,.pf786-row,.pf786-tile,.pf786-chips,.pf786-chips > div,.pf786-choices,.pf786-jumps {
+  display:flex; align-items:center; justify-content:center; gap:9px;
+}
+.pf786 header { justify-content:space-between; padding:13px 18px; font-size:14px }
+.pf786-layout { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) }
+.pf786-matrix {
+  background:var(--tool-soft); padding:14px; min-width:0; overflow:auto; scrollbar-width:thin;
+  display:grid; grid-template-columns:max-content; gap:10px; align-content:center; justify-content:safe center;
+}
+.pf786-row { justify-content:flex-start; gap:6px }
+.pf786-den {
+  position:sticky; left:0; z-index:1; align-self:stretch; display:grid; align-items:center;
+  min-width:38px; font-size:14px; font-weight:650; background:var(--tool-soft);
+  box-shadow:-14px 0 var(--tool-soft);
+}
+.pf786-den,.pf786-arrow,.pf786 small { color:var(--tool-muted) }
+.pf786 .pf786-tile,.pf786 .pf786-chips > div,.pf786-action b,#learnHeader .pf786-choices button,.pf786-jumps button {
+  color:var(--state-ink,var(--tool-ink)); background:var(--state-bg,var(--tool-bg));
+  border:1px solid var(--state-line,var(--tool-line)); border-radius:10px;
+  box-shadow:none; padding:7px 11px; font-weight:650;
+}
+.pf786 .pf786-tile { position:relative; min-width:86px; padding:12px 10px; gap:8px }
+.pf786-tile svg { width:36px; height:36px }
+.pf786-disc { fill:var(--tool-soft); stroke:var(--state-line,var(--tool-muted)); stroke-width:1.4 }
+.pf786-slice { fill:none; stroke:var(--state-line,var(--tool-accent)); stroke-width:18 }
+.pf786-cuts { stroke:var(--tool-bg); stroke-width:1.1 }
+.pf786-tile small { position:absolute; top:-6px; right:-4px; font-size:11px; padding:0 3px; border-radius:5px; background:var(--state-bg) }
+.pf786 [data-study-state] small { color:inherit }
+.pf786-value { display:inline-grid; justify-items:stretch; min-width:1.05em; line-height:1.12; font-size:16px; text-align:center }
+.pf786-value span:first-child { border-bottom:1.5px solid currentColor; padding:0 2px 2px }
+.pf786-value span + span { padding-top:2px }
+.pf786-info { align-self:center; padding:14px; display:grid; gap:12px; min-width:0 }
+.pf786-choices,.pf786-jumps,.pf786-chips { flex-wrap:wrap }
+.pf786-chips { min-height:55px; gap:6px; margin-top:5px }
+.pf786-chips small { font-size:12px }
+.pf786 .pf786-chips > div { padding:5px 7px; gap:5px }
+.pf786-action { display:grid; gap:12px; justify-items:center; font-size:16px; font-weight:650 }
+.pf786-action small { font-size:12px; min-height:18px }
+#learnHeader .pf786-choices button { min-width:55px }
+.pf786-jumps { margin-top:12px }
+.pf786-jumps button { background:var(--tool-soft); font-size:13px }
+.pf786-jumps button:disabled { opacity:.5 }
+#learnHeader .pf786-choices button:hover,.pf786-jumps button:enabled:hover { border-color:var(--tool-accent) }
+@container (max-width:690px) {
+  .pf786-layout { grid-template-columns:minmax(0,1fr) }
+  .pf786-info { padding:10px; gap:8px; align-self:stretch }
+  .pf786-section { display:flex; justify-content:space-between; align-items:center; gap:7px }
+  .pf786-chips { min-height:44px; margin-top:0 }
+  .pf786-matrix { padding:12px 8px }
+  .pf786 .pf786-tile { padding:9px 8px; min-width:72px }
+}
+@container (min-width:391px) and (max-width:570px) {
+  .pf786-row { gap:4px }
+  .pf786 .pf786-tile { min-width:65px; padding:8px 6px; gap:5px }
+  .pf786-tile svg { width:30px; height:30px }
+}
+@container (max-width:390px) {
+  .pf786 header { font-size:13px; padding:12px }
+  .pf786-tile svg { width:27px; height:27px }
+  .pf786 .pf786-tile { min-width:60px; gap:4px; padding:8px 6px }
+  .pf786-den { min-width:30px }
+  .pf786-row { gap:4px }
+  .pf786 .pf786-chips > div { padding:4px 6px }
+  .pf786-value,.pf786-action { font-size:14px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.pf786) { --lesson-offset:12px }
+  #vizPanel:has(.pf786) #learnFooter:not([hidden]) { position:static }
+}
+@media (min-width:1150px) {
+  #vizPanel .viz-split:has(.pf786) .viz-left { flex-basis:48% }
+}

@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),{spawnSync}=require("node:child_process");
 const problem=require("../problems").SUPPORTED[778];
-const PYTHON="C:/Users/david.truong/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe";
+const PYTHON = process.env.PYTHON || "python3";
 const cases=[[[0]],[[0,2],[1,3]],[[3,0],[1,2]],[[4,8,0],[5,7,1],[6,3,2]],problem.parseInput(problem.defaultInput)];
 const view=step=>step.swimDijkstra778View;
 function reachable(grid,t){const n=grid.length;if(grid[0][0]>t)return false;const seen=new Set([0]),queue=[[0,0]];for(let i=0;i<queue.length;i++){const [r,c]=queue[i];if(r===n-1&&c===n-1)return true;for(const [dr,dc]of [[1,0],[-1,0],[0,1],[0,-1]]){const nr=r+dr,nc=c+dc,id=nr*n+nc;if(nr>=0&&nr<n&&nc>=0&&nc<n&&grid[nr][nc]<=t&&!seen.has(id)){seen.add(id);queue.push([nr,nc]);}}}return false;}
@@ -77,4 +77,49 @@ test("778 renderer restores each picture and retains start/target bottlenecks in
 test("778 dedicated assets stay lazy and precede the legacy renderer",()=>{
   const html=fs.readFileSync(require.resolve('../public/index.html'),'utf8');assert.match(html,/renderer-swim-in-rising-water-778\.js/);assert.match(html,/swim-in-rising-water-778\.css/);assert.doesNotMatch(html.replace(/<template[\s\S]*?<\/template>/g,''),/(?:renderer-)?swim-in-rising-water-778\.(?:js|css)/);
   const source=fs.readFileSync(require.resolve('../public/script.js'),'utf8');assert.ok(source.indexOf('step.swimDijkstra778View')<source.indexOf('step.swimWater778View'));
+});
+
+test("778 Learn and Debug share each map and preserve the trace while trying water levels", () => {
+  const ui = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('../public/renderer-swim-in-rising-water-778.js'), 'utf8'), ui);
+  const Renderer = vm.runInContext('SwimRising778Visualizer', ui);
+  for (const grid of cases) {
+    const { steps, answer } = problem.builder(grid);
+    const original = JSON.stringify(steps);
+    const lesson = ui.swim778Lesson(steps);
+    assert.equal(lesson.frames[0].kind, 'predict');
+    assert.equal(lesson.frames.at(-1).index, steps.length - 1);
+    for (const lang of ['vi', 'en']) {
+      const host = {};
+      const renderer = new Renderer({ host, language: lang });
+      const predict = guess => lesson.board(lesson.frames[0], guess, lang);
+      assert.match(predict(answer), /aria-pressed="true"\s+data-study-state="correct"/);
+      assert.equal((predict(answer).match(/sr778-cell wet/g) || []).length, answer + 1);
+      if (answer) assert.doesNotMatch(predict(answer - 1), /sr778-path-link/);
+      for (const frame of lesson.frames.slice(1)) {
+        const step = steps[frame.index];
+        renderer.render(step);
+        assert.equal(lesson.board(frame, undefined, lang), host.innerHTML);
+        assert.match(host.innerHTML, new RegExp(`data-line="${step.codeLines[0]}"`));
+      }
+      assert.equal((host.innerHTML.match(/sr778-path-link/g) || []).length, view(steps.at(-1)).path.length - 1);
+    }
+    assert.equal(JSON.stringify(steps), original);
+  }
+});
+
+test("778 each displayed trail connects S to the current cell without crossing dry terrain", () => {
+  for (const grid of cases) {
+    for (const step of problem.builder(grid).steps) {
+      const v = view(step);
+      if (!v.current || v.final) continue;
+      assert.deepEqual(v.trail[0].slice(0,2), [0,0]);
+      assert.deepEqual(v.trail.at(-1).slice(0,2), v.current);
+      v.trail.forEach(([r,c,h], i) => {
+        assert.equal(h, grid[r][c]);
+        assert.ok(h <= v.level);
+        if (i) assert.equal(Math.abs(r-v.trail[i-1][0])+Math.abs(c-v.trail[i-1][1]), 1);
+      });
+    }
+  }
 });
