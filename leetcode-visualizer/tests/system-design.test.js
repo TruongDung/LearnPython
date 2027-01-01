@@ -64,9 +64,10 @@ test("Every roadmap topic opens bilingual theory and a worked ordering example",
 
 function designContext() {
   return vm.runInNewContext(
-    ["course", "theory", "interview", "search", "figures"]
+    ["course", "theory", "interview", "shortener", "checks", "search", "figures"]
       .map((name) => asset("system-design/" + name + ".js"))
-      .join("\n") + "\n;({systemDesignTheory,designSearchIndex,findDesignMatches,designFigure})",
+      .join("\n") +
+      "\n;({systemDesignTheory,designSearchIndex,findDesignMatches,designFigure,designChecks,shortenerTasks,shortenerStage})",
   );
 }
 
@@ -195,17 +196,18 @@ test("Redis lessons, commands and comparison results are discoverable in both la
   }
 });
 
-test("Each beginner lesson has three illustrated steps, a bilingual check and a matching theory topic", () => {
-  const { systemDesignTheory } = designContext();
+test("Each beginner lesson has three illustrated steps, a bilingual check and a matching advanced topic", () => {
+  const { systemDesignTheory, shortenerTasks } = designContext();
+  const topics = [...systemDesignTheory, shortenerTasks];
   const { designBasics, guideImage } = vm.runInNewContext(
     asset("system-design/basics.js") + "\n;({designBasics,guideImage})",
   );
   const shapes = vm.runInNewContext(
     "(" + asset("system-design/page.js").match(/const shapes = (\{[\s\S]*?\n  \});/)[1] + ")",
   );
-  assert.equal(designBasics.length, stages.length);
+  assert.equal(designBasics.length, stages.length + 1);
   for (const [index, { name, title, steps, quiz, figure }] of designBasics.entries()) {
-    assert.equal(systemDesignTheory[index].filter((entry) => entry.figure === figure).length, 1, figure);
+    assert.equal(topics[index].filter((entry) => entry.figure === figure).length, 1, figure);
     assert.equal(steps.length, 3);
     assert.equal(quiz.answers.length, 2);
     assert.ok([0, 1].includes(quiz.correct));
@@ -229,4 +231,65 @@ test("Each beginner lesson has three illustrated steps, a bilingual check and a 
       assert.equal(new Set(steps.map((step) => step.explain[lang])).size, 3);
     }
   }
+});
+
+test("Each of the 156 topics has a unique bilingual prediction and a diagram with three reveal stages", () => {
+  const { designChecks, systemDesignTheory, designFigure, shortenerTasks } = designContext();
+  const entries = systemDesignTheory.flat();
+  assert.equal(entries.length, 156);
+  assert.equal(Object.keys(designChecks).length, entries.length);
+  const prompts = new Set();
+  for (const entry of [...entries, ...shortenerTasks]) {
+    const check = designChecks[entry.figure] ?? entry;
+    assert.ok([0, 1].includes(check.correct), entry.figure);
+    assert.equal(check.choices.length, 2);
+    for (const lang of [0, 1]) {
+      const prompt = check.prompt[lang];
+      assert.ok(prompt.trim() && !prompts.has(prompt), entry.figure);
+      prompts.add(prompt);
+      const choices = check.choices.map((c) => c[lang].trim());
+      assert.ok(choices.every(Boolean) && choices[0] !== choices[1], entry.figure);
+      const { svg } = designFigure(entry.figure, lang === 0);
+      for (const n of [1, 2, 3]) assert.ok(svg.includes('data-layer="' + n + '"'), entry.figure);
+    }
+  }
+});
+test("Stage 13 uses the shared lesson layout and has six searchable URL Shortener exercises", () => {
+  const { shortenerTasks, shortenerStage, designSearchIndex, findDesignMatches } = designContext();
+  assert.doesNotMatch(asset("system-design.html"), /id="exerciseMenu"/);
+  assert.equal(shortenerStage.flow.length, 4);
+  assert.deepEqual(Object.values(shortenerStage.topics), [1, 2, 3, 4, 5, 6]);
+  assert.equal(shortenerTasks.length, 6);
+  for (const lang of [0, 1]) {
+    for (const field of ["title", "question", "task", "answer"]) assert.ok(shortenerStage[field][lang].trim());
+    for (const task of shortenerTasks)
+      assert.ok(task.theory[lang] && task.why[lang] && task.detail && task.title[lang]);
+    const index = designSearchIndex(lang);
+    for (const query of ["rut gon url", "URL shortener"]) {
+      const hit = findDesignMatches(index, query)[0];
+      assert.equal(hit.shortener, true);
+      assert.equal(hit.exercise, true);
+    }
+  }
+});
+test("Short links keep their original destination on conflict, fill the cache, and expire even after a hit", () => {
+  const create = vm.runInNewContext(asset("system-design/shortener.js") + "\ncreateShortenerSimulation");
+  const codes = ["taken", "fresh"];
+  const model = create(() => codes.shift());
+  const url = "https://shop.example/menu";
+  assert.equal(model.visit("taken").status, 404);
+  assert.equal(model.create(url, "taken").status, 201);
+  assert.equal(model.create(url + "/other", "taken").status, 409);
+  assert.equal(model.visit("taken").hit, false);
+  const second = model.visit("taken");
+  assert.equal(second.hit, true);
+  assert.equal(second.status, 302);
+  assert.equal(second.url, url);
+  assert.equal(model.create(url + "/other").code, "fresh");
+  assert.ok(model.expire("taken"));
+  assert.equal(model.visit("taken").status, 410);
+  assert.equal(model.visit("fresh").url, url + "/other");
+  const collision = create(() => "same");
+  assert.equal(collision.create(url).status, 201);
+  assert.equal(collision.create(url + "/other").status, 503);
 });

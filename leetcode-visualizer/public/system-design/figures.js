@@ -26,43 +26,45 @@ function designFigure(key, vi, shapes = {}) {
   function tile(x, y, [name, label, tone = "violet"]) {
     return rect(x - 48, y - 32, 96, 64, tone, 11) + icon(x, y - 10, name, tone) + text(x, y + 15, label);
   }
+  // The full reader shows every layer. The workshop reveals them in order.
+  const layer = (n, content) => `<g data-layer="${n}">${content}</g>`;
   function flow(a, b, c, caption) {
     return (
-      tile(58, 58, a) +
-      arrow(111, 58, 125) +
-      tile(180, 58, b) +
-      arrow(233, 58, 247) +
-      tile(302, 58, c) +
-      text(180, 119, caption, "muted")
+      layer(1, tile(58, 58, a)) +
+      layer(2, arrow(111, 58, 125) + tile(180, 58, b)) +
+      layer(3, arrow(233, 58, 247) + tile(302, 58, c) + text(180, 119, caption, "muted"))
     );
   }
   function fork(a, b, c, caption) {
     return (
-      tile(68, 59, a) +
+      layer(1, tile(68, 59, a)) +
       path("M116 59H170V31H222M170 59V87H222") +
       [b, c]
         .map(([name, label, tone = "green"], i) => {
           const y = 31 + i * 56;
-          return (
+          return layer(
+            i + 2,
             arrow(220, y, 228, tone) +
-            rect(232, y - 21, 119, 42, tone) +
-            icon(249, y, name, tone, 18) +
-            text(301, y, label, "ink", 12)
+              rect(232, y - 21, 119, 42, tone) +
+              icon(249, y, name, tone, 18) +
+              text(301, y, label, "ink", 12),
           );
         })
         .join("") +
-      text(180, 128, caption, "muted")
+      layer(3, text(180, 128, caption, "muted"))
     );
   }
   function lanes(left, right, ...messages) {
     return (
-      text(51, 17, left, "violet", 14) +
-      text(309, 17, right, "blue", 14) +
+      layer(1, text(51, 17, left, "violet", 14) + text(309, 17, right, "blue", 14)) +
       path("M51 33V135M309 33V135", "muted", true) +
       messages
         .map(([label, back = false, tone = "blue"], i) => {
           const y = 57 + i * (67 / (messages.length - 1));
-          return text(180, y - 12, label, tone, 13) + arrow(back ? 308 : 52, y, back ? 52 : 308, tone);
+          return layer(
+            i === messages.length - 1 ? 3 : 2,
+            text(180, y - 12, label, tone, 13) + arrow(back ? 308 : 52, y, back ? 52 : 308, tone),
+          );
         })
         .join("")
     );
@@ -71,12 +73,13 @@ function designFigure(key, vi, shapes = {}) {
     return pairs
       .map(([a, b, tone = "blue", signal = "next"], i) => {
         const y = 73 + (i - (pairs.length - 1) / 2) * 46;
-        return (
+        return layer(
+          i + 1,
           rect(10, y - 18, 140, 36, "muted") +
-          text(80, y, a) +
-          icon(180, y, signal, tone, 21) +
-          rect(210, y - 18, 140, 36, tone) +
-          text(280, y, b, tone)
+            text(80, y, a) +
+            icon(180, y, signal, tone, 21) +
+            rect(210, y - 18, 140, 36, tone) +
+            layer(i === pairs.length - 1 ? 3 : i + 1, text(280, y, b, tone)),
         );
       })
       .join("");
@@ -86,11 +89,12 @@ function designFigure(key, vi, shapes = {}) {
     return items
       .map(([name, value, label, tone = "blue"], i) => {
         const y = 73 + (i - (items.length - 1) / 2) * 45;
-        return (
+        return layer(
+          i + 1,
           text(53, y, name) +
-          rect(111, y - 9, 143, 18, "muted", 4) +
-          `<rect x="111" y="${y - 9}" width="${(143 * value) / max}" height="18" rx="4" class="${tone}" fill="currentColor"/>` +
-          text(305, y, label, tone)
+            rect(111, y - 9, 143, 18, "muted", 4) +
+            `<rect x="111" y="${y - 9}" width="${(143 * value) / max}" height="18" rx="4" class="${tone}" fill="currentColor"/>` +
+            layer(i === items.length - 1 ? 3 : i + 1, text(305, y, label, tone)),
         );
       })
       .join("");
@@ -99,16 +103,17 @@ function designFigure(key, vi, shapes = {}) {
     const total = parts.reduce((sum, p) => sum + p[1], 0);
     let cursor = 12;
     return (
-      text(180, 22, title, "ink", 15) +
+      layer(1, text(180, 22, title, "ink", 15)) +
       parts
-        .map(([label, n, value, tone]) => {
+        .map(([label, n, value, tone], i) => {
           const w = (336 * n) / total,
             x = cursor + w / 2;
           cursor += w;
-          return (
+          return layer(
+            i === parts.length - 1 ? 3 : 2,
             rect(x - w / 2 + 1, 48, w - 2, 44, tone, 5) +
-            text(x, 70, label, tone, 12) +
-            text(x, 111, value, "muted", 12)
+              text(x, 70, label, tone, 12) +
+              text(x, 111, value, "muted", 12),
           );
         })
         .join("")
@@ -116,14 +121,14 @@ function designFigure(key, vi, shapes = {}) {
   }
   function grid(title, first, last, count, tone = "red") {
     return (
-      text(180, 18, title, "ink", 14) +
+      layer(3, text(180, 18, title, "ink", 14)) +
       Array.from(
         { length: 100 },
         (_, i) =>
           `<rect class="${i < count ? "blue" : tone}" fill="currentColor" x="${21 + (i % 20) * 16}" y="${37 + Math.floor(i / 20) * 13}" width="12" height="10" rx="2"/>`,
       ).join("") +
-      text(91, 122, first, "blue") +
-      text(269, 122, last, tone)
+      layer(1, text(91, 122, first, "blue")) +
+      layer(2, text(269, 122, last, tone))
     );
   }
   function ring() {
@@ -139,12 +144,50 @@ function designFigure(key, vi, shapes = {}) {
         .join("") +
       icon(123, 39, "key", "green", 17) +
       arrow(171, 73, 209, "green") +
-      text(263, 37, "+ Server C", "green", 15) +
-      text(277, 74, "Key → C", "green", 15) +
-      text(263, 112, "Key ∈ (A, C]", "muted", 12)
+      layer(1, text(263, 37, "+ Server C", "green", 15)) +
+      layer(3, text(277, 74, "Key → C", "green", 15)) +
+      layer(2, text(263, 112, "Key ∈ (A, C]", "muted", 12))
     );
   }
   const diagrams = {
+    shortOverview: () =>
+      tile(58, 74, ["phone", "Browser"]) +
+      arrow(112, 60, 126, "blue") +
+      arrow(126, 89, 112, "green") +
+      tile(180, 74, ["server", "Link API", "blue"]) +
+      path("M228 74H238V24H245M238 74H245M238 74V122H245") +
+      [
+        ["Redis", "green"],
+        ["DB", "blue"],
+        ["Queue", "violet"],
+      ]
+        .map(([label, tone], i) => {
+          const y = 24 + 49 * i;
+          return arrow(245, y, 254, tone) + rect(257, y - 18, 94, 36, tone) + text(304, y, label, tone);
+        })
+        .join("") +
+      text(118, 24, "POST / GET", "blue") +
+      text(118, 126, "201 / 302", "green"),
+    shortCreate: () =>
+      flow(
+        ["phone", "POST /links"],
+        ["server", "API", "blue"],
+        ["database", "DB", "green"],
+        "shop.example/menu/pho → s.example/Pho7aQ2",
+      ),
+    shortScale: () => bars(["POST", 10, "10 RPS"], ["GET", 1000, "1 000 RPS", "green"]),
+    shortKey: () =>
+      flow(
+        ["key", "Pho7aQ2"],
+        ["database", "Trùng mã|Conflict", "red"],
+        ["refresh", "K4f8N2s", "green"],
+        "UNIQUE (code)",
+      ),
+    shortRead: () => lanes("Browser", "API", ["GET /Pho7aQ2"], ["302 · Location", true, "green"]),
+    shortCache: () =>
+      flow(["phone", "GET"], ["server", "Redis miss", "amber"], ["database", "DB", "blue"], "TTL ≤ 20 s"),
+    shortEvents: () =>
+      fork(["server", "API"], ["phone", "302"], ["chart", "Queue", "blue"], "Click → Worker → Report"),
     // Requirements and sizing
     requirements: () =>
       flow(
@@ -539,9 +582,9 @@ function designFigure(key, vi, shapes = {}) {
       icon(165, 107, "phone", "red", 20) +
       text(187, 107, "D8", "red", 12) +
       text(89, 112, "2 km", "blue", 12) +
-      text(268, 37, "GEOSEARCH", "ink", 14) +
-      text(268, 70, "D7 · 1.3 km ✓", "green") +
-      text(268, 99, "D8 · 2.7 km ✕", "red"),
+      layer(1, text(268, 37, "GEOSEARCH", "ink", 14)) +
+      layer(2, text(268, 70, "D7 · 1.3 km ✓", "green")) +
+      layer(3, text(268, 99, "D8 · 2.7 km ✕", "red")),
     redisStream: () =>
       flow(["box", "1-0"], ["check", "2-0", "blue"], ["layers", "Paid", "green"], "XRANGE · created → paid"),
     redisGroup: () =>

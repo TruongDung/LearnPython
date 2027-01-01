@@ -530,6 +530,52 @@ const designBasics = [
       ],
     },
   },
+  {
+    figure: "shortCreate",
+    name: ["Bài tập", "Exercise"],
+    title: ["URL Shortener hoạt động thế nào?", "How does a URL shortener work?"],
+    steps: [
+      {
+        image: "phone",
+        label: ["Link gốc", "Long URL"],
+        explain: [
+          "Quán muốn gửi thực đơn qua tin nhắn. Chủ quán nhập địa chỉ shop.example/menu/pho để tạo link ngắn.",
+          "The restaurant wants to text its menu. The owner enters shop.example/menu/pho to get a shorter link.",
+        ],
+      },
+      {
+        image: "database",
+        label: ["Lưu mã", "Save code"],
+        explain: [
+          "Máy chủ lưu mã Pho7aQ2 cùng địa chỉ thực đơn. Quán nhận link s.example/Pho7aQ2 để chia sẻ.",
+          "The server stores Pho7aQ2 alongside the menu address. The restaurant shares s.example/Pho7aQ2.",
+        ],
+      },
+      {
+        image: "globe",
+        label: ["Mở thực đơn", "Open menu"],
+        explain: [
+          "Khách bấm link ngắn. Máy chủ tra mã Pho7aQ2 rồi trả về địa chỉ gốc để trình duyệt mở thực đơn.",
+          "A customer taps the link. The server looks up Pho7aQ2 and returns the original address so the browser can open the menu.",
+        ],
+      },
+    ],
+    quiz: {
+      question: [
+        "Quán đổi trang thực đơn. Muốn giữ link đã gửi, cần sửa gì?",
+        "The menu moves. What should change to keep the shared link working?",
+      ],
+      answers: [
+        ["Địa chỉ đích", "Destination URL"],
+        ["Mã Pho7aQ2", "Code Pho7aQ2"],
+      ],
+      correct: 0,
+      why: [
+        "Giữ nguyên mã trên link và cập nhật địa chỉ đích mà máy chủ tra được.",
+        "Keep the code in the shared link and update the destination the server looks up.",
+      ],
+    },
+  },
 ];
 
 // A small set of recurring illustrations keeps each part of the order recognizable.
@@ -561,7 +607,7 @@ function guideImage(image, icon) {
     : icon(image);
 }
 
-function createDesignGuide(root, menu, saved, icon, store, study) {
+function createDesignGuide(root, menu, saved, icon, store, study, practice) {
   const lessons = designBasics;
   const valid = (id) => Number.isInteger(id) && id >= 0 && id < lessons.length;
   let index = valid(saved?.index) ? saved.index : 0;
@@ -632,12 +678,8 @@ function createDesignGuide(root, menu, saved, icon, store, study) {
       });
     at("guideForward").disabled = !passed;
     if (passed && index === lessons.length - 1) {
-      const missing = lessons.findIndex((_, i) => !completed.has(i));
-      at("guideForward").innerHTML =
-        (missing < 0 ? tr("Học chuyên sâu", "Explore topics") : tr("Học bài còn lại", "Continue learning")) +
-        icon("next");
-      at("guideForward").onclick = () =>
-        missing < 0 ? study(index, lessons[index].figure, true) : move(missing, 0);
+      at("guideForward").innerHTML = tr("Luyện tập", "Practice") + icon("next");
+      at("guideForward").onclick = practice;
     }
   }
   function updateProgress() {
@@ -650,7 +692,7 @@ function createDesignGuide(root, menu, saved, icon, store, study) {
     );
     at("guideCount").textContent =
       completed.size === lessons.length
-        ? tr("Hoàn thành 12 bài", "All 12 complete")
+        ? tr(`Hoàn thành ${lessons.length} bài`, `All ${lessons.length} complete`)
         : tr("Bài ", "Lesson ") + (index + 1) + " / " + lessons.length;
   }
   function render(translate) {

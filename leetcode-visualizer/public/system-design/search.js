@@ -67,6 +67,14 @@ function designSearchIndex(lang) {
     indexPractice(stage);
     for (const [series, practice] of Object.entries(stage.cases || {})) indexPractice(practice, series);
   });
+  add(
+    { shortener: true, exercise: true },
+    ["URL Shortener · Rút gọn liên kết", "URL Shortener"],
+    [
+      ["Bài tập rút gọn URL, link ngắn và chuyển hướng", "Short link design exercise and redirects"],
+      ...shortenerTasks.flatMap((task) => [task.title, task.prompt, task.why]),
+    ],
+  );
   add({ round: 0 }, designBrief[0], [designBrief[1]]);
   designRounds.forEach(([, title, ...rest], round) => add({ round }, title, rest));
   return docs;
@@ -125,7 +133,7 @@ function setupDesignSearch(root, tr, icon, open) {
   const index = designSearchIndex(tr(0, 1));
   const label = tr("Tìm trong System Design", "Search System Design");
   root.innerHTML = `<div class="search-field">${icon("search")}
-    <input id="keyword" type="search" role="combobox" aria-label="${label}" aria-controls="hits" aria-autocomplete="list" aria-expanded="false" autocomplete="off" maxlength="160" placeholder="${tr("Tìm từ khóa trong 12 chặng…", "Search all 12 stages…")}">
+    <input id="keyword" type="search" role="combobox" aria-label="${label}" aria-controls="hits" aria-autocomplete="list" aria-expanded="false" autocomplete="off" maxlength="160" placeholder="${tr("Tìm từ khóa…", "Search…")}">
     <kbd>/</kbd><button id="clearQuery" hidden aria-label="${tr("Xóa từ khóa", "Clear search")}">${icon("close")}</button></div>
     <div class="search-popover" hidden><div role="status"></div><div id="hits" role="listbox" aria-label="${label}"></div></div>`;
   const input = root.querySelector("input"),
@@ -192,13 +200,15 @@ function setupDesignSearch(root, tr, icon, open) {
     list.replaceChildren();
     active = -1;
     input.removeAttribute("aria-activedescendant");
-    results.forEach(({ id, title, snippet, terms }, i) => {
+    results.forEach(({ id, title, snippet, terms, shortener }, i) => {
       const row = document.createElement("div");
       row.id = "hit-" + i;
       row.setAttribute("role", "option");
       const stage = id
         ? String(id).padStart(2, "0") + " · " + tr(...systemDesignCourse[id - 1].title)
-        : tr("Phỏng vấn thử", "Mock interview");
+        : shortener
+          ? tr("Bài tập", "Exercise")
+          : tr("Phỏng vấn thử", "Mock interview");
       const head = document.createElement("div");
       marked(head, "b", title, terms);
       const meta = document.createElement("small");

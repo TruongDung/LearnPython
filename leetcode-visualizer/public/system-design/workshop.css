@@ -1,0 +1,263 @@
+#designToolbar #designSearch {
+  min-width: 0;
+}
+#design #learnTopic {
+  width: 100%;
+  padding: 9px 12px;
+  gap: 8px;
+  margin: 5px 0 10px;
+  color: var(--accent);
+  background: var(--path-active);
+  border-color: transparent;
+  border-radius: 10px;
+}
+#learnTopic span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+#topicList .checked span {
+  color: var(--green);
+}
+#topicList .checked span::after {
+  content: " ✓";
+}
+#workshop {
+  width: min(680px, 95vw);
+  max-height: 94dvh;
+  overflow-y: auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: 20px;
+  overscroll-behavior: contain;
+}
+#workshop::backdrop {
+  background: #07051bc9;
+  backdrop-filter: blur(3px);
+}
+body:has(#workshop[open]) {
+  overflow: hidden;
+}
+#workshop [hidden] {
+  display: none;
+}
+#workshop .bar {
+  padding: 14px 5%;
+  gap: 8px;
+  background: var(--card);
+}
+#workshop .workshop-header {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--stroke);
+  font-weight: 650;
+  color: var(--muted);
+  font-size: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+#workshop .work-actions {
+  border-top: 1px solid var(--stroke);
+}
+#workshop button {
+  border-radius: 10px;
+}
+#workshop button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#workshop #exitWork {
+  padding: 8px;
+}
+.work-body {
+  padding: 20px 5%;
+  text-align: center;
+}
+#workshop h2 {
+  font-size: clamp(20px, 3vw, 26px);
+  line-height: 1.3;
+  text-wrap: balance;
+  outline: none;
+}
+#workTrack {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 16px auto;
+}
+#workTrack button {
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 13px;
+  min-width: 36px;
+}
+#workTrack button.checked {
+  color: var(--green);
+  border-color: currentColor;
+}
+#workTrack button[aria-current] {
+  background: #6354d7;
+  border-color: #6354d7;
+  color: white;
+}
+#workFigure {
+  background:
+    radial-gradient(var(--stroke) 0.75px, transparent 1px) center/16px 16px,
+    var(--soft);
+  border-radius: 15px;
+  border: 1px solid var(--stroke);
+  padding: 10px 4%;
+}
+#workFigure .upcoming {
+  opacity: 0.22;
+}
+#workFigure .upcoming text {
+  visibility: hidden;
+}
+#workFigure .upcoming .upcoming {
+  opacity: 1;
+}
+#workCopy {
+  margin: 18px auto 0;
+  scroll-margin-block: 68px 12px;
+  text-wrap: pretty;
+  line-height: 1.6;
+  font-size: 16px;
+}
+#workCopy p:not(:first-child) {
+  margin-top: 8px;
+}
+.work-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.work-options button {
+  flex: 1 1 145px;
+  overflow-wrap: anywhere;
+}
+#workshop .miss,
+#workCopy [role="status"] {
+  color: #ff99a6;
+  border-color: currentColor;
+}
+[data-theme="light"] #workshop .miss,
+[data-theme="light"] #workCopy [role="status"] {
+  color: #af2b39;
+}
+#workCopy .work-answer {
+  color: var(--green);
+}
+#workshop pre:not(:empty),
+.url-demo pre:not(:empty) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  background: var(--soft);
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin: 14px 0 0;
+}
+.url-demo {
+  text-align: left;
+  border-top: 1px solid var(--stroke);
+  margin-top: 17px;
+  padding-top: 14px;
+}
+.url-demo summary {
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--accent);
+}
+.url-demo form,
+.url-demo div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.url-demo label {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.url-demo input {
+  display: block;
+  background: var(--soft);
+  padding: 11px 10px;
+  border: 1px solid var(--stroke);
+  border-radius: 9px;
+  width: 100%;
+  color: var(--ink);
+  font-size: 16px;
+  margin-top: 6px;
+}
+.url-demo output {
+  display: block;
+  color: var(--green);
+  font-weight: 600;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  #workshop .bar {
+    padding: 10px 4%;
+  }
+  #workshop .work-body {
+    padding: 14px 4%;
+  }
+  #workFigure {
+    padding: 8px 0;
+  }
+  #workTrack {
+    gap: 5px;
+    margin: 12px 0;
+  }
+  #workTrack button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  #workCopy,
+  #workCopy h3 {
+    font-size: 15px;
+  }
+  #workshop .work-options button {
+    flex-basis: 100%;
+    padding: 10px;
+  }
+  #workshop .work-actions button {
+    padding: 9px;
+    font-size: 13px;
+  }
+  #design #learnTopic {
+    font-size: 13px;
+    padding: 9px 6px;
+    gap: 5px;
+  }
+}
+.url-demo label:nth-child(2) {
+  flex: 1 1 110px;
+}
+.short-summary {
+  margin-top: 18px;
+  border-top: 1px solid var(--stroke);
+  padding-top: 14px;
+}
+.short-summary p {
+  font-size: 15px;
+}
+@media (max-width: 520px) {
+  .url-demo label:first-child {
+    flex-basis: 100%;
+  }
+  .url-demo div button {
+    font-size: 13px;
+    padding: 9px;
+  }
+}
