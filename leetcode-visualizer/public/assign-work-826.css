@@ -1,0 +1,77 @@
+#treeView:has(> .aw826) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .aw826) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .aw826 {
+  container-type:inline-size; min-width:0; overflow:hidden; border-radius:16px;
+  color:var(--tool-ink); background:var(--tool-bg); border:1px solid var(--tool-line);
+  font:500 15px/1.4 system-ui,sans-serif; text-align:center; font-variant-numeric:tabular-nums;
+}
+.aw826 * { box-sizing:border-box }
+.aw826-caption,.aw826-keys,.aw826-keys span,.aw826-options,.aw826-summary,.aw826-jumps,.aw826-person b {
+  display:flex; justify-content:center; align-items:center; gap:10px;
+}
+.aw826-caption { font-weight:700; min-height:48px; padding:10px 12px }
+.aw826-keys,.aw826-stage,.aw826-scroll { background:var(--tool-soft) }
+.aw826-keys { gap:22px; padding:11px 4px 0; color:var(--tool-muted); font-size:13px }
+.aw826-keys span,.aw826-person b { gap:5px }
+.aw826-keys i { width:13px; height:13px; background:currentColor; border-radius:3px }
+.aw826-keys span:nth-child(2) i { border-radius:50%; background:none; border:2px solid currentColor }
+.aw826-keys svg,.aw826-person svg { width:18px; height:18px; fill:currentColor; flex:none }
+.aw826-scroll { overflow-x:auto; scrollbar-width:thin }
+.aw826-stage { max-width:620px; margin:auto; padding:0 10px 12px }
+.aw826-jobs,.aw826-people { display:flex }
+.aw826-job,.aw826-person {
+  position:relative; flex:1; min-width:0; display:flex; flex-direction:column; align-items:center;
+  color:var(--state-ink,var(--tool-muted));
+}
+/* Color the bars and badges, leaving the space around them open in Debug. */
+#vizPanel #vizBody .viz-right .aw826 :is(.aw826-job,.aw826-person)[data-study-state] {
+  background-color:transparent !important;
+}
+.aw826-job { height:181px; justify-content:flex-end; gap:8px }
+.aw826-job .aw826-bar {
+  display:flex; position:relative; justify-content:center; width:64%; max-width:58px;
+  border-radius:8px 8px 2px 2px; border:1px solid var(--state-line,var(--tool-line));
+  background:color-mix(in srgb,var(--state-line,var(--tool-muted)) 30%,var(--tool-bg));
+}
+.aw826-bar strong { position:absolute; bottom:calc(100% + 3px); font-size:16px }
+.aw826-level,.aw826-person b,.aw826-summary > div,#learnHeader .aw826-options button,.aw826-jumps button {
+  border:1px solid var(--state-line,var(--tool-line)); border-radius:10px;
+  color:var(--state-ink,var(--tool-ink)); background:var(--state-bg,var(--tool-bg)); box-shadow:none;
+}
+.aw826-level { border-radius:24px; min-width:34px; line-height:32px; padding:0 6px }
+.aw826-flag { position:absolute; bottom:46px; font-size:17px; font-weight:800 }
+.aw826-links { display:block; width:100%; height:42px; overflow:visible; fill:none }
+.aw826-links path { stroke-width:2.5; stroke:var(--correct-line) }
+.aw826-links .aw826-preview { stroke:var(--best-line); stroke-dasharray:5 4 }
+.aw826-person { gap:4px }
+.aw826-person b { padding:7px 10px; min-width:54px }
+.aw826-person strong { font-size:14px }
+.aw826-summary,.aw826-options,.aw826-jumps { flex-wrap:wrap; padding:12px 6px }
+.aw826-summary > div { display:flex; align-items:center; gap:10px; padding:7px 14px; font-size:13px }
+.aw826-summary b { font-size:18px }
+#learnHeader .aw826-options button,.aw826-jumps button { padding:8px 14px; min-width:60px; cursor:pointer; font-weight:650 }
+#learnHeader .aw826-options button:hover,.aw826-jumps button:not(:disabled):hover { border-color:var(--tool-accent) }
+.aw826-jumps button:disabled { opacity:.45; cursor:default }
+.aw826 [role="status"] { min-height:26px; font-size:13px; padding:0 10px 6px }
+@container (max-width:470px) {
+  .aw826-keys { font-size:11px; gap:12px }
+  .aw826-stage { padding-inline:4px }
+  .aw826-caption { font-size:14px }
+  .aw826-job { height:167px; gap:6px }
+  .aw826-level { line-height:27px; min-width:29px; padding:0 3px; font-size:13px }
+  .aw826-flag { bottom:39px; font-size:14px }
+  .aw826-bar strong,.aw826-person strong { font-size:13px }
+  .aw826-person b { padding:6px 3px; min-width:42px; font-size:13px; gap:2px }
+  .aw826-person svg { width:14px }
+  .aw826-summary > div { font-size:12px; padding:7px; gap:5px }
+  .aw826-summary b { font-size:15px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.aw826) { --lesson-offset:12px }
+  #vizPanel:has(.aw826) #learnFooter:not([hidden]) { position:static }
+  #vizPanel:has(.aw826) #debugControls #codeFullBtn { width:32px; padding:5px }
+  #vizPanel:has(.aw826) #debugControls #codeBlurBtn { width:auto; font-size:11px; white-space:normal }
+}
+@media (min-width:1150px) {
+  #vizPanel .viz-split:has(.aw826) .viz-left { flex-basis:48% }
+}

@@ -1,10 +1,10 @@
 "use strict";
 const bi=(vi,en)=>({vi,en});
 const CODE=[
-  "from typing import List",
-  "",
   "class Solution:",
-  "    def minEatingSpeed(self, piles: List[int], h: int) -> int:",
+  "    def minEatingSpeed(",
+  "        self, piles, h",
+  "    ):",
   "        lo, hi = 1, max(piles)",
   "        while lo < hi:",
   "            mid = (lo + hi) // 2",
@@ -18,7 +18,30 @@ const CODE=[
   "",
   "        return lo",
 ];
-const CODE2=["class Solution:","    def minEatingSpeed(self, piles, h):","        start = 1","        end = max(piles)","","        while start < end:","            mid = (start + end) // 2","","            hours = 0","","            for pile in piles:","                if pile % mid == 0:","                    hours += pile // mid","                else:","                    hours += pile // mid + 1","","            if hours > h:","                start = mid + 1","            else:","                end = mid","","        return start"];
+const CODE2 = [
+  "class Solution:",
+  "    def minEatingSpeed(self, piles, h):",
+  "        start = 1",
+  "        end = max(piles)",
+  "",
+  "        while start < end:",
+  "            mid = (start + end) // 2",
+  "",
+  "            hours = 0",
+  "",
+  "            for pile in piles:",
+  "                if pile % mid == 0:",
+  "                    hours += pile // mid",
+  "                else:",
+  "                    hours += pile // mid + 1",
+  "",
+  "            if hours > h:",
+  "                start = mid + 1",
+  "            else:",
+  "                end = mid",
+  "",
+  "        return start",
+];
 function parseInput(input, params={}) {
   if(!Array.isArray(input)||!input.length||input.length>10000||input.some(p=>!Number.isInteger(p)||p<1||p>1000000000))throw new RangeError("875: piles must contain 1..10000 positive integers, each ≤ 10^9.");
   const h=params.h===undefined?8:Number(params.h);
@@ -33,7 +56,11 @@ function buildSteps(input,params={}) {
   let truncated=false;
   const displayIds=piles.length<=8?piles.map((_,i)=>i):[0,1,2,3,piles.length-2,piles.length-1];
   function emit(line,phase,extra={}) {
-    if(steps.length>=450&&!extra.final){truncated=true;return;}
+    // Reserve room for the remaining binary-search decisions on large inputs.
+    if (steps.length >= 420 && !extra.final && !phase.startsWith("shrink-")) {
+      truncated = true;
+      return;
+    }
     const locals={};
     for(const [name,value] of Object.entries(alternate?{start:lo,end:hi,mid,hours,pile}:{lo,hi,mid,hours,pile}))if(value!==undefined)locals[name]=value;
     const ids=[...new Set([...displayIds,...(index>=0?[index]:[])])].sort((a,b)=>a-b);
@@ -67,4 +94,4 @@ function buildSteps(input,params={}) {
   emit(alternate?22:16,"result",{final:true,answer:lo,answerHours:sumAt(lo),slowerHours:lo>1?sumAt(lo-1):null});
   return {original:piles,answer:lo,steps};
 }
-module.exports={code:CODE,builder:buildSteps,parseInput};
+module.exports={code:CODE,code2:CODE2,builder:buildSteps,parseInput};

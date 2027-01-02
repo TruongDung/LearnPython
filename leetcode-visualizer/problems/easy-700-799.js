@@ -780,17 +780,36 @@ class Solution:
                 n //= 5
                 total += n
             return total
+
         def lower(target):
-            left, right = 0, 5*(target+1)
+            left, right = 0, 5 * target
             while left < right:
-                mid = (left+right)//2
-                if zeroes(mid) < target:
-                    left = mid+1
+                mid = (left + right) // 2
+                count = zeroes(mid)
+                if count < target:
+                    left = mid + 1
                 else:
                     right = mid
             return left
-        return lower(k+1)-lower(k)
-`,'Số 0 cuối n! là n//5+n//25+...; tìm hai biên của vùng có đúng k số 0 bằng tìm nhị phân.','O(log² k)','O(1)');
+
+        first = lower(k)
+        after = lower(k + 1)
+        return after - first
+`,'Đếm thừa số 5 trong n! bằng cách chia liên tiếp cho 5. Tìm hai biên đầu tiên có ít nhất k và k + 1 số 0 rồi lấy hiệu.','O(log²(k + 2))','O(1)',{
+  difficulty: 'hard',
+  vi: 'Đếm các giai thừa có đúng k chữ số 0 ở cuối',
+  guide: 'Count factors of 5 by repeated division. Find the first indices with at least k and k + 1 trailing zeros, then subtract.',
+  focus: ['k','target','left','right','mid','n','total','count','first','after'],
+  validate([k]) {
+    if (!Number.isInteger(k) || k < 0 || k > 1e9) {
+      throw new Error('Nhập k nguyên trong [0, 10⁹] / Enter an integer k in [0, 10⁹].');
+    }
+  },
+});
+lessons[793].statement = {
+  vi: 'Có bao nhiêu số nguyên n ≥ 0 sao cho n! tận cùng bằng đúng k chữ số 0?',
+  en: 'How many integers n ≥ 0 have exactly k trailing zeros in n!?',
+};
 add(794,'Valid Tic-Tac-Toe State','array',[['XOX','O O','XOX']],true,`
 class Solution:
     def validTicTacToe(self, board):

@@ -1,0 +1,83 @@
+#treeView:has(> .fz793) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .fz793) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .fz793 {
+  container-type:inline-size; min-width:0; overflow:hidden; color:var(--tool-ink);
+  background:var(--tool-bg); border:1px solid var(--tool-line); border-radius:16px;
+  font:500 15px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; text-align:center;
+}
+.fz793 * { box-sizing:border-box }
+.fz793-head,.fz793-options,.fz793-bounds,.fz793-jumps,.fz793-axes,.fz793-result {
+  display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;
+}
+.fz793-head { min-height:62px; padding:12px }
+.fz793-head strong { max-width:100%; overflow-wrap:anywhere }
+.fz793-chip,.fz793-bound,#learnHeader .fz793-options button,.fz793-jumps button {
+  border:1px solid var(--state-line,var(--tool-line)); border-radius:10px; padding:7px 12px;
+  background:var(--state-bg,var(--tool-bg)); color:var(--state-ink,var(--tool-ink)); box-shadow:none;
+}
+.fz793-chip { display:inline-block; padding:4px 10px }
+.fz793-plot { padding:13px 20px 10px; background:var(--tool-soft) }
+.fz793-axes { justify-content:space-between; color:var(--tool-muted); font-size:13px; gap:5px }
+.fz793-stairs {
+  display:flex; position:relative; margin:8px auto 36px; max-width:630px; height:144px;
+  border-bottom:1px solid var(--tool-line);
+}
+.fz793-group {
+  position:relative; align-self:flex-end; flex:1; min-width:0; height:var(--height);
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--state-line) 24%,transparent),transparent);
+  color:var(--state-ink); border-top:3px solid var(--state-line);
+}
+.fz793-group::before {
+  content:""; position:absolute; left:0; top:-2px; height:var(--rise); border-left:2px solid var(--state-line);
+}
+.fz793-group > b {
+  position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%);
+  font-size:17px; line-height:1; background:var(--tool-soft); padding:2px 5px; z-index:1;
+}
+.fz793-dots { display:flex; height:100%; font:600 13px/1 ui-monospace,monospace }
+.fz793-dots span { flex:1; display:grid; position:relative; align-items:end; bottom:-23px }
+.fz793-dots i {
+  position:absolute; width:9px; height:9px; top:-25px; left:50%;
+  transform:translate(-50%,-50%); background:var(--state-line); border-radius:50%;
+}
+.fz793-dots [data-probe] { font-weight:900 }
+.fz793-dots [data-probe] i { box-shadow:0 0 0 3px var(--tool-soft),0 0 0 5px var(--state-line) }
+.fz793-group small { display:block; font:600 12px/1.35 ui-monospace,monospace; padding:4px 2px }
+.fz793-gap { position:absolute; left:0; width:100%; border-top:2px dashed var(--state-line) }
+.fz793-gap span {
+  position:absolute; left:0; top:-1px; transform:translateY(-50%); padding:1px 6px;
+  color:var(--state-ink); background:var(--state-bg); border-radius:6px; font-size:13px; font-weight:700;
+}
+.fz793-range { padding:12px 22px 4px; max-width:670px; margin:auto }
+.fz793-track { height:7px; background:var(--tool-line); position:relative; margin:12px 5px 3px; border-radius:8px }
+.fz793-track i { position:absolute; height:100%; background:var(--visited-line); border-radius:8px; min-width:3px }
+.fz793-track b { position:absolute; width:13px; height:13px; top:-3px; transform:translateX(-50%); border-radius:50%; background:var(--current-line); box-shadow:0 0 0 2px var(--tool-bg) }
+.fz793-bounds,.fz793-options { padding:14px; max-width:580px; margin:auto }
+.fz793-bound { flex:1; display:grid; gap:3px; min-width:0; overflow-wrap:anywhere }
+.fz793-bound small { font-size:13px; color:var(--state-ink,var(--tool-muted)) }
+.fz793-result { font-size:19px; font-weight:700; padding:0 10px 14px }
+.fz793 [role="status"] { min-height:28px; padding:0 8px 8px; font-size:13px }
+.fz793-jumps { margin-top:10px; gap:7px }
+#learnHeader .fz793-options button,.fz793-jumps button { cursor:pointer; font-weight:650 }
+#learnHeader .fz793-options button { min-width:64px }
+#learnHeader .fz793-options button:hover,.fz793-jumps button:not(:disabled):hover { border-color:var(--tool-accent) }
+.fz793-jumps button:disabled { cursor:default; opacity:.45 }
+@container (max-width:460px) {
+  .fz793-plot { padding:10px 8px }
+  .fz793-dots,.fz793-group small { font-size:11px }
+  .fz793-dots i { width:7px; height:7px }
+  .fz793-group > b { font-size:13px; padding:2px 0 }
+  .fz793-head,.fz793-bounds { gap:6px; font-size:14px; padding:10px 6px }
+  .fz793-axes,.fz793-bound small,.fz793-gap span { font-size:11px }
+  .fz793-range { padding:10px 9px 4px }
+  .fz793-bound { padding:6px 2px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.fz793) { --lesson-offset:12px }
+  #vizPanel:has(.fz793) #learnFooter:not([hidden]) { position:static }
+  #vizPanel:has(.fz793) #debugControls #codeFullBtn { width:32px; padding:5px }
+  #vizPanel:has(.fz793) #debugControls #codeBlurBtn { width:auto; font-size:11px; white-space:normal }
+}
+@media (min-width:1150px) {
+  #vizPanel .viz-split:has(.fz793) .viz-left { flex-basis:48% }
+}

@@ -237,16 +237,41 @@ class Solution:
 `,'Xét từng yêu cầu có hướng A→B, bỏ chính mình. B phải lớn hơn A/2+7 và không lớn tuổi hơn A.','O(n²)','O(1)',{description:'The teaching version checks ordered pairs explicitly; requests A→B and B→A are separate.'});
 add(826,'Most Profit Assigning Work','greedy',[[2,4,6,8,10],[10,20,30,40,50],[4,5,6,7]],100,`
 class Solution:
-    def maxProfitAssignment(self, difficulty, profit, worker):
-        jobs = sorted(zip(difficulty,profit))
-        index, best, answer = 0, 0, 0
-        for ability in sorted(worker):
-            while index < len(jobs) and jobs[index][0] <= ability:
-                best = max(best,jobs[index][1])
+    def maxProfitAssignment(
+        self, difficulty, profit, worker
+    ):
+        jobs = sorted(zip(difficulty, profit))
+        workers = sorted(worker)
+        index = best = answer = 0
+
+        for ability in workers:
+            while index < len(jobs):
+                need, pay = jobs[index]
+                if need > ability:
+                    break
+
+                best = max(best, pay)
                 index += 1
+
             answer += best
+
         return answer
-`,'Sắp việc và năng lực tăng dần; mỗi người chọn lợi nhuận tốt nhất trong các việc đủ khả năng làm.','O(n log n+m log m)','O(n+m)');
+`,'Xét từ người có năng lực thấp nhất. Giữ lại mức lợi nhuận cao nhất trong các việc đã đủ sức làm.','O(n log n + m log m)','O(n + m)',{
+  vi: 'Phân công để tối đa hóa lợi nhuận',
+  method: 'maxProfitAssignment', names: ['difficulty','profit','worker'],
+  guide: 'Start with the least skilled worker. Keep the highest profit among all jobs within reach.',
+  focus: ['jobs','workers','ability','index','need','pay','best','answer'],
+  validate([difficulty,profit,worker]) {
+    if (![difficulty,profit,worker].every(list => Array.isArray(list) && list.length &&
+        list.every(n => Number.isInteger(n) && n > 0 && n <= 100000)) || difficulty.length !== profit.length) {
+      throw new Error('Dùng ba mảng số nguyên từ 1 đến 100000. Mỗi việc cần một mức lợi nhuận. / Use three nonempty arrays of integers from 1 to 100000, one profit per job.');
+    }
+  },
+});
+lessons[826].statement = {
+  vi: 'Mỗi người nhận tối đa một việc có độ khó không vượt quá năng lực. Nhiều người có thể làm cùng một việc. Tìm tổng lợi nhuận lớn nhất.',
+  en: 'Each worker can take at most one job within their ability. Multiple workers can do the same job. Maximize total profit.',
+};
 add(828,'Count Unique Characters of All Substrings of a Given String','string',['ABC'],10,`
 class Solution:
     def uniqueLetterString(self, s):
@@ -422,18 +447,40 @@ class Solution:
                 previous = i
         return max(best,len(seats)-1-previous)
 `,'Khoảng trống giữa hai người chọn ghế giữa; khoảng trống ở hai đầu chọn ghế sát mép ngoài.','O(n)','O(1)');
-add(852,'Peak Index in a Mountain Array','search',[[0,2,1,0]],1,`
+add(852,'Peak Index in a Mountain Array','search',[[0,2,5,8,12,17,14,9,3]],5,`
 class Solution:
     def peakIndexInMountainArray(self, arr):
-        left, right = 0, len(arr)-1
+        left, right = 0, len(arr) - 1
+
         while left < right:
-            mid = (left+right)//2
-            if arr[mid] < arr[mid+1]:
-                left = mid+1
+            mid = (left + right) // 2
+
+            if arr[mid] < arr[mid + 1]:
+                left = mid + 1
             else:
                 right = mid
+
         return left
-`,'Nếu mid đang lên dốc thì đỉnh ở bên phải; nếu xuống dốc thì đỉnh ở mid hoặc bên trái.','O(log n)','O(1)');
+`,'Dốc lên thì bỏ cả mid. Dốc xuống thì giữ mid vì đó có thể là đỉnh.','O(log n)','O(1)',{
+  vi: 'Tìm chỉ số đỉnh núi',
+  guide: 'On an uphill slope, discard mid and everything to its left. On a downhill slope, keep mid as a possible peak.',
+  focus: ['arr','left','right','mid'],
+  validate([arr]) {
+    if (Array.isArray(arr) && arr.length >= 3 && arr.every(n => Number.isInteger(n) && n >= 0 && n <= 1e6)) {
+      let i = 0;
+      while (i + 1 < arr.length && arr[i] < arr[i + 1]) i++;
+      if (i > 0 && i < arr.length - 1) {
+        while (i + 1 < arr.length && arr[i] > arr[i + 1]) i++;
+        if (i === arr.length - 1) return;
+      }
+    }
+    throw new Error('Nhập ít nhất 3 số nguyên từ 0 đến 10⁶, tăng rồi giảm nghiêm ngặt. / Enter at least 3 integers from 0 to 10⁶, strictly increasing then strictly decreasing.');
+  },
+});
+lessons[852].statement = {
+  vi: 'Mảng tăng rồi giảm nghiêm ngặt. Tìm chỉ số của phần tử lớn nhất bằng tìm kiếm nhị phân.',
+  en: 'The array strictly increases and then strictly decreases. Use binary search to find the index of its largest value.',
+};
 add(854,'K-Similar Strings','graph',['ab','ba'],1,`
 class Solution:
     def kSimilarity(self, s1, s2):

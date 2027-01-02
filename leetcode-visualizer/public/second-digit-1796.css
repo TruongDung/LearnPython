@@ -1,0 +1,56 @@
+#treeView:has(> .d1796-viz) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .d1796-viz) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .d1796-viz {
+  container-type:inline-size; background:var(--tool-bg); color:var(--tool-ink);
+  border:1px solid var(--tool-line); border-radius:16px; overflow:hidden; text-align:center;
+  font:500 15px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+}
+.d1796-viz * { box-sizing:border-box }
+.d1796-strip,.d1796-choices,.d1796-jumps {
+  display:flex; align-items:center; justify-content:center; gap:8px; padding:10px;
+}
+.d1796-title { font-weight:700; padding:15px 8px }
+.d1796-strip { overflow-x:auto; justify-content:safe center; background:var(--tool-soft); padding:18px 10px; scrollbar-width:thin }
+.d1796-char,.d1796-slot,#learnHeader .d1796-choices button,.d1796-jumps button {
+  background:var(--state-bg,var(--tool-bg)); color:var(--state-ink,var(--tool-ink));
+  border:1px solid var(--state-line,var(--tool-line)); border-radius:10px; box-shadow:none;
+}
+.d1796-char { display:grid; flex:0 1 46px; min-width:32px; padding:8px 0 5px; gap:3px }
+.d1796-char b { font:700 22px/1.2 ui-monospace,monospace }
+.d1796-char small { font-size:11px }
+.d1796-char[data-cursor] { outline:2px solid var(--state-line); outline-offset:2px }
+.d1796-char[data-muted] { opacity:.5 }
+.d1796-ranks {
+  display:grid; grid-template-columns:1fr 15% 1fr; align-items:center;
+  max-width:440px; margin:20px auto 12px; padding:0 14px;
+}
+.d1796-slot { display:grid; gap:4px; padding:12px 4px; background:var(--state-bg,var(--tool-soft)) }
+.d1796-slot strong { font-size:36px; line-height:1.4 }
+.d1796-slot strong span { font-size:16px; margin-right:8px; opacity:.78; vertical-align:middle }
+.d1796-slot small { font-size:13px; font-weight:600 }
+.d1796-slot code { font:500 12px ui-monospace,monospace; background:none; color:inherit }
+.d1796-transfer { display:grid; justify-items:center; color:var(--state-ink); padding:4px }
+#vizPanel #vizBody .d1796-ranks .d1796-transfer[data-study-state] { background:transparent !important }
+.d1796-transfer svg { width:92%; fill:none; stroke:currentColor; stroke-width:3 }
+.d1796-choices,.d1796-jumps { flex-wrap:wrap }
+#learnHeader .d1796-choices button,.d1796-jumps button { padding:8px 12px; min-width:40px; cursor:pointer; font-weight:650 }
+.d1796-jumps button:disabled { cursor:default; opacity:.45 }
+.d1796-jumps button:not(:disabled):hover,#learnHeader .d1796-choices button:hover { border-color:var(--tool-accent) }
+.d1796-viz [role="status"] { min-height:26px; font-size:13px; padding-bottom:6px }
+.d1796-return { display:block; color:var(--best-ink); padding:0 8px 14px }
+@container (max-width:465px) {
+  .d1796-strip { gap:4px; padding:14px 6px }
+  .d1796-char { min-width:23px; border-radius:6px }
+  .d1796-char b { font-size:17px }
+  .d1796-char small { font-size:10px }
+  .d1796-slot strong { font-size:29px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.d1796-viz) { --lesson-offset:12px }
+  #vizPanel:has(.d1796-viz) #learnFooter:not([hidden]) { position:static }
+  #vizPanel:has(.d1796-viz) #debugControls #codeFullBtn { width:32px; padding:5px }
+  #vizPanel:has(.d1796-viz) #debugControls #codeBlurBtn { width:auto; font-size:11px; white-space:normal }
+}
+@media (min-width:1150px) {
+  #vizPanel .viz-split:has(.d1796-viz) .viz-left { flex-basis:48% }
+}

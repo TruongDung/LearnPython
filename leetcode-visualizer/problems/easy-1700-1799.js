@@ -1010,9 +1010,34 @@ class Solution:
 add(1796,'Second Largest Digit in a String','string',['dfa12321afd'],2,`
 class Solution:
     def secondHighest(self, s):
-        digits = sorted({int(char) for char in s if char.isdigit()},reverse=True)
-        return digits[1] if len(digits) >= 2 else -1
-`,'Lọc chữ số, loại trùng bằng set rồi sắp giảm dần. Lớn thứ hai là giá trị khác nhau thứ hai, không phải lần xuất hiện thứ hai.','O(n)','O(10)');
+        first = second = -1
+
+        for i, char in enumerate(s):
+            if not char.isdigit():
+                continue
+
+            digit = int(char)
+            if digit > first:
+                second, first = first, digit
+            elif second < digit < first:
+                second = digit
+
+        return second
+`,'Gặp chữ số lớn nhất mới thì đẩy số cũ xuống hạng hai. Chỉ thay hạng hai nếu chữ số nằm giữa hai hạng.','O(n)','O(1)',{
+  difficulty: 'easy',
+  vi: 'Tìm chữ số lớn thứ hai trong chuỗi',
+  guide: 'A new maximum moves the previous maximum to second place. Otherwise, update second only for a digit strictly between the two.',
+  focus: ['i','char','digit','first','second'],
+  validate([s]) {
+    if (typeof s !== 'string' || !/^[a-z0-9]{1,500}$/.test(s)) {
+      throw new Error('Nhập 1–500 chữ thường hoặc chữ số. / Enter 1–500 lowercase letters or digits.');
+    }
+  },
+});
+lessons[1796].statement = {
+  vi: 'Tìm chữ số lớn thứ hai trong chuỗi s. Mỗi chữ số chỉ tính một lần. Nếu có ít hơn hai chữ số khác nhau, trả về -1.',
+  en: 'Find the second largest distinct digit in s. Return -1 if there are fewer than two different digits.',
+};
 add(1798,'Maximum Number of Consecutive Values You Can Make','greedy',[[1,3]],2,`
 class Solution:
     def getMaximumConsecutive(self, coins):

@@ -1133,165 +1133,137 @@ function renderRleIter900View(step) {
 }
 
 // ---- 792 Number of Matching Subsequences ----
-// The waiting-list panel is the centrepiece: seeing words parked under the single
-// character each one needs, and migrating when that character shows up, is what
-// makes "one pass over s" obvious. The s strip is annotated with how many words
-// each character woke, which shows directly that most characters do nothing.
-function renderMatchSubseq792View(step) {
-  const view = step.matchSubseq792View || {};
-  const vi = lang === "vi";
-  const pick = (d) => (!d ? "" : typeof d === "string" ? d : (vi ? d.vi : d.en) || "");
-  const s = String(view.s || "");
-  const words = Array.isArray(view.words) ? view.words : [];
-  const approach = Number(view.approach) || 1;
-  const progress = Array.isArray(view.progress) ? view.progress : [];
-  const status = Array.isArray(view.status) ? view.status : [];
-  const wakeAt = Array.isArray(view.wakeAt) ? view.wakeAt : null;
-  const buckets = view.buckets || null;
-  const released = Array.isArray(view.released) ? view.released : null;
-  const scan = view.scan;
-  const counters = view.counters || {};
-  const isDone = view.answer !== null && view.answer !== undefined;
-  const si = view.si;
-  const PALETTE = 5;
-
-  // ── s, annotated with the wake count of each character ────────────────────
-  const sHtml = s.split("").map((ch, i) => {
-    const cls = ["ms792-ch"];
-    const woke = wakeAt ? wakeAt[i] : null;
-    if (i === si && !isDone) cls.push("cur");
-    else if (si !== null && si !== undefined && i < si) cls.push("past");
-    if (woke !== null && woke !== undefined) cls.push(woke > 0 ? "woke" : "idle");
-    if (scan && scan.matchedAt === i) cls.push("hit");
-    if (scan && scan.skipFrom !== null && scan.skipFrom !== undefined && i >= scan.skipFrom && i < scan.matchedAt) cls.push("skipped");
-    return `<div class="${cls.join(" ")}">
-      <strong>${escapeHtml(ch)}</strong>
-      <span class="ix">${i}</span>
-      ${woke === null || woke === undefined ? `<span class="wk">·</span>` : `<span class="wk">${woke > 0 ? `↑${woke}` : "–"}</span>`}
-    </div>`;
+function match792Board(step, language, quiz = null) {
+  const t = (vi, en) => language === "vi" ? vi : en;
+  const { s, words, phase, positions, status, buckets, matched, si, curWord, approach } = step.matchSubseq792View;
+  const done = phase === "done";
+  const grouped = approach === 1;
+  const tone = state => state ? ` data-study-state="${state}"` : "";
+  const scanned = done || ["end","check","miss","match","all"].includes(phase) && si === null;
+  const path = positions[curWord] || [];
+  const strip = [...s].map((c, i) => {
+    const state = i === si ? "current" : path.includes(i) ? "correct" : scanned || i < si ? "visited" : "";
+    return `<span class="ms792-tile"${tone(state)}${i === si ? " data-cursor" : ""}>${c}<small>${i}</small></span>`;
   }).join("");
 
-  // ── each word with its matched prefix and the character it now needs ──────
-  const wordsHtml = words.map((w, wi) => {
-    const j = progress[wi] || 0;
-    const st = status[wi] || "waiting";
-    const cls = ["ms792-word", st];
-    if (approach === 2 && view.curWord === wi && !isDone) cls.push("cur");
-    if (released && released.some((r) => r.wi === wi)) cls.push("moved");
-    const chars = w.split("").map((c, k) => {
-      const cc = ["c"];
-      if (k < j) cc.push("done");
-      else if (k === j) cc.push("need");
-      return `<span class="${cc.join(" ")}">${escapeHtml(c)}</span>`;
+  const rows = words.map((word, i) => {
+    const used = positions[i];
+    const state = status[i];
+    const failed = state === "missed";
+    const next = word[used.length];
+    const letters = [...word].map((c, j) => {
+      const waiting = j === used.length && state !== "pending";
+      const color = j < used.length ? "correct" : waiting ? (failed ? "invalid" : "current") : "";
+      const fresh = si !== null && used[j] === si && (grouped || curWord === i);
+      return `<span class="ms792-tile"${tone(color)}${fresh ? " data-fresh" : ""}>${c}<small>${used[j] ?? (waiting ? "↑" : "·")}</small></span>`;
     }).join("");
-    const badge = st === "matched" ? "✓" : st === "failed" ? "✗" : `${j}/${w.length}`;
-    // j can already equal w.length while the status is still "scanning": approach 2
-    // reaches the final character one step before it records the verdict. Indexing
-    // w[j] there would print "waits 'undefined'".
-    const nx = st === "matched" ? (vi ? "xong" : "done")
-      : st === "failed" ? (vi ? "không đủ" : "short")
-        : j >= w.length ? (vi ? "đã đủ ký tự" : "all characters found")
-          : (vi ? `chờ '${w[j]}'` : `waits '${w[j]}'`);
-    return `<div class="${cls.join(" ")}">
-      <span class="wl">w${wi}</span>
-      <div class="chs">${chars}</div>
-      <span class="bd">${badge}</span>
-      <span class="nx">${escapeHtml(nx)}</span>
-    </div>`;
+    let badge = "—", color = "";
+    if (state === "matched") {
+      badge = "✓"; color = "correct";
+    } else if (failed) {
+      badge = `× ${next}`; color = "invalid";
+    } else if (state === "ready" || phase === "take" && buckets[s[si]]?.includes(i)) {
+      badge = `→ ${s[si]}`; color = "current";
+    } else if (state === "waiting" && grouped) {
+      badge = next; color = "visited";
+    } else if (state !== "pending") {
+      badge = `${used.length}/${word.length}`; color = "current";
+    }
+    return `<div class="ms792-row"${curWord === i ? " data-focus" : ""}${done && used.length ? ' tabindex="0"' : ""}>
+      <small>${i}</small><div class="ms792-letters">${letters}</div>
+      <b class="ms792-badge"${tone(color)}>${badge}</b></div>`;
   }).join("");
 
-  // ── approach 1: the waiting lists ─────────────────────────────────────────
-  let bucketHtml = "";
-  if (approach === 1 && buckets) {
-    const keys = Object.keys(buckets);
-    const cards = keys.map((ch) => `<div class="ms792-bucket${ch === s[si] && !isDone ? " draining" : ""}">
-        <small>${vi ? "chờ" : "waiting on"} '${escapeHtml(ch)}'</small>
-        <div>${buckets[ch].map((e) => `<span class="q${e.wi % PALETTE}">${escapeHtml(words[e.wi])}<i>${e.j}</i></span>`).join("")}</div>
-      </div>`).join("");
-    const movedHtml = released
-      ? `<div class="ms792-moves">${released.map((r) => `<span class="${r.done ? "done" : ""}">
-            <b>${escapeHtml(words[r.wi])}</b>
-            ${r.done
-        ? (vi ? `khớp đủ ✓` : `fully matched ✓`)
-        : `'${escapeHtml(r.from)}' → '${escapeHtml(r.to)}'`}
-          </span>`).join("")}</div>`
-      : "";
-    bucketHtml = `<section class="ms792-panel">
-      <header>
-        <strong>${vi ? "DANH SÁCH CHỜ — mỗi từ nằm ở đúng MỘT ký tự nó đang cần" : "WAITING LISTS — each word sits under the ONE character it needs"}</strong>
-        <span>${keys.length ? `${keys.length} ${vi ? "ký tự có từ chờ" : "characters have waiters"}` : (vi ? "không còn từ nào chờ" : "nothing left waiting")}</span>
-      </header>
-      <div class="ms792-buckets">${cards || `<em class="ms792-empty">${vi ? "mọi từ đã xong hoặc không thể khớp" : "every word is finished or unmatchable"}</em>`}</div>
-      ${movedHtml}
-      <div class="ms792-hint">${escapeHtml(vi
-      ? "Phải DỌN SẠCH danh sách của ký tự hiện tại trước khi xử lý: một từ có thể được xếp lại vào chính ký tự đó nếu ký tự kế tiếp của nó cũng giống, và nếu không dọn trước thì nó sẽ bị xử lý hai lần trong cùng một bước."
-      : "The current character's list must be EMPTIED before processing it: a word can be re-parked onto that same character when its next character matches, and without emptying first it would be processed twice in one step.")}</div>
-    </section>`;
+  function heading() {
+    if (quiz) return t("Có bao nhiêu từ ghép được từ s?", "How many words can you form from s?");
+    if (done) return t("Số từ khớp", "Matching words");
+    if (phase === "seeded") return t("Nhóm các từ theo chữ đầu", "Group words by first letter");
+    if (phase === "clear") return t(`Tách nhóm “${s[si]}” để mỗi từ chỉ tiến một lần`, `Detach “${s[si]}” so each word advances once`);
+    if (phase === "batch") {
+      const count = positions.filter(row => row.at(-1) === si).length;
+      return t(`“${s[si]}” giúp ${count} từ tiến một bước`, `“${s[si]}” advances ${count} ${count === 1 ? "word" : "words"}`);
+    }
+    if (phase === "skip" || phase === "equal") {
+      const next = words[curWord][path.length];
+      if (next) return `${s[si]} ${phase === "equal" ? "=" : "≠"} ${next}`;
+    }
+    return step.title[language];
   }
 
-  // ── cost panel ────────────────────────────────────────────────────────────
-  const totalWordLen = words.reduce((t, w) => t + w.length, 0);
-  const costHtml = `<section class="ms792-panel">
-    <header><strong>${vi ? "CHI PHÍ" : "COST"}</strong><span>${vi ? `|s| = ${s.length} · tổng độ dài words = ${totalWordLen}` : `|s| = ${s.length} · total word length = ${totalWordLen}`}</span></header>
-    <div class="ms792-cost">
-      ${approach === 1
-      ? `<div class="box"><small>${vi ? "ĐÃ ĐỌC s" : "s READ"}</small><b>${counters.sRead || 0}/${counters.sLen || s.length}</b><span>${vi ? "một lượt duy nhất" : "a single pass"}</span></div>
-         <div class="box"><small>${vi ? "LẦN ĐÁNH THỨC" : "WAKEUPS"}</small><b>${counters.wakeups || 0}</b><span>${vi ? `chặn trên: ${totalWordLen}` : `bounded by ${totalWordLen}`}</span></div>
-         <div class="box good"><small>${vi ? "CÁCH NGÂY THƠ SẼ TỐN" : "THE NAIVE WAY WOULD COST"}</small><b>${words.length * s.length}</b><span>${vi ? `${words.length} × ${s.length} lần so ký tự` : `${words.length} × ${s.length} comparisons`}</span></div>`
-      : `<div class="box"><small>${vi ? "ĐÃ ĐỌC s" : "s READ"}</small><b>${counters.sReads || 0}/${words.length}</b><span>${vi ? "lần (một lần mỗi từ)" : "times (once per word)"}</span></div>
-         <div class="box warn"><small>${vi ? "SO KÝ TỰ" : "CHAR COMPARES"}</small><b>${counters.charCompares || 0}</b><span>${vi ? `tối đa ${counters.naive || 0}` : `up to ${counters.naive || 0}`}</span></div>
-         <div class="box good"><small>${vi ? "CÁCH 1 CHỈ CẦN" : "APPROACH 1 NEEDS ONLY"}</small><b>${s.length + totalWordLen}</b><span>${vi ? `${s.length} + ${totalWordLen}` : `${s.length} + ${totalWordLen}`}</span></div>`}
+  const options = quiz ? Array.from({length:words.length + 1}, (_, n) => {
+    const picked = quiz.guess === n;
+    return `<button type="button" data-action="guess" data-value="${n}" aria-pressed="${picked}"${tone(picked ? n === quiz.answer ? "correct" : "invalid" : "")}>${n}</button>`;
+  }).join("") : "";
+  const feedback = quiz?.guess === undefined ? "" : quiz.guess === quiz.answer
+    ? t("Đúng rồi!", "Correct!") : t("Thử lại nhé. Mỗi vị trí chỉ dùng một lần trong từng từ.", "Try again. Use each index only once per word.");
+  return `<section class="ms792-viz" data-phase="${phase}">
+    <div class="ms792-heading"><strong>${heading()}</strong>
+      ${quiz ? "" : `<b class="ms792-badge" data-study-state="best">${matched} / ${words.length}</b>`}</div>
+    <div class="ms792-source"><b>s</b><div class="ms792-strip">${strip}</div></div>
+    <div class="ms792-words">
+      <div class="ms792-row ms792-labels"><span>#</span><span>${t("Từ", "Word")} · ${t("vị trí trong s","index in s")}</span>
+        <span>${done || quiz ? t("Khớp", "Match") : grouped ? t("Chờ", "Wait") : t("Tiến độ","Progress")}</span></div>
+      ${rows}
     </div>
-  </section>`;
-
-  const statusHtml = isDone
-    ? `<div class="ms792-answer">
-        <small>${vi ? "ĐÁP ÁN" : "ANSWER"}</small>
-        <strong>${view.answer}</strong>
-        <span>${vi ? `trong ${words.length} từ là subsequence của s` : `of the ${words.length} words are subsequences of s`}</span>
-      </div>`
-    : `<div class="ms792-progress">
-        <span><small>${vi ? "ĐÃ MATCH" : "MATCHED"}</small><b>${view.matched === null || view.matched === undefined ? 0 : view.matched}</b></span>
-        <span><small>${vi ? "VỊ TRÍ TRONG s" : "POSITION IN s"}</small><b>${si === null || si === undefined ? "—" : `${si}/${s.length}`}</b></span>
-        <span><small>${vi ? "SỐ TỪ" : "WORDS"}</small><b>${words.length}</b></span>
-      </div>`;
-
-  $("treeView").innerHTML = `<section class="ms792-viz" aria-label="${escapeHtml(vi ? "Trực quan hóa đếm số từ là subsequence" : "Number of matching subsequences visualization")}">
-    <div class="ms792-idea">
-      <small>${vi ? "Ý CHÍNH" : "THE KEY IDEA"}</small>
-      <span>${escapeHtml(approach === 1
-      ? (vi
-        ? "Lật ngược vấn đề: tại mỗi thời điểm một từ chỉ quan tâm ĐÚNG MỘT ký tự — ký tự tiếp theo nó cần. Gửi nó vào danh sách chờ của ký tự đó rồi quét s MỘT LẦN; đến ký tự c thì chỉ đánh thức đúng những từ chờ c, cho mỗi từ tiến 1 ký tự và xếp lại vào danh sách mới. Từ nào còn nằm trong danh sách chờ khi s hết thì không phải subsequence."
-        : "Turn it inside out: at any moment a word cares about exactly ONE character — the next one it needs. Park it in that character's waiting list, then walk s ONCE; reaching character c wakes only the words waiting on c, advances each by one, and re-parks it. Any word still waiting when s runs out is not a subsequence.")
-      : (vi
-        ? "Cách trực tiếp: mỗi từ một con trỏ, quét hết s một lần cho từng từ. Dễ hiểu nhưng s bị đọc lại |words| lần. Xem bảng chi phí ở dưới để so với cách 1."
-        : "The direct way: one pointer per word, walking all of s once per word. Easy to follow but s gets re-read |words| times. Compare the cost panel below with approach 1."))}</span>
-    </div>
-
-    ${statusHtml}
-
-    <section class="ms792-panel">
-      <header>
-        <strong>${vi ? `s — ${s.length} ký tự, đọc từ trái sang phải` : `s — ${s.length} characters, read left to right`}</strong>
-        <span>${approach === 1 ? (vi ? "↑k = ký tự này đánh thức k từ · – = không đánh thức ai" : "↑k = this character woke k words · – = woke nobody") : (vi ? "ô mờ = bỏ qua khi tìm ký tự cần" : "dim = skipped while hunting the needed character")}</span>
-      </header>
-      <div class="ms792-strip">${sHtml}</div>
-    </section>
-
-    <section class="ms792-panel">
-      <header><strong>${vi ? "CÁC TỪ — phần đã khớp và ký tự đang cần" : "THE WORDS — matched prefix and the character now needed"}</strong><span>${words.length}</span></header>
-      <div class="ms792-words">${wordsHtml}</div>
-    </section>
-
-    ${bucketHtml}
-    ${costHtml}
-
-    <div class="ms792-decision${isDone ? " done" : ""}">
-      <small>${isDone ? (vi ? "Hoàn tất" : "Done") : (vi ? "Bước hiện tại" : "Current step")}</small>
-      <strong>${escapeHtml(pick(view.decision))}</strong>
-    </div>
+    ${quiz ? `<div class="ms792-choices">${options}</div><div role="status">${feedback}</div>` : ""}
   </section>`;
 }
+
+function center792(host) {
+  const strip = host.querySelector?.(".ms792-strip");
+  if (!strip) return;
+  const tiles = [...strip.children];
+  function center(tile) {
+    if (!tile || strip.scrollWidth <= strip.clientWidth) return;
+    strip.scrollLeft += tile.getBoundingClientRect().left - strip.getBoundingClientRect().left
+      + (tile.offsetWidth - strip.clientWidth) / 2;
+  }
+  center(strip.querySelector("[data-cursor]"));
+  // At the result, trace a word back to the exact source indices on hover, tap or focus.
+  host.querySelectorAll(".ms792-row[tabindex]").forEach(row => {
+    const indices = [...row.querySelectorAll('[data-study-state="correct"] small')].map(el => Number(el.textContent));
+    const show = enabled => {
+      tiles.forEach((tile,i) => { tile.dataset.studyState = enabled && indices.includes(i) ? "correct" : "visited"; });
+      if (enabled) center(tiles[indices[0]]);
+    };
+    row.onmouseenter = row.onfocus = () => show(true);
+    row.onmouseleave = row.onblur = () => show(false);
+  });
+}
+
+function match792Lesson(trace) {
+  const frames = [{ index:0, kind:"predict" }];
+  const answer = trace.at(-1).matchSubseq792View.answer;
+  trace.forEach(({matchSubseq792View:v}, index) => {
+    const show = v.approach === 1
+      ? v.phase === "seeded" || v.phase === "batch" || (v.phase === "clear" && v.si === 0 && v.status.includes("ready"))
+      : ["reset","advance","match","miss"].includes(v.phase);
+    if (show || v.phase === "done") frames.push({ index, kind:v.phase === "done" ? "result" : "walk" });
+  });
+  return {
+    frames, center:center792,
+    goal: tr => tr("Giữ đúng thứ tự chữ trong từng từ. Có thể bỏ qua ký tự trong s.",
+      "Keep each word’s letters in order. You can skip characters in s."),
+    board: (frame, guess, language) => match792Board(trace[frame.index], language,
+      frame.kind === "predict" ? { guess, answer } : null),
+  };
+}
+
+function renderMatchSubseq792View(step) {
+  const host = $("treeView");
+  host.innerHTML = match792Board(step, lang);
+  center792(host);
+  if (typeof pictureReplayButton !== "function") return;
+  const next = phase => steps.findIndex((s,i) => i > stepIndex && s.matchSubseq792View.phase === phase);
+  const grouped = step.matchSubseq792View.approach === 1;
+  host.insertAdjacentHTML("beforeend", `<nav class="ms792-jumps">
+    ${grouped ? pictureReplayButton(lang === "vi" ? "Chữ tiếp" : "Next letter", next("read"))
+      : pictureReplayButton(lang === "vi" ? "Từ tiếp" : "Next word", next("reset"))}
+    ${pictureReplayButton(lang === "vi" ? "Khớp chữ tiếp" : "Next match", next("advance"))}
+  </nav>`);
+  pictureReplayBind(host, []);
+}
+
 
 // ---- 552 Student Attendance Record II ----
 // The whole problem collapses to a 6-node state machine, so the view draws that

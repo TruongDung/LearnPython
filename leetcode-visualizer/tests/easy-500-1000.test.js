@@ -56,6 +56,9 @@ test('lazy assets include all 281 IDs and provide real navigation between source
     744: ['interval-pictures.css', 'renderer-interval-pictures.js'],
     754: ['reach-number-754.css', 'renderer-reach-number-754.js'],
     774: ['gas-stations-774.css', 'renderer-gas-stations-774.js'],
+    852: ['mountain-852.css', 'renderer-mountain-852.js'],
+    826: ['assign-work-826.css', 'renderer-assign-work-826.js'],
+    793: ['factorial-zeros-793.css', 'renderer-factorial-zeros-793.js'],
     786: ['fractions-786.css', 'renderer-fractions-786.js'],
     810: ['bit-game-pictures.css', 'renderer-bit-games.js'],
   };

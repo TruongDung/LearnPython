@@ -1,0 +1,71 @@
+#treeView:has(> .mt852) { min-width:0; min-height:0; padding:0; border:0; background:transparent }
+#vizPanel:has(#treeView > .mt852) :is(#stepNote,#answer,#kbdHint) { display:none }
+#vizPanel .mt852 {
+  container-type:inline-size; min-width:0; overflow:hidden; border-radius:16px;
+  color:var(--tool-ink); background:var(--tool-bg); border:1px solid var(--tool-line);
+  font:500 15px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; text-align:center;
+}
+.mt852 * { box-sizing:border-box }
+.mt852-title,.mt852-detail,.mt852-jumps {
+  display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
+}
+.mt852-title { min-height:60px; padding:9px 12px; font-weight:700 }
+.mt852-detail { min-height:56px; padding:9px; color:var(--tool-muted); font-size:14px }
+.mt852-scroll { overflow-x:auto; scrollbar-width:thin; background:var(--tool-soft); padding:8px 8px 2px }
+.mt852-plot {
+  display:flex; position:relative; margin:0 auto 69px; max-width:710px; height:220px;
+  background:repeating-linear-gradient(0deg,var(--tool-line) 0 1px,transparent 1px 25%);
+}
+.mt852-plot svg,.mt852-fill,.mt852-window { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.mt852-fill { background:linear-gradient(to bottom,color-mix(in srgb,var(--visited-line) 33%,transparent),transparent) }
+.mt852-window { background:color-mix(in srgb,var(--visited-line) 8%,transparent); border-bottom:2px solid var(--visited-line) }
+.mt852-plot polyline { fill:none; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke }
+.mt852-outline { stroke:var(--tool-muted); stroke-width:2; opacity:.5 }
+.mt852-kept { stroke:var(--visited-line); stroke-width:3 }
+.mt852-slope { stroke:var(--current-line); stroke-width:5 }
+.mt852-col { position:relative; display:flex; flex:1; min-width:0; justify-content:center }
+.mt852-guide {
+  position:absolute; left:50%; bottom:0; width:0; border-left:1px dashed var(--state-line,var(--tool-muted));
+  color:var(--state-ink,var(--tool-muted));
+}
+#vizPanel #vizBody .mt852 .mt852-guide[data-study-state] { background:transparent !important }
+.mt852-guide i {
+  position:absolute; left:-.5px; transform:translate(-50%,-50%); width:13px; height:13px;
+  border:3px solid var(--state-line,var(--tool-muted)); border-radius:50%; background:var(--tool-bg);
+}
+.mt852-col[data-probe] i,.mt852-guide[data-study-state="best"] i {
+  width:17px; height:17px; background:var(--state-line); box-shadow:0 0 0 3px var(--tool-bg)
+}
+.mt852-value { position:absolute; top:-37px; transform:translateX(-50%); font-size:16px; font-weight:700 }
+.mt852-col[data-outside] { opacity:.54 }
+.mt852-chip,.mt852 .mt852-index,#learnHeader .mt852 .mt852-index,.mt852-jumps button {
+  color:var(--state-ink,var(--tool-ink)); background:var(--state-bg,var(--tool-bg)); border:1px solid var(--state-line,var(--tool-line));
+  border-radius:9px; box-shadow:none; font-weight:700; padding:6px 11px;
+}
+.mt852 .mt852-index,#learnHeader .mt852 .mt852-index {
+  position:absolute; top:calc(100% + 7px); width:min(84%,44px); height:34px; min-width:0;
+  display:grid; place-content:center; font-size:15px; padding:0;
+}
+.mt852-col small { position:absolute; top:calc(100% + 44px); font:700 13px/1.4 ui-monospace,monospace; color:var(--tool-muted) }
+.mt852-jumps { padding-top:12px }
+.mt852-jumps button,#learnHeader .mt852 button { cursor:pointer }
+.mt852-jumps button:disabled { opacity:.45; cursor:default }
+.mt852-jumps button:not(:disabled):hover,#learnHeader .mt852 button:hover { outline:2px solid var(--tool-accent) }
+@container (max-width:480px) {
+  .mt852-title { font-size:14px; min-height:54px; padding:8px }
+  .mt852-scroll { padding-inline:3px }
+  .mt852-plot { height:185px }
+  .mt852-detail { gap:6px; font-size:13px }
+  .mt852-value { font-size:13px; top:-33px }
+  .mt852-chip { padding:4px 6px }
+  .mt852 .mt852-index,#learnHeader .mt852 .mt852-index { font-size:13px }
+}
+@media (max-width:600px) {
+  #vizPanel[data-study-mode="learn"]:has(.mt852) { --lesson-offset:12px }
+  #vizPanel:has(.mt852) #learnFooter:not([hidden]) { position:static }
+  #vizPanel:has(.mt852) #debugControls #codeFullBtn { width:32px; padding:5px }
+  #vizPanel:has(.mt852) #debugControls #codeBlurBtn { width:auto; font-size:11px; white-space:normal }
+}
+@media (min-width:1150px) {
+  #vizPanel .viz-split:has(.mt852) .viz-left { flex-basis:48% }
+}

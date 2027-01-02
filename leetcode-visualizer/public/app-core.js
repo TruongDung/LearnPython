@@ -2804,11 +2804,11 @@ async function runViz() {
     window.studyTools.capture(input, params, data.steps || []);
     resetBreakpoints();
     const first = data.steps[0];
-    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.swimDijkstra778View || first?.calendar729View || first?.rangeModuleView || first?.pictureStudyView?.id === 378 || first?.guessCost375View || first?.guessNumber374View || first?.sqrtBinaryView?.problemId === 367 || first?.dataStream352View || first?.inorderSuccessor285View || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
+    const keepCodeOpen = (window.lessonScenes?.supports(id,first) || first?.koko875View || first?.matchSubseq792View || first?.swimDijkstra778View || first?.calendar729View || first?.rangeModuleView || first?.pictureStudyView?.id === 378 || first?.guessCost375View || first?.guessNumber374View || first?.sqrtBinaryView?.problemId === 367 || first?.dataStream352View || first?.inorderSuccessor285View || first?.digitSum4000View || first?.visitAll847View || first?.removeKDigits402View ||
       [228, 759, 1109, 1229, 1943].includes(first?.sweepStudyView?.id) || first?.calendarThreeView ||
       window.graphStudio?.supports(first) || first?.excel631View || first?.topoView || first?.floodBatchView?.id === 310 ||
       first?.journeyView?.id === 851 || first?.lfuCacheView || first?.covered1288View || first?.square9013View || first?.loyal9014View ||
-      [465, 488, 719, 744, 754, 774, 786, 2208, 2330, 2530, 3035, 3055, 3066, 3964].includes(first?.catalogLessonView?.id)) &&
+      [465, 488, 719, 744, 754, 774, 786, 793, 826, 852, 1796, 2208, 2330, 2530, 3035, 3055, 3066, 3964].includes(first?.catalogLessonView?.id)) &&
       $("vizPanel").dataset.studyMode === "debug" && !codeSnippetBlurred;
     resetSnippetVisibility();
     if (keepCodeOpen) setCodeSnippetBlurred(false);

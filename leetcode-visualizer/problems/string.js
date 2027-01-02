@@ -18204,284 +18204,132 @@ function parse792Data(input, params = {}) {
 
 function ms792Base(s, words, approach) {
   const steps = [];
-  function snap(o) {
+  const locals = {};
+  const positions = words.map(() => []);
+  const status = words.map(() => "pending");
+  const buckets = {};
+  function snap(line, phase, vi, en, si = null, curWord = null) {
+    const final = phase === "done";
+    const lists = Object.entries(buckets);
+    const vars = Object.entries(locals).map(([name, value]) => ({ name, value }));
+    if (approach === 1) {
+      const entries = lists.map(([c, pairs]) => `'${c}': ${ms792Pairs(pairs)}`);
+      vars.push({ name: "buckets", value: `{${entries.join(", ")}}` });
+    }
     steps.push({
-      title: o.title,
-      note: o.note,
-      arr: [], highlight: [], mark: [],
-      final: o.final || false,
-      codeLines: o.codeLines || [],
-      vars: o.vars || [],
+      title: { vi, en }, note: { vi: "", en: "" },
+      arr: [], highlight: [], mark: [], vars, final,
+      codeBlock: approach, codeLines: [line],
       matchSubseq792View: {
-        approach,
-        s, words: [...words],
-        phase: o.phase,
-        si: o.si === undefined ? null : o.si,
-        // wakeAt[i] = how many words character s[i] woke, or null if not reached.
-        // Lets the s strip show directly that most characters do nothing at all.
-        wakeAt: o.wakeAt ? [...o.wakeAt] : null,
-        // progress[wi] = how many characters of words[wi] are already matched
-        progress: o.progress ? [...o.progress] : null,
-        status: o.status ? [...o.status] : null,
-        buckets: o.buckets || null,
-        released: o.released || null,
-        curWord: o.curWord === undefined ? null : o.curWord,
-        scan: o.scan || null,
-        matched: o.matched === undefined ? null : o.matched,
-        counters: o.counters || null,
-        answer: o.answer === undefined ? null : o.answer,
-        decision: o.decision || null,
+        approach, s, words, phase, si, curWord,
+        positions: positions.map(row => row.slice()), status: status.slice(),
+        buckets: Object.fromEntries(lists.map(([c, pairs]) => [c, pairs.map(([i]) => i)])),
+        matched: locals.matched ?? 0, answer: final ? locals.matched : null,
       },
     });
   }
-  return { steps, snap };
+  return { steps, locals, positions, status, buckets, snap };
 }
 
-// ── Approach 1: waiting lists keyed by the next needed character ─────────────
+function ms792Pairs(pairs) {
+  return `[${pairs.map(([i, j]) => `(${i}, ${j})`).join(", ")}]`;
+}
+
 function buildSteps792(input, params = {}) {
   const { s, words } = parse792Data(input, params);
-  const { steps, snap } = ms792Base(s, words, 1);
-  const n = words.length;
-
-  const progress = new Array(n).fill(0);
-  const status = new Array(n).fill("waiting");
-  // buckets is a plain object keyed by the character each word is waiting for.
-  const buckets = {};
-  const park = (wi) => {
-    const ch = words[wi][progress[wi]];
-    if (!buckets[ch]) buckets[ch] = [];
-    buckets[ch].push(wi);
-  };
-  const snapshotBuckets = () => {
-    const out = {};
-    for (const ch of Object.keys(buckets).sort()) {
-      if (buckets[ch].length) out[ch] = buckets[ch].map((wi) => ({ wi, j: progress[wi] }));
-    }
-    return out;
-  };
-  let matched = 0;
-  let wakeups = 0;
-  const wakeAt = new Array(s.length).fill(null);
-
-  snap({
-    phase: "intro",
-    title: { vi: `s = "${s}" (${s.length} ký tự), ${n} từ cần kiểm`, en: `s = "${s}" (${s.length} chars), ${n} words to test` },
-    note: {
-      vi: `Đếm xem bao nhiêu từ là SUBSEQUENCE của s (lấy s rồi bỏ bớt ký tự, giữ nguyên thứ tự). Cách ngây thơ là quét lại s cho từng từ — tốn ${n} × ${s.length} bước. Ý tưởng hay hơn là lật ngược vấn đề: mỗi từ chỉ quan tâm ĐÚNG MỘT ký tự tiếp theo mà nó đang chờ, nên hãy gửi nó vào "danh sách chờ" của ký tự đó. Sau đó quét s MỘT LẦN: đến ký tự c thì chỉ đánh thức đúng những từ đang chờ c.`,
-      en: `Count how many words are SUBSEQUENCES of s (take s and delete characters, keeping order). The naive way rescans s once per word — ${n} × ${s.length} steps. The better idea turns it inside out: each word only cares about the SINGLE next character it is waiting for, so park it in that character's "waiting list". Then walk s ONCE: reaching character c wakes exactly the words waiting on c.`,
-    },
-    codeLines: [2, 3],
-    progress, status, wakeAt,
-    buckets: {}, matched: 0,
-    counters: { wakeups: 0, sRead: 0, sLen: s.length },
-    decision: { vi: "Mỗi từ chờ ở đúng một ký tự → quét s một lần là đủ.", en: "Each word waits on one character → a single pass over s suffices." },
-    vars: [{ name: "s", value: s }, { name: "words", value: words.join(", ") }],
-  });
-
-  for (let wi = 0; wi < n; wi++) park(wi);
-  snap({
-    phase: "park",
-    title: { vi: "Xếp mỗi từ vào danh sách chờ theo ký tự ĐẦU của nó", en: "Park each word in the waiting list of its FIRST character" },
-    note: {
-      vi: `${words.map((w, wi) => `"${w}" chờ '${w[0]}'`).join(", ")}. Lúc này chưa từ nào tiến được ký tự nào — tất cả chỉ đang nằm chờ. Tổng số phần tử trong mọi danh sách chờ luôn bằng số từ chưa xong.`,
-      en: `${words.map((w) => `"${w}" waits on '${w[0]}'`).join(", ")}. No word has advanced yet — they are all simply parked. The total across every waiting list always equals the number of unfinished words.`,
-    },
-    codeLines: [4, 5, 6, 7],
-    progress, status, wakeAt,
-    buckets: snapshotBuckets(), matched: 0,
-    counters: { wakeups: 0, sRead: 0, sLen: s.length },
-    decision: { vi: `${n} từ đang chờ.`, en: `${n} words parked.` },
-    vars: [{ name: "buckets", value: Object.keys(snapshotBuckets()).map((c) => `${c}:${buckets[c].length}`).join(" ") }],
-  });
-
+  const { steps, locals, positions, status, buckets, snap } = ms792Base(s, words, 1);
+  snap(5, "init", "Tạo nhóm chờ", "Create waiting lists");
+  for (const [i, w] of words.entries()) {
+    Object.assign(locals, { i, w });
+    snap(6, "word", `Xét “${w}”`, `Read “${w}”`, null, i);
+    (buckets[w[0]] ??= []).push([i, 0]);
+    status[i] = "waiting";
+    snap(7, "seed", `“${w}” chờ ${w[0]}`, `“${w}” waits for ${w[0]}`, null, i);
+  }
+  snap(6, "seeded", "Đã xếp nhóm", "All words queued");
+  locals.matched = 0;
+  snap(9, "count", "Bắt đầu đếm", "Start counting");
   for (let si = 0; si < s.length; si++) {
-    const ch = s[si];
-    const waiting = buckets[ch] || [];
-    buckets[ch] = [];
-    wakeAt[si] = waiting.length;
-    const released = [];
-    for (const wi of waiting) {
-      progress[wi] += 1;
-      wakeups += 1;
-      if (progress[wi] === words[wi].length) {
-        status[wi] = "matched";
-        matched += 1;
-        released.push({ wi, from: ch, to: null, done: true, j: progress[wi] });
+    const c = s[si];
+    locals.c = c;
+    snap(10, "read", `Đọc s[${si}]`, `Read s[${si}]`, si);
+    const waiting = buckets[c] ??= [];
+    locals.waiting = ms792Pairs(waiting);
+    snap(11, "take", `${waiting.length} từ chờ ${c}`, `Waiting for ${c} · ${waiting.length}`, si);
+    // Detach the list so a repeated letter must wait for a new source index.
+    buckets[c] = [];
+    for (const [i] of waiting) status[i] = "ready";
+    snap(12, "clear", `Tách nhóm ${c}`, `Detach list ${c}`, si);
+    for (const [i, j] of waiting) {
+      Object.assign(locals, { i, j });
+      snap(13, "pick", `Xét “${words[i]}”`, `Read “${words[i]}”`, si, i);
+      positions[i].push(si);
+      locals.j++;
+      status[i] = "advanced";
+      snap(14, "advance", `Khớp ${c}`, `Match ${c}`, si, i);
+      const complete = locals.j === words[i].length;
+      snap(15, "check", complete ? "Đủ chữ" : "Còn thiếu chữ", complete ? "Complete" : "More letters needed", si, i);
+      if (complete) {
+        status[i] = "matched";
+        locals.matched++;
+        snap(16, "match", `+1 · ${words[i]}`, `+1 · ${words[i]}`, si, i);
       } else {
-        const next = words[wi][progress[wi]];
-        released.push({ wi, from: ch, to: next, done: false, j: progress[wi] });
-        park(wi);
+        const nxt = words[i][locals.j];
+        locals.nxt = nxt;
+        snap(18, "next", `Cần chữ ${nxt}`, `Need ${nxt}`, si, i);
+        (buckets[nxt] ??= []).push([i, locals.j]);
+        status[i] = "waiting";
+        snap(19, "queue", `Chờ ${nxt} tiếp theo`, `Wait for the next ${nxt}`, si, i);
       }
     }
-
-    snap({
-      phase: waiting.length ? "wake" : "idle",
-      title: waiting.length
-        ? { vi: `s[${si}] = '${ch}' → đánh thức ${waiting.length} từ`, en: `s[${si}] = '${ch}' → wakes ${waiting.length} word(s)` }
-        : { vi: `s[${si}] = '${ch}' → không từ nào chờ '${ch}'`, en: `s[${si}] = '${ch}' → no word is waiting on '${ch}'` },
-      note: waiting.length
-        ? {
-          vi: `Danh sách chờ của '${ch}' được dọn sạch rồi xử lý từng từ: ${released.map((r) => r.done
-            ? `"${words[r.wi]}" đã khớp ĐỦ → tính là match`
-            : `"${words[r.wi]}" tiến tới ${r.j}/${words[r.wi].length}, giờ chờ '${r.to}'`).join("; ")}. Chú ý phải dọn sạch danh sách TRƯỚC khi xử lý, vì một từ có thể được xếp lại vào chính '${ch}' nếu ký tự kế tiếp của nó cũng là '${ch}' — nếu không sẽ xử lý nó hai lần trong cùng một bước.`,
-          en: `The waiting list for '${ch}' is emptied and then processed: ${released.map((r) => r.done
-            ? `"${words[r.wi]}" is now fully matched → counted`
-            : `"${words[r.wi]}" advances to ${r.j}/${words[r.wi].length} and now waits on '${r.to}'`).join("; ")}. Note the list must be emptied BEFORE processing, because a word can be re-parked back onto '${ch}' when its next character is also '${ch}' — otherwise it would be processed twice in the same step.`,
-        }
-        : {
-          vi: `Không từ nào đang chờ '${ch}', nên ký tự này bị bỏ qua hoàn toàn — không làm gì cả. Đây chính là chỗ tiết kiệm: cách ngây thơ vẫn phải so '${ch}' với từng từ, còn ở đây ta chỉ tra một danh sách rỗng.`,
-          en: `No word is waiting on '${ch}', so this character is skipped entirely — nothing happens. This is where the saving comes from: the naive method would still compare '${ch}' against every word, while here we just look up an empty list.`,
-        },
-      codeLines: waiting.length ? [8, 9, 10, 11, 12, 13, 14, 16] : [8, 9, 10],
-      si,
-      progress, status, wakeAt,
-      buckets: snapshotBuckets(),
-      released: released.length ? released : null,
-      matched,
-      counters: { wakeups, sRead: si + 1, sLen: s.length },
-      decision: waiting.length
-        ? {
-          vi: `${released.filter((r) => r.done).length ? `Khớp xong ${released.filter((r) => r.done).map((r) => `"${words[r.wi]}"`).join(", ")}. ` : ""}Đã match ${matched}/${n}.`,
-          en: `${released.filter((r) => r.done).length ? `Completed ${released.filter((r) => r.done).map((r) => `"${words[r.wi]}"`).join(", ")}. ` : ""}${matched}/${n} matched so far.`,
-        }
-        : { vi: `Bỏ qua '${ch}', không tốn gì.`, en: `Skipped '${ch}' at no cost.` },
-      vars: [
-        { name: "c", value: `'${ch}'` },
-        { name: "woken", value: waiting.length },
-        { name: "matched", value: matched },
-      ],
-    });
+    snap(13, "batch", `Đã xét s[${si}]`, `Processed s[${si}]`, si);
   }
-
-  for (let wi = 0; wi < n; wi++) if (status[wi] !== "matched") status[wi] = "failed";
-  snap({
-    phase: "done",
-    title: { vi: `Đáp án = ${matched}`, en: `Answer = ${matched}` },
-    note: {
-      vi: `Đã đọc s đúng một lần (${s.length} ký tự) và thực hiện ${wakeups} lần đánh thức — mỗi lần đánh thức làm một từ tiến đúng 1 ký tự, nên tổng số lần đánh thức không bao giờ vượt tổng độ dài các từ (${words.reduce((t, w) => t + w.length, 0)}). Vì vậy tổng chi phí là O(|s| + tổng độ dài words), thay vì O(|words| × |s|). Những từ còn nằm trong danh sách chờ khi s hết chính là các từ không phải subsequence.`,
-      en: `s was read exactly once (${s.length} characters) with ${wakeups} wakeups — each wakeup advances one word by exactly one character, so the wakeup count never exceeds the total length of the words (${words.reduce((t, w) => t + w.length, 0)}). That makes the whole cost O(|s| + total word length) instead of O(|words| × |s|). The words still sitting in a waiting list when s runs out are exactly the ones that are not subsequences.`,
-    },
-    codeLines: [17],
-    final: true,
-    si: s.length,
-    progress, status, wakeAt,
-    buckets: snapshotBuckets(), matched, answer: matched,
-    counters: { wakeups, sRead: s.length, sLen: s.length },
-    decision: { vi: `${matched}/${n} từ là subsequence của s.`, en: `${matched}/${n} words are subsequences of s.` },
-    vars: [{ name: "answer", value: matched }, { name: "wakeups", value: wakeups }],
-  });
-
-  return { input, answer: matched, steps };
+  snap(10, "end", "Đã đọc hết s", "End of s");
+  for (const [i, state] of status.entries()) {
+    if (state !== "matched") status[i] = "missed";
+  }
+  snap(21, "done", "Trả về số từ khớp", "Return match count");
+  return { input, answer: locals.matched, steps };
 }
 
-// ── Approach 2: rescan s for every word (the baseline the buckets replace) ────
 function buildSteps792TwoPointer(input, params = {}) {
   const { s, words } = parse792Data(input, params);
-  const { steps, snap } = ms792Base(s, words, 2);
-  const n = words.length;
-  const progress = new Array(n).fill(0);
-  const status = new Array(n).fill("pending");
-  let matched = 0;
-  let charCompares = 0;
-
-  snap({
-    phase: "intro",
-    title: { vi: `Cách 2: quét lại s cho từng từ — ${n} × ${s.length}`, en: `Approach 2: rescan s per word — ${n} × ${s.length}` },
-    note: {
-      vi: `Cách trực tiếp: với mỗi từ, đặt con trỏ i = 0 rồi chạy hết s; gặp ký tự trùng w[i] thì i tăng 1. Nếu cuối cùng i = len(w) thì w là subsequence. Dễ hiểu và đúng, nhưng s bị đọc lại ${n} lần → O(|words| × |s|). Đề cho tổng độ dài words tới 5·10⁴ và |s| tới 5·10⁴ nên cách này quá chậm. Xem bộ đếm "so ký tự" ở dưới để thấy nó đắt hơn cách 1 bao nhiêu.`,
-      en: `The direct way: for each word set a pointer i = 0 and run through all of s, bumping i whenever a character equals w[i]. If i ends at len(w) the word is a subsequence. Easy and correct, but s is re-read ${n} times → O(|words| × |s|). The problem allows total word length up to 5·10⁴ and |s| up to 5·10⁴, so this is too slow. Watch the character-comparison counter below to see how much dearer it is than approach 1.`,
-    },
-    codeLines: [2, 3],
-    progress, status, matched: 0,
-    counters: { charCompares: 0, sReads: 0, sLen: s.length, naive: n * s.length },
-    decision: { vi: `Phải đọc s ${n} lần.`, en: `s must be read ${n} times.` },
-    vars: [{ name: "s", value: s }, { name: "words", value: words.join(", ") }],
-  });
-
-  for (let wi = 0; wi < n; wi++) {
-    const w = words[wi];
-    let i = 0;
-    status[wi] = "scanning";
-    let skipFrom = null;
-
+  const { steps, locals, positions, status, snap } = ms792Base(s, words, 2);
+  locals.matched = 0;
+  snap(3, "init", "Bắt đầu đếm", "Start counting");
+  for (const [wi, w] of words.entries()) {
+    locals.w = w;
+    snap(4, "word", `Xét “${w}”`, `Read “${w}”`, null, wi);
+    locals.i = 0;
+    status[wi] = "waiting";
+    snap(5, "reset", "Quét lại từ đầu", "Restart scan", null, wi);
     for (let si = 0; si < s.length; si++) {
-      charCompares += 1;
-      if (i < w.length && s[si] === w[i]) {
-        // one step per pointer advance, with the skipped run folded in
-        const from = skipFrom;
-        skipFrom = null;
-        i += 1;
-        progress[wi] = i;
-        snap({
-          phase: "advance",
-          title: { vi: `"${w}": s[${si}]='${s[si]}' khớp w[${i - 1}] → i = ${i}`, en: `"${w}": s[${si}]='${s[si]}' matches w[${i - 1}] → i = ${i}` },
-          note: {
-            vi: `${from !== null ? `Đã bỏ qua s[${from}..${si - 1}] vì không khớp '${w[i - 1]}'. ` : ""}Khớp được ký tự thứ ${i}/${w.length} của "${w}". ${i === w.length ? "Đã đủ cả từ." : `Tiếp theo cần '${w[i]}'.`}`,
-            en: `${from !== null ? `Skipped s[${from}..${si - 1}] because none of it was '${w[i - 1]}'. ` : ""}Matched character ${i}/${w.length} of "${w}". ${i === w.length ? "The whole word is covered." : `Next it needs '${w[i]}'.`}`,
-          },
-          codeLines: [6, 7, 8],
-          si, curWord: wi,
-          progress, status,
-          scan: { wi, i, si, skipFrom: from, matchedAt: si },
-          matched,
-          counters: { charCompares, sReads: wi, sLen: s.length, naive: n * s.length },
-          decision: i === w.length
-            ? { vi: `"${w}" khớp đủ sau ${si + 1} ký tự của s.`, en: `"${w}" fully matched after ${si + 1} characters of s.` }
-            : { vi: `Tiến tới ${i}/${w.length}, cần '${w[i]}'.`, en: `Advanced to ${i}/${w.length}, needs '${w[i]}'.` },
-          vars: [{ name: "i", value: i }, { name: "char compares", value: charCompares }],
-        });
-        if (i === w.length) break;
-      } else if (skipFrom === null) {
-        skipFrom = si;
+      locals.c = s[si];
+      snap(6, "read", `Đọc s[${si}]`, `Read s[${si}]`, si, wi);
+      const hit = w[locals.i] === s[si];
+      snap(7, hit ? "equal" : "skip", hit ? "Trùng chữ" : "Bỏ qua", hit ? "Equal" : "Skip", si, wi);
+      if (hit) {
+        positions[wi].push(si);
+        locals.i++;
+        snap(8, "advance", `Khớp ${s[si]}`, `Match ${s[si]}`, si, wi);
       }
     }
-
-    const ok = i === w.length;
-    if (ok) matched += 1;
-    status[wi] = ok ? "matched" : "failed";
-    snap({
-      phase: "verdict",
-      title: ok
-        ? { vi: `"${w}" LÀ subsequence → matched = ${matched}`, en: `"${w}" IS a subsequence → matched = ${matched}` }
-        : { vi: `"${w}" KHÔNG là subsequence (mới khớp ${i}/${w.length})`, en: `"${w}" is NOT a subsequence (only ${i}/${w.length} matched)` },
-      note: ok
-        ? {
-          vi: `Con trỏ i chạy tới ${w.length} = len("${w}"), nghĩa là mọi ký tự của từ đã tìm thấy trong s theo đúng thứ tự.`,
-          en: `The pointer reached ${w.length} = len("${w}"), so every character of the word was found in s in order.`,
-        }
-        : {
-          vi: `Đã đọc hết s mà i chỉ tới ${i}: không còn '${w[i]}' nào trong s sau vị trí đã dùng. Lưu ý dù kết luận sớm được từ giữa đường, vòng lặp vẫn chạy hết s — đó là một phần lý do cách này chậm.`,
-          en: `All of s was read but i only reached ${i}: there is no further '${w[i]}' in s after the positions already used. Note the loop still walks all of s even when the outcome is already decided, which is part of why this is slow.`,
-        },
-      codeLines: [9, 10],
-      curWord: wi,
-      progress, status,
-      matched,
-      counters: { charCompares, sReads: wi + 1, sLen: s.length, naive: n * s.length },
-      decision: ok
-        ? { vi: `"${w}" ✓ — đã match ${matched}/${n}.`, en: `"${w}" ✓ — ${matched}/${n} matched.` }
-        : { vi: `"${w}" ✗.`, en: `"${w}" ✗.` },
-      vars: [{ name: "i", value: i }, { name: "len(w)", value: w.length }, { name: "matched", value: matched }],
-    });
+    snap(6, "end", "Đã đọc hết s", "End of s", null, wi);
+    if (locals.i === w.length) {
+      snap(9, "check", "Đủ chữ", "Complete", null, wi);
+      locals.matched++;
+      status[wi] = "matched";
+      snap(10, "match", `+1 · ${w}`, `+1 · ${w}`, null, wi);
+    } else {
+      status[wi] = "missed";
+      snap(9, "miss", `Thiếu ${w[locals.i]}`, `Missing ${w[locals.i]}`, null, wi);
+    }
   }
-
-  snap({
-    phase: "done",
-    title: { vi: `Đáp án = ${matched}`, en: `Answer = ${matched}` },
-    note: {
-      vi: `Cùng đáp án với cách 1, nhưng đã so ${charCompares} lần ký tự và đọc s ${n} lần. Cách 1 chỉ đọc s ${s.length} ký tự một lần cộng số lần đánh thức bị chặn bởi tổng độ dài các từ — càng nhiều từ thì khoảng cách càng lớn.`,
-      en: `Same answer as approach 1, but it took ${charCompares} character comparisons and read s ${n} times. Approach 1 reads s's ${s.length} characters once plus a wakeup count bounded by the total word length — and the more words there are, the wider that gap gets.`,
-    },
-    codeLines: [11],
-    final: true,
-    progress, status, matched, answer: matched,
-    counters: { charCompares, sReads: n, sLen: s.length, naive: n * s.length },
-    decision: { vi: `${matched}/${n} từ là subsequence, tốn ${charCompares} lần so ký tự.`, en: `${matched}/${n} words are subsequences, at ${charCompares} character comparisons.` },
-    vars: [{ name: "answer", value: matched }, { name: "char compares", value: charCompares }],
-  });
-
-  return { input, answer: matched, steps };
+  snap(4, "all", "Đã xét hết các từ", "All words checked");
+  snap(11, "done", "Trả về số từ khớp", "Return match count");
+  return { input, answer: locals.matched, steps };
 }
+
 
 Object.assign(module.exports, {
   792: {
@@ -18498,7 +18346,7 @@ Object.assign(module.exports, {
     title: { vi: "Number of Matching Subsequences", en: "Number of Matching Subsequences" },
     titleVi: { vi: "Đếm số từ là subsequence của s", en: "Counting words that are subsequences of s" },
     statement: {
-      vi: "Cho chuỗi s và danh sách words. Trả về số từ trong words là SUBSEQUENCE của s (lấy s rồi xoá bớt một số ký tự, giữ nguyên thứ tự các ký tự còn lại).",
+      vi: "Đếm các từ có thể tạo từ s bằng cách xóa bớt ký tự mà vẫn giữ nguyên thứ tự. Mỗi lần xuất hiện của một từ được tính riêng.",
       en: "Given a string s and an array words, return how many of the words are SUBSEQUENCES of s (a subsequence is formed by deleting some characters of s while keeping the order of the rest).",
     },
     defaultInput: "abcde",
@@ -18506,47 +18354,53 @@ Object.assign(module.exports, {
     inputLabel: { vi: "s (chữ thường)", en: "s (lowercase)" },
     extraParams: [
       { key: "words", type: "string", label: { vi: "words (phẩy ngăn cách hoặc JSON)", en: "words (comma separated or JSON)" }, default: "a,bb,acd,ace" },
+      { key: "approach", type: "select", default: "1", label: { vi: "Cách giải", en: "Approach" }, options: [
+        { value: "1", label: { vi: "1 · Nhóm chờ theo chữ", en: "1 · Waiting lists" } },
+        { value: "2", label: { vi: "2 · Hai con trỏ", en: "2 · Two pointers" } },
+      ] },
     ],
+    debugMode: "line-by-line",
     approach: [
-      { vi: "Cách ngây thơ: với mỗi từ, quét lại toàn bộ s bằng hai con trỏ. Đúng nhưng s bị đọc |words| lần → O(|words| × |s|), quá chậm với giới hạn của đề.", en: "The naive way: for each word, rescan all of s with two pointers. Correct, but s is read |words| times → O(|words| × |s|), too slow for the problem's limits." },
-      { vi: "Ý tưởng lật ngược: ở mỗi thời điểm, một từ chỉ quan tâm ĐÚNG MỘT ký tự — ký tự tiếp theo nó cần. Vậy hãy gửi từ đó vào 'danh sách chờ' của ký tự ấy, thay vì để nó tự đi tìm.", en: "The inside-out idea: at any moment a word cares about exactly ONE character — the next one it needs. So park the word in that character's 'waiting list' instead of letting it go hunting." },
-      { vi: "Quét s một lần. Đến ký tự c: lấy toàn bộ danh sách chờ của c, cho mỗi từ trong đó tiến 1 ký tự, rồi xếp lại nó vào danh sách của ký tự mới mà nó cần (hoặc đếm là match nếu đã hết từ).", en: "Walk s once. At character c: take c's whole waiting list, advance each word in it by one character, and re-park it under the new character it needs (or count it as matched if the word is finished)." },
-      { vi: "Phải DỌN SẠCH danh sách của c trước khi xử lý, vì một từ có thể được xếp lại vào chính c khi ký tự kế tiếp của nó cũng là c — nếu không sẽ xử lý nó hai lần trong cùng một bước.", en: "Empty c's list BEFORE processing it, because a word can be re-parked onto c itself when its next character is also c — otherwise it would be processed twice in the same step." },
-      { vi: "Mỗi lần đánh thức làm một từ tiến đúng 1 ký tự, nên tổng số lần đánh thức không vượt tổng độ dài words. Cộng với một lượt quét s, tổng chi phí là O(|s| + tổng độ dài words).", en: "Each wakeup advances one word by exactly one character, so the number of wakeups cannot exceed the total word length. Together with the single pass over s, the cost is O(|s| + total word length)." },
-      { vi: "Từ nào vẫn còn nằm trong một danh sách chờ khi s đã hết thì chính là từ không phải subsequence.", en: "Any word still sitting in a waiting list when s runs out is exactly a word that is not a subsequence." },
+      { vi: "Gom các từ theo chữ đang chờ. Mỗi ký tự trong s chỉ giúp mỗi từ tiến một bước.", en: "Group words by their next letter. Each character in s advances a word at most once." },
+      { vi: "Tách nhóm trước khi xử lý để hai chữ giống nhau phải dùng hai vị trí khác nhau.", en: "Detach the list first so repeated letters need different positions." },
+      { vi: "Với hai con trỏ, quét lại s cho từng từ và chỉ tiến trong từ khi khớp.", en: "With two pointers, scan s for each word and advance in the word only on a match." },
     ],
     complexity: {
       time: "O(|s| + Σ|words[i]|)",
-      space: "O(Σ|words[i]|)",
+      space: "O(|words|)",
       note: {
-        vi: "Quét s một lượt là O(|s|); mỗi lần đánh thức đẩy một từ đi 1 ký tự nên tổng cộng bị chặn bởi Σ|words[i]|. Bộ nhớ là các danh sách chờ, mỗi từ chưa xong nằm ở đúng một danh sách. Cách 2 là O(|words| × |s|) thời gian, O(1) bộ nhớ.",
-        en: "The single pass over s is O(|s|); each wakeup pushes one word forward by one character, so the total is bounded by Σ|words[i]|. Memory is the waiting lists, where each unfinished word sits in exactly one. Approach 2 is O(|words| × |s|) time and O(1) space.",
+        vi: "Mỗi từ chỉ cần lưu chỉ số và vị trí đang chờ. Cách 2 dùng O(|words| × |s|) thời gian và O(1) bộ nhớ.",
+        en: "Store one index and cursor per word. Approach 2 takes O(|words| × |s|) time and O(1) extra space.",
       },
     },
-    codeLabel: { vi: "Cách 1 · Danh sách chờ theo ký tự", en: "Approach 1 · Waiting lists per character" },
+    codeLabel: { vi: "Cách 1 · Nhóm chờ theo chữ", en: "Approach 1 · Waiting lists" },
     code: [
+      "from collections import defaultdict",
+      "",
       "class Solution:",
-      "    def numMatchingSubseq(self, s: str, words: List[str]) -> int:",
-      "        # buckets[c] holds words waiting for the character c",
+      "    def numMatchingSubseq(self, s, words):",
       "        buckets = defaultdict(list)",
       "        for i, w in enumerate(words):",
       "            buckets[w[0]].append((i, 0))",
+      "",
       "        matched = 0",
       "        for c in s:",
       "            waiting = buckets[c]",
-      "            buckets[c] = []          # empty it BEFORE processing",
+      "            buckets[c] = []",
       "            for i, j in waiting:",
       "                j += 1",
       "                if j == len(words[i]):",
       "                    matched += 1",
       "                else:",
-      "                    buckets[words[i][j]].append((i, j))",
+      "                    nxt = words[i][j]",
+      "                    buckets[nxt].append((i, j))",
+      "",
       "        return matched",
     ],
     code2Label: { vi: "Cách 2 · Hai con trỏ cho từng từ", en: "Approach 2 · Two pointers per word" },
     code2: [
       "class Solution:",
-      "    def numMatchingSubseq(self, s: str, words: List[str]) -> int:",
+      "    def numMatchingSubseq(self, s, words):",
       "        matched = 0",
       "        for w in words:",
       "            i = 0",
